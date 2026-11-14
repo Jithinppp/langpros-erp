@@ -191,8 +191,10 @@ type Relationship = {
 
 type Table<Row, Rels extends Relationship[] = []> = {
   Row: Row;
-  Insert: Partial<Row>;
-  Update: Partial<Row>;
+  // Loose on write: nullable columns accept null, required columns accept
+  // string; a precise generated Insert/Update split isn't worth hand-writing.
+  Insert: Record<string, unknown>;
+  Update: Record<string, unknown>;
   Relationships: Rels;
 };
 
