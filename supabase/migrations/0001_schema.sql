@@ -203,6 +203,8 @@ create index idx_assets_model on public.assets(model_id);
 create index idx_assets_kind on public.assets(kind);
 create index idx_assets_location on public.assets(location_id);
 create index idx_assets_parent_kit on public.assets(parent_kit_id);
+create unique index assets_serial_number_key on public.assets (serial_number)
+  where serial_number is not null;
 create index idx_asset_images_asset on public.asset_images(asset_id);
 create index idx_maintenance_schedules_asset on public.maintenance_schedules(asset_id);
 create index idx_maintenance_schedules_due on public.maintenance_schedules(next_due_date);
@@ -314,13 +316,15 @@ alter table public.maintenance_records enable row level security;
 alter table public.audit_logs enable row level security;
 alter table public.profiles enable row level security;
 
--- profiles: self access
+-- profiles: self access. `role` is not user-editable — promotion to INV is an
+-- admin step done as postgres (which bypasses RLS).
 create policy profiles_select_own on public.profiles
   for select using (id = auth.uid());
 create policy profiles_insert_own on public.profiles
-  for insert with check (id = auth.uid());
+  for insert with check (id = auth.uid() and role = 'TECH');
 create policy profiles_update_own on public.profiles
-  for update using (id = auth.uid()) with check (id = auth.uid());
+  for update using (id = auth.uid())
+  with check (id = auth.uid() and role = (select role from public.profiles where id = auth.uid()));
 
 -- reference data: readable by any authenticated user, writable by INV
 create policy categories_read on public.categories

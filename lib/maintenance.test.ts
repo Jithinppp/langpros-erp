@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { nextDueDate } from "./maintenance";
+import { nextDueDate, formatDate } from "./maintenance";
 
 function expectDate(
   actual: Date,
@@ -35,5 +35,15 @@ describe("nextDueDate", () => {
 
   it("respects an interval multiplier (every 2 months)", () => {
     expectDate(nextDueDate(new Date(2026, 0, 15), "monthly", 2), 2026, 2, 15);
+  });
+});
+
+describe("formatDate", () => {
+  it("formats from local date components (never shifts by UTC)", () => {
+    expect(formatDate(new Date(2026, 0, 31))).toBe("2026-01-31");
+  });
+
+  it("zero-pads month and day", () => {
+    expect(formatDate(new Date(2026, 2, 5))).toBe("2026-03-05");
   });
 });

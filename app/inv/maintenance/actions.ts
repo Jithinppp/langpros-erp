@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
-import { nextDueDate } from "@/lib/maintenance";
+import { nextDueDate, formatDate } from "@/lib/maintenance";
 import type { Frequency, MaintType } from "@/lib/types";
 
 function str(formData: FormData, key: string): string | null {
@@ -31,7 +31,7 @@ export async function createSchedule(formData: FormData) {
   const interval = num(formData, "interval") ?? 1;
   const explicit = str(formData, "next_due_date");
   const nextDue =
-    explicit ?? nextDueDate(new Date(), frequency, interval).toISOString().slice(0, 10);
+    explicit ?? formatDate(nextDueDate(new Date(), frequency, interval));
 
   const { error } = await supabase.from("maintenance_schedules").insert({
     asset_id: assetId,
@@ -51,8 +51,7 @@ export async function logRecord(formData: FormData) {
   const assetId = str(formData, "asset_id");
   if (!assetId) fail("Asset is required.");
   const scheduleId = str(formData, "schedule_id");
-  const date =
-    str(formData, "date") ?? new Date().toISOString().slice(0, 10);
+  const date = str(formData, "date") ?? formatDate(new Date());
 
   const { error } = await supabase.from("maintenance_records").insert({
     asset_id: assetId,
@@ -81,7 +80,7 @@ export async function logRecord(formData: FormData) {
         .from("maintenance_schedules")
         .update({
           last_done_date: date,
-          next_due_date: next.toISOString().slice(0, 10),
+          next_due_date: formatDate(next),
         })
         .eq("id", scheduleId);
     }

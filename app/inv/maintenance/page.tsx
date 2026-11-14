@@ -1,4 +1,5 @@
 import { createServerClient } from "@/lib/supabase/server";
+import { formatDate } from "@/lib/maintenance";
 import { createSchedule, logRecord } from "./actions";
 import type { Asset, Frequency, MaintenanceRecord, MaintenanceSchedule, MaintType } from "@/lib/types";
 
@@ -16,7 +17,7 @@ export default async function MaintenancePage({
 }) {
   const { error } = await searchParams;
   const supabase = await createServerClient();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = formatDate(new Date());
 
   const [schedules, assets, records] = await Promise.all([
     supabase

@@ -96,6 +96,9 @@ export async function createAsset(
 
   if (error) {
     if (error.code === "23505") {
+      if (error.message.includes("assets_serial_number_key")) {
+        return { error: "An asset with that serial number already exists." };
+      }
       return { error: "An asset with that tag already exists." };
     }
     return { error: error.message };
@@ -110,14 +113,27 @@ export async function updateAsset(
   const supabase = await createServerClient();
   const id = str(formData, "id");
   if (!id) return { error: "Missing asset id." };
-  const kind = str(formData, "kind") as AssetKind;
+
+  // Kind is immutable after creation; trust the stored value, not the form.
+  const { data: existing } = await supabase
+    .from("assets")
+    .select("kind")
+    .eq("id", id)
+    .single();
+  if (!existing) return { error: "Asset not found." };
+  const kind = existing.kind;
 
   const { error } = await supabase
     .from("assets")
     .update(editableFields(formData, kind))
     .eq("id", id);
 
-  if (error) return { error: error.message };
+  if (error) {
+    if (error.code === "23505" && error.message.includes("assets_serial_number_key")) {
+      return { error: "An asset with that serial number already exists." };
+    }
+    return { error: error.message };
+  }
   redirect("/inv/assets");
 }
 
@@ -125,6 +141,16 @@ export async function deleteAsset(formData: FormData) {
   const supabase = await createServerClient();
   const id = str(formData, "id");
   if (!id) return;
+
+  // Remove Storage objects first; the DB row delete cascades asset_images.
+  const { data: images } = await supabase
+    .from("asset_images")
+    .select("storage_path")
+    .eq("asset_id", id);
+  const paths = (images ?? []).map((i) => i.storage_path);
+  if (paths.length > 0) {
+    await supabase.storage.from("asset-images").remove(paths);
+  }
 
   const { error } = await supabase.from("assets").delete().eq("id", id);
   if (error) {

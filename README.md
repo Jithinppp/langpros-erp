@@ -24,7 +24,8 @@ Open the **SQL Editor** in the Supabase dashboard and run, in order:
 2. `supabase/migrations/0002_auto_profile.sql`
 3. `supabase/migrations/0003_next_asset_tag.sql`
 4. `supabase/migrations/0004_storage.sql`
-5. `supabase/seed.sql` (optional sample data)
+5. `supabase/migrations/0005_kit_cycle_trigger.sql`
+6. `supabase/seed.sql` (optional sample data)
 
 The seed bumps the asset-tag sequence past its sample tags, so generated tags
 won't collide.

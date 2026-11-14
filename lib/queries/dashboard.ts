@@ -1,4 +1,5 @@
 import { createServerClient } from "@/lib/supabase/server";
+import { formatDate } from "@/lib/maintenance";
 import type { Asset, AssetKind, MaintenanceSchedule } from "@/lib/types";
 
 export type DueMaintenance = MaintenanceSchedule & {
@@ -20,7 +21,7 @@ export type DashboardData = {
 
 export async function getDashboardData(): Promise<DashboardData> {
   const supabase = await createServerClient();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = formatDate(new Date());
 
   const countKind = (kind: AssetKind) =>
     supabase

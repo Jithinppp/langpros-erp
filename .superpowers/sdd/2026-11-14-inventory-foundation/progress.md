@@ -16,3 +16,17 @@ Task 9: complete (kits: cycle guard + assemble/dismantle; tests 12/12, build gre
 Ruling: dismantle clears kit contents and keeps the kit available (empty) rather than retiring it — dismantling the kit is not disposing of the container. Retiring stays a manual status change. — cost if wrong: trivial.
 Task 10: complete (maintenance: due computation + schedules/records; tests 18/18, build green)
 Task 11: complete (audit log viewer; build green)
+Task 12: complete (README + seed; build+test green)
+
+Final: fixed profiles self-promotion (RLS now pins role; promotion is postgres-only).
+Final: fixed seed.sql missing 'HND' code (Handheld category).
+Final: fixed asset delete leaking Storage objects (remove paths before row delete).
+Final: fixed kind change on edit (kind immutable; updateAsset reads stored kind).
+Final: fixed serial_number uniqueness (partial unique index + friendly 23505).
+Final: fixed maintenance due-date timezone shift (formatDate; test RED->GREEN).
+Final: fixed kit cycles at DB layer (0005 recursive-CTE trigger).
+Final: minor (deferred): negative bulk stock raw 23514 error.
+Final: minor (deferred): FK-violation raw message on catalog/location delete.
+Final: minor (deferred): image upload lacks server-side type/size validation.
+Final: minor (deferred): setPrimaryImage "Unset" can't clear primary.
+Final: minor (deferred): next_asset_tag RPC error ignored (tag falls back to CODE-00000).

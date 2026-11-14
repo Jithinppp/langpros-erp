@@ -18,8 +18,8 @@ insert into public.categories (parent_id, name, code) values
   ((select id from public.categories where code = 'VID'), 'Cameras', 'CAM'),
   ((select id from public.categories where code = 'CBL'), 'XLR', 'XLR');
 
-insert into public.categories (parent_id, name) values
-  ((select id from public.categories where code = 'MIC'), 'Handheld');
+insert into public.categories (parent_id, name, code) values
+  ((select id from public.categories where code = 'MIC'), 'Handheld', 'HND');
 
 -- ---------------------------------------------------------------------------
 -- Models

@@ -34,11 +34,13 @@ export default function AssetForm({
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block text-sm">
           <span className="mb-1 block font-medium text-zinc-700">Kind</span>
+          {initial && <input type="hidden" name="kind" value={kind} />}
           <select
             name="kind"
             value={kind}
             onChange={(e) => setKind(e.target.value as AssetKind)}
-            className="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm"
+            disabled={!!initial}
+            className="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm disabled:bg-zinc-100 disabled:text-zinc-500"
           >
             {KINDS.map((k) => (
               <option key={k} value={k}>
@@ -46,6 +48,11 @@ export default function AssetForm({
               </option>
             ))}
           </select>
+          {initial && (
+            <span className="mt-1 block text-xs text-zinc-400">
+              Kind can&apos;t be changed after creation.
+            </span>
+          )}
         </label>
 
         <label className="block text-sm">
