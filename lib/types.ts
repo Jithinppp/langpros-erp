@@ -16,16 +16,16 @@ export type ProjectStatus =
   | "completed"
   | "cancelled";
 
-export interface Category {
+export type Category = {
   id: string;
   parent_id: string | null;
   name: string;
   code: string | null;
   created_at: string;
   updated_at: string;
-}
+};
 
-export interface Model {
+export type Model = {
   id: string;
   category_id: string;
   name: string;
@@ -40,17 +40,17 @@ export interface Model {
   custom_fields: Record<string, unknown>;
   created_at: string;
   updated_at: string;
-}
+};
 
-export interface Location {
+export type Location = {
   id: string;
   parent_id: string | null;
   name: string;
   created_at: string;
   updated_at: string;
-}
+};
 
-export interface Asset {
+export type Asset = {
   id: string;
   model_id: string | null;
   kind: AssetKind;
@@ -74,25 +74,25 @@ export interface Asset {
   custom_fields: Record<string, unknown>;
   created_at: string;
   updated_at: string;
-}
+};
 
-export interface AssetImage {
+export type AssetImage = {
   id: string;
   asset_id: string;
   storage_path: string;
   is_primary: boolean;
   sort_order: number;
   created_at: string;
-}
+};
 
-export interface ProjectType {
+export type ProjectType = {
   id: string;
   name: string;
   code: string;
   created_at: string;
-}
+};
 
-export interface Project {
+export type Project = {
   id: string;
   job_id: string;
   project_type_id: string | null;
@@ -112,18 +112,18 @@ export interface Project {
   created_by: string | null;
   created_at: string;
   updated_at: string;
-}
+};
 
-export interface ProjectItem {
+export type ProjectItem = {
   id: string;
   project_id: string;
   asset_id: string;
   quantity: number;
   notes: string | null;
   created_at: string;
-}
+};
 
-export interface Checkout {
+export type Checkout = {
   id: string;
   asset_id: string;
   project_id: string | null;
@@ -134,9 +134,9 @@ export interface Checkout {
   condition_in: Condition | null;
   notes: string | null;
   created_at: string;
-}
+};
 
-export interface MaintenanceSchedule {
+export type MaintenanceSchedule = {
   id: string;
   asset_id: string;
   name: string;
@@ -148,9 +148,9 @@ export interface MaintenanceSchedule {
   notes: string | null;
   created_at: string;
   updated_at: string;
-}
+};
 
-export interface MaintenanceRecord {
+export type MaintenanceRecord = {
   id: string;
   asset_id: string;
   schedule_id: string | null;
@@ -160,9 +160,9 @@ export interface MaintenanceRecord {
   performed_by: string | null;
   description: string | null;
   created_at: string;
-}
+};
 
-export interface AuditLog {
+export type AuditLog = {
   id: string;
   actor_id: string | null;
   action: string;
@@ -171,33 +171,42 @@ export interface AuditLog {
   before: Record<string, unknown> | null;
   after: Record<string, unknown> | null;
   created_at: string;
-}
+};
 
-export interface Profile {
+export type Profile = {
   id: string;
   full_name: string | null;
   role: Role;
   created_at: string;
   updated_at: string;
-}
+};
+
+type Table<Row> = {
+  Row: Row;
+  Insert: Partial<Row>;
+  Update: Partial<Row>;
+  Relationships: [];
+};
 
 export interface Database {
   public: {
     Tables: {
-      categories: { Row: Category; Insert: Partial<Category>; Update: Partial<Category> };
-      models: { Row: Model; Insert: Partial<Model>; Update: Partial<Model> };
-      locations: { Row: Location; Insert: Partial<Location>; Update: Partial<Location> };
-      assets: { Row: Asset; Insert: Partial<Asset>; Update: Partial<Asset> };
-      asset_images: { Row: AssetImage; Insert: Partial<AssetImage>; Update: Partial<AssetImage> };
-      project_types: { Row: ProjectType; Insert: Partial<ProjectType>; Update: Partial<ProjectType> };
-      projects: { Row: Project; Insert: Partial<Project>; Update: Partial<Project> };
-      project_items: { Row: ProjectItem; Insert: Partial<ProjectItem>; Update: Partial<ProjectItem> };
-      checkouts: { Row: Checkout; Insert: Partial<Checkout>; Update: Partial<Checkout> };
-      maintenance_schedules: { Row: MaintenanceSchedule; Insert: Partial<MaintenanceSchedule>; Update: Partial<MaintenanceSchedule> };
-      maintenance_records: { Row: MaintenanceRecord; Insert: Partial<MaintenanceRecord>; Update: Partial<MaintenanceRecord> };
-      audit_logs: { Row: AuditLog; Insert: Partial<AuditLog>; Update: Partial<AuditLog> };
-      profiles: { Row: Profile; Insert: Partial<Profile>; Update: Partial<Profile> };
+      categories: Table<Category>;
+      models: Table<Model>;
+      locations: Table<Location>;
+      assets: Table<Asset>;
+      asset_images: Table<AssetImage>;
+      project_types: Table<ProjectType>;
+      projects: Table<Project>;
+      project_items: Table<ProjectItem>;
+      checkouts: Table<Checkout>;
+      maintenance_schedules: Table<MaintenanceSchedule>;
+      maintenance_records: Table<MaintenanceRecord>;
+      audit_logs: Table<AuditLog>;
+      profiles: Table<Profile>;
     };
+    Views: Record<string, never>;
+    Functions: Record<string, never>;
     Enums: {
       role: Role;
       asset_kind: AssetKind;

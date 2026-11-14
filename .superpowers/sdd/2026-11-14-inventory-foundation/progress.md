@@ -1,3 +1,7 @@
 # SDD ledger — plan: docs/superpowers/plans/2026-11-14-inventory-foundation.md
 
 Ruling: fresh empty dir, no main to protect — working directly on `main`, no worktree. — nothing to shield — cost if wrong: none.
+
+Task 0: complete (commit 39144ba, scaffold+build green)
+Task 1: complete (schema+seed SQL written; live-DB apply deferred — no Supabase keys yet)
+Task 2: complete (clients + types, typecheck green)
