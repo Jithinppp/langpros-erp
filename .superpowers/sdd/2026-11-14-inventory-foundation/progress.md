@@ -5,3 +5,4 @@ Ruling: fresh empty dir, no main to protect — working directly on `main`, no w
 Task 0: complete (commit 39144ba, scaffold+build green)
 Task 1: complete (schema+seed SQL written; live-DB apply deferred — no Supabase keys yet)
 Task 2: complete (clients + types, typecheck green)
+Task 3: complete (auth: login + proxy guard + auto-profile; typecheck+build green)
