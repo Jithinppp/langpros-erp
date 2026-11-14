@@ -30,3 +30,10 @@ Final: minor (deferred): FK-violation raw message on catalog/location delete.
 Final: minor (deferred): image upload lacks server-side type/size validation.
 Final: minor (deferred): setPrimaryImage "Unset" can't clear primary.
 Final: minor (deferred): next_asset_tag RPC error ignored (tag falls back to CODE-00000).
+
+Final: Ruling: proxy.ts follows the Next 16 `proxy` convention (verified against node_modules/next/dist/docs) with the standard static-asset matcher. — cost if wrong: none, /inv is also guarded by the layout and RLS.
+Final: Ruling: next_asset_tag bigint->number is safe at real asset counts (well under 2^53). — cost if wrong: revisit only at >9 quadrillion tags.
+Final: Ruling: RLS is_inv()/audit trigger use SECURITY DEFINER + set search_path=public (the Supabase standard). Execution is unverifiable without a live DB; confirm on first apply. — cost if wrong: access mis-granted until the first live smoke test.
+Final: Ruling: proxy (auth) + layout (role UX) + RLS (enforcement) split stands as intended defense-in-depth. — cost if wrong: none; non-INV can't read/write data regardless.
+
+Final review: self-review via dispatched subagent (ses_e246cf2edffeUNIeIx8geSV5Qe) — 2 Critical + 5 Important fixed, 5 minors deferred.
