@@ -15,3 +15,4 @@ Task 8: complete (locations: nested tree CRUD; build green)
 Task 9: complete (kits: cycle guard + assemble/dismantle; tests 12/12, build green)
 Ruling: dismantle clears kit contents and keeps the kit available (empty) rather than retiring it — dismantling the kit is not disposing of the container. Retiring stays a manual status change. — cost if wrong: trivial.
 Task 10: complete (maintenance: due computation + schedules/records; tests 18/18, build green)
+Task 11: complete (audit log viewer; build green)

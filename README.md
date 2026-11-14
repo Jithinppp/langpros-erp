@@ -1,36 +1,93 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# LangPros ERP — Inventory
 
-## Getting Started
+Inventory management for an AV company. Next.js + Supabase, built INV-first.
+PM (projects) and TECH (checkout + mobile) come later on the same schema.
 
-First, run the development server:
+## Stack
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- **Next.js 16** (App Router, TypeScript, Tailwind CSS v4, Turbopack)
+- **Supabase** (Postgres, Auth, Storage, RLS)
+- **Vitest** for pure-logic unit tests
+
+## Setup
+
+### 1. Create a Supabase project
+
+1. Go to [supabase.com](https://supabase.com) and create a project.
+2. Note the **Project URL** and **anon key** from *Project Settings → API*.
+
+### 2. Apply the schema and seed
+
+Open the **SQL Editor** in the Supabase dashboard and run, in order:
+
+1. `supabase/migrations/0001_schema.sql`
+2. `supabase/migrations/0002_auto_profile.sql`
+3. `supabase/migrations/0003_next_asset_tag.sql`
+4. `supabase/migrations/0004_storage.sql`
+5. `supabase/seed.sql` (optional sample data)
+
+The seed bumps the asset-tag sequence past its sample tags, so generated tags
+won't collide.
+
+### 3. Create the INV user
+
+1. In the dashboard, go to **Authentication → Users → Add user** and create a
+   user with an email + password.
+2. The `0002` trigger auto-creates a `profiles` row with role `TECH`. Promote it:
+
+```sql
+update public.profiles set role = 'INV' where id = '<user-uuid>';
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+(`<user-uuid>` is shown in the Users table, or returned by the add-user step.)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 4. Configure the app
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+cp .env.local.example .env.local
+```
 
-## Learn More
+Fill in:
 
-To learn more about Next.js, take a look at the following resources:
+```
+NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon key>
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### 5. Run
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+npm install
+npm run dev
+```
 
-## Deploy on Vercel
+Open http://localhost:3000 and sign in as the INV user.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Scripts
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Command              | What it does                        |
+| -------------------- | ----------------------------------- |
+| `npm run dev`        | Start the dev server                |
+| `npm run build`      | Production build                    |
+| `npm run typecheck`  | `tsc --noEmit`                      |
+| `npm test`           | Vitest unit tests (pure logic)      |
+
+## Data model
+
+See `docs/superpowers/specs/2026-11-14-inventory-design.md` for the full
+schema and the decisions behind it. Hand-written DB types live in
+`lib/types.ts`; regenerate them later with `supabase gen types typescript`
+once the Supabase CLI is available.
+
+## Key behaviors
+
+- **Asset tags** are auto-generated as `{CATEGORY_CODE}-{NNNNN}` (kits are
+  `KIT-{NNNNN}`). The code comes from the model's top-level category.
+- **Kits** are just assets (`kind='kit'`); children keep their own identity
+  and are assigned via `parent_kit_id`. Dismantling empties the kit.
+- **Bulk items** have a `quantity` and `min_stock`; the dashboard flags
+  anything at or below `min_stock`.
+- **Maintenance** is either a recurring schedule (advances `next_due_date` on
+  each logged record) or an ad-hoc record.
+- **Audit trail** is written automatically by a DB trigger on every
+  create/update/delete of inventory records.
