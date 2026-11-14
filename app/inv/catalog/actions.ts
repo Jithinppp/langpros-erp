@@ -15,7 +15,7 @@ function num(formData: FormData, key: string): number | null {
   return Number.isNaN(n) ? null : n;
 }
 
-function fail(message: string, path = "/inv/catalog") {
+function fail(message: string, path = "/inv/catalog"): never {
   redirect(`${path}?error=${encodeURIComponent(message)}`);
 }
 
