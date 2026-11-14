@@ -11,3 +11,4 @@ Ruling: (inv) route group -> real inv/ folder so URLs are /inv/* and match the /
 Task 5: complete (equipment CRUD + tag generation; tests 8/8, typecheck+build green)
 Task 6: complete (images: storage migration + upload/delete/set-primary; typecheck+build green)
 Task 7: complete (catalog: category tree + model CRUD; typecheck+build green)
+Task 8: complete (locations: nested tree CRUD; build green)
