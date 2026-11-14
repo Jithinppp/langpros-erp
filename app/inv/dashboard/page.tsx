@@ -19,7 +19,7 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-8">
-      <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">
+      <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
         Dashboard
       </h1>
 
@@ -27,12 +27,12 @@ export default async function DashboardPage() {
         {cards.map((c) => (
           <div
             key={c.label}
-            className="rounded-xl border border-zinc-200 bg-white p-4"
+            className="rounded-xl border border-slate-200 bg-white shadow-sm p-4"
           >
-            <p className="text-sm text-zinc-500">{c.label}</p>
+            <p className="text-sm text-slate-500">{c.label}</p>
             <p
               className={`mt-1 text-2xl font-semibold ${
-                c.warn ? "text-amber-600" : "text-zinc-900"
+                c.warn ? "text-amber-600" : "text-slate-900"
               }`}
             >
               {c.value}
@@ -42,20 +42,20 @@ export default async function DashboardPage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="rounded-xl border border-zinc-200 bg-white p-4">
-          <h2 className="mb-3 text-sm font-semibold text-zinc-900">
+        <section className="rounded-xl border border-slate-200 bg-white shadow-sm p-4">
+          <h2 className="mb-3 text-sm font-semibold text-slate-900">
             Low stock
           </h2>
           {lowStockItems.length === 0 ? (
-            <p className="text-sm text-zinc-500">Nothing is low.</p>
+            <p className="text-sm text-slate-500">Nothing is low.</p>
           ) : (
-            <ul className="divide-y divide-zinc-100">
+            <ul className="divide-y divide-slate-100">
               {lowStockItems.map((item) => (
                 <li
                   key={item.id}
                   className="flex items-center justify-between py-2 text-sm"
                 >
-                  <span className="text-zinc-800">
+                  <span className="text-slate-800">
                     {item.name ?? "Unnamed item"}
                   </span>
                   <span className="font-medium text-amber-600">
@@ -67,20 +67,20 @@ export default async function DashboardPage() {
           )}
         </section>
 
-        <section className="rounded-xl border border-zinc-200 bg-white p-4">
-          <h2 className="mb-3 text-sm font-semibold text-zinc-900">
+        <section className="rounded-xl border border-slate-200 bg-white shadow-sm p-4">
+          <h2 className="mb-3 text-sm font-semibold text-slate-900">
             Due maintenance
           </h2>
           {dueMaintenance.length === 0 ? (
-            <p className="text-sm text-zinc-500">Nothing due.</p>
+            <p className="text-sm text-slate-500">Nothing due.</p>
           ) : (
-            <ul className="divide-y divide-zinc-100">
+            <ul className="divide-y divide-slate-100">
               {dueMaintenance.map((s) => (
                 <li
                   key={s.id}
                   className="flex items-center justify-between py-2 text-sm"
                 >
-                  <span className="text-zinc-800">
+                  <span className="text-slate-800">
                     {s.assets?.asset_tag ?? s.assets?.name ?? "Unknown asset"}
                     {" — "}
                     {s.name}
@@ -95,7 +95,7 @@ export default async function DashboardPage() {
         </section>
       </div>
 
-      <p className="text-sm text-zinc-500">
+      <p className="text-sm text-slate-500">
         Manage gear in{" "}
         <Link href="/inv/assets" className="font-medium underline">
           Assets

@@ -22,12 +22,12 @@ export default function AssetImages({
   const [state, formAction, pending] = useActionState(uploadAssetImage, undefined);
 
   return (
-    <section className="rounded-xl border border-zinc-200 bg-white p-4">
-      <h2 className="mb-3 text-sm font-semibold text-zinc-900">Photos</h2>
+    <section className="rounded-xl border border-slate-200 bg-white shadow-sm p-4">
+      <h2 className="mb-3 text-sm font-semibold text-slate-900">Photos</h2>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {images.map((img) => (
-          <div key={img.id} className="relative overflow-hidden rounded-md border border-zinc-200">
+          <div key={img.id} className="relative overflow-hidden rounded-md border border-slate-200">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={publicUrl(img.storage_path)}
@@ -35,7 +35,7 @@ export default function AssetImages({
               className="h-32 w-full object-cover"
             />
             {img.is_primary && (
-              <span className="absolute left-1 top-1 rounded bg-zinc-900/80 px-1.5 py-0.5 text-[10px] text-white">
+              <span className="absolute left-1 top-1 rounded bg-brand/80 px-1.5 py-0.5 text-[10px] text-white">
                 Cover
               </span>
             )}
@@ -43,7 +43,7 @@ export default function AssetImages({
               <form action={setPrimaryImage}>
                 <input type="hidden" name="id" value={img.id} />
                 <input type="hidden" name="asset_id" value={assetId} />
-                <button className="text-zinc-600 hover:text-zinc-900">
+                <button className="text-slate-600 hover:text-brand">
                   {img.is_primary ? "Unset" : "Set cover"}
                 </button>
               </form>
@@ -64,12 +64,12 @@ export default function AssetImages({
           type="file"
           name="file"
           accept="image/*"
-          className="text-sm text-zinc-600 file:mr-3 file:rounded-md file:border-0 file:bg-zinc-100 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-zinc-700"
+          className="text-sm text-slate-600 file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-slate-700"
         />
         <button
           type="submit"
           disabled={pending}
-          className="rounded-md bg-zinc-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-zinc-700 disabled:opacity-60"
+          className="rounded-xl bg-brand px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-dark disabled:opacity-60"
         >
           {pending ? "Uploading…" : "Upload"}
         </button>

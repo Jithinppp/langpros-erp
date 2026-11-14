@@ -39,12 +39,12 @@ export default async function AssetsPage({
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
           Assets
         </h1>
         <Link
           href="/inv/assets/new"
-          className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700"
+          className="rounded-xl bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark"
         >
           New asset
         </Link>
@@ -57,8 +57,8 @@ export default async function AssetsPage({
             href={`/inv/assets${k.value ? `?kind=${k.value}` : ""}`}
             className={`rounded-md px-3 py-1.5 text-sm ${
               (kind ?? "") === k.value
-                ? "bg-zinc-900 text-white"
-                : "bg-white text-zinc-700 border border-zinc-200 hover:bg-zinc-100"
+                ? "bg-brand text-white"
+                : "bg-white text-slate-700 border border-slate-200 hover:bg-slate-100"
             }`}
           >
             {k.label}
@@ -70,16 +70,16 @@ export default async function AssetsPage({
             name="q"
             defaultValue={q ?? ""}
             placeholder="Search tag, name, serial…"
-            className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm"
+            className="rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-1.5 text-sm"
           />
         </form>
       </div>
 
       {error && <p className="text-sm text-red-600">{error}</p>}
 
-      <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white">
+      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
         <table className="w-full text-sm">
-          <thead className="border-b border-zinc-200 text-left text-zinc-500">
+          <thead className="border-b border-slate-200 text-left text-slate-500">
             <tr>
               <th className="px-4 py-2 font-medium">Tag</th>
               <th className="px-4 py-2 font-medium">Name</th>
@@ -91,35 +91,35 @@ export default async function AssetsPage({
               <th className="px-4 py-2 font-medium"></th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-zinc-100">
+          <tbody className="divide-y divide-slate-100">
             {rows.map((a) => (
-              <tr key={a.id} className="hover:bg-zinc-50">
-                <td className="px-4 py-2 font-mono text-xs text-zinc-600">
+              <tr key={a.id} className="hover:bg-slate-50">
+                <td className="px-4 py-2 font-mono text-xs text-slate-600">
                   {a.asset_tag ?? "—"}
                 </td>
-                <td className="px-4 py-2 text-zinc-900">{a.name ?? "—"}</td>
-                <td className="px-4 py-2 text-zinc-600">{a.kind}</td>
-                <td className="px-4 py-2 text-zinc-600">
+                <td className="px-4 py-2 text-slate-900">{a.name ?? "—"}</td>
+                <td className="px-4 py-2 text-slate-600">{a.kind}</td>
+                <td className="px-4 py-2 text-slate-600">
                   {a.kind === "bulk" ? a.quantity : (a.serial_number ?? "—")}
                 </td>
-                <td className="px-4 py-2 text-zinc-600">
+                <td className="px-4 py-2 text-slate-600">
                   {a.models?.name ?? "—"}
                 </td>
-                <td className="px-4 py-2 text-zinc-600">
+                <td className="px-4 py-2 text-slate-600">
                   {a.locations?.name ?? "—"}
                 </td>
-                <td className="px-4 py-2 text-zinc-600">{a.status}</td>
+                <td className="px-4 py-2 text-slate-600">{a.status}</td>
                 <td className="px-4 py-2 text-right">
                   <div className="flex justify-end gap-2">
                     <Link
                       href={`/inv/assets/${a.id}`}
-                      className="text-zinc-500 hover:text-zinc-900"
+                      className="text-slate-500 hover:text-brand"
                     >
                       View
                     </Link>
                     <form action={deleteAsset}>
                       <input type="hidden" name="id" value={a.id} />
-                      <button className="text-zinc-500 hover:text-red-600">
+                      <button className="text-slate-500 hover:text-red-600">
                         Delete
                       </button>
                     </form>
@@ -129,7 +129,7 @@ export default async function AssetsPage({
             ))}
             {rows.length === 0 && (
               <tr>
-                <td colSpan={8} className="px-4 py-6 text-center text-zinc-500">
+                <td colSpan={8} className="px-4 py-6 text-center text-slate-500">
                   No assets found.
                 </td>
               </tr>

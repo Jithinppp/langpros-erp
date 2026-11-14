@@ -36,7 +36,7 @@ function CatTree({
   depth?: number;
 }) {
   return (
-    <ul className={depth > 0 ? "ml-4 border-l border-zinc-200 pl-2" : ""}>
+    <ul className={depth > 0 ? "ml-4 border-l border-slate-200 pl-2" : ""}>
       {nodes.map((n) => (
         <li key={n.id} className="py-0.5">
           <div className="flex items-center gap-2 text-sm">
@@ -44,15 +44,15 @@ function CatTree({
               href={`/inv/catalog?category=${n.id}`}
               className={`flex-1 rounded px-1.5 py-1 ${
                 selected === n.id
-                  ? "bg-zinc-900 text-white"
-                  : "text-zinc-700 hover:bg-zinc-100"
+                  ? "bg-brand text-white"
+                  : "text-slate-700 hover:bg-slate-100"
               }`}
             >
               {n.name}{" "}
               {n.code && (
                 <span
                   className={`font-mono text-xs ${
-                    selected === n.id ? "text-zinc-300" : "text-zinc-400"
+                    selected === n.id ? "text-slate-300" : "text-slate-400"
                   }`}
                 >
                   {n.code}
@@ -61,7 +61,7 @@ function CatTree({
             </a>
             <a
               href={`/inv/catalog?parent=${n.id}`}
-              className="text-xs text-zinc-400 hover:text-zinc-700"
+              className="text-xs text-slate-400 hover:text-slate-700"
               title="Add subcategory"
             >
               +child
@@ -123,19 +123,19 @@ export default async function CatalogPage({
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">
+      <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
         Catalog
       </h1>
 
       {error && <p className="text-sm text-red-600">{error}</p>}
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="rounded-xl border border-zinc-200 bg-white p-4">
-          <h2 className="mb-3 text-sm font-semibold text-zinc-900">Categories</h2>
+        <section className="rounded-xl border border-slate-200 bg-white shadow-sm p-4">
+          <h2 className="mb-3 text-sm font-semibold text-slate-900">Categories</h2>
           <CatTree nodes={tree} selected={category} parent={parent} />
 
-          <form action={createCategory} className="mt-4 space-y-2 border-t border-zinc-100 pt-4">
-            <p className="text-xs font-medium text-zinc-500">
+          <form action={createCategory} className="mt-4 space-y-2 border-t border-slate-100 pt-4">
+            <p className="text-xs font-medium text-slate-500">
               {parent ? "Add subcategory" : "New category"}
             </p>
             <div className="flex gap-2">
@@ -143,18 +143,18 @@ export default async function CatalogPage({
                 name="name"
                 placeholder="Name"
                 required
-                className="w-full rounded-md border border-zinc-300 px-3 py-1.5 text-sm"
+                className="w-full rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-1.5 text-sm"
               />
               <input
                 name="code"
                 placeholder="Code (AUD)"
-                className="w-28 rounded-md border border-zinc-300 px-3 py-1.5 text-sm"
+                className="w-28 rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-1.5 text-sm"
               />
             </div>
             <select
               name="parent_id"
               defaultValue={parent ?? ""}
-              className="w-full rounded-md border border-zinc-300 px-3 py-1.5 text-sm"
+              className="w-full rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-1.5 text-sm"
             >
               <option value="">— top level —</option>
               {categories?.map((c) => (
@@ -163,36 +163,36 @@ export default async function CatalogPage({
                 </option>
               ))}
             </select>
-            <button className="rounded-md bg-zinc-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-zinc-700">
+            <button className="rounded-xl bg-brand px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-dark">
               Add
             </button>
           </form>
         </section>
 
-        <section className="rounded-xl border border-zinc-200 bg-white p-4">
-          <h2 className="mb-3 text-sm font-semibold text-zinc-900">
+        <section className="rounded-xl border border-slate-200 bg-white shadow-sm p-4">
+          <h2 className="mb-3 text-sm font-semibold text-slate-900">
             {category ? "Models" : "Select a category"}
           </h2>
 
           {!category && (
-            <p className="text-sm text-zinc-500">
+            <p className="text-sm text-slate-500">
               Pick a category on the left to manage its models.
             </p>
           )}
 
           {category && (
             <>
-              <ul className="divide-y divide-zinc-100 text-sm">
+              <ul className="divide-y divide-slate-100 text-sm">
                 {models.map((m) => (
                   <li key={m.id} className="flex items-center justify-between py-2">
                     <div>
-                      <p className="text-zinc-900">
+                      <p className="text-slate-900">
                         {m.name}{" "}
                         {m.make && (
-                          <span className="text-zinc-400">— {m.make}</span>
+                          <span className="text-slate-400">— {m.make}</span>
                         )}
                       </p>
-                      <p className="text-xs text-zinc-500">
+                      <p className="text-xs text-slate-500">
                         {m.weight_kg != null && `${m.weight_kg} kg · `}
                         {m.dimensions ?? ""}
                         {m.replacement_cost != null &&
@@ -202,7 +202,7 @@ export default async function CatalogPage({
                     <div className="flex gap-2">
                       <a
                         href={`/inv/catalog?category=${category}&edit=${m.id}`}
-                        className="text-zinc-500 hover:text-zinc-900"
+                        className="text-slate-500 hover:text-brand"
                       >
                         Edit
                       </a>
@@ -217,15 +217,15 @@ export default async function CatalogPage({
                   </li>
                 ))}
                 {models.length === 0 && (
-                  <li className="py-2 text-zinc-500">No models yet.</li>
+                  <li className="py-2 text-slate-500">No models yet.</li>
                 )}
               </ul>
 
               <form
                 action={editing ? updateModel : createModel}
-                className="mt-4 space-y-2 border-t border-zinc-100 pt-4"
+                className="mt-4 space-y-2 border-t border-slate-100 pt-4"
               >
-                <p className="text-xs font-medium text-zinc-500">
+                <p className="text-xs font-medium text-slate-500">
                   {editing ? "Edit model" : "New model"}
                 </p>
                 {editing && <input type="hidden" name="id" value={editing.id} />}
@@ -236,13 +236,13 @@ export default async function CatalogPage({
                     placeholder="Model name"
                     required
                     defaultValue={editing?.name ?? ""}
-                    className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm"
+                    className="rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-1.5 text-sm"
                   />
                   <input
                     name="make"
                     placeholder="Make / brand"
                     defaultValue={editing?.make ?? ""}
-                    className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm"
+                    className="rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-1.5 text-sm"
                   />
                   <input
                     name="weight_kg"
@@ -250,13 +250,13 @@ export default async function CatalogPage({
                     step="0.01"
                     placeholder="Weight (kg)"
                     defaultValue={editing?.weight_kg ?? ""}
-                    className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm"
+                    className="rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-1.5 text-sm"
                   />
                   <input
                     name="dimensions"
                     placeholder="Dimensions"
                     defaultValue={editing?.dimensions ?? ""}
-                    className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm"
+                    className="rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-1.5 text-sm"
                   />
                   <input
                     name="replacement_cost"
@@ -264,7 +264,7 @@ export default async function CatalogPage({
                     step="0.01"
                     placeholder="Replacement cost"
                     defaultValue={editing?.replacement_cost ?? ""}
-                    className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm"
+                    className="rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-1.5 text-sm"
                   />
                 </div>
                 <textarea
@@ -272,9 +272,9 @@ export default async function CatalogPage({
                   placeholder="Description"
                   rows={2}
                   defaultValue={editing?.description ?? ""}
-                  className="w-full rounded-md border border-zinc-300 px-3 py-1.5 text-sm"
+                  className="w-full rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-1.5 text-sm"
                 />
-                <button className="rounded-md bg-zinc-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-zinc-700">
+                <button className="rounded-xl bg-brand px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-dark">
                   {editing ? "Save" : "Add model"}
                 </button>
               </form>

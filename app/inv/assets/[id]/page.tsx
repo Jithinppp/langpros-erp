@@ -51,14 +51,14 @@ export default async function AssetDetailPage({
   return (
     <div className="max-w-2xl space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
           {a.name ?? a.asset_tag ?? "Asset"}
         </h1>
         <div className="flex gap-3">
           {parentKit && (
             <Link
               href={`/inv/assets/${parentKit.id}`}
-              className="text-sm text-zinc-500 hover:text-zinc-900"
+              className="text-sm text-slate-500 hover:text-brand"
             >
               In kit: {parentKit.asset_tag ?? parentKit.name}
             </Link>
@@ -72,7 +72,7 @@ export default async function AssetDetailPage({
         </div>
       </div>
 
-      <div className="rounded-xl border border-zinc-200 bg-white p-6">
+      <div className="rounded-xl border border-slate-200 bg-white shadow-sm p-6">
         <AssetForm
           action={updateAsset}
           initial={a}

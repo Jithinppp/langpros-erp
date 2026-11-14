@@ -17,12 +17,12 @@ export default async function KitsPage({
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
           Kits
         </h1>
         <Link
           href="/inv/assets/new"
-          className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700"
+          className="rounded-xl bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark"
         >
           New kit
         </Link>
@@ -30,9 +30,9 @@ export default async function KitsPage({
 
       {error && <p className="text-sm text-red-600">{error}</p>}
 
-      <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white">
+      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
         <table className="w-full text-sm">
-          <thead className="border-b border-zinc-200 text-left text-zinc-500">
+          <thead className="border-b border-slate-200 text-left text-slate-500">
             <tr>
               <th className="px-4 py-2 font-medium">Tag</th>
               <th className="px-4 py-2 font-medium">Name</th>
@@ -40,18 +40,18 @@ export default async function KitsPage({
               <th className="px-4 py-2 font-medium"></th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-zinc-100">
+          <tbody className="divide-y divide-slate-100">
             {(kits ?? []).map((k) => (
-              <tr key={k.id} className="hover:bg-zinc-50">
-                <td className="px-4 py-2 font-mono text-xs text-zinc-600">
+              <tr key={k.id} className="hover:bg-slate-50">
+                <td className="px-4 py-2 font-mono text-xs text-slate-600">
                   {k.asset_tag ?? "—"}
                 </td>
-                <td className="px-4 py-2 text-zinc-900">{k.name ?? "—"}</td>
-                <td className="px-4 py-2 text-zinc-600">{k.status}</td>
+                <td className="px-4 py-2 text-slate-900">{k.name ?? "—"}</td>
+                <td className="px-4 py-2 text-slate-600">{k.status}</td>
                 <td className="px-4 py-2 text-right">
                   <Link
                     href={`/inv/kits/${k.id}`}
-                    className="text-zinc-500 hover:text-zinc-900"
+                    className="text-slate-500 hover:text-brand"
                   >
                     Manage
                   </Link>
@@ -60,7 +60,7 @@ export default async function KitsPage({
             ))}
             {(kits ?? []).length === 0 && (
               <tr>
-                <td colSpan={4} className="px-4 py-6 text-center text-zinc-500">
+                <td colSpan={4} className="px-4 py-6 text-center text-slate-500">
                   No kits yet. Create one from Assets (kind = kit).
                 </td>
               </tr>

@@ -11,10 +11,10 @@ export default async function NewAssetPage() {
 
   return (
     <div className="max-w-2xl space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">
+      <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
         New asset
       </h1>
-      <div className="rounded-xl border border-zinc-200 bg-white p-6">
+      <div className="rounded-xl border border-slate-200 bg-white shadow-sm p-6">
         <AssetForm
           action={createAsset}
           models={models.data ?? []}

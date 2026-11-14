@@ -42,7 +42,7 @@ export default async function MaintenancePage({
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">
+      <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
         Maintenance
       </h1>
 
@@ -50,45 +50,45 @@ export default async function MaintenancePage({
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="space-y-4">
-          <div className="rounded-xl border border-zinc-200 bg-white p-4">
-            <h2 className="mb-3 text-sm font-semibold text-zinc-900">
+          <div className="rounded-xl border border-slate-200 bg-white shadow-sm p-4">
+            <h2 className="mb-3 text-sm font-semibold text-slate-900">
               Due / overdue ({overdue.length})
             </h2>
             <ScheduleList rows={overdue} />
           </div>
 
-          <div className="rounded-xl border border-zinc-200 bg-white p-4">
-            <h2 className="mb-3 text-sm font-semibold text-zinc-900">Upcoming</h2>
+          <div className="rounded-xl border border-slate-200 bg-white shadow-sm p-4">
+            <h2 className="mb-3 text-sm font-semibold text-slate-900">Upcoming</h2>
             <ScheduleList rows={upcoming} />
           </div>
 
-          <div className="rounded-xl border border-zinc-200 bg-white p-4">
-            <h2 className="mb-3 text-sm font-semibold text-zinc-900">
+          <div className="rounded-xl border border-slate-200 bg-white shadow-sm p-4">
+            <h2 className="mb-3 text-sm font-semibold text-slate-900">
               Recent records
             </h2>
-            <ul className="divide-y divide-zinc-100 text-sm">
+            <ul className="divide-y divide-slate-100 text-sm">
               {(records.data as MaintenanceRecord[]).map((r) => (
                 <li key={r.id} className="flex justify-between py-1.5">
-                  <span className="text-zinc-700">
+                  <span className="text-slate-700">
                     {r.type} {r.description ? `— ${r.description}` : ""}
                   </span>
-                  <span className="text-zinc-400">{r.date}</span>
+                  <span className="text-slate-400">{r.date}</span>
                 </li>
               ))}
               {(records.data ?? []).length === 0 && (
-                <li className="py-1.5 text-zinc-500">No records yet.</li>
+                <li className="py-1.5 text-slate-500">No records yet.</li>
               )}
             </ul>
           </div>
         </section>
 
         <section className="space-y-4">
-          <div className="rounded-xl border border-zinc-200 bg-white p-4">
-            <h2 className="mb-3 text-sm font-semibold text-zinc-900">
+          <div className="rounded-xl border border-slate-200 bg-white shadow-sm p-4">
+            <h2 className="mb-3 text-sm font-semibold text-slate-900">
               New recurring schedule
             </h2>
             <form action={createSchedule} className="space-y-2">
-              <select name="asset_id" required className="w-full rounded-md border border-zinc-300 px-3 py-1.5 text-sm">
+              <select name="asset_id" required className="w-full rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-1.5 text-sm">
                 <option value="">Select asset…</option>
                 {(assets.data as Asset[]).map((a) => (
                   <option key={a.id} value={a.id}>
@@ -96,40 +96,40 @@ export default async function MaintenancePage({
                   </option>
                 ))}
               </select>
-              <input name="name" placeholder="e.g. Battery check" required className="w-full rounded-md border border-zinc-300 px-3 py-1.5 text-sm" />
+              <input name="name" placeholder="e.g. Battery check" required className="w-full rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-1.5 text-sm" />
               <div className="grid grid-cols-2 gap-2">
-                <select name="type" className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm">
+                <select name="type" className="rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-1.5 text-sm">
                   {TYPES.map((t) => (
                     <option key={t} value={t}>{t}</option>
                   ))}
                 </select>
-                <select name="frequency" className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm">
+                <select name="frequency" className="rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-1.5 text-sm">
                   {FREQUENCIES.map((f) => (
                     <option key={f} value={f}>{f}</option>
                   ))}
                 </select>
               </div>
               <div className="grid grid-cols-2 gap-2">
-                <label className="text-sm text-zinc-500">
+                <label className="text-sm text-slate-500">
                   Every (n)
-                  <input name="interval" type="number" min={1} defaultValue={1} className="mt-1 w-full rounded-md border border-zinc-300 px-3 py-1.5" />
+                  <input name="interval" type="number" min={1} defaultValue={1} className="mt-1 w-full rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-1.5" />
                 </label>
-                <label className="text-sm text-zinc-500">
+                <label className="text-sm text-slate-500">
                   First due (optional)
-                  <input name="next_due_date" type="date" className="mt-1 w-full rounded-md border border-zinc-300 px-3 py-1.5" />
+                  <input name="next_due_date" type="date" className="mt-1 w-full rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-1.5" />
                 </label>
               </div>
-              <textarea name="notes" placeholder="Notes" rows={2} className="w-full rounded-md border border-zinc-300 px-3 py-1.5 text-sm" />
-              <button className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700">
+              <textarea name="notes" placeholder="Notes" rows={2} className="w-full rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-1.5 text-sm" />
+              <button className="rounded-xl bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark">
                 Create schedule
               </button>
             </form>
           </div>
 
-          <div className="rounded-xl border border-zinc-200 bg-white p-4">
-            <h2 className="mb-3 text-sm font-semibold text-zinc-900">Log a record</h2>
+          <div className="rounded-xl border border-slate-200 bg-white shadow-sm p-4">
+            <h2 className="mb-3 text-sm font-semibold text-slate-900">Log a record</h2>
             <form action={logRecord} className="space-y-2">
-              <select name="asset_id" required className="w-full rounded-md border border-zinc-300 px-3 py-1.5 text-sm">
+              <select name="asset_id" required className="w-full rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-1.5 text-sm">
                 <option value="">Select asset…</option>
                 {(assets.data as Asset[]).map((a) => (
                   <option key={a.id} value={a.id}>
@@ -137,7 +137,7 @@ export default async function MaintenancePage({
                   </option>
                 ))}
               </select>
-              <select name="schedule_id" className="w-full rounded-md border border-zinc-300 px-3 py-1.5 text-sm">
+              <select name="schedule_id" className="w-full rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-1.5 text-sm">
                 <option value="">— ad-hoc (no schedule) —</option>
                 {all.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -146,19 +146,19 @@ export default async function MaintenancePage({
                 ))}
               </select>
               <div className="grid grid-cols-2 gap-2">
-                <select name="type" className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm">
+                <select name="type" className="rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-1.5 text-sm">
                   {TYPES.map((t) => (
                     <option key={t} value={t}>{t}</option>
                   ))}
                 </select>
-                <input name="date" type="date" defaultValue={today} className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm" />
+                <input name="date" type="date" defaultValue={today} className="rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-1.5 text-sm" />
               </div>
               <div className="grid grid-cols-2 gap-2">
-                <input name="cost" type="number" step="0.01" placeholder="Cost" className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm" />
-                <input name="performed_by" placeholder="Performed by" className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm" />
+                <input name="cost" type="number" step="0.01" placeholder="Cost" className="rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-1.5 text-sm" />
+                <input name="performed_by" placeholder="Performed by" className="rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-1.5 text-sm" />
               </div>
-              <textarea name="description" placeholder="Description" rows={2} className="w-full rounded-md border border-zinc-300 px-3 py-1.5 text-sm" />
-              <button className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700">
+              <textarea name="description" placeholder="Description" rows={2} className="w-full rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-1.5 text-sm" />
+              <button className="rounded-xl bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark">
                 Log record
               </button>
             </form>
@@ -170,18 +170,18 @@ export default async function MaintenancePage({
 }
 
 function ScheduleList({ rows }: { rows: ScheduleRow[] }) {
-  if (rows.length === 0) return <p className="text-sm text-zinc-500">Nothing here.</p>;
+  if (rows.length === 0) return <p className="text-sm text-slate-500">Nothing here.</p>;
   return (
-    <ul className="divide-y divide-zinc-100 text-sm">
+    <ul className="divide-y divide-slate-100 text-sm">
       {rows.map((s) => (
         <li key={s.id} className="flex items-center justify-between py-1.5">
-          <span className="text-zinc-800">
+          <span className="text-slate-800">
             {s.assets?.asset_tag ?? s.assets?.name ?? "?"} — {s.name}{" "}
-            <span className="text-xs text-zinc-400">
+            <span className="text-xs text-slate-400">
               ({s.frequency}, every {s.interval})
             </span>
           </span>
-          <span className="text-zinc-500">due {s.next_due_date ?? "—"}</span>
+          <span className="text-slate-500">due {s.next_due_date ?? "—"}</span>
         </li>
       ))}
     </ul>
