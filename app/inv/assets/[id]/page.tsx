@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import AssetForm from "../form";
+import AssetImages from "./images";
 import { updateAsset, deleteAsset } from "../actions";
 import type { Asset } from "@/lib/types";
 
@@ -18,7 +19,7 @@ export default async function AssetDetailPage({
   const { id } = await params;
   const supabase = await createServerClient();
 
-  const [asset, models, locations] = await Promise.all([
+  const [asset, models, locations, images] = await Promise.all([
     supabase
       .from("assets")
       .select("*, models(id, name), locations(id, name)")
@@ -26,6 +27,11 @@ export default async function AssetDetailPage({
       .single(),
     supabase.from("models").select("id, name").order("name"),
     supabase.from("locations").select("id, name").order("name"),
+    supabase
+      .from("asset_images")
+      .select("*")
+      .eq("asset_id", id)
+      .order("created_at"),
   ]);
 
   if (!asset.data) notFound();
@@ -75,6 +81,8 @@ export default async function AssetDetailPage({
           submitLabel="Save changes"
         />
       </div>
+
+      <AssetImages assetId={a.id} images={images.data ?? []} />
     </div>
   );
 }
