@@ -6,3 +6,5 @@ Task 0: complete (commit 39144ba, scaffold+build green)
 Task 1: complete (schema+seed SQL written; live-DB apply deferred — no Supabase keys yet)
 Task 2: complete (clients + types, typecheck green)
 Task 3: complete (auth: login + proxy guard + auto-profile; typecheck+build green)
+Task 4: complete (dashboard + inv layout; build green)
+Ruling: (inv) route group -> real inv/ folder so URLs are /inv/* and match the /inv proxy guard and login redirect.

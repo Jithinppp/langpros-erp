@@ -181,11 +181,19 @@ export type Profile = {
   updated_at: string;
 };
 
-type Table<Row> = {
+type Relationship = {
+  foreignKeyName: string;
+  columns: string[];
+  isOneToOne?: boolean;
+  referencedRelation: string;
+  referencedColumns: string[];
+};
+
+type Table<Row, Rels extends Relationship[] = []> = {
   Row: Row;
   Insert: Partial<Row>;
   Update: Partial<Row>;
-  Relationships: [];
+  Relationships: Rels;
 };
 
 export interface Database {
@@ -194,19 +202,50 @@ export interface Database {
       categories: Table<Category>;
       models: Table<Model>;
       locations: Table<Location>;
-      assets: Table<Asset>;
+      assets: Table<
+        Asset,
+        [
+          {
+            foreignKeyName: "assets_model_id_fkey";
+            columns: ["model_id"];
+            referencedRelation: "models";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "assets_location_id_fkey";
+            columns: ["location_id"];
+            referencedRelation: "locations";
+            referencedColumns: ["id"];
+          },
+        ]
+      >;
       asset_images: Table<AssetImage>;
       project_types: Table<ProjectType>;
       projects: Table<Project>;
       project_items: Table<ProjectItem>;
       checkouts: Table<Checkout>;
-      maintenance_schedules: Table<MaintenanceSchedule>;
+      maintenance_schedules: Table<
+        MaintenanceSchedule,
+        [
+          {
+            foreignKeyName: "maintenance_schedules_asset_id_fkey";
+            columns: ["asset_id"];
+            referencedRelation: "assets";
+            referencedColumns: ["id"];
+          },
+        ]
+      >;
       maintenance_records: Table<MaintenanceRecord>;
       audit_logs: Table<AuditLog>;
       profiles: Table<Profile>;
     };
     Views: Record<string, never>;
-    Functions: Record<string, never>;
+    Functions: {
+      next_asset_tag: {
+        Args: Record<string, never>;
+        Returns: number;
+      };
+    };
     Enums: {
       role: Role;
       asset_kind: AssetKind;
