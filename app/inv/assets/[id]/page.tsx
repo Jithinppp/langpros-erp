@@ -3,11 +3,11 @@ import { notFound } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import StatusBadge from "@/components/status-badge";
 import ConfirmAction from "@/components/confirm-action";
-import AssetForm from "../form";
 import AssetImages from "./images";
 import AssetLabel from "@/components/asset-label";
 import ScrollReset from "@/components/scroll-reset";
-import { updateAsset, deleteAsset } from "../actions";
+import AssetEditor from "@/components/asset-editor";
+import { deleteAsset } from "../actions";
 import { updateSchedule } from "@/app/inv/maintenance/actions";
 import { categoryOptions } from "@/lib/categories";
 import { orgName } from "@/lib/org";
@@ -48,8 +48,7 @@ export default async function AssetDetailPage({
   searchParams: Promise<{ edit?: string; maint?: string; error?: string }>;
 }) {
   const { id } = await params;
-  const { edit, maint, error } = await searchParams;
-  const editing = edit === "1";
+  const { maint, error } = await searchParams;
   const supabase = await createServerClient();
 
   const [asset, categories, locations, images, schedules, records] =
@@ -183,22 +182,13 @@ export default async function AssetDetailPage({
           </div>
 
           <div className="flex items-center gap-2">
-            {editing ? (
-              <button
-                type="submit"
-                form="asset-form"
-                className="inline-flex min-h-9 items-center rounded-[10px] bg-brand px-3 text-[13px] font-semibold text-white transition-colors hover:bg-brand-dark"
-              >
-                Save
-              </button>
-            ) : (
-              <Link
-                href={`/inv/assets/${a.id}?edit=1`}
-                className="inline-flex min-h-9 items-center rounded-[10px] border border-line bg-white px-3 text-[13px] font-medium text-ink transition-colors hover:bg-page"
-              >
-                Edit
-              </Link>
-            )}
+            <AssetEditor
+              asset={a}
+              categories={categoryOptions(categories.data ?? [])}
+              modelCategoryId={model?.category_id ?? null}
+              modelName={modelName}
+              locations={locations.data ?? []}
+            />
             <ConfirmAction
               action={deleteAsset}
               hidden={{ id: a.id }}
@@ -222,22 +212,8 @@ export default async function AssetDetailPage({
         />
       )}
 
-      {editing ? (
-        <div className="card">
-          <AssetForm
-            action={updateAsset}
-            initial={a}
-            categories={categoryOptions(categories.data ?? [])}
-            modelCategoryId={model?.category_id ?? null}
-            modelName={modelName}
-            locations={locations.data ?? []}
-            submitLabel="Save changes"
-            cancelHref={`/inv/assets/${a.id}`}
-          />
-        </div>
-      ) : (
-        <section className="card">
-          <h2 className="card-title">Details</h2>
+      <section className="card">
+        <h2 className="card-title">Details</h2>
           {filled.length === 0 ? (
             <p className="muted mt-2">No details recorded yet.</p>
           ) : (
@@ -248,7 +224,6 @@ export default async function AssetDetailPage({
             </dl>
           )}
         </section>
-      )}
 
       {a.kind === "kit" && (
         <section className="card">
