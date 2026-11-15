@@ -140,6 +140,7 @@ export default async function LocationsPage({
                 name="name"
                 placeholder="e.g. Rack 1"
                 required
+                maxLength={80}
                 defaultValue={editing?.name ?? ""}
                 className="input"
               />
@@ -150,7 +151,7 @@ export default async function LocationsPage({
                 name="parent_id"
                 defaultValue={editing?.parent_id ?? parent ?? ""}
                 disabled={!!editing}
-                className="input"
+                className="input select"
               >
                 <option value="">— top level —</option>
                 {locations?.map((location) => (

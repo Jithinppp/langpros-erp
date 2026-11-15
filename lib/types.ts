@@ -267,7 +267,17 @@ export interface Database {
           },
         ]
       >;
-      maintenance_records: Table<MaintenanceRecord>;
+      maintenance_records: Table<
+        MaintenanceRecord,
+        [
+          {
+            foreignKeyName: "maintenance_records_asset_id_fkey";
+            columns: ["asset_id"];
+            referencedRelation: "assets";
+            referencedColumns: ["id"];
+          },
+        ]
+      >;
       audit_logs: Table<AuditLog>;
       profiles: Table<Profile>;
     };

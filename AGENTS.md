@@ -7,3 +7,10 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Local Testing Rules (user instruction — do not violate)
+
+- NEVER open Chrome (or any browser) yourself to take screenshots or test UI. The user tests visually themselves.
+- NEVER run dev servers on ports 3000–3010 (those are the user's). If a server is needed for verification, use a port >=3011 and kill it immediately after.
+- NEVER sign up, log in, or create test users using the user's real email or any credentials on their machine. The user tests auth flows themselves.
+- If you start a background process (dev server, etc.), kill it before finishing the task. Leave no lingering processes.

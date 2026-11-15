@@ -80,7 +80,7 @@ export default async function LabelPage({
             <span className="text-[12px] text-muted">{displayName}</span>
             {data.serial_number && <span className="text-[12px] text-muted">SN {data.serial_number}</span>}
           </div>
-          <div className="mx-auto">{sticker}</div>
+          <div className="mx-auto" dangerouslySetInnerHTML={{ __html: sticker }} />
         </div>
 
         <div className="no-print px-4 py-4 space-y-4">

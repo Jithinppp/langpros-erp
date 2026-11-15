@@ -34,6 +34,7 @@ export default function AssetForm({
   submitLabel,
   cancelHref = "/inv/assets",
   onCancel,
+  initialKind,
 }: {
   action: (
     prev: AssetFormState,
@@ -47,9 +48,12 @@ export default function AssetForm({
   submitLabel: string;
   cancelHref?: string;
   onCancel?: () => void;
+  initialKind?: AssetKind;
 }) {
   const [state, formAction, pending] = useActionState(action, undefined);
-  const [kind, setKind] = useState<AssetKind>(initial?.kind ?? "serialized");
+  const [kind, setKind] = useState<AssetKind>(
+    initial?.kind ?? initialKind ?? "serialized",
+  );
 
   return (
     <form id="asset-form" action={formAction} className="space-y-6">
@@ -296,9 +300,6 @@ export default function AssetForm({
       )}
 
       <div className="form-actions">
-        <button type="submit" disabled={pending} className="btn-primary">
-          {pending ? "Saving…" : submitLabel}
-        </button>
         {onCancel ? (
           <button type="button" onClick={onCancel} className="btn-ghost">
             Cancel
@@ -308,6 +309,9 @@ export default function AssetForm({
             Cancel
           </Link>
         )}
+        <button type="submit" disabled={pending} className="btn-primary">
+          {pending ? "Saving…" : submitLabel}
+        </button>
       </div>
     </form>
   );

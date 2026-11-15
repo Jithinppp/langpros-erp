@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { generateAssetTag, rootCategoryCode } from "@/lib/assets";
+import { categoryScope } from "@/lib/categories";
 import {
   ASSET_KINDS,
   ASSET_STATUSES,
@@ -20,6 +21,7 @@ import {
   oneOf,
   text,
 } from "@/lib/validate";
+import { logServerError } from "@/lib/errors";
 
 export type AssetFormState = { error?: string } | undefined;
 
@@ -28,6 +30,34 @@ export type AssetHit = {
   name: string | null;
   asset_tag: string | null;
 };
+
+export type ModelHit = {
+  id: string;
+  name: string;
+  make: string | null;
+  category_id: string;
+};
+
+// Every model filed under a category, including the categories below it.
+export async function modelsInCategory(
+  categoryId: string,
+): Promise<ModelHit[]> {
+  const supabase = await createServerClient();
+  const { data: cats } = await supabase
+    .from("categories")
+    .select("id, parent_id");
+  const scope = categoryScope(cats ?? [], categoryId);
+  if (scope.length === 0) return [];
+
+  const { data } = await supabase
+    .from("models")
+    .select("id, name, make, category_id")
+    .in("category_id", scope)
+    .order("name")
+    .limit(500);
+
+  return (data as ModelHit[]) ?? [];
+}
 
 // Typeahead for the asset picker. Searches the database so the client never
 // has to download the whole inventory.
@@ -50,11 +80,6 @@ export async function searchAssets(query: string): Promise<AssetHit[]> {
 
   const { data } = await result;
   return (data as AssetHit[]) ?? [];
-}
-
-function str(formData: FormData, key: string): string | null {
-  const v = formData.get(key);
-  return typeof v === "string" && v.trim() !== "" ? v.trim() : null;
 }
 
 type Supabase = Awaited<ReturnType<typeof createServerClient>>;
@@ -84,7 +109,7 @@ function editableFields(formData: FormData, kind: AssetKind) {
   return {
     kind,
     name: text(formData, "name", 120),
-    model_id: str(formData, "model_id"),
+    model_id: text(formData, "model_id"),
     serial_number:
       kind === "serialized" ? text(formData, "serial_number", 80) : null,
     quantity:
@@ -118,7 +143,7 @@ function editableFields(formData: FormData, kind: AssetKind) {
       OWNERSHIPS,
       "owned",
     ),
-    location_id: str(formData, "location_id"),
+    location_id: text(formData, "location_id"),
     purchase_date: date(formData, "purchase_date", "Purchase date"),
     purchase_cost: number(formData, "purchase_cost", "Purchase cost", {
       min: 0,
@@ -155,8 +180,12 @@ export async function createAsset(
             "Could not determine a tag prefix — pick a model with a coded category.",
         };
       }
-      const { data } = await supabase.rpc("next_asset_tag");
-      assetTag = generateAssetTag(code, data ?? 0);
+      const { data, error: seqErr } = await supabase.rpc("next_asset_tag");
+      if (seqErr || !data) {
+        logServerError("assets.next_asset_tag", seqErr);
+        return { error: "Could not generate an asset tag. Try again." };
+      }
+      assetTag = generateAssetTag(code, data);
     }
 
     const { error } = await supabase
@@ -170,7 +199,10 @@ export async function createAsset(
         }
         return { error: "An asset with that tag already exists." };
       }
-      return { error: error.message };
+      logServerError("assets.create", error);
+      return {
+        error: "Could not save the asset. Check the values and try again.",
+      };
     }
   } catch (e) {
     if (e instanceof ValidationError) return { error: e.message };
@@ -183,7 +215,7 @@ export async function updateAsset(
   _prev: AssetFormState,
   formData: FormData,
 ): Promise<AssetFormState> {
-  const id = str(formData, "id");
+  const id = text(formData, "id");
   try {
     const supabase = await createServerClient();
     if (!id) return { error: "Missing asset id." };
@@ -209,7 +241,10 @@ export async function updateAsset(
       ) {
         return { error: "An asset with that serial number already exists." };
       }
-      return { error: error.message };
+      logServerError("assets.update", error);
+      return {
+        error: "Could not save the changes. Check the values and try again.",
+      };
     }
   } catch (e) {
     if (e instanceof ValidationError) return { error: e.message };
@@ -220,22 +255,30 @@ export async function updateAsset(
 
 export async function deleteAsset(formData: FormData) {
   const supabase = await createServerClient();
-  const id = str(formData, "id");
+  const id = text(formData, "id");
   if (!id) return;
 
-  // Remove Storage objects first; the DB row delete cascades asset_images.
+  // Read storage paths first, but only delete the files after the DB row delete
+  // succeeds — otherwise a restricted FK delete would destroy the photos while
+  // leaving the asset behind.
   const { data: images } = await supabase
     .from("asset_images")
     .select("storage_path")
     .eq("asset_id", id);
   const paths = (images ?? []).map((i) => i.storage_path);
-  if (paths.length > 0) {
-    await supabase.storage.from("asset-images").remove(paths);
-  }
 
   const { error } = await supabase.from("assets").delete().eq("id", id);
   if (error) {
-    redirect(`/inv/assets?error=${encodeURIComponent(error.message)}`);
+    logServerError("assets.delete", error);
+    redirect(
+      `/inv/assets?error=${encodeURIComponent(
+        "Could not delete the asset. It may still be in use.",
+      )}`,
+    );
+  }
+
+  if (paths.length > 0) {
+    await supabase.storage.from("asset-images").remove(paths);
   }
   redirect("/inv/assets");
 }

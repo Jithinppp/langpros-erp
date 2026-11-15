@@ -12,11 +12,7 @@ import {
   requiredText,
   text,
 } from "@/lib/validate";
-
-function str(formData: FormData, key: string): string | null {
-  const v = formData.get(key);
-  return typeof v === "string" && v.trim() !== "" ? v.trim() : null;
-}
+import { logServerError } from "@/lib/errors";
 
 function fail(message: string, path = "/inv/maintenance"): never {
   const sep = path.includes("?") ? "&" : "?";
@@ -26,7 +22,7 @@ function fail(message: string, path = "/inv/maintenance"): never {
 // Only same-app paths are allowed back, so a crafted form can't turn a
 // redirect into an open redirect.
 function back(formData: FormData, fallback = "/inv/maintenance"): string {
-  const to = str(formData, "return_to");
+  const to = text(formData, "return_to");
   return to && /^\/inv\/[A-Za-z0-9/_\-?=&%.]*$/.test(to) ? to : fallback;
 }
 
@@ -59,7 +55,10 @@ export async function createSchedule(formData: FormData) {
       next_due_date: nextDue,
       notes: text(formData, "notes", 1000),
     });
-    if (error) fail(error.message, to);
+    if (error) {
+      logServerError("maintenance.createSchedule", error);
+      fail("Could not save the schedule.", to);
+    }
   } catch (e) {
     if (e instanceof ValidationError) fail(e.message, to);
     throw e;
@@ -71,57 +70,59 @@ export async function logRecord(formData: FormData) {
   const supabase = await createServerClient();
   const to = back(formData);
 
-  let assetId: string;
-  let scheduleId: string | null;
-  let recordDate: string;
   try {
-    assetId = requiredText(formData, "asset_id", "Asset");
-    scheduleId = str(formData, "schedule_id");
-    recordDate =
+    const assetId = requiredText(formData, "asset_id", "Asset");
+    const scheduleId = text(formData, "schedule_id");
+    const recordDate =
       date(formData, "date", "Date") ?? formatDate(new Date());
+
+    const { error } = await supabase.from("maintenance_records").insert({
+      asset_id: assetId,
+      schedule_id: scheduleId,
+      type: oneOf<MaintType>(formData, "type", "Type", MAINT_TYPES, "service"),
+      date: recordDate,
+      cost: number(formData, "cost", "Cost", { min: 0, max: 100000000 }),
+      performed_by: text(formData, "performed_by", 120),
+      description: text(formData, "description", 1000),
+    });
+    if (error) {
+      logServerError("maintenance.logRecord", error);
+      fail("Could not log the record.", to);
+    }
+
+    if (scheduleId) {
+      const { data: sched } = await supabase
+        .from("maintenance_schedules")
+        .select("*")
+        .eq("id", scheduleId)
+        .single();
+      // Only advance the schedule when the logged record is not older than the
+      // last completed one — backfilling an old record must not rewind due dates.
+      if (sched && (!sched.last_done_date || recordDate >= sched.last_done_date)) {
+        const next = nextDueDate(
+          new Date(`${recordDate}T00:00:00`),
+          sched.frequency,
+          sched.interval,
+        );
+        await supabase
+          .from("maintenance_schedules")
+          .update({
+            last_done_date: recordDate,
+            next_due_date: formatDate(next),
+          })
+          .eq("id", scheduleId);
+      }
+    }
   } catch (e) {
     if (e instanceof ValidationError) fail(e.message, to);
     throw e;
-  }
-
-  const { error } = await supabase.from("maintenance_records").insert({
-    asset_id: assetId,
-    schedule_id: scheduleId,
-    type: oneOf<MaintType>(formData, "type", "Type", MAINT_TYPES, "service"),
-    date: recordDate,
-    cost: number(formData, "cost", "Cost", { min: 0, max: 100000000 }),
-    performed_by: text(formData, "performed_by", 120),
-    description: text(formData, "description", 1000),
-  });
-  if (error) fail(error.message, to);
-
-  if (scheduleId) {
-    const { data: sched } = await supabase
-      .from("maintenance_schedules")
-      .select("*")
-      .eq("id", scheduleId)
-      .single();
-    if (sched) {
-      const next = nextDueDate(
-        new Date(`${recordDate}T00:00:00`),
-        sched.frequency,
-        sched.interval,
-      );
-      await supabase
-        .from("maintenance_schedules")
-        .update({
-          last_done_date: recordDate,
-          next_due_date: formatDate(next),
-        })
-        .eq("id", scheduleId);
-    }
   }
   redirect(to);
 }
 
 export async function updateSchedule(formData: FormData) {
   const supabase = await createServerClient();
-  const id = str(formData, "id");
+  const id = text(formData, "id");
   const to = back(formData);
   if (!id) fail("Missing schedule.", to);
 
@@ -151,7 +152,10 @@ export async function updateSchedule(formData: FormData) {
         notes: text(formData, "notes", 1000),
       })
       .eq("id", id);
-    if (error) fail(error.message, to);
+    if (error) {
+      logServerError("maintenance.updateSchedule", error);
+      fail("Could not save the changes.", to);
+    }
   } catch (e) {
     if (e instanceof ValidationError) fail(e.message, to);
     throw e;

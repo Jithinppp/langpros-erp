@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import type { Role } from "@/lib/types";
 import { ValidationError, email, requiredText } from "@/lib/validate";
+import { logServerError } from "@/lib/errors";
 
 export type LoginState = { error?: string } | undefined;
 
@@ -28,7 +29,8 @@ export async function login(
     password,
   });
   if (error || !data.user) {
-    return { error: error?.message ?? "Sign in failed" };
+    logServerError("auth.login", error);
+    return { error: "Sign in failed. Check your email and password." };
   }
 
   const { data: profile } = await supabase

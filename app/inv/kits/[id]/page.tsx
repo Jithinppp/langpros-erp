@@ -10,11 +10,30 @@ type KitAsset = Asset & { models: { name: string | null } | null };
 
 export default async function KitDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ q?: string; error?: string }>;
 }) {
   const { id } = await params;
+  const { q, error } = await searchParams;
+  const cleanQ = q?.trim().replace(/[,%()]/g, " ") || "";
   const supabase = await createServerClient();
+
+  let availableQuery = supabase
+    .from("assets")
+    .select("*, models(name)")
+    .neq("kind", "bulk")
+    .is("parent_kit_id", null)
+    .neq("id", id)
+    .order("asset_tag")
+    .limit(100);
+
+  if (cleanQ) {
+    availableQuery = availableQuery.or(
+      `name.ilike.%${cleanQ}%,asset_tag.ilike.%${cleanQ}%,serial_number.ilike.%${cleanQ}%`,
+    );
+  }
 
   const [kit, contents, available] = await Promise.all([
     supabase
@@ -27,13 +46,7 @@ export default async function KitDetailPage({
       .select("*, models(name)")
       .eq("parent_kit_id", id)
       .order("asset_tag"),
-    supabase
-      .from("assets")
-      .select("*, models(name)")
-      .neq("kind", "bulk")
-      .is("parent_kit_id", null)
-      .neq("id", id)
-      .order("asset_tag"),
+    availableQuery,
   ]);
 
   if (!kit.data || kit.data.kind !== "kit") notFound();
@@ -86,6 +99,12 @@ export default async function KitDetailPage({
         </div>
       </div>
 
+      {error && (
+        <p className="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {error}
+        </p>
+      )}
+
       <section className="card">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="card-title">Contents</h2>
@@ -133,11 +152,36 @@ export default async function KitDetailPage({
       </section>
 
       <section className="card">
-        <h2 className="card-title mb-3">Add items to kit</h2>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="card-title">Add items to kit</h2>
+          <form action={`/inv/kits/${k.id}`} className="relative w-full sm:w-64">
+            <input
+              name="q"
+              defaultValue={q ?? ""}
+              placeholder="Filter by tag, name, serial"
+              aria-label="Filter available items"
+              className="w-full rounded-xl border border-line bg-white py-2 pr-3 pl-9 text-sm text-ink placeholder:text-muted focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none"
+            />
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted"
+            >
+              <circle cx="11" cy="11" r="6.5" />
+              <path d="m16 16 4 4" />
+            </svg>
+          </form>
+        </div>
 
         {available.data?.length === 0 ? (
           <p className="muted py-4">
-            No standalone serialized items or kits available.
+            {cleanQ
+              ? `No standalone items matching “${q}”.`
+              : "No standalone serialized items or kits available."}
           </p>
         ) : (
           <form action={assembleKit}>
@@ -168,7 +212,9 @@ export default async function KitDetailPage({
                 </li>
               ))}
             </ul>
-            <button className="btn-primary mt-4">Add selected</button>
+            <div className="form-actions">
+              <button className="btn-primary">Add selected</button>
+            </div>
           </form>
         )}
       </section>

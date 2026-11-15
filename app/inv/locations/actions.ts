@@ -2,12 +2,8 @@
 
 import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
-import { ValidationError, requiredText } from "@/lib/validate";
-
-function str(formData: FormData, key: string): string | null {
-  const v = formData.get(key);
-  return typeof v === "string" && v.trim() !== "" ? v.trim() : null;
-}
+import { ValidationError, requiredText, text } from "@/lib/validate";
+import { logServerError } from "@/lib/errors";
 
 function fail(message: string, path = "/inv/locations"): never {
   redirect(`${path}?error=${encodeURIComponent(message)}`);
@@ -24,15 +20,18 @@ export async function createLocation(formData: FormData) {
   }
   const { error } = await supabase.from("locations").insert({
     name,
-    parent_id: str(formData, "parent_id"),
+    parent_id: text(formData, "parent_id"),
   });
-  if (error) fail(error.message);
+  if (error) {
+    logServerError("locations.create", error);
+    fail("Could not save the location.");
+  }
   redirect("/inv/locations");
 }
 
 export async function updateLocation(formData: FormData) {
   const supabase = await createServerClient();
-  const id = str(formData, "id");
+  const id = text(formData, "id");
   if (!id) return;
   let name: string;
   try {
@@ -42,15 +41,23 @@ export async function updateLocation(formData: FormData) {
     throw e;
   }
   const { error } = await supabase.from("locations").update({ name }).eq("id", id);
-  if (error) fail(error.message);
+  if (error) {
+    logServerError("locations.update", error);
+    fail("Could not save the changes.");
+  }
   redirect("/inv/locations");
 }
 
 export async function deleteLocation(formData: FormData) {
   const supabase = await createServerClient();
-  const id = str(formData, "id");
+  const id = text(formData, "id");
   if (!id) return;
   const { error } = await supabase.from("locations").delete().eq("id", id);
-  if (error) fail(error.message);
+  if (error) {
+    logServerError("locations.delete", error);
+    fail(
+      "Could not delete the location. Sub-locations or assets may still use it.",
+    );
+  }
   redirect("/inv/locations");
 }

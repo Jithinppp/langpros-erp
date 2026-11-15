@@ -316,10 +316,11 @@ alter table public.maintenance_records enable row level security;
 alter table public.audit_logs enable row level security;
 alter table public.profiles enable row level security;
 
--- profiles: self access. `role` is not user-editable — promotion to INV is an
--- admin step done as postgres (which bypasses RLS).
+-- profiles: self access, plus INV can read all profiles (e.g. audit actor names).
+-- `role` is not user-editable — promotion to INV is an admin step done as
+-- postgres (which bypasses RLS).
 create policy profiles_select_own on public.profiles
-  for select using (id = auth.uid());
+  for select using (id = auth.uid() or public.is_inv());
 create policy profiles_insert_own on public.profiles
   for insert with check (id = auth.uid() and role = 'TECH');
 create policy profiles_update_own on public.profiles

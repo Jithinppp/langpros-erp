@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { searchAssets, type AssetHit } from "@/app/inv/assets/actions";
 
 function labelOf(asset: AssetHit): string {
@@ -23,6 +23,7 @@ export default function AssetPicker({
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  const listId = useId();
 
   useEffect(() => {
     if (!open) return;
@@ -70,7 +71,7 @@ export default function AssetPicker({
           autoComplete="off"
           role="combobox"
           aria-expanded={open}
-          aria-controls="asset-picker-list"
+          aria-controls={listId}
           aria-label={label}
           onFocus={() => {
             setOpen(true);
@@ -100,7 +101,7 @@ export default function AssetPicker({
 
       {open && (
         <ul
-          id="asset-picker-list"
+          id={listId}
           role="listbox"
           aria-label={label}
           className="absolute z-30 mt-1 max-h-64 w-full overflow-y-auto rounded-xl border border-line bg-white py-1 shadow-[0_12px_32px_rgba(16,17,20,0.12)]"
@@ -115,6 +116,8 @@ export default function AssetPicker({
             <li key={asset.id}>
               <button
                 type="button"
+                role="option"
+                aria-selected={selected === asset.id}
                 onClick={() => choose(asset)}
                 className="block w-full px-3 py-2 text-left text-[13px] text-ink transition-colors hover:bg-page"
               >

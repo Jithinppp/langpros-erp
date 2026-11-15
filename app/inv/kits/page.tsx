@@ -9,11 +9,22 @@ export default async function KitsPage({
 }) {
   const { error } = await searchParams;
   const supabase = await createServerClient();
-  const { data: kits } = await supabase
-    .from("assets")
-    .select("*")
-    .eq("kind", "kit")
-    .order("asset_tag");
+  const [{ data: kits }, { data: children }] = await Promise.all([
+    supabase.from("assets").select("*").eq("kind", "kit").order("asset_tag"),
+    supabase
+      .from("assets")
+      .select("parent_kit_id")
+      .not("parent_kit_id", "is", null),
+  ]);
+
+  const kitCounts = new Map<string, number>();
+  for (const child of children ?? []) {
+    if (!child.parent_kit_id) continue;
+    kitCounts.set(
+      child.parent_kit_id,
+      (kitCounts.get(child.parent_kit_id) ?? 0) + 1,
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -25,7 +36,7 @@ export default async function KitsPage({
             {kits?.length ?? 0} {kits?.length === 1 ? "kit" : "kits"}
           </p>
         </div>
-        <Link href="/inv/assets/new" className="btn-primary">
+        <Link href="/inv/assets/new?kind=kit" className="btn-primary">
           New kit
         </Link>
       </div>
@@ -44,13 +55,18 @@ export default async function KitsPage({
                 <th className="th">Tag</th>
                 <th className="th">Name</th>
                 <th className="th">Status</th>
-                <th className="th" />
+                <th className="th">Contents</th>
               </tr>
             </thead>
             <tbody className="row-divide">
               {(kits ?? []).map((kit) => (
-                <tr key={kit.id} className="hover:bg-soft/70">
+                <tr key={kit.id} className="relative transition-colors hover:bg-soft/70">
                   <td className="td font-mono text-xs text-muted">
+                    <Link
+                      href={`/inv/assets/${kit.id}`}
+                      aria-label={`Open ${kit.name ?? kit.asset_tag ?? "kit"}`}
+                      className="absolute inset-0 rounded-sm focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:ring-inset focus-visible:outline-none"
+                    />
                     {kit.asset_tag ?? "—"}
                   </td>
                   <td className="td font-medium text-ink">
@@ -59,13 +75,8 @@ export default async function KitsPage({
                   <td className="td">
                     <StatusBadge status={kit.status} />
                   </td>
-                  <td className="td text-right">
-                    <Link
-                      href={`/inv/kits/${kit.id}`}
-                      className="font-medium text-brand hover:text-brand-dark"
-                    >
-                      Manage
-                    </Link>
+                  <td className="td">
+                    {kitCounts.get(kit.id) ?? 0} items
                   </td>
                 </tr>
               ))}

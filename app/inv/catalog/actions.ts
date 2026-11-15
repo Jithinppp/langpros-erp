@@ -1,13 +1,12 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { ValidationError, number, requiredText, text } from "@/lib/validate";
+import { logServerError } from "@/lib/errors";
 
-function str(formData: FormData, key: string): string | null {
-  const v = formData.get(key);
-  return typeof v === "string" && v.trim() !== "" ? v.trim() : null;
-}
+export type ModelFormState = { error?: string } | undefined;
 
 function fail(message: string, path = "/inv/catalog"): never {
   redirect(`${path}?error=${encodeURIComponent(message)}`);
@@ -26,9 +25,12 @@ export async function createCategory(formData: FormData) {
     const { error } = await supabase.from("categories").insert({
       name,
       code,
-      parent_id: str(formData, "parent_id"),
+      parent_id: text(formData, "parent_id"),
     });
-    if (error) fail(error.message);
+    if (error) {
+      logServerError("catalog.createCategory", error);
+      fail("Could not save the category.");
+    }
   } catch (e) {
     if (e instanceof ValidationError) fail(e.message);
     throw e;
@@ -38,10 +40,13 @@ export async function createCategory(formData: FormData) {
 
 export async function deleteCategory(formData: FormData) {
   const supabase = await createServerClient();
-  const id = str(formData, "id");
+  const id = text(formData, "id");
   if (!id) return;
   const { error } = await supabase.from("categories").delete().eq("id", id);
-  if (error) fail(error.message);
+  if (error) {
+    logServerError("catalog.deleteCategory", error);
+    fail("Could not delete the category. Models or assets may still use it.");
+  }
   redirect("/inv/catalog");
 }
 
@@ -49,7 +54,7 @@ export async function deleteCategory(formData: FormData) {
 
 export async function createModel(formData: FormData) {
   const supabase = await createServerClient();
-  const categoryId = str(formData, "category_id");
+  const categoryId = text(formData, "category_id");
   if (!categoryId) fail("Pick a category first.");
   try {
     const name = requiredText(formData, "name", "Model name", 120);
@@ -68,7 +73,10 @@ export async function createModel(formData: FormData) {
         max: 100000000,
       }),
     });
-    if (error) fail(error.message, `/inv/catalog?category=${categoryId}`);
+    if (error) {
+      logServerError("catalog.createModel", error);
+      fail("Could not save the model.", `/inv/catalog?category=${categoryId}`);
+    }
   } catch (e) {
     if (e instanceof ValidationError) {
       fail(e.message, `/inv/catalog?category=${categoryId}`);
@@ -78,11 +86,13 @@ export async function createModel(formData: FormData) {
   redirect(`/inv/catalog?category=${categoryId}`);
 }
 
-export async function updateModel(formData: FormData) {
+export async function updateModel(
+  _prev: ModelFormState,
+  formData: FormData,
+): Promise<ModelFormState> {
   const supabase = await createServerClient();
-  const id = str(formData, "id");
-  const categoryId = str(formData, "category_id");
-  if (!id) return;
+  const id = text(formData, "id");
+  if (!id) return { error: "Missing model id." };
   try {
     const name = requiredText(formData, "name", "Model name", 120);
     const { error } = await supabase
@@ -102,22 +112,30 @@ export async function updateModel(formData: FormData) {
         }),
       })
       .eq("id", id);
-    if (error) fail(error.message, `/inv/catalog?category=${categoryId}`);
-  } catch (e) {
-    if (e instanceof ValidationError) {
-      fail(e.message, `/inv/catalog?category=${categoryId}`);
+    if (error) {
+      logServerError("catalog.updateModel", error);
+      return { error: "Could not save the changes." };
     }
+  } catch (e) {
+    if (e instanceof ValidationError) return { error: e.message };
     throw e;
   }
-  redirect(`/inv/catalog?category=${categoryId}`);
+  revalidatePath("/inv/catalog");
+  return {};
 }
 
 export async function deleteModel(formData: FormData) {
   const supabase = await createServerClient();
-  const id = str(formData, "id");
-  const categoryId = str(formData, "category_id");
+  const id = text(formData, "id");
+  const categoryId = text(formData, "category_id");
   if (!id) return;
   const { error } = await supabase.from("models").delete().eq("id", id);
-  if (error) fail(error.message, `/inv/catalog?category=${categoryId}`);
+  if (error) {
+    logServerError("catalog.deleteModel", error);
+    fail(
+      "Could not delete the model. Assets may still use it.",
+      `/inv/catalog?category=${categoryId}`,
+    );
+  }
   redirect(`/inv/catalog?category=${categoryId}`);
 }

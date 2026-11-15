@@ -29,46 +29,36 @@ export async function getDashboardData(): Promise<DashboardData> {
       .select("*", { count: "exact", head: true })
       .eq("kind", kind);
 
-  const [
-    total,
-    serialized,
-    bulk,
-    kit,
-    dueMaintenance,
-    bulkItems,
-    dueMaintenanceItems,
-  ] = await Promise.all([
-    supabase.from("assets").select("*", { count: "exact", head: true }),
-    countKind("serialized"),
-    countKind("bulk"),
-    countKind("kit"),
-    supabase
-      .from("maintenance_schedules")
-      .select("*", { count: "exact", head: true })
-      .lte("next_due_date", today),
-    supabase.from("assets").select("*").eq("kind", "bulk"),
-    supabase
-      .from("maintenance_schedules")
-      .select("*, assets(name, asset_tag)")
-      .lte("next_due_date", today)
-      .order("next_due_date"),
-  ]);
+  const [total, serialized, kit, bulkItems, dueMaintenanceItems] =
+    await Promise.all([
+      supabase.from("assets").select("*", { count: "exact", head: true }),
+      countKind("serialized"),
+      countKind("kit"),
+      supabase.from("assets").select("*").eq("kind", "bulk"),
+      supabase
+        .from("maintenance_schedules")
+        .select("*, assets(name, asset_tag)")
+        .lte("next_due_date", today)
+        .order("next_due_date"),
+    ]);
 
-  const lowStockList = (bulkItems.data ?? []).filter(
+  const allBulk = bulkItems.data ?? [];
+  const lowStockList = allBulk.filter(
     (a) => a.min_stock > 0 && a.quantity <= a.min_stock,
   );
+  const dueList =
+    (dueMaintenanceItems.data as unknown as DueMaintenance[]) ?? [];
 
   return {
     stats: {
       total: total.count ?? 0,
       serialized: serialized.count ?? 0,
-      bulk: bulk.count ?? 0,
+      bulk: allBulk.length,
       kit: kit.count ?? 0,
       lowStock: lowStockList.length,
-      dueMaintenance: dueMaintenance.count ?? 0,
+      dueMaintenance: dueList.length,
     },
     lowStockItems: lowStockList,
-    dueMaintenance:
-      (dueMaintenanceItems.data as unknown as DueMaintenance[]) ?? [],
+    dueMaintenance: dueList,
   };
 }

@@ -13,6 +13,10 @@ type ScheduleRow = MaintenanceSchedule & {
   assets: { name: string | null; asset_tag: string | null } | null;
 };
 
+type RecordRow = MaintenanceRecord & {
+  assets: { name: string | null; asset_tag: string | null } | null;
+};
+
 const TYPES: MaintType[] = ["repair", "service", "inspection", "safety_test"];
 const FREQUENCIES: Frequency[] = [
   "daily",
@@ -49,7 +53,7 @@ export default async function MaintenancePage({
       .order("next_due_date"),
     supabase
       .from("maintenance_records")
-      .select("*")
+      .select("*, assets(name, asset_tag)")
       .order("date", { ascending: false })
       .limit(20),
   ]);
@@ -105,20 +109,27 @@ export default async function MaintenancePage({
               <p className="muted py-3">No records yet.</p>
             ) : (
               <ul className="row-divide">
-                {(records.data as MaintenanceRecord[]).map((record) => (
+                {((records.data as unknown as RecordRow[]) ?? []).map((record) => (
                   <li
                     key={record.id}
                     className="flex items-center justify-between gap-3 py-2.5 text-sm"
                   >
-                    <span className="text-ink">
-                      <span className="capitalize">{record.type}</span>
-                      {record.description && (
-                        <span className="text-muted">
-                          {" "}
-                          — {record.description}
+                    <div className="min-w-0">
+                      <p className="truncate text-ink">
+                        {record.assets
+                          ? `${assetLabel(record.assets)} · `
+                          : ""}
+                        <span className="capitalize">
+                          {record.type.replace("_", " ")}
                         </span>
-                      )}
-                    </span>
+                        {record.description && (
+                          <span className="text-muted">
+                            {" "}
+                            — {record.description}
+                          </span>
+                        )}
+                      </p>
+                    </div>
                     <span className="shrink-0 text-xs text-muted">
                       {record.date}
                     </span>
@@ -147,7 +158,7 @@ export default async function MaintenancePage({
               <div className="form-grid">
                 <label>
                   <span className="label">Type</span>
-                  <select name="type" className="input capitalize">
+                  <select name="type" className="input select capitalize">
                     {TYPES.map((type) => (
                       <option key={type} value={type}>
                         {type.replace("_", " ")}
@@ -157,7 +168,7 @@ export default async function MaintenancePage({
                 </label>
                 <label>
                   <span className="label">Frequency</span>
-                  <select name="frequency" className="input capitalize">
+                  <select name="frequency" className="input select capitalize">
                     {FREQUENCIES.map((frequency) => (
                       <option key={frequency} value={frequency}>
                         {frequency}
@@ -203,7 +214,7 @@ export default async function MaintenancePage({
               <AssetPicker name="asset_id" label="Asset" />
               <label>
                 <span className="label">Schedule</span>
-                <select name="schedule_id" className="input">
+                <select name="schedule_id" className="input select">
                   <option value="">— ad-hoc (no schedule) —</option>
                   {all.map((schedule) => (
                     <option key={schedule.id} value={schedule.id}>
@@ -217,7 +228,7 @@ export default async function MaintenancePage({
               <div className="form-grid">
                 <label>
                   <span className="label">Type</span>
-                  <select name="type" className="input capitalize">
+                  <select name="type" className="input select capitalize">
                     {TYPES.map((type) => (
                       <option key={type} value={type}>
                         {type.replace("_", " ")}

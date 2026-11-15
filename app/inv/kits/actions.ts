@@ -3,11 +3,8 @@
 import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { wouldCreateCycle } from "@/lib/kits";
-
-function str(formData: FormData, key: string): string | null {
-  const v = formData.get(key);
-  return typeof v === "string" && v.trim() !== "" ? v.trim() : null;
-}
+import { text } from "@/lib/validate";
+import { logServerError } from "@/lib/errors";
 
 function fail(message: string, path = "/inv/kits"): never {
   redirect(`${path}?error=${encodeURIComponent(message)}`);
@@ -15,24 +12,46 @@ function fail(message: string, path = "/inv/kits"): never {
 
 export async function assembleKit(formData: FormData) {
   const supabase = await createServerClient();
-  const kitId = str(formData, "kit_id");
-  const childIds = formData.getAll("child_id").filter((v): v is string => typeof v === "string" && v !== "");
-  if (!kitId || childIds.length === 0) fail("Select at least one item.");
+  const kitId = text(formData, "kit_id");
+  const childIds = formData
+    .getAll("child_id")
+    .filter((v): v is string => typeof v === "string" && v !== "");
+  if (!kitId) fail("Missing kit.");
+  if (childIds.length === 0) {
+    fail("Select at least one item.", `/inv/kits/${kitId}`);
+  }
 
-  const { data: assets } = await supabase
-    .from("assets")
-    .select("id, parent_kit_id, kind");
-  const parentOf = new Map(
-    (assets ?? []).map((a) => [a.id, a.parent_kit_id] as [string, string | null]),
-  );
+  // Only kits can have parents in a kit chain, so loading kits + the selected
+  // children is enough to check target kind, bulk children, and cycles without
+  // scanning the whole assets table.
+  const [{ data: kits }, { data: children }] = await Promise.all([
+    supabase.from("assets").select("id, parent_kit_id, kind").eq("kind", "kit"),
+    supabase
+      .from("assets")
+      .select("id, parent_kit_id, kind")
+      .in("id", childIds),
+  ]);
+
+  const targetKit = (kits ?? []).find((k) => k.id === kitId);
+  if (!targetKit || targetKit.kind !== "kit") {
+    fail("Target asset is not a kit.");
+  }
+
+  const parentOf = new Map<string, string | null>();
+  for (const row of [...(kits ?? []), ...(children ?? [])]) {
+    parentOf.set(row.id, row.parent_kit_id);
+  }
 
   for (const childId of childIds) {
     if (wouldCreateCycle(kitId, childId, parentOf)) {
-      fail("Cannot add an item that would nest the kit inside itself.");
+      fail(
+        "Cannot add an item that would nest the kit inside itself.",
+        `/inv/kits/${kitId}`,
+      );
     }
-    const child = (assets ?? []).find((a) => a.id === childId);
+    const child = (children ?? []).find((a) => a.id === childId);
     if (child && child.kind === "bulk") {
-      fail("Bulk items cannot go inside a kit.");
+      fail("Bulk items cannot go inside a kit.", `/inv/kits/${kitId}`);
     }
   }
 
@@ -40,35 +59,71 @@ export async function assembleKit(formData: FormData) {
     .from("assets")
     .update({ parent_kit_id: kitId, location_id: null })
     .in("id", childIds);
-  if (error) fail(error.message, `/inv/kits/${kitId}`);
+  if (error) {
+    logServerError("kits.assemble", error);
+    fail("Could not add those items to the kit.", `/inv/kits/${kitId}`);
+  }
   redirect(`/inv/kits/${kitId}`);
 }
 
 export async function removeFromKit(formData: FormData) {
   const supabase = await createServerClient();
-  const childId = str(formData, "child_id");
-  const kitId = str(formData, "kit_id");
-  if (!childId) return;
-  await supabase
+  const childId = text(formData, "child_id");
+  const kitId = text(formData, "kit_id");
+  if (!childId || !kitId) return;
+
+  const { data: kit } = await supabase
     .from("assets")
-    .update({ parent_kit_id: null })
+    .select("location_id")
+    .eq("id", kitId)
+    .single();
+
+  const { error } = await supabase
+    .from("assets")
+    .update({
+      parent_kit_id: null,
+      location_id: kit?.location_id ?? null,
+    })
     .eq("id", childId);
+  if (error) {
+    logServerError("kits.removeFromKit", error);
+    fail("Could not remove the item from the kit.", `/inv/kits/${kitId}`);
+  }
   redirect(`/inv/kits/${kitId}`);
 }
 
 export async function dismantleKit(formData: FormData) {
   const supabase = await createServerClient();
-  const kitId = str(formData, "kit_id");
+  const kitId = text(formData, "kit_id");
   if (!kitId) return;
 
-  // Children go back to standalone; the empty kit stays available for refilling.
-  await supabase
+  const { data: kit } = await supabase
     .from("assets")
-    .update({ parent_kit_id: null })
+    .select("location_id")
+    .eq("id", kitId)
+    .single();
+
+  // Children go back to standalone at the kit's location; the empty kit stays
+  // available for refilling.
+  const { error: unpackErr } = await supabase
+    .from("assets")
+    .update({
+      parent_kit_id: null,
+      location_id: kit?.location_id ?? null,
+    })
     .eq("parent_kit_id", kitId);
-  await supabase
+  if (unpackErr) {
+    logServerError("kits.dismantle.unpack", unpackErr);
+    fail("Could not dismantle the kit.", `/inv/kits/${kitId}`);
+  }
+
+  const { error: statusErr } = await supabase
     .from("assets")
     .update({ status: "available" })
     .eq("id", kitId);
+  if (statusErr) {
+    logServerError("kits.dismantle.status", statusErr);
+    fail("Could not update the kit status.", `/inv/kits/${kitId}`);
+  }
   redirect("/inv/kits");
 }

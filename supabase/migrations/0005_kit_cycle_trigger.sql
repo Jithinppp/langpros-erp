@@ -5,10 +5,19 @@ returns trigger
 language plpgsql
 as $$
 declare
+  v_parent_kind public.asset_kind;
   v_cycle boolean;
 begin
   if new.parent_kit_id is null or new.id is null then
     return new;
+  end if;
+
+  select kind into v_parent_kind
+  from public.assets
+  where id = new.parent_kit_id;
+
+  if v_parent_kind is distinct from 'kit' then
+    raise exception 'Parent asset must be a kit';
   end if;
 
   with recursive chain(id) as (

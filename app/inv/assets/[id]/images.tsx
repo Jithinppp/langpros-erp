@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useRef } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import type { AssetImage } from "@/lib/types";
 import ConfirmAction from "@/components/confirm-action";
+import { useModalScrollLock } from "@/components/use-modal-scroll-lock";
 import {
   uploadAssetImage,
   deleteAssetImage,
@@ -15,12 +16,23 @@ function publicUrl(path: string): string {
 
 function PhotoZoom({ src }: { src: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const { lock, unlock } = useModalScrollLock();
+
+  useEffect(() => {
+    const el = dialog.current;
+    if (!el) return;
+    el.addEventListener("close", unlock);
+    return () => el.removeEventListener("close", unlock);
+  }, [unlock]);
 
   return (
     <>
       <button
         type="button"
-        onClick={() => dialog.current?.showModal()}
+        onClick={() => {
+          lock();
+          dialog.current?.showModal();
+        }}
         aria-label="View photo full size"
         className="block w-full cursor-zoom-in"
       >
@@ -33,7 +45,7 @@ function PhotoZoom({ src }: { src: string }) {
         onClick={(event) => {
           if (event.target === dialog.current) dialog.current?.close();
         }}
-        className="m-auto max-w-none bg-transparent p-0 backdrop:bg-[#101114]/80"
+        className="m-auto max-w-none overscroll-contain bg-transparent p-0 text-left whitespace-normal backdrop:bg-[#101114]/80"
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
@@ -78,6 +90,11 @@ export default function AssetImages({
               <form action={setPrimaryImage}>
                 <input type="hidden" name="id" value={img.id} />
                 <input type="hidden" name="asset_id" value={assetId} />
+                <input
+                  type="hidden"
+                  name="make_primary"
+                  value={img.is_primary ? "0" : "1"}
+                />
                 <button className="font-medium text-muted hover:text-brand">
                   {img.is_primary ? "Unset" : "Set cover"}
                 </button>

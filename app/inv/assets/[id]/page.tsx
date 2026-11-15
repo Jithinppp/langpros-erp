@@ -376,13 +376,13 @@ export default async function AssetDetailPage({
                       />
                     </label>
                     <div className="form-actions">
-                      <button className="btn-primary">Save schedule</button>
                       <Link
                         href={`/inv/assets/${a.id}`}
                         className="btn-ghost"
                       >
                         Cancel
                       </Link>
+                      <button className="btn-primary">Save schedule</button>
                     </div>
                   </form>
                 ) : (
