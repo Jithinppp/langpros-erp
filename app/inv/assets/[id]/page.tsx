@@ -6,9 +6,9 @@ import ConfirmAction from "@/components/confirm-action";
 import AssetForm from "../form";
 import AssetImages from "./images";
 import AssetLabel from "@/components/asset-label";
+import ScrollReset from "@/components/scroll-reset";
 import { updateAsset, deleteAsset } from "../actions";
-import { logRecord, updateSchedule } from "@/app/inv/maintenance/actions";
-import { formatDate } from "@/lib/maintenance";
+import { updateSchedule } from "@/app/inv/maintenance/actions";
 import { categoryOptions } from "@/lib/categories";
 import { orgName } from "@/lib/org";
 import type { Asset, Frequency, MaintType } from "@/lib/types";
@@ -144,22 +144,19 @@ export default async function AssetDetailPage({
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
+      <ScrollReset />
       <div>
         <Link
           href={
             parentKit
               ? `/inv/assets/${parentKit.id}`
-              : a.kind === "kit"
-                ? "/inv/kits"
-                : "/inv/assets"
+              : "/inv/assets"
           }
           className="link-quiet"
         >
           {parentKit
             ? `← ${parentKit.name ?? parentKit.asset_tag ?? "Kit"}`
-            : a.kind === "kit"
-              ? "← Kits"
-              : "← Assets"}
+            : "← Assets"}
         </Link>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -437,12 +434,14 @@ export default async function AssetDetailPage({
           </ul>
         )}
 
-        <div className="form-section mt-5">
-          <p className="section-label">History</p>
+        <details className="form-section mt-5">
+          <summary className="inline-flex cursor-pointer list-none items-center gap-2 rounded-md border border-line bg-white px-3 py-1.5 text-sm font-medium text-ink transition-colors hover:bg-page [&::-webkit-details-marker]:hidden">
+            Past maintenance logs ({(records.data ?? []).length})
+          </summary>
           {(records.data ?? []).length === 0 ? (
-            <p className="muted">No maintenance logged yet.</p>
+            <p className="muted mt-3">No maintenance logged yet.</p>
           ) : (
-            <ul className="row-divide">
+            <ul className="row-divide mt-3">
               {(records.data ?? []).map((record) => (
                 <li
                   key={record.id}
@@ -476,64 +475,7 @@ export default async function AssetDetailPage({
               ))}
             </ul>
           )}
-        </div>
-
-        <form action={logRecord} className="form-stack form-section mt-5">
-          <p className="section-label">Log a record</p>
-          <input type="hidden" name="asset_id" value={a.id} />
-          <input
-            type="hidden"
-            name="return_to"
-            value={`/inv/assets/${a.id}`}
-          />
-          <div className="form-grid">
-            <label>
-              <span className="label">Type</span>
-              <select name="type" className="input select capitalize">
-                {MAINT_TYPES.map((type) => (
-                  <option key={type} value={type}>
-                    {type.replace("_", " ")}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span className="label">Date</span>
-              <input
-                name="date"
-                type="date"
-                defaultValue={formatDate(new Date())}
-                className="input"
-              />
-            </label>
-            <label>
-              <span className="label">Cost</span>
-              <input
-                name="cost"
-                type="number"
-                step="0.01"
-                min={0}
-                className="input"
-              />
-            </label>
-            <label>
-              <span className="label">Performed by</span>
-              <input name="performed_by" maxLength={120} className="input" />
-            </label>
-          </div>
-          <label>
-            <span className="label">Description</span>
-            <textarea
-              name="description"
-              rows={2}
-              maxLength={1000}
-              className="input"
-            />
-          </label>
-          <div className="form-actions">
-            <button className="btn-primary">Log record</button>
-          </div>
-        </form>
+        </details>
       </section>
 
       <AssetImages assetId={a.id} images={images.data ?? []} />

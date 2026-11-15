@@ -60,9 +60,8 @@ export default function AssetLabel({
   return (
     <div className="space-y-6">
       <div className="card">
-        <div className="flex items-center justify-between gap-3">
+        <div className="mb-3 flex items-center gap-3">
           <h2 className="card-title">Label</h2>
-          <span className="badge bg-page text-muted">{assetTag}</span>
         </div>
 
         <div className="flex flex-col items-center gap-4 p-4 border border-line rounded-xl bg-page">
@@ -85,7 +84,7 @@ export default function AssetLabel({
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="mt-3 flex items-center gap-3">
           <button
             type="button"
             onClick={() => setFormat("qr")}
