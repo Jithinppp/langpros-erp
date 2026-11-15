@@ -9,6 +9,7 @@ import type {
   Condition,
   Ownership,
 } from "@/lib/types";
+import ModelPicker from "@/components/model-picker";
 import type { AssetFormState } from "./actions";
 
 const KINDS: AssetKind[] = ["serialized", "bulk", "kit"];
@@ -26,20 +27,26 @@ type Option = { id: string; name: string };
 export default function AssetForm({
   action,
   initial,
-  models,
+  categories,
+  modelCategoryId,
+  modelName,
   locations,
   submitLabel,
   cancelHref = "/inv/assets",
+  onCancel,
 }: {
   action: (
     prev: AssetFormState,
     formData: FormData,
   ) => Promise<AssetFormState>;
   initial?: Asset | null;
-  models: Option[];
+  categories: { id: string; path: string }[];
+  modelCategoryId?: string | null;
+  modelName?: string | null;
   locations: Option[];
   submitLabel: string;
   cancelHref?: string;
+  onCancel?: () => void;
 }) {
   const [state, formAction, pending] = useActionState(action, undefined);
   const [kind, setKind] = useState<AssetKind>(initial?.kind ?? "serialized");
@@ -59,7 +66,7 @@ export default function AssetForm({
               value={kind}
               onChange={(event) => setKind(event.target.value as AssetKind)}
               disabled={!!initial}
-              className="input capitalize"
+              className="input select capitalize"
             >
               {KINDS.map((option) => (
                 <option key={option} value={option}>
@@ -80,32 +87,28 @@ export default function AssetForm({
               name="name"
               defaultValue={initial?.name ?? ""}
               placeholder="e.g. ULXD2 #1"
+              maxLength={120}
               className="input"
             />
           </label>
 
-          <label>
-            <span className="label">Model</span>
-            <select
-              name="model_id"
-              defaultValue={initial?.model_id ?? ""}
-              className="input"
-            >
-              <option value="">— none —</option>
-              {models.map((model) => (
-                <option key={model.id} value={model.id}>
-                  {model.name}
-                </option>
-              ))}
-            </select>
-          </label>
+        </div>
 
+        <ModelPicker
+          categories={categories}
+          defaultValue={initial?.model_id ?? null}
+          defaultLabel={modelName ?? null}
+          defaultCategoryId={modelCategoryId ?? null}
+        />
+
+        <div className="form-grid">
           {kind === "serialized" && (
             <label>
               <span className="label">Serial number</span>
               <input
                 name="serial_number"
                 defaultValue={initial?.serial_number ?? ""}
+                maxLength={80}
                 className="input"
               />
             </label>
@@ -119,6 +122,7 @@ export default function AssetForm({
                   name="quantity"
                   type="number"
                   min={0}
+                  max={100000}
                   defaultValue={initial?.quantity ?? 0}
                   className="input"
                 />
@@ -129,6 +133,7 @@ export default function AssetForm({
                   name="min_stock"
                   type="number"
                   min={0}
+                  max={100000}
                   defaultValue={initial?.min_stock ?? 0}
                   className="input"
                 />
@@ -146,7 +151,7 @@ export default function AssetForm({
             <select
               name="status"
               defaultValue={initial?.status ?? "available"}
-              className="input capitalize"
+              className="input select capitalize"
             >
               {STATUSES.map((status) => (
                 <option key={status} value={status}>
@@ -161,7 +166,7 @@ export default function AssetForm({
             <select
               name="condition"
               defaultValue={initial?.condition ?? "good"}
-              className="input capitalize"
+              className="input select capitalize"
             >
               {CONDITIONS.map((condition) => (
                 <option key={condition} value={condition}>
@@ -176,7 +181,7 @@ export default function AssetForm({
             <select
               name="ownership"
               defaultValue={initial?.ownership ?? "owned"}
-              className="input capitalize"
+              className="input select capitalize"
             >
               {OWNERSHIPS.map((ownership) => (
                 <option key={ownership} value={ownership}>
@@ -191,7 +196,7 @@ export default function AssetForm({
             <select
               name="location_id"
               defaultValue={initial?.location_id ?? ""}
-              className="input"
+              className="input select"
             >
               <option value="">— none —</option>
               {locations.map((location) => (
@@ -212,6 +217,7 @@ export default function AssetForm({
             <input
               name="vendor"
               defaultValue={initial?.vendor ?? ""}
+              maxLength={120}
               className="input"
             />
           </label>
@@ -221,6 +227,7 @@ export default function AssetForm({
             <input
               name="invoice_no"
               defaultValue={initial?.invoice_no ?? ""}
+              maxLength={60}
               className="input"
             />
           </label>
@@ -230,6 +237,7 @@ export default function AssetForm({
             <input
               name="case_number"
               defaultValue={initial?.case_number ?? ""}
+              maxLength={60}
               className="input"
             />
           </label>
@@ -250,6 +258,7 @@ export default function AssetForm({
               name="purchase_cost"
               type="number"
               step="0.01"
+              min={0}
               defaultValue={initial?.purchase_cost ?? ""}
               className="input"
             />
@@ -273,6 +282,7 @@ export default function AssetForm({
           <textarea
             name="notes"
             rows={3}
+            maxLength={2000}
             defaultValue={initial?.notes ?? ""}
             className="input"
           />
@@ -289,9 +299,15 @@ export default function AssetForm({
         <button type="submit" disabled={pending} className="btn-primary">
           {pending ? "Saving…" : submitLabel}
         </button>
-        <Link href={cancelHref} className="btn-ghost">
-          Cancel
-        </Link>
+        {onCancel ? (
+          <button type="button" onClick={onCancel} className="btn-ghost">
+            Cancel
+          </button>
+        ) : (
+          <Link href={cancelHref} className="btn-ghost">
+            Cancel
+          </Link>
+        )}
       </div>
     </form>
   );

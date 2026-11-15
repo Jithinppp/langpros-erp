@@ -64,16 +64,8 @@ export default function AssetEditor({
               modelName={modelName}
               locations={locations}
               submitLabel="Save changes"
+              onCancel={() => dialog.current?.close()}
             />
-          </div>
-          <div className="mt-2 flex justify-end">
-            <button
-              type="button"
-              onClick={() => dialog.current?.close()}
-              className="btn-ghost"
-            >
-              Cancel
-            </button>
           </div>
         </div>
       </dialog>
