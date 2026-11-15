@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { getDashboardData } from "@/lib/queries/dashboard";
 
+const TILES = ["bg-tile-peach", "bg-tile-lilac", "bg-tile-lime", "bg-tile-sky"];
+
 export default async function DashboardPage() {
   const { stats, lowStockItems, dueMaintenance } = await getDashboardData();
 
@@ -18,48 +20,60 @@ export default async function DashboardPage() {
   ];
 
   return (
-    <div className="space-y-8">
-      <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-        Dashboard
-      </h1>
+    <div className="space-y-6">
+      <div>
+        <p className="section-label">Inventory</p>
+        <h1 className="page-title mt-1">Dashboard</h1>
+      </div>
 
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-        {cards.map((c) => (
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        {cards.map((card, index) => (
           <div
-            key={c.label}
-            className="rounded-xl border border-slate-200 bg-white shadow-sm p-4"
+            key={card.label}
+            className={`tile flex min-h-[132px] flex-col justify-between ${TILES[index % TILES.length]}`}
           >
-            <p className="text-sm text-slate-500">{c.label}</p>
-            <p
-              className={`mt-1 text-2xl font-semibold ${
-                c.warn ? "text-amber-600" : "text-slate-900"
-              }`}
-            >
-              {c.value}
-            </p>
+            <span className="inline-flex w-fit items-center rounded-full bg-white/70 px-2.5 py-1 text-xs font-medium text-ink">
+              {card.label}
+            </span>
+            <div>
+              <p
+                className={`text-3xl font-semibold tracking-tight sm:text-4xl ${
+                  card.warn ? "text-red-700" : "text-ink"
+                }`}
+              >
+                {card.value}
+              </p>
+              {card.warn && (
+                <p className="text-xs font-medium text-red-700/80">
+                  Needs attention
+                </p>
+              )}
+            </div>
           </div>
         ))}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section className="rounded-xl border border-slate-200 bg-white shadow-sm p-4">
-          <h2 className="mb-3 text-sm font-semibold text-slate-900">
-            Low stock
-          </h2>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section className="card">
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <h2 className="card-title">Low stock</h2>
+            <Link href="/inv/assets?kind=bulk" className="link-quiet">
+              View bulk items
+            </Link>
+          </div>
+
           {lowStockItems.length === 0 ? (
-            <p className="text-sm text-slate-500">Nothing is low.</p>
+            <p className="muted py-4">Nothing is low.</p>
           ) : (
-            <ul className="divide-y divide-slate-100">
+            <ul className="row-divide">
               {lowStockItems.map((item) => (
                 <li
                   key={item.id}
-                  className="flex items-center justify-between py-2 text-sm"
+                  className="flex items-center justify-between gap-3 py-3 text-sm"
                 >
-                  <span className="text-slate-800">
-                    {item.name ?? "Unnamed item"}
-                  </span>
-                  <span className="font-medium text-amber-600">
-                    {item.quantity} left (min {item.min_stock})
+                  <span className="text-ink">{item.name ?? "Unnamed item"}</span>
+                  <span className="font-medium text-amber-700">
+                    {item.quantity} left · min {item.min_stock}
                   </span>
                 </li>
               ))}
@@ -67,26 +81,32 @@ export default async function DashboardPage() {
           )}
         </section>
 
-        <section className="rounded-xl border border-slate-200 bg-white shadow-sm p-4">
-          <h2 className="mb-3 text-sm font-semibold text-slate-900">
-            Due maintenance
-          </h2>
+        <section className="card">
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <h2 className="card-title">Due maintenance</h2>
+            <Link href="/inv/maintenance" className="link-quiet">
+              Open maintenance
+            </Link>
+          </div>
+
           {dueMaintenance.length === 0 ? (
-            <p className="text-sm text-slate-500">Nothing due.</p>
+            <p className="muted py-4">Nothing due.</p>
           ) : (
-            <ul className="divide-y divide-slate-100">
-              {dueMaintenance.map((s) => (
+            <ul className="row-divide">
+              {dueMaintenance.map((schedule) => (
                 <li
-                  key={s.id}
-                  className="flex items-center justify-between py-2 text-sm"
+                  key={schedule.id}
+                  className="flex items-center justify-between gap-3 py-3 text-sm"
                 >
-                  <span className="text-slate-800">
-                    {s.assets?.asset_tag ?? s.assets?.name ?? "Unknown asset"}
+                  <span className="text-ink">
+                    {schedule.assets?.asset_tag ??
+                      schedule.assets?.name ??
+                      "Unknown asset"}
                     {" — "}
-                    {s.name}
+                    {schedule.name}
                   </span>
-                  <span className="font-medium text-red-600">
-                    due {s.next_due_date}
+                  <span className="shrink-0 font-medium text-red-600">
+                    {schedule.next_due_date}
                   </span>
                 </li>
               ))}
@@ -94,14 +114,6 @@ export default async function DashboardPage() {
           )}
         </section>
       </div>
-
-      <p className="text-sm text-slate-500">
-        Manage gear in{" "}
-        <Link href="/inv/assets" className="font-medium underline">
-          Assets
-        </Link>
-        .
-      </p>
     </div>
   );
 }

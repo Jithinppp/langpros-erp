@@ -1,11 +1,23 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState } from "react";
-import type { Asset, AssetKind, AssetStatus, Condition, Ownership } from "@/lib/types";
+import type {
+  Asset,
+  AssetKind,
+  AssetStatus,
+  Condition,
+  Ownership,
+} from "@/lib/types";
 import type { AssetFormState } from "./actions";
 
 const KINDS: AssetKind[] = ["serialized", "bulk", "kit"];
-const STATUSES: AssetStatus[] = ["available", "checked_out", "in_repair", "retired"];
+const STATUSES: AssetStatus[] = [
+  "available",
+  "checked_out",
+  "in_repair",
+  "retired",
+];
 const CONDITIONS: Condition[] = ["excellent", "good", "fair", "poor"];
 const OWNERSHIPS: Ownership[] = ["owned", "subrental", "client"];
 
@@ -18,7 +30,10 @@ export default function AssetForm({
   locations,
   submitLabel,
 }: {
-  action: (prev: AssetFormState, formData: FormData) => Promise<AssetFormState>;
+  action: (
+    prev: AssetFormState,
+    formData: FormData,
+  ) => Promise<AssetFormState>;
   initial?: Asset | null;
   models: Option[];
   locations: Option[];
@@ -28,242 +43,254 @@ export default function AssetForm({
   const [kind, setKind] = useState<AssetKind>(initial?.kind ?? "serialized");
 
   return (
-    <form action={formAction} className="space-y-4">
+    <form action={formAction} className="space-y-6">
       {initial && <input type="hidden" name="id" value={initial.id} />}
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label className="block text-sm">
-          <span className="mb-1 block font-medium text-slate-700">Kind</span>
-          {initial && <input type="hidden" name="kind" value={kind} />}
-          <select
-            name="kind"
-            value={kind}
-            onChange={(e) => setKind(e.target.value as AssetKind)}
-            disabled={!!initial}
-            className="w-full rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-2 text-sm disabled:bg-slate-100 disabled:text-slate-500"
-          >
-            {KINDS.map((k) => (
-              <option key={k} value={k}>
-                {k}
-              </option>
-            ))}
-          </select>
-          {initial && (
-            <span className="mt-1 block text-xs text-slate-400">
-              Kind can&apos;t be changed after creation.
-            </span>
-          )}
-        </label>
+      <div className="space-y-4">
+        <p className="section-label">Basics</p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label>
+            <span className="label">Kind</span>
+            {initial && <input type="hidden" name="kind" value={kind} />}
+            <select
+              name="kind"
+              value={kind}
+              onChange={(event) => setKind(event.target.value as AssetKind)}
+              disabled={!!initial}
+              className="input capitalize"
+            >
+              {KINDS.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
+            {initial && (
+              <span className="mt-1.5 block text-xs text-slate-400">
+                Kind can&apos;t be changed after creation.
+              </span>
+            )}
+          </label>
 
-        <label className="block text-sm">
-          <span className="mb-1 block font-medium text-slate-700">Name</span>
-          <input
-            name="name"
-            defaultValue={initial?.name ?? ""}
-            placeholder="e.g. ULXD2 #1"
-            className="w-full rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-2 text-sm"
-          />
-        </label>
-
-        <label className="block text-sm">
-          <span className="mb-1 block font-medium text-slate-700">Model</span>
-          <select
-            name="model_id"
-            defaultValue={initial?.model_id ?? ""}
-            className="w-full rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-2 text-sm"
-          >
-            <option value="">— none —</option>
-            {models.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.name}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        {kind === "serialized" && (
-          <label className="block text-sm">
-            <span className="mb-1 block font-medium text-slate-700">
-              Serial number
-            </span>
+          <label>
+            <span className="label">Name</span>
             <input
-              name="serial_number"
-              defaultValue={initial?.serial_number ?? ""}
-              className="w-full rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-2 text-sm"
+              name="name"
+              defaultValue={initial?.name ?? ""}
+              placeholder="e.g. ULXD2 #1"
+              className="input"
             />
           </label>
-        )}
 
-        {kind === "bulk" && (
-          <>
-            <label className="block text-sm">
-              <span className="mb-1 block font-medium text-slate-700">
-                Quantity
-              </span>
+          <label>
+            <span className="label">Model</span>
+            <select
+              name="model_id"
+              defaultValue={initial?.model_id ?? ""}
+              className="input"
+            >
+              <option value="">— none —</option>
+              {models.map((model) => (
+                <option key={model.id} value={model.id}>
+                  {model.name}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          {kind === "serialized" && (
+            <label>
+              <span className="label">Serial number</span>
               <input
-                name="quantity"
-                type="number"
-                min={0}
-                defaultValue={initial?.quantity ?? 0}
-                className="w-full rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-2 text-sm"
+                name="serial_number"
+                defaultValue={initial?.serial_number ?? ""}
+                className="input"
               />
             </label>
-            <label className="block text-sm">
-              <span className="mb-1 block font-medium text-slate-700">
-                Min stock (low-stock alert)
-              </span>
-              <input
-                name="min_stock"
-                type="number"
-                min={0}
-                defaultValue={initial?.min_stock ?? 0}
-                className="w-full rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-2 text-sm"
-              />
-            </label>
-          </>
-        )}
+          )}
 
-        <label className="block text-sm">
-          <span className="mb-1 block font-medium text-slate-700">Status</span>
-          <select
-            name="status"
-            defaultValue={initial?.status ?? "available"}
-            className="w-full rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-2 text-sm"
-          >
-            {STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
-        </label>
+          {kind === "bulk" && (
+            <>
+              <label>
+                <span className="label">Quantity</span>
+                <input
+                  name="quantity"
+                  type="number"
+                  min={0}
+                  defaultValue={initial?.quantity ?? 0}
+                  className="input"
+                />
+              </label>
+              <label>
+                <span className="label">Min stock (low-stock alert)</span>
+                <input
+                  name="min_stock"
+                  type="number"
+                  min={0}
+                  defaultValue={initial?.min_stock ?? 0}
+                  className="input"
+                />
+              </label>
+            </>
+          )}
+        </div>
+      </div>
 
-        <label className="block text-sm">
-          <span className="mb-1 block font-medium text-slate-700">Condition</span>
-          <select
-            name="condition"
-            defaultValue={initial?.condition ?? "good"}
-            className="w-full rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-2 text-sm"
-          >
-            {CONDITIONS.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-        </label>
+      <div className="space-y-4 border-t border-slate-100 pt-6">
+        <p className="section-label">Status & location</p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label>
+            <span className="label">Status</span>
+            <select
+              name="status"
+              defaultValue={initial?.status ?? "available"}
+              className="input capitalize"
+            >
+              {STATUSES.map((status) => (
+                <option key={status} value={status}>
+                  {status}
+                </option>
+              ))}
+            </select>
+          </label>
 
-        <label className="block text-sm">
-          <span className="mb-1 block font-medium text-slate-700">Ownership</span>
-          <select
-            name="ownership"
-            defaultValue={initial?.ownership ?? "owned"}
-            className="w-full rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-2 text-sm"
-          >
-            {OWNERSHIPS.map((o) => (
-              <option key={o} value={o}>
-                {o}
-              </option>
-            ))}
-          </select>
-        </label>
+          <label>
+            <span className="label">Condition</span>
+            <select
+              name="condition"
+              defaultValue={initial?.condition ?? "good"}
+              className="input capitalize"
+            >
+              {CONDITIONS.map((condition) => (
+                <option key={condition} value={condition}>
+                  {condition}
+                </option>
+              ))}
+            </select>
+          </label>
 
-        <label className="block text-sm">
-          <span className="mb-1 block font-medium text-slate-700">Location</span>
-          <select
-            name="location_id"
-            defaultValue={initial?.location_id ?? ""}
-            className="w-full rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-2 text-sm"
-          >
-            <option value="">— none —</option>
-            {locations.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.name}
-              </option>
-            ))}
-          </select>
-        </label>
+          <label>
+            <span className="label">Ownership</span>
+            <select
+              name="ownership"
+              defaultValue={initial?.ownership ?? "owned"}
+              className="input capitalize"
+            >
+              {OWNERSHIPS.map((ownership) => (
+                <option key={ownership} value={ownership}>
+                  {ownership}
+                </option>
+              ))}
+            </select>
+          </label>
 
-        <label className="block text-sm">
-          <span className="mb-1 block font-medium text-slate-700">Vendor</span>
-          <input
-            name="vendor"
-            defaultValue={initial?.vendor ?? ""}
-            className="w-full rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-2 text-sm"
-          />
-        </label>
+          <label>
+            <span className="label">Location</span>
+            <select
+              name="location_id"
+              defaultValue={initial?.location_id ?? ""}
+              className="input"
+            >
+              <option value="">— none —</option>
+              {locations.map((location) => (
+                <option key={location.id} value={location.id}>
+                  {location.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      </div>
 
-        <label className="block text-sm">
-          <span className="mb-1 block font-medium text-slate-700">Invoice no</span>
-          <input
-            name="invoice_no"
-            defaultValue={initial?.invoice_no ?? ""}
-            className="w-full rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-2 text-sm"
-          />
-        </label>
+      <div className="space-y-4 border-t border-slate-100 pt-6">
+        <p className="section-label">Purchase & documents</p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label>
+            <span className="label">Vendor</span>
+            <input
+              name="vendor"
+              defaultValue={initial?.vendor ?? ""}
+              className="input"
+            />
+          </label>
 
-        <label className="block text-sm">
-          <span className="mb-1 block font-medium text-slate-700">Case number</span>
-          <input
-            name="case_number"
-            defaultValue={initial?.case_number ?? ""}
-            className="w-full rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-2 text-sm"
-          />
-        </label>
+          <label>
+            <span className="label">Invoice no</span>
+            <input
+              name="invoice_no"
+              defaultValue={initial?.invoice_no ?? ""}
+              className="input"
+            />
+          </label>
 
-        <label className="block text-sm">
-          <span className="mb-1 block font-medium text-slate-700">Purchase date</span>
-          <input
-            name="purchase_date"
-            type="date"
-            defaultValue={initial?.purchase_date ?? ""}
-            className="w-full rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-2 text-sm"
-          />
-        </label>
+          <label>
+            <span className="label">Case number</span>
+            <input
+              name="case_number"
+              defaultValue={initial?.case_number ?? ""}
+              className="input"
+            />
+          </label>
 
-        <label className="block text-sm">
-          <span className="mb-1 block font-medium text-slate-700">Purchase cost</span>
-          <input
-            name="purchase_cost"
-            type="number"
-            step="0.01"
-            defaultValue={initial?.purchase_cost ?? ""}
-            className="w-full rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-2 text-sm"
-          />
-        </label>
+          <label>
+            <span className="label">Purchase date</span>
+            <input
+              name="purchase_date"
+              type="date"
+              defaultValue={initial?.purchase_date ?? ""}
+              className="input"
+            />
+          </label>
 
-        <label className="block text-sm">
-          <span className="mb-1 block font-medium text-slate-700">
-            Warranty until
-          </span>
-          <input
-            name="warranty_until"
-            type="date"
-            defaultValue={initial?.warranty_until ?? ""}
-            className="w-full rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-2 text-sm"
-          />
-        </label>
+          <label>
+            <span className="label">Purchase cost</span>
+            <input
+              name="purchase_cost"
+              type="number"
+              step="0.01"
+              defaultValue={initial?.purchase_cost ?? ""}
+              className="input"
+            />
+          </label>
 
-        <label className="block text-sm sm:col-span-2">
-          <span className="mb-1 block font-medium text-slate-700">Notes</span>
+          <label>
+            <span className="label">Warranty until</span>
+            <input
+              name="warranty_until"
+              type="date"
+              defaultValue={initial?.warranty_until ?? ""}
+              className="input"
+            />
+          </label>
+        </div>
+      </div>
+
+      <div className="border-t border-slate-100 pt-6">
+        <label>
+          <span className="label">Notes</span>
           <textarea
             name="notes"
-            rows={2}
+            rows={3}
             defaultValue={initial?.notes ?? ""}
-            className="w-full rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-2 text-sm"
+            className="input"
           />
         </label>
       </div>
 
-      {state?.error && <p className="text-sm text-red-600">{state.error}</p>}
+      {state?.error && (
+        <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">
+          {state.error}
+        </p>
+      )}
 
-      <button
-        type="submit"
-        disabled={pending}
-        className="rounded-xl bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark disabled:opacity-60"
-      >
-        {pending ? "Saving…" : submitLabel}
-      </button>
+      <div className="flex items-center gap-3 border-t border-slate-100 pt-6">
+        <button type="submit" disabled={pending} className="btn-primary">
+          {pending ? "Saving…" : submitLabel}
+        </button>
+        <Link href="/inv/assets" className="btn-ghost">
+          Cancel
+        </Link>
+      </div>
     </form>
   );
 }

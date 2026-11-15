@@ -10,7 +10,7 @@ type LocNode = Location & { children: LocNode[] };
 
 function buildTree(locs: Location[]): LocNode[] {
   const byId = new Map<string, LocNode>();
-  locs.forEach((l) => byId.set(l.id, { ...l, children: [] }));
+  locs.forEach((loc) => byId.set(loc.id, { ...loc, children: [] }));
   const roots: LocNode[] = [];
   byId.forEach((node) => {
     if (node.parent_id && byId.has(node.parent_id)) {
@@ -30,31 +30,40 @@ function LocTree({
   depth?: number;
 }) {
   return (
-    <ul className={depth > 0 ? "ml-4 border-l border-slate-200 pl-2" : ""}>
-      {nodes.map((n) => (
-        <li key={n.id} className="py-0.5">
-          <div className="flex items-center gap-2 text-sm">
-            <span className="flex-1 px-1.5 py-1 text-slate-700">{n.name}</span>
+    <ul
+      className={depth > 0 ? "ml-3 border-l border-slate-100 pl-2" : "space-y-1"}
+    >
+      {nodes.map((node) => (
+        <li key={node.id}>
+          <div className="flex items-center gap-1">
+            <span className="flex-1 rounded-lg px-3 py-2 text-sm text-slate-700">
+              {node.name}
+            </span>
             <a
-              href={`/inv/locations?edit=${n.id}&parent=${n.parent_id ?? ""}`}
-              className="text-xs text-slate-400 hover:text-slate-700"
+              href={`/inv/locations?edit=${node.id}&parent=${node.parent_id ?? ""}`}
+              className="rounded-lg px-2 py-1 text-xs text-slate-400 transition-colors hover:bg-slate-100 hover:text-ink"
             >
               rename
             </a>
             <a
-              href={`/inv/locations?parent=${n.id}`}
-              className="text-xs text-slate-400 hover:text-slate-700"
+              href={`/inv/locations?parent=${node.id}`}
+              className="rounded-lg px-2 py-1 text-xs text-slate-400 transition-colors hover:bg-slate-100 hover:text-ink"
             >
               +child
             </a>
             <form action={deleteLocation}>
-              <input type="hidden" name="id" value={n.id} />
-              <button className="text-xs text-red-400 hover:text-red-600">
-                del
+              <input type="hidden" name="id" value={node.id} />
+              <button
+                title="Delete location"
+                className="rounded-lg px-2 py-1 text-xs text-slate-300 transition-colors hover:bg-red-50 hover:text-red-600"
+              >
+                ✕
               </button>
             </form>
           </div>
-          {n.children.length > 0 && <LocTree nodes={n.children} depth={depth + 1} />}
+          {node.children.length > 0 && (
+            <LocTree nodes={node.children} depth={depth + 1} />
+          )}
         </li>
       ))}
     </ul>
@@ -86,54 +95,69 @@ export default async function LocationsPage({
   }
 
   return (
-    <div className="max-w-2xl space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-        Locations
-      </h1>
-
-      {error && <p className="text-sm text-red-600">{error}</p>}
-
-      <div className="rounded-xl border border-slate-200 bg-white shadow-sm p-4">
-        <LocTree nodes={tree} />
+    <div className="space-y-6">
+      <div>
+        <p className="section-label">Inventory</p>
+        <h1 className="page-title mt-1">Locations</h1>
+        <p className="muted mt-1">
+          Warehouses, racks and cabins — nested however you store gear.
+        </p>
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-white shadow-sm p-4">
-        <form
-          action={editing ? updateLocation : createLocation}
-          className="space-y-2"
-        >
-          <p className="text-xs font-medium text-slate-500">
-            {editing
-              ? "Rename location"
-              : parent
-                ? "Add child location"
-                : "New location"}
-          </p>
-          {editing && <input type="hidden" name="id" value={editing.id} />}
-          <input
-            name="name"
-            placeholder="Name (e.g. Rack 1)"
-            required
-            defaultValue={editing?.name ?? ""}
-            className="w-full rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-1.5 text-sm"
-          />
-          <select
-            name="parent_id"
-            defaultValue={editing?.parent_id ?? parent ?? ""}
-            disabled={!!editing}
-            className="w-full rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-1.5 text-sm disabled:opacity-50"
+      {error && (
+        <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">
+          {error}
+        </p>
+      )}
+
+      <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
+        <section className="card">
+          <h2 className="card-title mb-3">Storage tree</h2>
+          {tree.length === 0 ? (
+            <p className="muted py-4">No locations yet.</p>
+          ) : (
+            <LocTree nodes={tree} />
+          )}
+        </section>
+
+        <section className="card">
+          <form
+            action={editing ? updateLocation : createLocation}
+            className="space-y-3"
           >
-            <option value="">— top level —</option>
-            {locations?.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.name}
-              </option>
-            ))}
-          </select>
-          <button className="rounded-xl bg-brand px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-dark">
-            {editing ? "Save" : "Add"}
-          </button>
-        </form>
+            <p className="section-label">
+              {editing
+                ? "Rename location"
+                : parent
+                  ? "Add child location"
+                  : "New location"}
+            </p>
+            {editing && <input type="hidden" name="id" value={editing.id} />}
+            <input
+              name="name"
+              placeholder="Name (e.g. Rack 1)"
+              required
+              defaultValue={editing?.name ?? ""}
+              className="input"
+            />
+            <select
+              name="parent_id"
+              defaultValue={editing?.parent_id ?? parent ?? ""}
+              disabled={!!editing}
+              className="input"
+            >
+              <option value="">— top level —</option>
+              {locations?.map((location) => (
+                <option key={location.id} value={location.id}>
+                  {location.name}
+                </option>
+              ))}
+            </select>
+            <button className="btn-primary">
+              {editing ? "Save" : "Add location"}
+            </button>
+          </form>
+        </section>
       </div>
     </div>
   );

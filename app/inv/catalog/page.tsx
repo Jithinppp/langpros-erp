@@ -12,7 +12,7 @@ type CatNode = Category & { children: CatNode[] };
 
 function buildTree(cats: Category[]): CatNode[] {
   const byId = new Map<string, CatNode>();
-  cats.forEach((c) => byId.set(c.id, { ...c, children: [] }));
+  cats.forEach((cat) => byId.set(cat.id, { ...cat, children: [] }));
   const roots: CatNode[] = [];
   byId.forEach((node) => {
     if (node.parent_id && byId.has(node.parent_id)) {
@@ -27,59 +27,55 @@ function buildTree(cats: Category[]): CatNode[] {
 function CatTree({
   nodes,
   selected,
-  parent,
   depth = 0,
 }: {
   nodes: CatNode[];
   selected?: string;
-  parent?: string;
   depth?: number;
 }) {
   return (
-    <ul className={depth > 0 ? "ml-4 border-l border-slate-200 pl-2" : ""}>
-      {nodes.map((n) => (
-        <li key={n.id} className="py-0.5">
-          <div className="flex items-center gap-2 text-sm">
+    <ul className={depth > 0 ? "ml-3 border-l border-slate-100 pl-2" : "space-y-1"}>
+      {nodes.map((node) => (
+        <li key={node.id}>
+          <div className="flex items-center gap-1">
             <a
-              href={`/inv/catalog?category=${n.id}`}
-              className={`flex-1 rounded px-1.5 py-1 ${
-                selected === n.id
-                  ? "bg-brand text-white"
+              href={`/inv/catalog?category=${node.id}`}
+              className={`flex flex-1 items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm transition-colors ${
+                selected === node.id
+                  ? "bg-brand-soft font-medium text-brand"
                   : "text-slate-700 hover:bg-slate-100"
               }`}
             >
-              {n.name}{" "}
-              {n.code && (
+              <span>{node.name}</span>
+              {node.code && (
                 <span
                   className={`font-mono text-xs ${
-                    selected === n.id ? "text-slate-300" : "text-slate-400"
+                    selected === node.id ? "text-brand/70" : "text-slate-400"
                   }`}
                 >
-                  {n.code}
+                  {node.code}
                 </span>
               )}
             </a>
             <a
-              href={`/inv/catalog?parent=${n.id}`}
-              className="text-xs text-slate-400 hover:text-slate-700"
+              href={`/inv/catalog?parent=${node.id}`}
               title="Add subcategory"
+              className="rounded-lg px-2 py-1 text-sm text-slate-400 transition-colors hover:bg-slate-100 hover:text-ink"
             >
-              +child
+              +
             </a>
             <form action={deleteCategory}>
-              <input type="hidden" name="id" value={n.id} />
-              <button className="text-xs text-red-400 hover:text-red-600">
-                del
+              <input type="hidden" name="id" value={node.id} />
+              <button
+                title="Delete category"
+                className="rounded-lg px-2 py-1 text-xs text-slate-300 transition-colors hover:bg-red-50 hover:text-red-600"
+              >
+                ✕
               </button>
             </form>
           </div>
-          {n.children.length > 0 && (
-            <CatTree
-              nodes={n.children}
-              selected={selected}
-              parent={parent}
-              depth={depth + 1}
-            />
+          {node.children.length > 0 && (
+            <CatTree nodes={node.children} selected={selected} depth={depth + 1} />
           )}
         </li>
       ))}
@@ -117,25 +113,40 @@ export default async function CatalogPage({
     models = data ?? [];
   }
   if (edit) {
-    const { data } = await supabase.from("models").select("*").eq("id", edit).single();
+    const { data } = await supabase
+      .from("models")
+      .select("*")
+      .eq("id", edit)
+      .single();
     editing = data ?? null;
   }
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-        Catalog
-      </h1>
+      <div>
+        <p className="section-label">Inventory</p>
+        <h1 className="page-title mt-1">Catalog</h1>
+        <p className="muted mt-1">
+          Categories, subcategories and the models behind every asset.
+        </p>
+      </div>
 
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && (
+        <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">
+          {error}
+        </p>
+      )}
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section className="rounded-xl border border-slate-200 bg-white shadow-sm p-4">
-          <h2 className="mb-3 text-sm font-semibold text-slate-900">Categories</h2>
-          <CatTree nodes={tree} selected={category} parent={parent} />
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section className="card">
+          <h2 className="card-title mb-3">Categories</h2>
+          <CatTree nodes={tree} selected={category} />
 
-          <form action={createCategory} className="mt-4 space-y-2 border-t border-slate-100 pt-4">
-            <p className="text-xs font-medium text-slate-500">
+          <form
+            action={createCategory}
+            className="mt-5 space-y-3 border-t border-slate-100 pt-5"
+          >
+            <p className="section-label">
               {parent ? "Add subcategory" : "New category"}
             </p>
             <div className="flex gap-2">
@@ -143,73 +154,81 @@ export default async function CatalogPage({
                 name="name"
                 placeholder="Name"
                 required
-                className="w-full rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-1.5 text-sm"
+                className="input"
               />
               <input
                 name="code"
                 placeholder="Code (AUD)"
-                className="w-28 rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-1.5 text-sm"
+                className="input w-32 shrink-0"
               />
             </div>
             <select
               name="parent_id"
               defaultValue={parent ?? ""}
-              className="w-full rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-1.5 text-sm"
+              className="input"
             >
               <option value="">— top level —</option>
-              {categories?.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
+              {categories?.map((cat) => (
+                <option key={cat.id} value={cat.id}>
+                  {cat.name}
                 </option>
               ))}
             </select>
-            <button className="rounded-xl bg-brand px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-dark">
-              Add
-            </button>
+            <button className="btn-primary">Add category</button>
           </form>
         </section>
 
-        <section className="rounded-xl border border-slate-200 bg-white shadow-sm p-4">
-          <h2 className="mb-3 text-sm font-semibold text-slate-900">
+        <section className="card">
+          <h2 className="card-title mb-3">
             {category ? "Models" : "Select a category"}
           </h2>
 
           {!category && (
-            <p className="text-sm text-slate-500">
+            <p className="muted py-4">
               Pick a category on the left to manage its models.
             </p>
           )}
 
           {category && (
             <>
-              <ul className="divide-y divide-slate-100 text-sm">
-                {models.map((m) => (
-                  <li key={m.id} className="flex items-center justify-between py-2">
-                    <div>
-                      <p className="text-slate-900">
-                        {m.name}{" "}
-                        {m.make && (
-                          <span className="text-slate-400">— {m.make}</span>
+              <ul className="row-divide">
+                {models.map((model) => (
+                  <li
+                    key={model.id}
+                    className="flex items-center justify-between gap-3 py-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-ink">
+                        {model.name}
+                        {model.make && (
+                          <span className="font-normal text-slate-400">
+                            {" "}
+                            — {model.make}
+                          </span>
                         )}
                       </p>
-                      <p className="text-xs text-slate-500">
-                        {m.weight_kg != null && `${m.weight_kg} kg · `}
-                        {m.dimensions ?? ""}
-                        {m.replacement_cost != null &&
-                          ` · $${m.replacement_cost}`}
+                      <p className="mt-0.5 text-xs text-slate-500">
+                        {model.weight_kg != null && `${model.weight_kg} kg · `}
+                        {model.dimensions ?? ""}
+                        {model.replacement_cost != null &&
+                          ` · $${model.replacement_cost}`}
                       </p>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex shrink-0 items-center gap-3">
                       <a
-                        href={`/inv/catalog?category=${category}&edit=${m.id}`}
-                        className="text-slate-500 hover:text-brand"
+                        href={`/inv/catalog?category=${category}&edit=${model.id}`}
+                        className="text-xs font-medium text-slate-500 hover:text-brand"
                       >
                         Edit
                       </a>
                       <form action={deleteModel}>
-                        <input type="hidden" name="id" value={m.id} />
-                        <input type="hidden" name="category_id" value={category} />
-                        <button className="text-red-500 hover:text-red-700">
+                        <input type="hidden" name="id" value={model.id} />
+                        <input
+                          type="hidden"
+                          name="category_id"
+                          value={category}
+                        />
+                        <button className="text-xs font-medium text-slate-400 hover:text-red-600">
                           Delete
                         </button>
                       </form>
@@ -217,32 +236,36 @@ export default async function CatalogPage({
                   </li>
                 ))}
                 {models.length === 0 && (
-                  <li className="py-2 text-slate-500">No models yet.</li>
+                  <li className="py-3">
+                    <p className="muted">No models yet.</p>
+                  </li>
                 )}
               </ul>
 
               <form
                 action={editing ? updateModel : createModel}
-                className="mt-4 space-y-2 border-t border-slate-100 pt-4"
+                className="mt-5 space-y-3 border-t border-slate-100 pt-5"
               >
-                <p className="text-xs font-medium text-slate-500">
+                <p className="section-label">
                   {editing ? "Edit model" : "New model"}
                 </p>
-                {editing && <input type="hidden" name="id" value={editing.id} />}
+                {editing && (
+                  <input type="hidden" name="id" value={editing.id} />
+                )}
                 <input type="hidden" name="category_id" value={category} />
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid gap-3 sm:grid-cols-2">
                   <input
                     name="name"
                     placeholder="Model name"
                     required
                     defaultValue={editing?.name ?? ""}
-                    className="rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-1.5 text-sm"
+                    className="input"
                   />
                   <input
                     name="make"
                     placeholder="Make / brand"
                     defaultValue={editing?.make ?? ""}
-                    className="rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-1.5 text-sm"
+                    className="input"
                   />
                   <input
                     name="weight_kg"
@@ -250,13 +273,13 @@ export default async function CatalogPage({
                     step="0.01"
                     placeholder="Weight (kg)"
                     defaultValue={editing?.weight_kg ?? ""}
-                    className="rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-1.5 text-sm"
+                    className="input"
                   />
                   <input
                     name="dimensions"
                     placeholder="Dimensions"
                     defaultValue={editing?.dimensions ?? ""}
-                    className="rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-1.5 text-sm"
+                    className="input"
                   />
                   <input
                     name="replacement_cost"
@@ -264,7 +287,7 @@ export default async function CatalogPage({
                     step="0.01"
                     placeholder="Replacement cost"
                     defaultValue={editing?.replacement_cost ?? ""}
-                    className="rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-1.5 text-sm"
+                    className="input"
                   />
                 </div>
                 <textarea
@@ -272,10 +295,10 @@ export default async function CatalogPage({
                   placeholder="Description"
                   rows={2}
                   defaultValue={editing?.description ?? ""}
-                  className="w-full rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-1.5 text-sm"
+                  className="input"
                 />
-                <button className="rounded-xl bg-brand px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-dark">
-                  {editing ? "Save" : "Add model"}
+                <button className="btn-primary">
+                  {editing ? "Save model" : "Add model"}
                 </button>
               </form>
             </>

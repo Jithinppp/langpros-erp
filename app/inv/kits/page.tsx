@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createServerClient } from "@/lib/supabase/server";
+import StatusBadge from "@/components/status-badge";
 
 export default async function KitsPage({
   searchParams,
@@ -16,58 +17,76 @@ export default async function KitsPage({
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-          Kits
-        </h1>
-        <Link
-          href="/inv/assets/new"
-          className="rounded-xl bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark"
-        >
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="section-label">Inventory</p>
+          <h1 className="page-title mt-1">Kits</h1>
+          <p className="muted mt-1">
+            {kits?.length ?? 0} {kits?.length === 1 ? "kit" : "kits"}
+          </p>
+        </div>
+        <Link href="/inv/assets/new" className="btn-primary">
           New kit
         </Link>
       </div>
 
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && (
+        <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">
+          {error}
+        </p>
+      )}
 
-      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
-        <table className="w-full text-sm">
-          <thead className="border-b border-slate-200 text-left text-slate-500">
-            <tr>
-              <th className="px-4 py-2 font-medium">Tag</th>
-              <th className="px-4 py-2 font-medium">Name</th>
-              <th className="px-4 py-2 font-medium">Status</th>
-              <th className="px-4 py-2 font-medium"></th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {(kits ?? []).map((k) => (
-              <tr key={k.id} className="hover:bg-slate-50">
-                <td className="px-4 py-2 font-mono text-xs text-slate-600">
-                  {k.asset_tag ?? "—"}
-                </td>
-                <td className="px-4 py-2 text-slate-900">{k.name ?? "—"}</td>
-                <td className="px-4 py-2 text-slate-600">{k.status}</td>
-                <td className="px-4 py-2 text-right">
-                  <Link
-                    href={`/inv/kits/${k.id}`}
-                    className="text-slate-500 hover:text-brand"
-                  >
-                    Manage
-                  </Link>
-                </td>
-              </tr>
-            ))}
-            {(kits ?? []).length === 0 && (
+      <section className="card p-0">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[560px] text-sm">
+            <thead className="border-b border-slate-100 bg-slate-50/60">
               <tr>
-                <td colSpan={4} className="px-4 py-6 text-center text-slate-500">
-                  No kits yet. Create one from Assets (kind = kit).
-                </td>
+                <th className="th">Tag</th>
+                <th className="th">Name</th>
+                <th className="th">Status</th>
+                <th className="th" />
               </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody className="row-divide">
+              {(kits ?? []).map((kit) => (
+                <tr key={kit.id} className="hover:bg-slate-50/70">
+                  <td className="td font-mono text-xs text-slate-500">
+                    {kit.asset_tag ?? "—"}
+                  </td>
+                  <td className="td font-medium text-ink">
+                    {kit.name ?? "—"}
+                  </td>
+                  <td className="td">
+                    <StatusBadge status={kit.status} />
+                  </td>
+                  <td className="td text-right">
+                    <Link
+                      href={`/inv/kits/${kit.id}`}
+                      className="font-medium text-brand hover:text-brand-dark"
+                    >
+                      Manage
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+              {(kits ?? []).length === 0 && (
+                <tr>
+                  <td colSpan={4} className="px-4 py-10 text-center">
+                    <p className="text-sm font-medium text-ink">No kits yet</p>
+                    <p className="muted mt-1">
+                      Create one from{" "}
+                      <Link href="/inv/assets/new" className="text-brand">
+                        Assets
+                      </Link>{" "}
+                      with kind “kit”.
+                    </p>
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
   );
 }

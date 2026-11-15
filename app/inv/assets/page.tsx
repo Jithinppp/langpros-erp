@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createServerClient } from "@/lib/supabase/server";
+import StatusBadge from "@/components/status-badge";
 import { deleteAsset } from "./actions";
 import type { Asset, AssetKind } from "@/lib/types";
 
@@ -30,7 +31,9 @@ export default async function AssetsPage({
 
   if (kind) query = query.eq("kind", kind as AssetKind);
   if (q) {
-    query = query.or(`name.ilike.%${q}%,asset_tag.ilike.%${q}%,serial_number.ilike.%${q}%`);
+    query = query.or(
+      `name.ilike.%${q}%,asset_tag.ilike.%${q}%,serial_number.ilike.%${q}%`,
+    );
   }
 
   const { data } = await query;
@@ -38,105 +41,150 @@ export default async function AssetsPage({
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-          Assets
-        </h1>
-        <Link
-          href="/inv/assets/new"
-          className="rounded-xl bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark"
-        >
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="section-label">Inventory</p>
+          <h1 className="page-title mt-1">Assets</h1>
+          <p className="muted mt-1">
+            {rows.length} {rows.length === 1 ? "item" : "items"}
+            {q ? ` matching “${q}”` : ""}
+          </p>
+        </div>
+        <Link href="/inv/assets/new" className="btn-primary">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            aria-hidden="true"
+            className="h-4 w-4"
+          >
+            <path d="M12 5v14M5 12h14" />
+          </svg>
           New asset
         </Link>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        {KINDS.map((k) => (
-          <Link
-            key={k.value}
-            href={`/inv/assets${k.value ? `?kind=${k.value}` : ""}`}
-            className={`rounded-md px-3 py-1.5 text-sm ${
-              (kind ?? "") === k.value
-                ? "bg-brand text-white"
-                : "bg-white text-slate-700 border border-slate-200 hover:bg-slate-100"
-            }`}
-          >
-            {k.label}
-          </Link>
-        ))}
-        <form className="ml-auto" action="/inv/assets">
-          {kind && <input type="hidden" name="kind" value={kind} />}
-          <input
-            name="q"
-            defaultValue={q ?? ""}
-            placeholder="Search tag, name, serial…"
-            className="rounded-md border border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 px-3 py-1.5 text-sm"
-          />
-        </form>
-      </div>
+      {error && (
+        <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">
+          {error}
+        </p>
+      )}
 
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      <section className="card p-0">
+        <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+          <div className="flex flex-wrap gap-1.5">
+            {KINDS.map((option) => (
+              <Link
+                key={option.value}
+                href={`/inv/assets${option.value ? `?kind=${option.value}` : ""}`}
+                className={
+                  (kind ?? "") === option.value ? "pill-active" : "pill"
+                }
+              >
+                {option.label}
+              </Link>
+            ))}
+          </div>
 
-      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
-        <table className="w-full text-sm">
-          <thead className="border-b border-slate-200 text-left text-slate-500">
-            <tr>
-              <th className="px-4 py-2 font-medium">Tag</th>
-              <th className="px-4 py-2 font-medium">Name</th>
-              <th className="px-4 py-2 font-medium">Kind</th>
-              <th className="px-4 py-2 font-medium">Serial / Qty</th>
-              <th className="px-4 py-2 font-medium">Model</th>
-              <th className="px-4 py-2 font-medium">Location</th>
-              <th className="px-4 py-2 font-medium">Status</th>
-              <th className="px-4 py-2 font-medium"></th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {rows.map((a) => (
-              <tr key={a.id} className="hover:bg-slate-50">
-                <td className="px-4 py-2 font-mono text-xs text-slate-600">
-                  {a.asset_tag ?? "—"}
-                </td>
-                <td className="px-4 py-2 text-slate-900">{a.name ?? "—"}</td>
-                <td className="px-4 py-2 text-slate-600">{a.kind}</td>
-                <td className="px-4 py-2 text-slate-600">
-                  {a.kind === "bulk" ? a.quantity : (a.serial_number ?? "—")}
-                </td>
-                <td className="px-4 py-2 text-slate-600">
-                  {a.models?.name ?? "—"}
-                </td>
-                <td className="px-4 py-2 text-slate-600">
-                  {a.locations?.name ?? "—"}
-                </td>
-                <td className="px-4 py-2 text-slate-600">{a.status}</td>
-                <td className="px-4 py-2 text-right">
-                  <div className="flex justify-end gap-2">
+          <form action="/inv/assets" className="relative w-full sm:w-64">
+            {kind && <input type="hidden" name="kind" value={kind} />}
+            <input
+              name="q"
+              defaultValue={q ?? ""}
+              placeholder="Search tag, name, serial"
+              aria-label="Search assets"
+              className="w-full rounded-full border border-slate-200 bg-slate-50 py-2 pr-4 pl-9 text-sm text-ink placeholder:text-slate-400 focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/15 focus:outline-none"
+            />
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400"
+            >
+              <circle cx="11" cy="11" r="6.5" />
+              <path d="m16 16 4 4" />
+            </svg>
+          </form>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[860px] text-sm">
+            <thead className="border-y border-slate-100 bg-slate-50/60">
+              <tr>
+                <th className="th">Tag</th>
+                <th className="th">Name</th>
+                <th className="th">Kind</th>
+                <th className="th">Serial / Qty</th>
+                <th className="th">Model</th>
+                <th className="th">Location</th>
+                <th className="th">Status</th>
+                <th className="th" />
+              </tr>
+            </thead>
+            <tbody className="row-divide">
+              {rows.map((asset) => (
+                <tr
+                  key={asset.id}
+                  className="transition-colors hover:bg-slate-50/70"
+                >
+                  <td className="td font-mono text-xs text-slate-500">
+                    {asset.asset_tag ?? "—"}
+                  </td>
+                  <td className="td font-medium text-ink">
+                    {asset.name ?? "—"}
+                  </td>
+                  <td className="td capitalize">{asset.kind}</td>
+                  <td className="td">
+                    {asset.kind === "bulk"
+                      ? asset.quantity
+                      : (asset.serial_number ?? "—")}
+                  </td>
+                  <td className="td">{asset.models?.name ?? "—"}</td>
+                  <td className="td">{asset.locations?.name ?? "—"}</td>
+                  <td className="td">
+                    <StatusBadge status={asset.status} />
+                  </td>
+                  <td className="td text-right whitespace-nowrap">
                     <Link
-                      href={`/inv/assets/${a.id}`}
-                      className="text-slate-500 hover:text-brand"
+                      href={`/inv/assets/${asset.id}`}
+                      className="font-medium text-brand hover:text-brand-dark"
                     >
-                      View
+                      Open
                     </Link>
-                    <form action={deleteAsset}>
-                      <input type="hidden" name="id" value={a.id} />
-                      <button className="text-slate-500 hover:text-red-600">
+                    <form action={deleteAsset} className="inline">
+                      <input type="hidden" name="id" value={asset.id} />
+                      <button className="ml-4 text-slate-400 transition-colors hover:text-red-600">
                         Delete
                       </button>
                     </form>
-                  </div>
-                </td>
-              </tr>
-            ))}
-            {rows.length === 0 && (
-              <tr>
-                <td colSpan={8} className="px-4 py-6 text-center text-slate-500">
-                  No assets found.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+                  </td>
+                </tr>
+              ))}
+              {rows.length === 0 && (
+                <tr>
+                  <td colSpan={8} className="px-4 py-10 text-center">
+                    <p className="text-sm font-medium text-ink">
+                      No assets found
+                    </p>
+                    <p className="muted mt-1">
+                      Try a different filter or{" "}
+                      <Link href="/inv/assets/new" className="text-brand">
+                        add an asset
+                      </Link>
+                      .
+                    </p>
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
   );
 }

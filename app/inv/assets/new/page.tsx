@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { createServerClient } from "@/lib/supabase/server";
 import AssetForm from "../form";
 import { createAsset } from "../actions";
@@ -10,11 +11,15 @@ export default async function NewAssetPage() {
   ]);
 
   return (
-    <div className="max-w-2xl space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-        New asset
-      </h1>
-      <div className="rounded-xl border border-slate-200 bg-white shadow-sm p-6">
+    <div className="mx-auto max-w-3xl space-y-6">
+      <div>
+        <Link href="/inv/assets" className="link-quiet">
+          ← Assets
+        </Link>
+        <h1 className="page-title mt-2">New asset</h1>
+      </div>
+
+      <div className="card">
         <AssetForm
           action={createAsset}
           models={models.data ?? []}

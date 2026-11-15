@@ -1,15 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
+import StatusBadge from "@/components/status-badge";
 import AssetForm from "../form";
 import AssetImages from "./images";
 import { updateAsset, deleteAsset } from "../actions";
-import type { Asset } from "@/lib/types";
-
-type AssetDetail = Asset & {
-  models: { id: string; name: string } | null;
-  locations: { id: string; name: string } | null;
-};
 
 export default async function AssetDetailPage({
   params,
@@ -37,8 +32,11 @@ export default async function AssetDetailPage({
   if (!asset.data) notFound();
   const a = asset.data;
 
-  let parentKit: { id: string; asset_tag: string | null; name: string | null } | null =
-    null;
+  let parentKit: {
+    id: string;
+    asset_tag: string | null;
+    name: string | null;
+  } | null = null;
   if (a.parent_kit_id) {
     const { data } = await supabase
       .from("assets")
@@ -49,30 +47,45 @@ export default async function AssetDetailPage({
   }
 
   return (
-    <div className="max-w-2xl space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-          {a.name ?? a.asset_tag ?? "Asset"}
-        </h1>
-        <div className="flex gap-3">
-          {parentKit && (
-            <Link
-              href={`/inv/assets/${parentKit.id}`}
-              className="text-sm text-slate-500 hover:text-brand"
-            >
-              In kit: {parentKit.asset_tag ?? parentKit.name}
-            </Link>
-          )}
+    <div className="mx-auto max-w-3xl space-y-6">
+      <div>
+        <Link href="/inv/assets" className="link-quiet">
+          ← Assets
+        </Link>
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="page-title">{a.name ?? a.asset_tag ?? "Asset"}</h1>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              {a.asset_tag && (
+                <span className="badge bg-slate-100 font-mono text-slate-600">
+                  {a.asset_tag}
+                </span>
+              )}
+              <span className="badge bg-slate-100 capitalize text-slate-600">
+                {a.kind}
+              </span>
+              <StatusBadge status={a.status} />
+              {parentKit && (
+                <Link
+                  href={`/inv/assets/${parentKit.id}`}
+                  className="badge bg-brand-soft text-brand"
+                >
+                  In kit {parentKit.asset_tag ?? parentKit.name}
+                </Link>
+              )}
+            </div>
+          </div>
+
           <form action={deleteAsset}>
             <input type="hidden" name="id" value={a.id} />
-            <button className="text-sm text-red-600 hover:text-red-700">
-              Delete
+            <button className="rounded-xl border border-red-200 bg-white px-3 py-2 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50">
+              Delete asset
             </button>
           </form>
         </div>
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-white shadow-sm p-6">
+      <div className="card">
         <AssetForm
           action={updateAsset}
           initial={a}
