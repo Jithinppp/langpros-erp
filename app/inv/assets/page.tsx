@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import StatusBadge from "@/components/status-badge";
 import type { Asset, AssetKind } from "@/lib/types";
@@ -43,21 +44,34 @@ export default async function AssetsPage({
     .select(SELECT)
     .order("created_at", { ascending: false });
 
+  const cleanQ = q?.trim().replace(/[,%()]/g, " ") || "";
+
+  // A handheld scanner gun types the asset tag + Enter. An exact tag match
+  // jumps straight to that asset's detail page instead of a search list.
+  if (cleanQ) {
+    const { data: hits } = await supabase
+      .from("assets")
+      .select("id, asset_tag")
+      .ilike("asset_tag", cleanQ);
+    const hit = (hits ?? [])[0];
+    if (hit) redirect(`/inv/assets/${hit.id}`);
+  }
+
   if (kind) query = query.eq("kind", kind as AssetKind);
-  if (q) {
+  if (cleanQ) {
     // Model names are matched via their ids; PostgREST won't filter parents on a
     // joined column.
     const { data: modelHits } = await supabase
       .from("models")
       .select("id")
-      .ilike("name", `%${q}%`);
+      .ilike("name", `%${cleanQ}%`);
     const modelIds = (modelHits ?? []).map((model) => model.id);
 
     query = query.or(
       [
-        `name.ilike.%${q}%`,
-        `asset_tag.ilike.%${q}%`,
-        `serial_number.ilike.%${q}%`,
+        `name.ilike.%${cleanQ}%`,
+        `asset_tag.ilike.%${cleanQ}%`,
+        `serial_number.ilike.%${cleanQ}%`,
         ...(modelIds.length > 0
           ? [`model_id.in.(${modelIds.join(",")})`]
           : []),

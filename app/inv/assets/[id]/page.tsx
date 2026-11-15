@@ -5,9 +5,12 @@ import StatusBadge from "@/components/status-badge";
 import ConfirmAction from "@/components/confirm-action";
 import AssetForm from "../form";
 import AssetImages from "./images";
+import AssetLabel from "@/components/asset-label";
 import { updateAsset, deleteAsset } from "../actions";
 import { logRecord, updateSchedule } from "@/app/inv/maintenance/actions";
 import { formatDate } from "@/lib/maintenance";
+import { categoryOptions } from "@/lib/categories";
+import { orgName } from "@/lib/org";
 import type { Asset, Frequency, MaintType } from "@/lib/types";
 
 type KitItem = Pick<Asset, "id" | "asset_tag" | "name" | "kind"> & {
@@ -49,14 +52,14 @@ export default async function AssetDetailPage({
   const editing = edit === "1";
   const supabase = await createServerClient();
 
-  const [asset, models, locations, images, schedules, records] =
+  const [asset, categories, locations, images, schedules, records] =
     await Promise.all([
       supabase
         .from("assets")
         .select("*, models(id, name), locations(id, name)")
         .eq("id", id)
         .single(),
-      supabase.from("models").select("id, name").order("name"),
+      supabase.from("categories").select("*").order("name"),
       supabase.from("locations").select("id, name").order("name"),
       supabase
         .from("asset_images")
@@ -102,8 +105,16 @@ export default async function AssetDetailPage({
           .order("asset_tag")).data ?? []) as KitItem[])
       : [];
 
-  const modelName =
-    models.data?.find((m) => m.id === a.model_id)?.name ?? null;
+  const model = a.model_id
+    ? (
+        await supabase
+          .from("models")
+          .select("name, category_id")
+          .eq("id", a.model_id)
+          .single()
+      ).data
+    : null;
+  const modelName = model?.name ?? null;
   const locationName =
     locations.data?.find((l) => l.id === a.location_id)?.name ?? null;
 
@@ -134,8 +145,21 @@ export default async function AssetDetailPage({
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
-        <Link href="/inv/assets" className="link-quiet">
-          ← Assets
+        <Link
+          href={
+            parentKit
+              ? `/inv/assets/${parentKit.id}`
+              : a.kind === "kit"
+                ? "/inv/kits"
+                : "/inv/assets"
+          }
+          className="link-quiet"
+        >
+          {parentKit
+            ? `← ${parentKit.name ?? parentKit.asset_tag ?? "Kit"}`
+            : a.kind === "kit"
+              ? "← Kits"
+              : "← Assets"}
         </Link>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -190,12 +214,25 @@ export default async function AssetDetailPage({
         </div>
       </div>
 
+      {a.asset_tag && (
+        <AssetLabel
+          assetTag={a.asset_tag}
+          name={a.name}
+          modelName={modelName}
+          serialNumber={a.serial_number}
+          org={orgName}
+          assetId={a.id}
+        />
+      )}
+
       {editing ? (
         <div className="card">
           <AssetForm
             action={updateAsset}
             initial={a}
-            models={models.data ?? []}
+            categories={categoryOptions(categories.data ?? [])}
+            modelCategoryId={model?.category_id ?? null}
+            modelName={modelName}
             locations={locations.data ?? []}
             submitLabel="Save changes"
             cancelHref={`/inv/assets/${a.id}`}
@@ -304,6 +341,7 @@ export default async function AssetDetailPage({
                           name="name"
                           defaultValue={schedule.name}
                           required
+                          maxLength={120}
                           className="input"
                         />
                       </label>
@@ -312,7 +350,7 @@ export default async function AssetDetailPage({
                         <select
                           name="type"
                           defaultValue={schedule.type}
-                          className="input capitalize"
+                          className="input select capitalize"
                         >
                           {MAINT_TYPES.map((type) => (
                             <option key={type} value={type}>
@@ -326,7 +364,7 @@ export default async function AssetDetailPage({
                         <select
                           name="frequency"
                           defaultValue={schedule.frequency}
-                          className="input capitalize"
+                          className="input select capitalize"
                         >
                           {FREQUENCIES.map((frequency) => (
                             <option key={frequency} value={frequency}>
@@ -341,6 +379,7 @@ export default async function AssetDetailPage({
                           name="interval"
                           type="number"
                           min={1}
+                          max={365}
                           defaultValue={schedule.interval}
                           className="input"
                         />
@@ -450,7 +489,7 @@ export default async function AssetDetailPage({
           <div className="form-grid">
             <label>
               <span className="label">Type</span>
-              <select name="type" className="input capitalize">
+              <select name="type" className="input select capitalize">
                 {MAINT_TYPES.map((type) => (
                   <option key={type} value={type}>
                     {type.replace("_", " ")}
@@ -473,17 +512,23 @@ export default async function AssetDetailPage({
                 name="cost"
                 type="number"
                 step="0.01"
+                min={0}
                 className="input"
               />
             </label>
             <label>
               <span className="label">Performed by</span>
-              <input name="performed_by" className="input" />
+              <input name="performed_by" maxLength={120} className="input" />
             </label>
           </div>
           <label>
             <span className="label">Description</span>
-            <textarea name="description" rows={2} className="input" />
+            <textarea
+              name="description"
+              rows={2}
+              maxLength={1000}
+              className="input"
+            />
           </label>
           <div className="form-actions">
             <button className="btn-primary">Log record</button>
