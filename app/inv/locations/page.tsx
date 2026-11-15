@@ -5,6 +5,7 @@ import {
   deleteLocation,
 } from "./actions";
 import type { Location } from "@/lib/types";
+import ConfirmAction from "@/components/confirm-action";
 
 type LocNode = Location & { children: LocNode[] };
 
@@ -31,35 +32,35 @@ function LocTree({
 }) {
   return (
     <ul
-      className={depth > 0 ? "ml-3 border-l border-slate-100 pl-2" : "space-y-1"}
+      className={depth > 0 ? "ml-3 border-l border-line pl-2" : "space-y-1"}
     >
       {nodes.map((node) => (
         <li key={node.id}>
           <div className="flex items-center gap-1">
-            <span className="flex-1 rounded-lg px-3 py-2 text-sm text-slate-700">
+            <span className="flex-1 rounded-lg px-3 py-2 text-sm text-ink">
               {node.name}
             </span>
             <a
               href={`/inv/locations?edit=${node.id}&parent=${node.parent_id ?? ""}`}
-              className="rounded-lg px-2 py-1 text-xs text-slate-400 transition-colors hover:bg-slate-100 hover:text-ink"
+              className="rounded-lg px-2 py-1 text-xs text-muted transition-colors hover:bg-soft hover:text-ink"
             >
               rename
             </a>
             <a
               href={`/inv/locations?parent=${node.id}`}
-              className="rounded-lg px-2 py-1 text-xs text-slate-400 transition-colors hover:bg-slate-100 hover:text-ink"
+              className="rounded-lg px-2 py-1 text-xs text-muted transition-colors hover:bg-soft hover:text-ink"
             >
               +child
             </a>
-            <form action={deleteLocation}>
-              <input type="hidden" name="id" value={node.id} />
-              <button
-                title="Delete location"
-                className="rounded-lg px-2 py-1 text-xs text-slate-300 transition-colors hover:bg-red-50 hover:text-red-600"
-              >
-                ✕
-              </button>
-            </form>
+            <ConfirmAction
+              action={deleteLocation}
+              hidden={{ id: node.id }}
+              trigger="✕"
+              triggerClassName="rounded-lg px-2 py-1 text-xs text-muted transition-colors hover:bg-red-50 hover:text-red-600"
+              triggerLabel="Delete location"
+              title={`Delete ${node.name}?`}
+              description="Removes the location. Sub-locations and assets must be moved or deleted first."
+            />
           </div>
           {node.children.length > 0 && (
             <LocTree nodes={node.children} depth={depth + 1} />
@@ -105,7 +106,7 @@ export default async function LocationsPage({
       </div>
 
       {error && (
-        <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">
+        <p className="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}
         </p>
       )}
@@ -123,7 +124,7 @@ export default async function LocationsPage({
         <section className="card">
           <form
             action={editing ? updateLocation : createLocation}
-            className="space-y-3"
+            className="form-stack"
           >
             <p className="section-label">
               {editing
@@ -133,29 +134,37 @@ export default async function LocationsPage({
                   : "New location"}
             </p>
             {editing && <input type="hidden" name="id" value={editing.id} />}
-            <input
-              name="name"
-              placeholder="Name (e.g. Rack 1)"
-              required
-              defaultValue={editing?.name ?? ""}
-              className="input"
-            />
-            <select
-              name="parent_id"
-              defaultValue={editing?.parent_id ?? parent ?? ""}
-              disabled={!!editing}
-              className="input"
-            >
-              <option value="">— top level —</option>
-              {locations?.map((location) => (
-                <option key={location.id} value={location.id}>
-                  {location.name}
-                </option>
-              ))}
-            </select>
-            <button className="btn-primary">
-              {editing ? "Save" : "Add location"}
-            </button>
+            <label>
+              <span className="label">Name</span>
+              <input
+                name="name"
+                placeholder="e.g. Rack 1"
+                required
+                defaultValue={editing?.name ?? ""}
+                className="input"
+              />
+            </label>
+            <label>
+              <span className="label">Parent</span>
+              <select
+                name="parent_id"
+                defaultValue={editing?.parent_id ?? parent ?? ""}
+                disabled={!!editing}
+                className="input"
+              >
+                <option value="">— top level —</option>
+                {locations?.map((location) => (
+                  <option key={location.id} value={location.id}>
+                    {location.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="form-actions">
+              <button className="btn-primary">
+                {editing ? "Save" : "Add location"}
+              </button>
+            </div>
           </form>
         </section>
       </div>

@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState } from "react";
-import Logo from "@/components/logo";
+import OrgName from "@/components/org-name";
+import { orgName } from "@/lib/org";
 import { login } from "../actions";
 
 export default function LoginPage() {
@@ -11,10 +12,10 @@ export default function LoginPage() {
     <div className="flex min-h-screen items-center justify-center px-4 py-10">
       <div className="w-full max-w-sm">
         <div className="mb-6 flex justify-center">
-          <Logo />
+          <OrgName />
         </div>
 
-        <form action={formAction} className="card space-y-4 p-7">
+        <form action={formAction} className="card flex flex-col gap-4 p-7">
           <div>
             <h1 className="text-xl font-semibold tracking-tight text-ink">
               Welcome back
@@ -49,20 +50,20 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={pending}
-            className="btn-primary w-full"
+            className="btn-primary mt-1 w-full"
           >
             {pending ? "Signing in…" : "Sign in"}
           </button>
 
           {state?.error && (
-            <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">
+            <p className="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
               {state.error}
             </p>
           )}
         </form>
 
-        <p className="mt-6 text-center text-xs text-slate-400">
-          © 2026 LangPros
+        <p className="mt-6 text-center text-[11px] text-muted">
+          © 2026 {orgName}
         </p>
       </div>
     </div>

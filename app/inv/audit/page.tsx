@@ -39,10 +39,10 @@ export default async function AuditPage({
         ))}
       </div>
 
-      <section className="card p-0">
+      <section className="card-flush">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[680px] text-sm">
-            <thead className="border-b border-slate-100 bg-slate-50/60">
+            <thead className="border-b border-line bg-page">
               <tr>
                 <th className="th">When</th>
                 <th className="th">Action</th>
@@ -52,15 +52,15 @@ export default async function AuditPage({
             </thead>
             <tbody className="row-divide">
               {logs.map((log) => (
-                <tr key={log.id} className="hover:bg-slate-50/70">
-                  <td className="td whitespace-nowrap text-slate-500">
+                <tr key={log.id} className="hover:bg-soft/70">
+                  <td className="td whitespace-nowrap text-muted">
                     {new Date(log.created_at).toLocaleString()}
                   </td>
                   <td className="td">
                     <span
                       className={`badge ${
                         ACTION_STYLES[log.action] ??
-                        "bg-slate-100 text-slate-600"
+                        "bg-page text-muted"
                       }`}
                     >
                       {log.action}
@@ -71,14 +71,14 @@ export default async function AuditPage({
                       {log.entity.replace("_", " ")}
                     </span>
                     {log.entity_id && (
-                      <span className="ml-1.5 font-mono text-xs text-slate-400">
+                      <span className="ml-1.5 font-mono text-xs text-muted">
                         {log.entity_id.slice(0, 8)}
                       </span>
                     )}
                   </td>
                   <td className="td">
                     {log.actor_name ?? (
-                      <span className="text-slate-400">
+                      <span className="text-muted">
                         {log.actor_id ? log.actor_id.slice(0, 8) : "system"}
                       </span>
                     )}

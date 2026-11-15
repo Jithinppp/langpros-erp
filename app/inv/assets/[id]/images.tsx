@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useRef } from "react";
 import type { AssetImage } from "@/lib/types";
+import ConfirmAction from "@/components/confirm-action";
 import {
   uploadAssetImage,
   deleteAssetImage,
@@ -10,6 +11,39 @@ import {
 
 function publicUrl(path: string): string {
   return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/asset-images/${path}`;
+}
+
+function PhotoZoom({ src }: { src: string }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => dialog.current?.showModal()}
+        aria-label="View photo full size"
+        className="block w-full cursor-zoom-in"
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={src} alt="Asset" className="h-32 w-full object-cover" />
+      </button>
+
+      <dialog
+        ref={dialog}
+        onClick={(event) => {
+          if (event.target === dialog.current) dialog.current?.close();
+        }}
+        className="m-auto max-w-none bg-transparent p-0 backdrop:bg-[#101114]/80"
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={src}
+          alt="Asset"
+          className="max-h-[85vh] max-w-[92vw] rounded-xl"
+        />
+      </dialog>
+    </>
+  );
 }
 
 export default function AssetImages({
@@ -32,14 +66,9 @@ export default function AssetImages({
         {images.map((img) => (
           <div
             key={img.id}
-            className="relative overflow-hidden rounded-2xl bg-slate-100"
+            className="relative overflow-hidden rounded-lg border border-line bg-soft"
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={publicUrl(img.storage_path)}
-              alt="Asset"
-              className="h-32 w-full object-cover"
-            />
+            <PhotoZoom src={publicUrl(img.storage_path)} />
             {img.is_primary && (
               <span className="absolute top-2 left-2 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-semibold text-ink">
                 Cover
@@ -49,22 +78,22 @@ export default function AssetImages({
               <form action={setPrimaryImage}>
                 <input type="hidden" name="id" value={img.id} />
                 <input type="hidden" name="asset_id" value={assetId} />
-                <button className="font-medium text-slate-600 hover:text-brand">
+                <button className="font-medium text-muted hover:text-brand">
                   {img.is_primary ? "Unset" : "Set cover"}
                 </button>
               </form>
-              <form action={deleteAssetImage}>
-                <input type="hidden" name="id" value={img.id} />
-                <input type="hidden" name="asset_id" value={assetId} />
-                <input
-                  type="hidden"
-                  name="storage_path"
-                  value={img.storage_path}
-                />
-                <button className="font-medium text-red-600 hover:text-red-700">
-                  Delete
-                </button>
-              </form>
+              <ConfirmAction
+                action={deleteAssetImage}
+                hidden={{
+                  id: img.id,
+                  asset_id: assetId,
+                  storage_path: img.storage_path,
+                }}
+                trigger="Delete"
+                triggerClassName="font-medium text-[#d92d20] hover:text-[#b42318]"
+                title="Delete this photo?"
+                description="The photo is removed from the asset and from storage. This cannot be undone."
+              />
             </div>
           </div>
         ))}
@@ -76,14 +105,14 @@ export default function AssetImages({
 
       <form
         action={formAction}
-        className="mt-5 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-5"
+        className="mt-5 flex flex-wrap items-center gap-3 border-t border-line pt-5"
       >
         <input type="hidden" name="asset_id" value={assetId} />
         <input
           type="file"
           name="file"
           accept="image/*"
-          className="text-sm text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-slate-700"
+          className="text-sm text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-soft file:px-3 file:py-2 file:text-xs file:font-semibold file:text-ink"
         />
         <button type="submit" disabled={pending} className="btn-primary">
           {pending ? "Uploading…" : "Upload"}

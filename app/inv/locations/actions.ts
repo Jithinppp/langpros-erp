@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
+import { ValidationError, requiredText } from "@/lib/validate";
 
 function str(formData: FormData, key: string): string | null {
   const v = formData.get(key);
@@ -14,8 +15,13 @@ function fail(message: string, path = "/inv/locations"): never {
 
 export async function createLocation(formData: FormData) {
   const supabase = await createServerClient();
-  const name = str(formData, "name");
-  if (!name) fail("Location name is required.");
+  let name: string;
+  try {
+    name = requiredText(formData, "name", "Location name", 80);
+  } catch (e) {
+    if (e instanceof ValidationError) fail(e.message);
+    throw e;
+  }
   const { error } = await supabase.from("locations").insert({
     name,
     parent_id: str(formData, "parent_id"),
@@ -27,8 +33,14 @@ export async function createLocation(formData: FormData) {
 export async function updateLocation(formData: FormData) {
   const supabase = await createServerClient();
   const id = str(formData, "id");
-  const name = str(formData, "name");
-  if (!id || !name) fail("Location name is required.");
+  if (!id) return;
+  let name: string;
+  try {
+    name = requiredText(formData, "name", "Location name", 80);
+  } catch (e) {
+    if (e instanceof ValidationError) fail(e.message);
+    throw e;
+  }
   const { error } = await supabase.from("locations").update({ name }).eq("id", id);
   if (error) fail(error.message);
   redirect("/inv/locations");

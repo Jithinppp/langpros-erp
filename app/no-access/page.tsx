@@ -1,12 +1,12 @@
 import Link from "next/link";
-import Logo from "@/components/logo";
+import OrgName from "@/components/org-name";
 
 export default function NoAccessPage() {
   return (
     <div className="flex min-h-screen items-center justify-center px-4 py-10">
       <div className="w-full max-w-md">
         <div className="mb-6 flex justify-center">
-          <Logo />
+          <OrgName />
         </div>
 
         <div className="card text-center">

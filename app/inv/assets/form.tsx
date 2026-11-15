@@ -29,6 +29,7 @@ export default function AssetForm({
   models,
   locations,
   submitLabel,
+  cancelHref = "/inv/assets",
 }: {
   action: (
     prev: AssetFormState,
@@ -38,17 +39,18 @@ export default function AssetForm({
   models: Option[];
   locations: Option[];
   submitLabel: string;
+  cancelHref?: string;
 }) {
   const [state, formAction, pending] = useActionState(action, undefined);
   const [kind, setKind] = useState<AssetKind>(initial?.kind ?? "serialized");
 
   return (
-    <form action={formAction} className="space-y-6">
+    <form id="asset-form" action={formAction} className="space-y-6">
       {initial && <input type="hidden" name="id" value={initial.id} />}
 
-      <div className="space-y-4">
+      <div className="form-stack">
         <p className="section-label">Basics</p>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="form-grid">
           <label>
             <span className="label">Kind</span>
             {initial && <input type="hidden" name="kind" value={kind} />}
@@ -66,7 +68,7 @@ export default function AssetForm({
               ))}
             </select>
             {initial && (
-              <span className="mt-1.5 block text-xs text-slate-400">
+              <span className="mt-1.5 block text-xs text-muted">
                 Kind can&apos;t be changed after creation.
               </span>
             )}
@@ -136,9 +138,9 @@ export default function AssetForm({
         </div>
       </div>
 
-      <div className="space-y-4 border-t border-slate-100 pt-6">
+      <div className="form-section">
         <p className="section-label">Status & location</p>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="form-grid">
           <label>
             <span className="label">Status</span>
             <select
@@ -202,9 +204,9 @@ export default function AssetForm({
         </div>
       </div>
 
-      <div className="space-y-4 border-t border-slate-100 pt-6">
+      <div className="form-section">
         <p className="section-label">Purchase & documents</p>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="form-grid">
           <label>
             <span className="label">Vendor</span>
             <input
@@ -265,7 +267,7 @@ export default function AssetForm({
         </div>
       </div>
 
-      <div className="border-t border-slate-100 pt-6">
+      <div className="border-t border-line pt-6">
         <label>
           <span className="label">Notes</span>
           <textarea
@@ -278,16 +280,16 @@ export default function AssetForm({
       </div>
 
       {state?.error && (
-        <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">
+        <p className="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
           {state.error}
         </p>
       )}
 
-      <div className="flex items-center gap-3 border-t border-slate-100 pt-6">
+      <div className="form-actions">
         <button type="submit" disabled={pending} className="btn-primary">
           {pending ? "Saving…" : submitLabel}
         </button>
-        <Link href="/inv/assets" className="btn-ghost">
+        <Link href={cancelHref} className="btn-ghost">
           Cancel
         </Link>
       </div>

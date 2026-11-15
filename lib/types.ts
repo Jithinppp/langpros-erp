@@ -16,6 +16,30 @@ export type ProjectStatus =
   | "completed"
   | "cancelled";
 
+// Runtime lists for validation (the types above are the source of truth).
+export const ASSET_KINDS: AssetKind[] = ["serialized", "bulk", "kit"];
+export const ASSET_STATUSES: AssetStatus[] = [
+  "available",
+  "checked_out",
+  "in_repair",
+  "retired",
+];
+export const CONDITIONS: Condition[] = ["excellent", "good", "fair", "poor"];
+export const OWNERSHIPS: Ownership[] = ["owned", "subrental", "client"];
+export const MAINT_TYPES: MaintType[] = [
+  "repair",
+  "service",
+  "inspection",
+  "safety_test",
+];
+export const FREQUENCIES: Frequency[] = [
+  "daily",
+  "weekly",
+  "monthly",
+  "quarterly",
+  "yearly",
+];
+
 export type Category = {
   id: string;
   parent_id: string | null;
@@ -217,6 +241,12 @@ export interface Database {
             foreignKeyName: "assets_location_id_fkey";
             columns: ["location_id"];
             referencedRelation: "locations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "assets_parent_kit_id_fkey";
+            columns: ["parent_kit_id"];
+            referencedRelation: "assets";
             referencedColumns: ["id"];
           },
         ]

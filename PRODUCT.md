@@ -63,7 +63,8 @@ returns). Bulk stock is one total per item — no per-location counts.
 
 ## Brand Commitments
 
-Name "LangPros" and the existing four-circle mark in `components/logo.tsx`.
+Organisation name is white-label: read from `NEXT_PUBLIC_ORG_NAME` and shown in
+the sidebar, auth screens and page title. There is no logo mark.
 Existing interface and tokens in `app/globals.css` are the incumbent visual
 authority; `DESIGN.md` is a reference note, not a mandate to restyle.
 

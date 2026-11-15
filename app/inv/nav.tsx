@@ -14,7 +14,7 @@ function Icon({ children }: { children: ReactNode }) {
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
-      className="h-5 w-5 shrink-0"
+      className="h-4 w-4 shrink-0"
     >
       {children}
     </svg>
@@ -107,7 +107,7 @@ export default function Nav({ variant = "sidebar" }: { variant?: "sidebar" | "mo
       className={
         variant === "mobile"
           ? "flex gap-1 overflow-x-auto px-4 pb-2"
-          : "flex flex-col gap-1"
+          : "flex flex-col gap-0.5"
       }
     >
       {items.map((item) => {
@@ -117,10 +117,10 @@ export default function Nav({ variant = "sidebar" }: { variant?: "sidebar" | "mo
           <Link
             key={item.href}
             href={item.href}
-            className={`flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
+            className={`flex h-9 shrink-0 items-center gap-2.5 rounded-md px-2 text-[12.5px] font-medium transition-colors ${
               active
                 ? "bg-brand-soft text-brand"
-                : "text-slate-600 hover:bg-slate-200/50 hover:text-ink"
+                : "text-ink hover:bg-page"
             }`}
           >
             {item.icon}

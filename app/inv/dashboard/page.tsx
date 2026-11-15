@@ -1,8 +1,6 @@
 import Link from "next/link";
 import { getDashboardData } from "@/lib/queries/dashboard";
 
-const TILES = ["bg-tile-peach", "bg-tile-lilac", "bg-tile-lime", "bg-tile-sky"];
-
 export default async function DashboardPage() {
   const { stats, lowStockItems, dueMaintenance } = await getDashboardData();
 
@@ -27,28 +25,19 @@ export default async function DashboardPage() {
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        {cards.map((card, index) => (
+        {cards.map((card) => (
           <div
             key={card.label}
-            className={`tile flex min-h-[132px] flex-col justify-between ${TILES[index % TILES.length]}`}
+            className="tile flex min-h-[92px] flex-col justify-between gap-3"
           >
-            <span className="inline-flex w-fit items-center rounded-full bg-white/70 px-2.5 py-1 text-xs font-medium text-ink">
-              {card.label}
-            </span>
-            <div>
-              <p
-                className={`text-3xl font-semibold tracking-tight sm:text-4xl ${
-                  card.warn ? "text-red-700" : "text-ink"
-                }`}
-              >
-                {card.value}
-              </p>
-              {card.warn && (
-                <p className="text-xs font-medium text-red-700/80">
-                  Needs attention
-                </p>
-              )}
-            </div>
+            <span className="section-label">{card.label}</span>
+            <p
+              className={`text-[28px] leading-8 font-semibold tracking-[-0.035em] ${
+                card.warn ? "text-[#d92d20]" : "text-ink"
+              }`}
+            >
+              {card.value}
+            </p>
           </div>
         ))}
       </div>

@@ -53,7 +53,12 @@ Fill in:
 ```
 NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon key>
+NEXT_PUBLIC_ORG_NAME=LangPros
 ```
+
+`NEXT_PUBLIC_ORG_NAME` is the white-label name shown in the sidebar, auth
+screens and page title. Set it per deployment; if it is missing the app falls
+back to “Inventory”.
 
 ### 5. Run
 

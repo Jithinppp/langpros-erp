@@ -31,15 +31,15 @@ export default async function KitsPage({
       </div>
 
       {error && (
-        <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">
+        <p className="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}
         </p>
       )}
 
-      <section className="card p-0">
+      <section className="card-flush">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[560px] text-sm">
-            <thead className="border-b border-slate-100 bg-slate-50/60">
+            <thead className="border-b border-line bg-page">
               <tr>
                 <th className="th">Tag</th>
                 <th className="th">Name</th>
@@ -49,8 +49,8 @@ export default async function KitsPage({
             </thead>
             <tbody className="row-divide">
               {(kits ?? []).map((kit) => (
-                <tr key={kit.id} className="hover:bg-slate-50/70">
-                  <td className="td font-mono text-xs text-slate-500">
+                <tr key={kit.id} className="hover:bg-soft/70">
+                  <td className="td font-mono text-xs text-muted">
                     {kit.asset_tag ?? "—"}
                   </td>
                   <td className="td font-medium text-ink">

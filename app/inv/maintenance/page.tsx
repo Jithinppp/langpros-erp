@@ -1,8 +1,8 @@
 import { createServerClient } from "@/lib/supabase/server";
 import { formatDate } from "@/lib/maintenance";
+import AssetPicker from "@/components/asset-picker";
 import { createSchedule, logRecord } from "./actions";
 import type {
-  Asset,
   Frequency,
   MaintenanceRecord,
   MaintenanceSchedule,
@@ -22,6 +22,17 @@ const FREQUENCIES: Frequency[] = [
   "yearly",
 ];
 
+// "Name (TAG)" so a dropdown entry is identifiable, not a bare id.
+function assetLabel(asset: {
+  id?: string;
+  name: string | null;
+  asset_tag: string | null;
+}): string {
+  const name = asset.name?.trim() || "Unnamed";
+  const tag = asset.asset_tag || asset.id?.slice(0, 8) || "no tag";
+  return `${name} (${tag})`;
+}
+
 export default async function MaintenancePage({
   searchParams,
 }: {
@@ -31,16 +42,11 @@ export default async function MaintenancePage({
   const supabase = await createServerClient();
   const today = formatDate(new Date());
 
-  const [schedules, assets, records] = await Promise.all([
+  const [schedules, records] = await Promise.all([
     supabase
       .from("maintenance_schedules")
       .select("*, assets(name, asset_tag)")
       .order("next_due_date"),
-    supabase
-      .from("assets")
-      .select("id, name, asset_tag, kind")
-      .neq("kind", "bulk")
-      .order("asset_tag"),
     supabase
       .from("maintenance_records")
       .select("*")
@@ -65,7 +71,7 @@ export default async function MaintenancePage({
       </div>
 
       {error && (
-        <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">
+        <p className="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}
         </p>
       )}
@@ -79,7 +85,7 @@ export default async function MaintenancePage({
                 className={`badge ${
                   overdue.length > 0
                     ? "bg-red-50 text-red-600"
-                    : "bg-slate-100 text-slate-500"
+                    : "bg-page text-muted"
                 }`}
               >
                 {overdue.length}
@@ -104,16 +110,16 @@ export default async function MaintenancePage({
                     key={record.id}
                     className="flex items-center justify-between gap-3 py-2.5 text-sm"
                   >
-                    <span className="text-slate-700">
+                    <span className="text-ink">
                       <span className="capitalize">{record.type}</span>
                       {record.description && (
-                        <span className="text-slate-500">
+                        <span className="text-muted">
                           {" "}
                           — {record.description}
                         </span>
                       )}
                     </span>
-                    <span className="shrink-0 text-xs text-slate-400">
+                    <span className="shrink-0 text-xs text-muted">
                       {record.date}
                     </span>
                   </li>
@@ -126,28 +132,19 @@ export default async function MaintenancePage({
         <div className="space-y-4">
           <section className="card">
             <h2 className="card-title mb-3">New recurring schedule</h2>
-            <form action={createSchedule} className="space-y-3">
-              <label>
-                <span className="label">Asset</span>
-                <select name="asset_id" required className="input">
-                  <option value="">Select asset…</option>
-                  {(assets.data as Asset[]).map((asset) => (
-                    <option key={asset.id} value={asset.id}>
-                      {asset.asset_tag ?? asset.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+            <form action={createSchedule} className="form-stack">
+              <AssetPicker name="asset_id" label="Asset" />
               <label>
                 <span className="label">Name</span>
                 <input
                   name="name"
                   placeholder="e.g. Battery check"
                   required
+                  maxLength={120}
                   className="input"
                 />
               </label>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="form-grid">
                 <label>
                   <span className="label">Type</span>
                   <select name="type" className="input capitalize">
@@ -169,13 +166,14 @@ export default async function MaintenancePage({
                   </select>
                 </label>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="form-grid">
                 <label>
                   <span className="label">Every (n)</span>
                   <input
                     name="interval"
                     type="number"
                     min={1}
+                    max={365}
                     defaultValue={1}
                     className="input"
                   />
@@ -191,38 +189,32 @@ export default async function MaintenancePage({
               </div>
               <label>
                 <span className="label">Notes</span>
-                <textarea name="notes" rows={2} className="input" />
+                <textarea name="notes" rows={2} maxLength={1000} className="input" />
               </label>
-              <button className="btn-primary">Create schedule</button>
+              <div className="form-actions">
+                <button className="btn-primary">Create schedule</button>
+              </div>
             </form>
           </section>
 
           <section className="card">
             <h2 className="card-title mb-3">Log a record</h2>
-            <form action={logRecord} className="space-y-3">
-              <label>
-                <span className="label">Asset</span>
-                <select name="asset_id" required className="input">
-                  <option value="">Select asset…</option>
-                  {(assets.data as Asset[]).map((asset) => (
-                    <option key={asset.id} value={asset.id}>
-                      {asset.asset_tag ?? asset.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+            <form action={logRecord} className="form-stack">
+              <AssetPicker name="asset_id" label="Asset" />
               <label>
                 <span className="label">Schedule</span>
                 <select name="schedule_id" className="input">
                   <option value="">— ad-hoc (no schedule) —</option>
                   {all.map((schedule) => (
                     <option key={schedule.id} value={schedule.id}>
-                      {schedule.assets?.asset_tag ?? "?"} — {schedule.name}
+                      {schedule.assets
+                        ? `${assetLabel(schedule.assets)} — ${schedule.name}`
+                        : `Unknown asset — ${schedule.name}`}
                     </option>
                   ))}
                 </select>
               </label>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="form-grid">
                 <label>
                   <span className="label">Type</span>
                   <select name="type" className="input capitalize">
@@ -243,13 +235,14 @@ export default async function MaintenancePage({
                   />
                 </label>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="form-grid">
                 <label>
                   <span className="label">Cost</span>
                   <input
                     name="cost"
                     type="number"
                     step="0.01"
+                    min={0}
                     className="input"
                   />
                 </label>
@@ -260,9 +253,16 @@ export default async function MaintenancePage({
               </div>
               <label>
                 <span className="label">Description</span>
-                <textarea name="description" rows={2} className="input" />
+                <textarea
+                  name="description"
+                  rows={2}
+                  maxLength={1000}
+                  className="input"
+                />
               </label>
-              <button className="btn-primary">Log record</button>
+              <div className="form-actions">
+                <button className="btn-primary">Log record</button>
+              </div>
             </form>
           </section>
         </div>
@@ -291,17 +291,17 @@ function ScheduleList({
         >
           <div className="min-w-0">
             <p className="truncate text-ink">
-              {schedule.assets?.asset_tag ?? schedule.assets?.name ?? "?"}
+              {schedule.assets ? assetLabel(schedule.assets) : "Unknown asset"}
               {" — "}
               {schedule.name}
             </p>
-            <p className="mt-0.5 text-xs text-slate-500">
+            <p className="mt-0.5 text-xs text-muted">
               {schedule.frequency} · every {schedule.interval}
             </p>
           </div>
           <span
             className={`shrink-0 text-xs font-medium ${
-              tone === "danger" ? "text-red-600" : "text-slate-500"
+              tone === "danger" ? "text-red-600" : "text-muted"
             }`}
           >
             {schedule.next_due_date ?? "—"}

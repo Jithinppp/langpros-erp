@@ -2,17 +2,11 @@
 
 import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
+import { ValidationError, number, requiredText, text } from "@/lib/validate";
 
 function str(formData: FormData, key: string): string | null {
   const v = formData.get(key);
   return typeof v === "string" && v.trim() !== "" ? v.trim() : null;
-}
-
-function num(formData: FormData, key: string): number | null {
-  const v = str(formData, key);
-  if (v === null) return null;
-  const n = Number(v);
-  return Number.isNaN(n) ? null : n;
 }
 
 function fail(message: string, path = "/inv/catalog"): never {
@@ -23,14 +17,22 @@ function fail(message: string, path = "/inv/catalog"): never {
 
 export async function createCategory(formData: FormData) {
   const supabase = await createServerClient();
-  const name = str(formData, "name");
-  if (!name) fail("Category name is required.");
-  const { error } = await supabase.from("categories").insert({
-    name,
-    code: str(formData, "code"),
-    parent_id: str(formData, "parent_id"),
-  });
-  if (error) fail(error.message);
+  try {
+    const name = requiredText(formData, "name", "Category name", 80);
+    const code = text(formData, "code", 12);
+    if (code && !/^[A-Za-z0-9_-]+$/.test(code)) {
+      throw new ValidationError("Code can only contain letters, numbers, - or _.");
+    }
+    const { error } = await supabase.from("categories").insert({
+      name,
+      code,
+      parent_id: str(formData, "parent_id"),
+    });
+    if (error) fail(error.message);
+  } catch (e) {
+    if (e instanceof ValidationError) fail(e.message);
+    throw e;
+  }
   redirect("/inv/catalog");
 }
 
@@ -48,18 +50,31 @@ export async function deleteCategory(formData: FormData) {
 export async function createModel(formData: FormData) {
   const supabase = await createServerClient();
   const categoryId = str(formData, "category_id");
-  const name = str(formData, "name");
-  if (!categoryId || !name) fail("Category and model name are required.");
-  const { error } = await supabase.from("models").insert({
-    category_id: categoryId,
-    name,
-    make: str(formData, "make"),
-    description: str(formData, "description"),
-    weight_kg: num(formData, "weight_kg"),
-    dimensions: str(formData, "dimensions"),
-    replacement_cost: num(formData, "replacement_cost"),
-  });
-  if (error) fail(error.message, `/inv/catalog?category=${categoryId}`);
+  if (!categoryId) fail("Pick a category first.");
+  try {
+    const name = requiredText(formData, "name", "Model name", 120);
+    const { error } = await supabase.from("models").insert({
+      category_id: categoryId,
+      name,
+      make: text(formData, "make", 80),
+      description: text(formData, "description", 500),
+      weight_kg: number(formData, "weight_kg", "Weight", {
+        min: 0,
+        max: 100000,
+      }),
+      dimensions: text(formData, "dimensions", 120),
+      replacement_cost: number(formData, "replacement_cost", "Replacement cost", {
+        min: 0,
+        max: 100000000,
+      }),
+    });
+    if (error) fail(error.message, `/inv/catalog?category=${categoryId}`);
+  } catch (e) {
+    if (e instanceof ValidationError) {
+      fail(e.message, `/inv/catalog?category=${categoryId}`);
+    }
+    throw e;
+  }
   redirect(`/inv/catalog?category=${categoryId}`);
 }
 
@@ -68,18 +83,32 @@ export async function updateModel(formData: FormData) {
   const id = str(formData, "id");
   const categoryId = str(formData, "category_id");
   if (!id) return;
-  const { error } = await supabase
-    .from("models")
-    .update({
-      name: str(formData, "name"),
-      make: str(formData, "make"),
-      description: str(formData, "description"),
-      weight_kg: num(formData, "weight_kg"),
-      dimensions: str(formData, "dimensions"),
-      replacement_cost: num(formData, "replacement_cost"),
-    })
-    .eq("id", id);
-  if (error) fail(error.message, `/inv/catalog?category=${categoryId}`);
+  try {
+    const name = requiredText(formData, "name", "Model name", 120);
+    const { error } = await supabase
+      .from("models")
+      .update({
+        name,
+        make: text(formData, "make", 80),
+        description: text(formData, "description", 500),
+        weight_kg: number(formData, "weight_kg", "Weight", {
+          min: 0,
+          max: 100000,
+        }),
+        dimensions: text(formData, "dimensions", 120),
+        replacement_cost: number(formData, "replacement_cost", "Replacement cost", {
+          min: 0,
+          max: 100000000,
+        }),
+      })
+      .eq("id", id);
+    if (error) fail(error.message, `/inv/catalog?category=${categoryId}`);
+  } catch (e) {
+    if (e instanceof ValidationError) {
+      fail(e.message, `/inv/catalog?category=${categoryId}`);
+    }
+    throw e;
+  }
   redirect(`/inv/catalog?category=${categoryId}`);
 }
 

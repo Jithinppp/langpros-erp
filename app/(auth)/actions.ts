@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import type { Role } from "@/lib/types";
+import { ValidationError, email, requiredText } from "@/lib/validate";
 
 export type LoginState = { error?: string } | undefined;
 
@@ -10,12 +11,20 @@ export async function login(
   _prev: LoginState,
   formData: FormData,
 ): Promise<LoginState> {
+  let mail: string;
+  let password: string;
+  try {
+    mail = email(formData, "email");
+    password = requiredText(formData, "password", "Password", 200);
+  } catch (e) {
+    if (e instanceof ValidationError) return { error: e.message };
+    throw e;
+  }
+
   const supabase = await createServerClient();
-  const email = String(formData.get("email") ?? "");
-  const password = String(formData.get("password") ?? "");
 
   const { data, error } = await supabase.auth.signInWithPassword({
-    email,
+    email: mail,
     password,
   });
   if (error || !data.user) {
