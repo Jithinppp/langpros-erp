@@ -1,0 +1,80 @@
+import { createServerClient } from "@/lib/supabase/server";
+import { toCsv, CSV_COLUMNS } from "@/lib/csv";
+
+type ExportRow = {
+  asset_tag: string | null;
+  kind: string;
+  name: string | null;
+  serial_number: string | null;
+  quantity: number;
+  min_stock: number;
+  status: string;
+  condition: string;
+  ownership: string;
+  purchase_date: string | null;
+  purchase_cost: number | null;
+  vendor: string | null;
+  invoice_no: string | null;
+  case_number: string | null;
+  warranty_until: string | null;
+  notes: string | null;
+  models: {
+    name: string | null;
+    make: string | null;
+    categories: { name: string | null } | null;
+  } | null;
+  locations: { name: string | null } | null;
+  parent: { asset_tag: string | null }[] | null;
+};
+
+export async function GET(request: Request) {
+  const template = new URL(request.url).searchParams.get("template") === "1";
+  const rows: string[][] = [];
+
+  if (!template) {
+    const supabase = await createServerClient();
+    const { data } = await supabase
+      .from("assets")
+      .select(
+        "asset_tag, kind, name, serial_number, quantity, min_stock, status, condition, ownership, purchase_date, purchase_cost, vendor, invoice_no, case_number, warranty_until, notes, models(name, make, categories(name)), locations(name), parent:assets!parent_kit_id(asset_tag)",
+      )
+      .order("asset_tag");
+
+    for (const a of (data ?? []) as ExportRow[]) {
+      rows.push([
+        a.asset_tag ?? "",
+        a.kind,
+        a.name ?? "",
+        a.models?.categories?.name ?? "",
+        a.models?.name ?? "",
+        a.models?.make ?? "",
+        a.serial_number ?? "",
+        String(a.quantity),
+        String(a.min_stock),
+        a.status,
+        a.condition,
+        a.ownership,
+        a.locations?.name ?? "",
+        a.parent?.[0]?.asset_tag ?? "",
+        a.purchase_date ?? "",
+        a.purchase_cost != null ? String(a.purchase_cost) : "",
+        a.vendor ?? "",
+        a.invoice_no ?? "",
+        a.case_number ?? "",
+        a.warranty_until ?? "",
+        a.notes ?? "",
+      ]);
+    }
+  }
+
+  const filename = template
+    ? "assets-template.csv"
+    : `assets-${new Date().toISOString().slice(0, 10)}.csv`;
+
+  return new Response(toCsv([[...CSV_COLUMNS], ...rows]), {
+    headers: {
+      "Content-Type": "text/csv; charset=utf-8",
+      "Content-Disposition": `attachment; filename="${filename}"`,
+    },
+  });
+}
