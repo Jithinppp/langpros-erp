@@ -1,0 +1,96 @@
+"use client";
+
+import { useActionState, useRef } from "react";
+import {
+  importAssets,
+  type ImportResult,
+} from "@/app/inv/assets/import-actions";
+import { toCsv } from "@/lib/csv";
+
+export default function AssetCsv() {
+  const [state, formAction, pending] = useActionState<
+    ImportResult | undefined,
+    FormData
+  >(importAssets, undefined);
+  const input = useRef<HTMLInputElement>(null);
+
+  const downloadErrors = () => {
+    if (!state?.errors.length) return;
+    const csv = toCsv([
+      ["row", "error"],
+      ...state.errors.map((error) => {
+        const match = error.match(/^row (\d+):\s*(.*)$/);
+        return match ? [match[1], match[2]] : ["", error];
+      }),
+    ]);
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "import-errors.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {/* Route handlers stream a download; Link would client-navigate. */}
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+        <a href="/inv/assets/export?template=1" className="btn-ghost">
+          Template
+        </a>
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+        <a href="/inv/assets/export" className="btn-ghost">
+          Export CSV
+        </a>
+        <form action={formAction}>
+          <input
+            ref={input}
+            type="file"
+            name="file"
+            accept=".csv,text/csv"
+            className="hidden"
+            onChange={(event) => {
+              if (event.target.files?.length) {
+                event.currentTarget.form?.requestSubmit();
+              }
+            }}
+          />
+          <button
+            type="button"
+            onClick={() => input.current?.click()}
+            className="btn-primary"
+            disabled={pending}
+          >
+            {pending ? "Importing…" : "Import CSV"}
+          </button>
+        </form>
+      </div>
+
+      {state && (
+        <div className="card space-y-3">
+          <p className="text-sm text-ink">
+            {state.created} created · {state.updated} updated ·{" "}
+            {state.failed} failed
+          </p>
+          {state.errors.length > 0 && (
+            <>
+              <ul className="max-h-48 overflow-y-auto rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
+                {state.errors.map((error, index) => (
+                  <li key={index}>{error}</li>
+                ))}
+              </ul>
+              <button
+                type="button"
+                onClick={downloadErrors}
+                className="btn-ghost"
+              >
+                Download errors CSV
+              </button>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

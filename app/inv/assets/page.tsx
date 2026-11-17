@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import StatusBadge from "@/components/status-badge";
+import AssetCsv from "@/components/asset-csv";
 import type { Asset, AssetKind } from "@/lib/types";
 
 type AssetRow = Asset & {
@@ -157,6 +158,8 @@ export default async function AssetsPage({
           New asset
         </Link>
       </div>
+
+      <AssetCsv />
 
       {error && (
         <p className="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
