@@ -1,0 +1,91 @@
+// Dependency-free CSV parse/serialize. Handles quoted fields, escaped quotes,
+// and commas/newlines inside quotes (RFC-4180-ish).
+
+export const CSV_COLUMNS = [
+  "asset_tag",
+  "kind",
+  "name",
+  "category",
+  "model",
+  "make",
+  "serial_number",
+  "quantity",
+  "min_stock",
+  "status",
+  "condition",
+  "ownership",
+  "location",
+  "parent_kit",
+  "purchase_date",
+  "purchase_cost",
+  "vendor",
+  "invoice_no",
+  "case_number",
+  "warranty_until",
+  "notes",
+] as const;
+
+export function parseCsv(input: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let field = "";
+  let inQuotes = false;
+
+  for (let i = 0; i < input.length; i++) {
+    const char = input[i];
+
+    if (inQuotes) {
+      if (char === '"') {
+        if (input[i + 1] === '"') {
+          field += '"';
+          i++;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        field += char;
+      }
+      continue;
+    }
+
+    if (char === '"') {
+      inQuotes = true;
+    } else if (char === ",") {
+      row.push(field);
+      field = "";
+    } else if (char === "\n") {
+      row.push(field);
+      rows.push(row);
+      row = [];
+      field = "";
+    } else if (char === "\r") {
+      // swallowed; \n ends the row
+    } else {
+      field += char;
+    }
+  }
+
+  if (field !== "" || row.length > 0) {
+    row.push(field);
+    rows.push(row);
+  }
+
+  // Drop a single trailing empty row from a final newline.
+  if (rows.length > 0) {
+    const last = rows[rows.length - 1];
+    if (last.length === 1 && last[0] === "") rows.pop();
+  }
+
+  return rows;
+}
+
+function escapeField(value: string): string {
+  if (/[",\r\n]/.test(value)) {
+    return `"${value.replace(/"/g, '""')}"`;
+  }
+  return value;
+}
+
+export function toCsv(rows: string[][]): string {
+  return rows.map((row) => row.map(escapeField).join(",")).join("\r\n") + "\r\n";
+}
