@@ -1,7 +1,7 @@
 // Pure CSV-row parsing/validation for asset import. No DB access here, so it
 // is unit-testable; the server action maps the typed rows onto Supabase.
 
-import { parseCsv } from "./csv";
+import { CSV_COLUMNS, parseCsv } from "./csv";
 import {
   ASSET_KINDS,
   ASSET_STATUSES,
@@ -14,6 +14,21 @@ import {
 } from "./types";
 
 export const MAX_ROWS = 5000;
+
+// Printable ASCII, 26 bytes: Code 128B cannot encode non-ASCII and the QR
+// encoder stops at 26 bytes, so a longer or accented tag 500s the label page.
+const TAG_RE = /^[\x20-\x7E]{1,26}$/;
+
+// Bulk assets have no tag, so re-import identifies them by what the export
+// writes: model, name and location. Must match how the import action builds
+// its lookup map.
+export function bulkKey(
+  name: string,
+  modelId: string | null,
+  locationId: string | null,
+): string {
+  return `${modelId ?? ""}::${name.trim().toLowerCase()}::${locationId ?? ""}`;
+}
 
 export type AssetImportRow = {
   row: number;
@@ -54,7 +69,14 @@ function enumOrDefault<T extends string>(
 
 function optionalDate(raw: string, label: string): string {
   if (!raw) return "";
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw) || Number.isNaN(Date.parse(raw))) {
+  const parsed = new Date(`${raw}T00:00:00Z`);
+  // Date.parse accepts 2024-02-31 and rolls it into March; round-trip the
+  // string so only real calendar dates pass.
+  if (
+    !/^\d{4}-\d{2}-\d{2}$/.test(raw) ||
+    Number.isNaN(parsed.getTime()) ||
+    parsed.toISOString().slice(0, 10) !== raw
+  ) {
     throw new Error(`${label} must be a valid date (YYYY-MM-DD).`);
   }
   return raw;
@@ -67,6 +89,14 @@ function optionalNumber(raw: string, label: string): number | null {
     throw new Error(`${label} must be a non-negative number.`);
   }
   return parsed;
+}
+
+function optionalInteger(raw: string, label: string): number | null {
+  const value = optionalNumber(raw, label);
+  if (value !== null && !Number.isInteger(value)) {
+    throw new Error(`${label} must be a whole number.`);
+  }
+  return value;
 }
 
 export function parseAssetCsv(text: string): {
@@ -87,11 +117,23 @@ export function parseAssetCsv(text: string): {
     };
   }
 
+  // A partial sheet would blank the columns it omits on every matched row.
+  const missing = CSV_COLUMNS.filter((column) => !headers.includes(column));
+  if (missing.length > 0) {
+    return {
+      rows: [],
+      errors: [
+        `Missing column(s): ${missing.join(", ")}. Start from the template.`,
+      ],
+    };
+  }
+
   const rows: AssetImportRow[] = [];
   const errors: string[] = [];
 
   table.slice(1).forEach((cells, i) => {
     const line = i + 2;
+    if (cells.every((cell) => cell.trim() === "")) return;
     const get = (name: string) => {
       const at = headers.indexOf(name);
       return at === -1 ? "" : (cells[at] ?? "").trim();
@@ -135,13 +177,20 @@ export function parseAssetCsv(text: string): {
         get("purchase_cost"),
         "Purchase cost",
       );
-      const quantity = optionalNumber(get("quantity"), "Quantity") ?? 1;
-      const minStock = optionalNumber(get("min_stock"), "Min stock") ?? 0;
+      const quantity = optionalInteger(get("quantity"), "Quantity") ?? 1;
+      const minStock = optionalInteger(get("min_stock"), "Min stock") ?? 0;
+
+      const tag = get("asset_tag");
+      if (tag && !TAG_RE.test(tag)) {
+        throw new Error(
+          `Asset tag "${tag}" must be 1-26 plain ASCII characters so a label can print it.`,
+        );
+      }
 
       const isBulk = kind === "bulk";
       rows.push({
         row: line,
-        asset_tag: isBulk ? "" : get("asset_tag"),
+        asset_tag: tag,
         kind,
         name: get("name"),
         category: get("category"),

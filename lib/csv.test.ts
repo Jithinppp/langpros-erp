@@ -9,6 +9,14 @@ describe("parseCsv", () => {
     ]);
   });
 
+  it("treats a quote inside an unquoted field as a literal, not a quote", () => {
+    expect(parseCsv('asset_tag,notes\nA1,12" speaker\nB2,ok\n')).toEqual([
+      ["asset_tag", "notes"],
+      ["A1", '12" speaker'],
+      ["B2", "ok"],
+    ]);
+  });
+
   it("keeps commas, newlines and escaped quotes inside quoted fields", () => {
     expect(parseCsv('x,"a,b","line1\nline2","he said ""hi"""')).toEqual([
       ["x", "a,b", "line1\nline2", 'he said "hi"'],

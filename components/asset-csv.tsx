@@ -52,9 +52,12 @@ export default function AssetCsv({ action }: { action?: ReactNode }) {
               accept=".csv,text/csv"
               className="hidden"
               onChange={(event) => {
-                if (event.target.files?.length) {
-                  event.currentTarget.form?.requestSubmit();
-                }
+                const input = event.currentTarget;
+                if (!input.files?.length) return;
+                input.form?.requestSubmit();
+                // Clear so fixing the CSV and picking the same filename fires
+                // change again (the re-import path the error panel implies).
+                input.value = "";
               }}
             />
             <button

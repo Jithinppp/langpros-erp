@@ -48,8 +48,12 @@ export function parseCsv(input: string): string[][] {
       continue;
     }
 
-    if (char === '"') {
+    if (char === '"' && field === "") {
       inQuotes = true;
+    } else if (char === '"') {
+      // A quote inside an unquoted field is literal (shop data has inch marks
+      // like 12" speaker). Opening a quote here would swallow the rest of the file.
+      field += char;
     } else if (char === ",") {
       row.push(field);
       field = "";

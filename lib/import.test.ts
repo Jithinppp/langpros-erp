@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { parseAssetCsv } from "./import";
+import { bulkKey, parseAssetCsv } from "./import";
 
 const COLS = [
   "asset_tag",
@@ -97,5 +97,77 @@ describe("parseAssetCsv", () => {
       min_stock: 5,
       asset_tag: "",
     });
+  });
+
+  it("rejects a file missing template columns instead of blanking fields", () => {
+    const { rows, errors } = parseAssetCsv("asset_tag,status\nA1,retired\n");
+    expect(rows).toEqual([]);
+    expect(errors[0]).toMatch(/missing column/i);
+  });
+
+  it("skips blank lines instead of reporting them as bad rows", () => {
+    const text =
+      csv({ asset_tag: "A1", kind: "serialized", category: "Audio", model: "M" }) +
+      "\n\n";
+    const { rows, errors } = parseAssetCsv(text);
+    expect(errors).toEqual([]);
+    expect(rows).toHaveLength(1);
+  });
+
+  it("rejects an impossible calendar date", () => {
+    const text = csv({
+      asset_tag: "A1",
+      kind: "serialized",
+      category: "Audio",
+      model: "M",
+      purchase_date: "2024-02-31",
+    });
+    const { errors } = parseAssetCsv(text);
+    expect(errors[0]).toMatch(/date/i);
+  });
+
+  it("rejects a fractional quantity", () => {
+    const text = csv({
+      kind: "bulk",
+      category: "Audio",
+      model: "XLR",
+      quantity: "2.5",
+    });
+    const { errors } = parseAssetCsv(text);
+    expect(errors[0]).toMatch(/whole number/i);
+  });
+
+  it("rejects a tag a label cannot print", () => {
+    const text = csv({
+      asset_tag: "BOSCH-RECEIVER-0000000000123",
+      kind: "serialized",
+      category: "Audio",
+      model: "M",
+    });
+    const { errors } = parseAssetCsv(text);
+    expect(errors[0]).toMatch(/asset tag/i);
+  });
+
+  it("keeps a provided tag on a bulk row", () => {
+    const text = csv({
+      asset_tag: "CAB-1",
+      kind: "bulk",
+      category: "Audio",
+      model: "XLR",
+      quantity: "10",
+    });
+    const { rows } = parseAssetCsv(text);
+    expect(rows[0]).toMatchObject({ kind: "bulk", asset_tag: "CAB-1" });
+  });
+});
+
+describe("bulkKey", () => {
+  it("matches the same bulk row on re-import, and separates rows by location", () => {
+    expect(bulkKey(" XLR Cables ", "m1", "l1")).toBe(
+      bulkKey("xlr cables", "m1", "l1"),
+    );
+    expect(bulkKey("XLR Cables", "m1", "l1")).not.toBe(
+      bulkKey("XLR Cables", "m1", "l2"),
+    );
   });
 });

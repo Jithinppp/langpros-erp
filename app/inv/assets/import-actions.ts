@@ -2,8 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { createServerClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { generateAssetTag, rootCategoryCode } from "@/lib/assets";
-import { parseAssetCsv, type AssetImportRow } from "@/lib/import";
+import {
+  bulkKey,
+  parseAssetCsv,
+  type AssetImportRow,
+} from "@/lib/import";
 import { logServerError } from "@/lib/errors";
 import type { AssetKind } from "@/lib/types";
 
@@ -22,6 +27,22 @@ type CategoryRow = {
   parent_id: string | null;
   code: string | null;
 };
+
+type ExistingAsset = {
+  id: string;
+  kind: AssetKind;
+};
+
+// Raw Postgres text is unreadable and leaks schema names.
+function saveErrorMessage(error: { code?: string; message: string }): string {
+  if (error.code === "23505") {
+    if (error.message.includes("assets_serial_number_key")) {
+      return "An asset with that serial number already exists.";
+    }
+    return "An asset with that tag already exists.";
+  }
+  return "Could not save this row.";
+}
 
 function derivedCode(name: string, taken: Set<string>): string {
   const base =
@@ -54,32 +75,87 @@ export async function importAssets(
   }
 
   const parsed = parseAssetCsv(await file.text());
+  if (parsed.rows.length === 0) {
+    return {
+      created: 0,
+      updated: 0,
+      failed: parsed.errors.length,
+      errors: parsed.errors,
+    };
+  }
+
   const supabase = await createServerClient();
 
   const [categoriesRes, modelsRes, locationsRes, assetsRes] = await Promise.all([
-    supabase.from("categories").select("id, name, parent_id, code"),
-    supabase.from("models").select("id, name, category_id"),
-    supabase.from("locations").select("id, name"),
-    supabase.from("assets").select("id, asset_tag, kind"),
+    fetchAllRows<CategoryRow>((from, to) =>
+      supabase
+        .from("categories")
+        .select("id, name, parent_id, code")
+        .range(from, to),
+    ),
+    fetchAllRows<{ id: string; name: string; category_id: string }>(
+      (from, to) =>
+        supabase
+          .from("models")
+          .select("id, name, category_id")
+          .range(from, to),
+    ),
+    fetchAllRows<{ id: string; name: string }>((from, to) =>
+      supabase.from("locations").select("id, name").range(from, to),
+    ),
+    fetchAllRows<{
+      id: string;
+      asset_tag: string | null;
+      kind: AssetKind;
+      name: string | null;
+      model_id: string | null;
+      location_id: string | null;
+    }>((from, to) =>
+      supabase
+        .from("assets")
+        .select("id, asset_tag, kind, name, model_id, location_id")
+        .range(from, to),
+    ),
   ]);
 
-  const categories: CategoryRow[] = categoriesRes.data ?? [];
+  // Without the catalog, every lookup misses and the import would create
+  // duplicate categories, models, locations and assets. Stop before writing.
+  const lookupError = [categoriesRes, modelsRes, locationsRes, assetsRes].find(
+    (result) => result.error,
+  );
+  if (lookupError) {
+    logServerError("assets.import.lookup", lookupError.error);
+    return {
+      created: 0,
+      updated: 0,
+      failed: 0,
+      errors: ["Could not read the inventory, so nothing was imported."],
+    };
+  }
+
+  const categories: CategoryRow[] = categoriesRes.data;
   const models = new Map(
-    (modelsRes.data ?? []).map((m) => [
+    modelsRes.data.map((m) => [
       `${m.category_id}::${m.name.toLowerCase()}`,
-      m.id as string,
+      m.id,
     ]),
   );
   const locations = new Map(
-    (locationsRes.data ?? []).map((l) => [l.name.toLowerCase(), l.id as string]),
+    locationsRes.data.map((l) => [l.name.toLowerCase(), l.id]),
   );
-  const assetsByTag = new Map(
-    (assetsRes.data ?? [])
+  const assetsByTag = new Map<string, ExistingAsset>(
+    assetsRes.data
       .filter((a) => a.asset_tag)
       .map((a) => [
         (a.asset_tag as string).toLowerCase(),
-        { id: a.id as string, kind: a.kind as AssetKind },
+        { id: a.id, kind: a.kind },
       ]),
+  );
+  // Bulk rows carry no tag, so re-import matches them on model + name + location.
+  const bulkByKey = new Map<string, string>(
+    assetsRes.data
+      .filter((a) => a.kind === "bulk")
+      .map((a) => [bulkKey(a.name ?? "", a.model_id, a.location_id), a.id]),
   );
   const takenCodes = new Set(
     categories.map((c) => (c.code ?? "").toUpperCase()).filter(Boolean),
@@ -97,9 +173,25 @@ export async function importAssets(
 
   const ensureCategory = async (name: string): Promise<CategoryRow> => {
     const found = byCategoryName.get(name.toLowerCase());
-    if (found) return found;
+    if (found?.code) return found;
 
     const code = derivedCode(name, takenCodes);
+    if (found) {
+      // A category typed into the catalog can have no code, and blank-tag rows
+      // need one to build a tag. Fill it in on first use.
+      const { data, error } = await supabase
+        .from("categories")
+        .update({ code })
+        .eq("id", found.id)
+        .select("id, name, parent_id, code")
+        .single();
+      if (error || !data) throw new Error("Could not assign a category code.");
+      categories[categories.findIndex((c) => c.id === found.id)] =
+        data as CategoryRow;
+      byCategoryName = categoryByName();
+      return data as CategoryRow;
+    }
+
     const { data, error } = await supabase
       .from("categories")
       .insert({ name, code })
@@ -169,31 +261,37 @@ export async function importAssets(
         parentKitId = parent.id;
       }
 
-      const existing = row.asset_tag
+      const tagged = row.asset_tag
         ? assetsByTag.get(row.asset_tag.toLowerCase())
         : undefined;
+      let existing: ExistingAsset | undefined = tagged;
+      if (!existing && row.kind === "bulk") {
+        const id = bulkByKey.get(bulkKey(row.name, modelId, locationId));
+        if (id) existing = { id, kind: "bulk" };
+      }
       const kind: AssetKind = existing?.kind ?? row.kind;
+      if (existing && existing.kind !== row.kind) {
+        throw new Error(
+          `Tag ${row.asset_tag} belongs to a ${existing.kind} asset.`,
+        );
+      }
 
-      let assetTag: string | null = null;
-      if (kind !== "bulk") {
-        if (row.asset_tag) {
-          assetTag = row.asset_tag;
-        } else {
-          const prefix =
-            kind === "kit"
-              ? "KIT"
-              : modelId && category
-                ? rootCategoryCode(categories, category.id)
-                : null;
-          if (!prefix) {
-            throw new Error("Add a model with a coded category to generate a tag.");
-          }
-          const { data, error } = await supabase.rpc("next_asset_tag");
-          if (error || !data) {
-            throw new Error("Could not generate an asset tag.");
-          }
-          assetTag = generateAssetTag(prefix, data as number);
+      let assetTag: string | null = row.asset_tag || null;
+      if (kind !== "bulk" && !assetTag) {
+        const prefix =
+          kind === "kit"
+            ? "KIT"
+            : modelId && category
+              ? rootCategoryCode(categories, category.id)
+              : null;
+        if (!prefix) {
+          throw new Error("Add a model with a coded category to generate a tag.");
         }
+        const { data, error } = await supabase.rpc("next_asset_tag");
+        if (error || !data) {
+          throw new Error("Could not generate an asset tag.");
+        }
+        assetTag = generateAssetTag(prefix, data as number);
       }
 
       const payload = {
@@ -222,7 +320,10 @@ export async function importAssets(
           .from("assets")
           .update(payload)
           .eq("id", existing.id);
-        if (error) throw new Error(error.message);
+        if (error) {
+          logServerError("assets.import.save", error);
+          throw new Error(saveErrorMessage(error));
+        }
         updated++;
       } else {
         const { data, error } = await supabase
@@ -230,12 +331,16 @@ export async function importAssets(
           .insert({ ...payload, kind })
           .select("id")
           .single();
-        if (error) throw new Error(error.message);
-        if (assetTag && data) {
-          assetsByTag.set(assetTag.toLowerCase(), {
-            id: data.id as string,
-            kind,
-          });
+        if (error) {
+          logServerError("assets.import.save", error);
+          throw new Error(saveErrorMessage(error));
+        }
+        if (data) {
+          const id = data.id as string;
+          if (assetTag) assetsByTag.set(assetTag.toLowerCase(), { id, kind });
+          if (kind === "bulk") {
+            bulkByKey.set(bulkKey(row.name, modelId, locationId), id);
+          }
         }
         created++;
       }
@@ -246,5 +351,6 @@ export async function importAssets(
   }
 
   revalidatePath("/inv/assets");
+  revalidatePath("/inv/catalog");
   return { created, updated, failed: errors.length, errors };
 }

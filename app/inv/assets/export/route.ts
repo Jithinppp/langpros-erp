@@ -1,4 +1,6 @@
 import { createServerClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/fetch-all";
+import { logServerError } from "@/lib/errors";
 import { toCsv, CSV_COLUMNS } from "@/lib/csv";
 
 type ExportRow = {
@@ -33,14 +35,24 @@ export async function GET(request: Request) {
 
   if (!template) {
     const supabase = await createServerClient();
-    const { data } = await supabase
-      .from("assets")
-      .select(
-        "asset_tag, kind, name, serial_number, quantity, min_stock, status, condition, ownership, purchase_date, purchase_cost, vendor, invoice_no, case_number, warranty_until, notes, models(name, make, categories(name)), locations(name), parent:assets!parent_kit_id(asset_tag)",
-      )
-      .order("asset_tag");
+    const { data, error } = await fetchAllRows<ExportRow>((from, to) =>
+      supabase
+        .from("assets")
+        .select(
+          "asset_tag, kind, name, serial_number, quantity, min_stock, status, condition, ownership, purchase_date, purchase_cost, vendor, invoice_no, case_number, warranty_until, notes, models(name, make, categories(name)), locations(name), parent:assets!parent_kit_id(asset_tag)",
+        )
+        .order("asset_tag")
+        // Bulk rows share a null tag; id keeps paging stable so no row is
+        // skipped or repeated across pages.
+        .order("id")
+        .range(from, to),
+    );
+    if (error) {
+      logServerError("assets.export", error);
+      return new Response("Could not export the inventory.", { status: 500 });
+    }
 
-    for (const a of (data ?? []) as ExportRow[]) {
+    for (const a of data) {
       rows.push([
         a.asset_tag ?? "",
         a.kind,
