@@ -1,110 +1,127 @@
-# Numbered devices — design (separate table, own catalog)
+# Numbered devices — design (devices table, shared catalog)
 
 Date: 2026-11-18
 Status: awaiting approval
-Supersedes: 2026-11-18-devices-module-design.md, 2026-11-18-numbered-devices-design.md
+Supersedes: 2026-11-18-devices-module-design.md and earlier drafts
 
 ## Intent
 
 10,000 Bosch IR receivers and ~1,000 Televic tour-guide units need a unique,
 human-readable number and a QR/barcode sticker each. The borrower workflow
 (name + phone + which unit) already lives in a separate receiver-tracker app;
-this module owns identity only: category → model → unit code, plus the sticker.
+this module owns identity only: which model a unit is, its code, its sticker.
 
-These units must not appear in the Assets page, which is for the gear the team
+The units must not appear in the Assets page, which is for the gear the team
 uses daily.
 
 ## Goals
 
-- A **Devices** tab of its own, with its own category/model catalog.
-- Inventory manager adds a category (`Bosch`, code `BSH`) and a model
-  (`LBB08 8 channel`, code `LBB08`) once, then batch-adds units under it.
-- Unit codes are generated: `BSH-LBB08-00001`, `TEL-ALD32-00001`.
-- Searchable list of units; optional serial number per unit; retire/reinstate.
-- Print a sticker per unit (existing QR / Code 128 design).
-- Print a range of stickers at once before an event.
+- A **Devices** tab of its own, listing units (not assets).
+- Use the **existing** `categories` / `models` catalog — no second catalog.
+- Batch-add units under a model; codes generated per model:
+  `REC-BOSCH-LBB08-00001`, `TG-TELEVIC-ALD32-00001`.
+- Optional serial per unit; search by code/serial; retire/reinstate.
+- Sticker per unit (existing QR / Code 128 design) and a printable range sheet.
 
 ## Non-goals / anti-goals
 
 - No loans, borrower names, phone numbers, event assignment, chasing list.
-- No kits, bulk quantities, or parent-child relations.
-- No CSV import/export in this slice.
-- Not linked to the Assets module: devices never appear in asset counts, kits,
-  the audit log, or the asset CSV.
+- No kits, bulk quantities, parent-child relations, CSV import in this slice.
+- Devices never count as assets, never appear in kits, the audit log or the asset
+  CSV export. The two inventories stay separate at the row level, sharing only
+  the catalog.
 
 ## Constraints
 
-- Code format `CATEGORYCODE-MODELCODE-00001`. Printable ASCII, 26 bytes max
-  (label encoders' limit), so category + model codes must fit in 20 chars.
+- Code = `CATEGORYCODE-BRANDSLUG-MODELCODE-NNNNN`, printable ASCII, **26 bytes
+  max** (label encoders). Validated when a model is saved: the prefix (minus the
+  number) must fit in 20 characters.
 - Codes are generated server-side only; the client never formats one.
+- Reuse `generateAssetTag` from `lib/assets.ts` for padding and `lib/labels.ts`
+  for the sticker.
 - INV role only; RLS mirrors the rest of the module.
-- Reuse `generateAssetTag` (`lib/assets.ts`) for the padding and
-  `lib/labels.ts` for the sticker — no second formatter or label renderer.
 
 ## Approaches
 
-**A. Separate `devices` + `device_categories` + `device_models` — chosen.**
-Cannot disturb the Assets module, and the catalog gives clean codes and
-grouping. Cost: a second catalog to maintain, and codes must be snapshotted so
-renames cannot rewrite printed stickers.
+**A. Separate `devices` table, shared catalog — chosen.** No duplicate category
+model, no disturbance to the Assets page. Cost: device rows live outside the
+asset lifecycle, and the shared catalog now contains device categories.
 
-**B. `device_pool` flag on `assets`.** One inventory, reuses the catalog. Rejected
-by the user: they want the devices fully separate.
+**B. Separate `devices` + its own `device_categories` / `device_models`.**
+Rejected: duplicates the catalog a second time.
 
-**C. Leave them outside the app.** Rejected: the label generator lives here.
+**C. `device_pool` flag on `assets`.** Rejected by the user: units must not be
+mixed into assets.
 
 ## Design
 
 ### Schema — `0006_devices.sql`
 
 ```
-device_categories(id uuid pk, name text not null, code text unique not null,
-                  created_at, updated_at)
-device_models(id uuid pk, category_id uuid fk not null, name text not null,
-              code text not null, last_number int not null default 0,
-              created_at, updated_at, unique(category_id, code))
-devices(id uuid pk, model_id uuid fk not null, code text unique not null,
-        serial_number text, location text,
-        status asset_status not null default 'available',
-        notes text, created_at, updated_at)
+alter table public.models
+  add column code text,                        -- short prefix, e.g. LBB08
+  add column last_device_number int not null default 0;
+
+create table public.devices (
+  id uuid primary key default gen_random_uuid(),
+  model_id uuid not null references public.models(id) on delete restrict,
+  code text unique not null,
+  serial_number text,
+  location_id uuid references public.locations(id) on delete restrict,
+  status public.asset_status not null default 'available',
+  notes text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
 ```
 
-- The counter lives on the model (`last_number`); no separate counter table.
-- `next_device_codes(model_id, count)` bumps `last_number` atomically and
-  returns the starting number; the server formats
-  `generateAssetTag(`${category.code}-${model.code}`, n)`.
-- `devices.code` is written once and never regenerated; changing a model's code
-  affects only units created afterwards.
-- RLS on all three tables: INV select/insert/update, no delete.
+- The counter is `models.last_device_number` — no counter table.
+- `next_device_numbers(model_id, count)` bumps it atomically and returns the
+  starting number. The server formats
+  `generateAssetTag(`${category.code}-${slug(models.make)}-${model.code}`, n)`.
+- `devices.code` is written once, never regenerated. Renaming a model or editing
+  a code affects only units created afterwards.
+- RLS: INV select/insert/update on `devices`; no delete.
+
+### Catalog additions
+
+- Category `Receivers` (code `REC`), models e.g. `LBB08 8 channel`
+  (make `Bosch`, code `LBB08`).
+- Category `Tour guides` (code `TG`), model `ALD32` (make `Televic`, code `ALD32`).
+- Model code is optional for asset-only models; the Devices add form refuses a
+  model without one.
 
 ### Screens
 
-- **`/inv/devices`** — table like Assets: code, model, serial, location, status,
-  actions. Search by code/serial, filter by category, paginated. Header summary:
-  `2,000 receivers · 1,000 tour guides`.
-- **`/inv/devices/models`** — the mini catalog: categories and models, two-pane
-  like the existing Catalog page. Shows the next code each model will produce.
-  Codes are editable only while a model has no units.
-- **`/inv/devices/new`** — pick category → model, quantity (default 1),
-  location, notes. Preview: `BSH-LBB08-00041 … 00090`. One batched insert.
+- **`/inv/devices`** — table like Assets: code, model (make + name), serial,
+  location, status, actions. Search by code/serial, filter by category,
+  paginated. Header: `2,000 receivers · 1,000 tour guides`.
+- **`/inv/devices/new`** — category → model, quantity (default 1), location,
+  notes; preview `REC-BOSCH-LBB08-00041 … 00090`; one batched insert.
 - **`/inv/devices/[id]`** — edit serial/location/status/notes, retire, label link.
 - **`/inv/devices/[id]/label`** — same sticker, same `qr` / `barcode` formats.
-- **Label sheet** — `/inv/devices/labels?model=…&from=…&to=…` printable grid, so a
-  2,000-unit event can be stickered in one print run.
+- **Label sheet** — `/inv/devices/labels?model=…&from=…&to=…`, printable grid for
+  a whole event's units.
+- Catalog page gains the model `code` field (used by devices, ignored by assets).
 
 ### Rules
 
-- Codes and the category/model prefix are immutable once units exist.
+- Codes are immutable once units exist; the model/category code fields lock when
+  a model has units.
 - Serial number is optional everywhere; batch adds leave it empty.
 - No deletion — retire only, so a printed sticker never points at nothing.
+- Scanner lookups check assets first, then devices (codes cannot collide because
+  device codes always contain a model segment).
 
 ## What's left to the builder
 
-- List columns, page size, and how the category filter is presented.
-- Batch insert chunking if 500+ rows in one statement times out.
+- List columns, page size, category filter presentation.
+- Batch insert chunking above ~500 rows.
 - Label sheet layout (A4 grid vs one sticker per page).
-- Whether the tab is called "Devices" or "Receivers".
+- Tab name: "Devices" or "Receivers".
 
 ## Open question for the user
 
-None blocking. Both list/catalog screens are proposed above; approve or correct.
+One: is `REC` (device family) the right category level, with the brand coming
+from the model's `make` field — or do you want categories named after brands
+(`Bosch` = `BSH`) with the family implied?
