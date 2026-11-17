@@ -1,13 +1,13 @@
 "use client";
 
-import { useActionState, useRef } from "react";
+import { useActionState, useRef, type ReactNode } from "react";
 import {
   importAssets,
   type ImportResult,
 } from "@/app/inv/assets/import-actions";
 import { toCsv } from "@/lib/csv";
 
-export default function AssetCsv() {
+export default function AssetCsv({ action }: { action?: ReactNode }) {
   const [state, formAction, pending] = useActionState<
     ImportResult | undefined,
     FormData
@@ -33,38 +33,41 @@ export default function AssetCsv() {
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        {/* Route handlers stream a download; Link would client-navigate. */}
-        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-        <a href="/inv/assets/export?template=1" className="btn-ghost">
-          Template
-        </a>
-        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-        <a href="/inv/assets/export" className="btn-ghost">
-          Export CSV
-        </a>
-        <form action={formAction}>
-          <input
-            ref={input}
-            type="file"
-            name="file"
-            accept=".csv,text/csv"
-            className="hidden"
-            onChange={(event) => {
-              if (event.target.files?.length) {
-                event.currentTarget.form?.requestSubmit();
-              }
-            }}
-          />
-          <button
-            type="button"
-            onClick={() => input.current?.click()}
-            className="btn-primary"
-            disabled={pending}
-          >
-            {pending ? "Importing…" : "Import CSV"}
-          </button>
-        </form>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          {/* Route handlers stream a download; Link would client-navigate. */}
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+          <a href="/inv/assets/export?template=1" className="btn-ghost">
+            Template
+          </a>
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+          <a href="/inv/assets/export" className="btn-ghost">
+            Export CSV
+          </a>
+          <form action={formAction}>
+            <input
+              ref={input}
+              type="file"
+              name="file"
+              accept=".csv,text/csv"
+              className="hidden"
+              onChange={(event) => {
+                if (event.target.files?.length) {
+                  event.currentTarget.form?.requestSubmit();
+                }
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => input.current?.click()}
+              className="btn-primary"
+              disabled={pending}
+            >
+              {pending ? "Importing…" : "Import CSV"}
+            </button>
+          </form>
+        </div>
+        {action}
       </div>
 
       {state && (

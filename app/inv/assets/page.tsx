@@ -134,32 +134,33 @@ export default async function AssetsPage({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="section-label">Inventory</p>
-          <h1 className="page-title mt-1">Assets</h1>
-          <p className="muted mt-1">
-            {rows.length} {rows.length === 1 ? "item" : "items"}
-            {q ? ` matching “${q}”` : ""}
-          </p>
-        </div>
-        <Link href="/inv/assets/new" className="btn-primary">
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            aria-hidden="true"
-            className="h-4 w-4"
-          >
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-          New asset
-        </Link>
+      <div>
+        <p className="section-label">Inventory</p>
+        <h1 className="page-title mt-1">Assets</h1>
+        <p className="muted mt-1">
+          {rows.length} {rows.length === 1 ? "item" : "items"}
+          {q ? ` matching “${q}”` : ""}
+        </p>
       </div>
 
-      <AssetCsv />
+      <AssetCsv
+        action={
+          <Link href="/inv/assets/new" className="btn-primary">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              aria-hidden="true"
+              className="h-4 w-4"
+            >
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            New asset
+          </Link>
+        }
+      />
 
       {error && (
         <p className="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
