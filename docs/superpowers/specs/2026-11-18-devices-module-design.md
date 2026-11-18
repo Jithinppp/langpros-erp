@@ -90,6 +90,10 @@ create table public.devices (
 - Category `Tour guides` (code `TG`), model `ALD32` (make `Televic`, code `ALD32`).
 - Model code is optional for asset-only models; the Devices add form refuses a
   model without one.
+- One level is enough: category = device family, brand = the model's `make`.
+  Do not nest brands as sub-categories — that would duplicate the brand and make
+  the code's source ambiguous. Device codes never use `rootCategoryCode` + the
+  global asset sequence, so a device can never come out as `REC-00001`.
 
 ### Screens
 
