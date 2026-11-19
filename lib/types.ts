@@ -186,7 +186,7 @@ export type MaintenanceRecord = {
   created_at: string;
 };
 
-export type AuditLog = {
+export type LogEntry = {
   id: string;
   actor_id: string | null;
   action: string;
@@ -292,7 +292,7 @@ export interface Database {
           },
         ]
       >;
-      audit_logs: Table<AuditLog>;
+      logs: Table<LogEntry>;
       profiles: Table<Profile>;
       numbered_units: Table<
         NumberedUnit,

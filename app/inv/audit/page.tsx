@@ -1,5 +1,5 @@
-import { getAuditLog, AUDIT_ENTITIES } from "@/lib/queries/audit";
-import type { AuditLog } from "@/lib/types";
+import { getLog, LOG_ENTITIES } from "@/lib/queries/log";
+import type { LogEntry } from "@/lib/types";
 
 const ACTION_STYLES: Record<string, string> = {
   INSERT: "bg-emerald-50 text-emerald-700",
@@ -15,7 +15,7 @@ const ACTION_LABELS: Record<string, string> = {
 
 // The database logs row operations; readers want the human version. A
 // soft delete arrives as an UPDATE, so read the stamp to tell it apart.
-function entryStyle(log: AuditLog): { label: string; className: string } {
+function entryStyle(log: LogEntry): { label: string; className: string } {
   const softDeleted =
     log.action === "UPDATE" &&
     !!log.after?.deleted_at &&
@@ -33,7 +33,7 @@ export default async function AuditPage({
   searchParams: Promise<{ entity?: string }>;
 }) {
   const { entity } = await searchParams;
-  const logs = await getAuditLog(100, entity);
+  const logs = await getLog(100, entity);
 
   return (
     <div className="space-y-6">
@@ -49,7 +49,7 @@ export default async function AuditPage({
         <a href="/inv/audit" className={!entity ? "pill-active" : "pill"}>
           All
         </a>
-        {AUDIT_ENTITIES.map((name) => (
+        {LOG_ENTITIES.map((name) => (
           <a
             key={name}
             href={`/inv/audit?entity=${name}`}

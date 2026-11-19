@@ -1,9 +1,9 @@
 import { createServerClient } from "@/lib/supabase/server";
-import type { AuditLog } from "@/lib/types";
+import type { LogEntry } from "@/lib/types";
 
-export type AuditLogRow = AuditLog & { actor_name: string | null };
+export type LogRow = LogEntry & { actor_name: string | null };
 
-export const AUDIT_ENTITIES = [
+export const LOG_ENTITIES = [
   "assets",
   "numbered_units",
   "models",
@@ -13,20 +13,20 @@ export const AUDIT_ENTITIES = [
   "maintenance_records",
 ] as const;
 
-export async function getAuditLog(
+export async function getLog(
   limit = 100,
   entity?: string,
-): Promise<AuditLogRow[]> {
+): Promise<LogRow[]> {
   const supabase = await createServerClient();
   let query = supabase
-    .from("audit_logs")
+    .from("logs")
     .select("*")
     .order("created_at", { ascending: false })
     .limit(limit);
   if (entity) query = query.eq("entity", entity);
 
   const { data } = await query;
-  const logs = (data ?? []) as AuditLog[];
+  const logs = (data ?? []) as LogEntry[];
 
   const actorIds = [...new Set(logs.map((l) => l.actor_id).filter(Boolean))] as string[];
   const names = new Map<string, string | null>();
