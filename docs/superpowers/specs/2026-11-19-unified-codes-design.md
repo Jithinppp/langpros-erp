@@ -54,6 +54,9 @@ code          = generateAssetTag(prefix, n)          // PREFIX-00001
 - Kits (no model) → `KIT-00012`, unchanged, on the global `asset_tag_seq`.
 - Category or model missing a code → tag creation fails with
   "Give this category/model a code in Catalog."
+- Sub-categories are for functional groupings (e.g. `Audio > Microphones`).
+  Brand does not need its own level: it is on the model's `make` and in the
+  sticker's text line, and every extra level lengthens the printed code.
 
 ### Data model — `0006_codes_and_devices.sql`
 
