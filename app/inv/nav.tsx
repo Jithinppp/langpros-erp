@@ -100,7 +100,7 @@ const items = [
   },
   {
     href: "/inv/audit",
-    label: "Audit log",
+    label: "Log",
     icon: (
       <Icon>
         <circle cx="12" cy="12" r="8.5" />

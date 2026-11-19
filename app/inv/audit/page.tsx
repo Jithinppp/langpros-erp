@@ -1,10 +1,31 @@
 import { getAuditLog, AUDIT_ENTITIES } from "@/lib/queries/audit";
+import type { AuditLog } from "@/lib/types";
 
 const ACTION_STYLES: Record<string, string> = {
   INSERT: "bg-emerald-50 text-emerald-700",
   UPDATE: "bg-brand-soft text-brand",
   DELETE: "bg-red-50 text-red-700",
 };
+
+const ACTION_LABELS: Record<string, string> = {
+  INSERT: "Created",
+  UPDATE: "Updated",
+  DELETE: "Deleted",
+};
+
+// The database logs row operations; readers want the human version. A
+// soft delete arrives as an UPDATE, so read the stamp to tell it apart.
+function entryStyle(log: AuditLog): { label: string; className: string } {
+  const softDeleted =
+    log.action === "UPDATE" &&
+    !!log.after?.deleted_at &&
+    !log.before?.deleted_at;
+  const key = softDeleted ? "DELETE" : log.action;
+  return {
+    label: ACTION_LABELS[key] ?? log.action,
+    className: ACTION_STYLES[key] ?? "bg-page text-muted",
+  };
+}
 
 export default async function AuditPage({
   searchParams,
@@ -18,7 +39,7 @@ export default async function AuditPage({
     <div className="space-y-6">
       <div>
         <p className="section-label">History</p>
-        <h1 className="page-title mt-1">Audit log</h1>
+        <h1 className="page-title mt-1">Log</h1>
         <p className="muted mt-1">
           Every create, edit and delete across inventory.
         </p>
@@ -51,19 +72,16 @@ export default async function AuditPage({
               </tr>
             </thead>
             <tbody className="row-divide">
-              {logs.map((log) => (
+              {logs.map((log) => {
+                const entry = entryStyle(log);
+                return (
                 <tr key={log.id} className="hover:bg-soft/70">
                   <td className="td whitespace-nowrap text-muted">
                     {new Date(log.created_at).toLocaleString()}
                   </td>
                   <td className="td">
-                    <span
-                      className={`badge ${
-                        ACTION_STYLES[log.action] ??
-                        "bg-page text-muted"
-                      }`}
-                    >
-                      {log.action}
+                    <span className={`badge ${entry.className}`}>
+                      {entry.label}
                     </span>
                   </td>
                   <td className="td">
@@ -84,12 +102,13 @@ export default async function AuditPage({
                     )}
                   </td>
                 </tr>
-              ))}
+                );
+              })}
               {logs.length === 0 && (
                 <tr>
                   <td colSpan={4} className="px-4 py-10 text-center">
                     <p className="text-sm font-medium text-ink">
-                      No audit entries yet
+                      No log entries yet
                     </p>
                     <p className="muted mt-1">
                       Changes to inventory will show up here.
