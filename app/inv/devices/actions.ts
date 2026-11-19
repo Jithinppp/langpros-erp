@@ -154,7 +154,7 @@ export async function deleteDevices(formData: FormData) {
 
   const tail = (code: string) => {
     const digits = code.slice(prefix.length + 1);
-    return code.startsWith(`${prefix}-`) && /^\d{1,5}$/.test(digits)
+    return code.startsWith(`${prefix}-`) && /^\d+$/.test(digits)
       ? Number(digits)
       : null;
   };
