@@ -36,6 +36,7 @@ export default async function DeviceDetailPage({
         "id, code, serial_number, status, notes, location_id, created_at, models(name, make)",
       )
       .eq("id", id)
+      .is("deleted_at", null)
       .single(),
     supabase.from("locations").select("id, name").order("name"),
   ]);

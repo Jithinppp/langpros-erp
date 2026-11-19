@@ -5,6 +5,7 @@ export type AuditLogRow = AuditLog & { actor_name: string | null };
 
 export const AUDIT_ENTITIES = [
   "assets",
+  "numbered_units",
   "models",
   "categories",
   "locations",

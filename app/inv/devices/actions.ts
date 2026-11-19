@@ -92,7 +92,8 @@ export async function updateDevice(formData: FormData) {
       notes: formData.get("notes")?.toString().trim() || null,
       updated_at: new Date().toISOString(),
     })
-    .eq("id", id);
+    .eq("id", id)
+    .is("deleted_at", null);
 
   if (error) {
     logServerError("devices.update", error);
@@ -115,7 +116,8 @@ export async function setDeviceStatus(formData: FormData) {
   const { error } = await supabase
     .from("numbered_units")
     .update({ status, updated_at: new Date().toISOString() })
-    .eq("id", id);
+    .eq("id", id)
+    .is("deleted_at", null);
 
   if (error) {
     logServerError("devices.setStatus", error);
@@ -127,8 +129,9 @@ export async function setDeviceStatus(formData: FormData) {
   redirect(`/inv/devices/${id}`);
 }
 
-// Bulk delete by code range, scoped to one model so a typo in another model's
-// range can never bite. Codes are never reused, so deleted numbers stay gone.
+// Numbered units keep their row (soft delete): delete stamps deleted_at and
+// every query filters it out. Codes are never reused, so deleted numbers stay
+// gone from the app's point of view.
 export async function deleteDevices(formData: FormData) {
   const supabase = await createServerClient();
   const modelId = formData.get("model_id")?.toString().trim() ?? "";
@@ -164,10 +167,11 @@ export async function deleteDevices(formData: FormData) {
 
   const { count, error } = await supabase
     .from("numbered_units")
-    .delete({ count: "exact" })
+    .update({ deleted_at: new Date().toISOString() }, { count: "exact" })
     .eq("model_id", modelId)
     .gte("code", from)
-    .lte("code", to);
+    .lte("code", to)
+    .is("deleted_at", null);
 
   if (error) {
     logServerError("devices.deleteRange", error);

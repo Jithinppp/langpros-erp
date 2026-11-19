@@ -50,6 +50,7 @@ export default async function DeviceLabelPage({
     .from("numbered_units")
     .select("code, serial_number, models(name, make)")
     .eq("id", id)
+    .is("deleted_at", null)
     .single();
 
   if (!data) notFound();

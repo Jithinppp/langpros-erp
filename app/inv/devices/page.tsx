@@ -68,7 +68,8 @@ export default async function DevicesPage({
           const { count } = await supabase
             .from("numbered_units")
             .select("id", { head: true, count: "exact" })
-            .eq("model_id", option.id);
+            .eq("model_id", option.id)
+            .is("deleted_at", null);
           return { option, count: count ?? 0 };
         }),
       );
@@ -85,7 +86,8 @@ export default async function DevicesPage({
       .select(
         "id, code, serial_number, status, created_at, models(name, make), locations(name)",
         { count: "exact" },
-      );
+      )
+      .is("deleted_at", null);
     if (activeModel) query = query.eq("model_id", activeModel.id);
     if (cleanQ) {
       query = query.or(
@@ -114,12 +116,14 @@ export default async function DevicesPage({
           .from("numbered_units")
           .select("code")
           .eq("model_id", activeModel.id)
+          .is("deleted_at", null)
           .order("code")
           .limit(1),
         supabase
           .from("numbered_units")
           .select("code")
           .eq("model_id", activeModel.id)
+          .is("deleted_at", null)
           .order("code", { ascending: false })
           .limit(1),
       ])
