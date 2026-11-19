@@ -77,7 +77,7 @@ export default async function DeviceDetailPage({
             action={setDeviceStatus}
             hidden={{ id: device.id, status: retired ? "available" : "retired" }}
             trigger={retired ? "Reinstate unit" : "Retire unit"}
-            triggerClassName="inline-flex min-h-9 items-center rounded-[10px] border border-[#f4c7c3] bg-white px-3 text-[13px] font-medium text-[#d92d20] transition-colors hover:bg-[#fdecea]"
+            triggerClassName="btn-outline-danger"
             title={`${retired ? "Reinstate" : "Retire"} ${device.code}?`}
             description={
               retired

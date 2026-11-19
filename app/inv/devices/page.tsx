@@ -179,7 +179,7 @@ export default async function DevicesPage({
               action={deleteDevices}
               hidden={{ model_id: activeModel.id }}
               trigger="Delete units"
-              triggerClassName="inline-flex min-h-9 items-center rounded-[10px] border border-[#f4c7c3] bg-white px-3 text-[13px] font-medium text-[#d92d20] transition-colors hover:bg-[#fdecea]"
+              triggerClassName="btn-outline-danger"
               title={`Delete ${modelLabel(activeModel)} units?`}
               description="Permanently removes every unit whose code falls in this range. Their codes are never reused. This cannot be undone."
               confirmLabel="Delete units"

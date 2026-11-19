@@ -39,7 +39,7 @@ export default function AssetEditor({
           lock();
           dialog.current?.showModal();
         }}
-        className="inline-flex min-h-9 items-center rounded-[10px] border border-line bg-white px-3 text-[13px] font-medium text-ink transition-colors hover:bg-page"
+        className="btn-outline"
       >
         Edit
       </button>

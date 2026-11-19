@@ -181,7 +181,7 @@ export default async function AssetDetailPage({
               action={deleteAsset}
               hidden={{ id: a.id }}
               trigger="Delete asset"
-              triggerClassName="inline-flex min-h-9 items-center rounded-[10px] border border-[#f4c7c3] bg-white px-3 text-[13px] font-medium text-[#d92d20] transition-colors hover:bg-[#fdecea]"
+              triggerClassName="btn-outline-danger"
               title={`Delete ${a.name ?? a.asset_tag ?? "this asset"}?`}
               description="Permanently removes the asset and its photos. This cannot be undone."
             />
