@@ -58,7 +58,7 @@ const items = [
   },
   {
     href: "/inv/devices",
-    label: "Devices",
+    label: "Numbered units",
     icon: (
       <Icon>
         <rect x="7" y="3" width="10" height="18" rx="2.5" />

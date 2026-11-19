@@ -47,7 +47,7 @@ export default async function NewDevicesPage({
     <div className="space-y-6">
       <div>
         <p className="section-label">Inventory</p>
-        <h1 className="page-title mt-1">Add device units</h1>
+        <h1 className="page-title mt-1">Add numbered units</h1>
         <p className="muted mt-1">
           Pick a catalog model and a quantity. Each unit gets its own code from
           the category code, e.g. REC-00001.

@@ -13,6 +13,7 @@ export default function ConfirmAction({
   description,
   confirmLabel = "Delete",
   danger = true,
+  children,
 }: {
   action: (formData: FormData) => void | Promise<void>;
   hidden: Record<string, string>;
@@ -23,6 +24,7 @@ export default function ConfirmAction({
   description: string;
   confirmLabel?: string;
   danger?: boolean;
+  children?: ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const { lock, unlock } = useModalScrollLock();
@@ -69,6 +71,8 @@ export default function ConfirmAction({
           <p className="mt-1.5 text-[13px] leading-[19.5px] text-muted">
             {description}
           </p>
+
+          {children ? <div className="mt-3">{children}</div> : null}
 
           <div className="mt-4 flex items-center justify-between gap-3">
             <button

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { createServerClient } from "@/lib/supabase/server";
 import StatusBadge from "@/components/status-badge";
+import ConfirmAction from "@/components/confirm-action";
+import { deleteDevices } from "./actions";
 import type { AssetStatus } from "@/lib/types";
 
 type ModelOption = {
@@ -33,12 +35,14 @@ export default async function DevicesPage({
     model?: string;
     page?: string;
     added?: string;
+    deleted?: string;
     first?: string;
     last?: string;
     error?: string;
   }>;
 }) {
-  const { q, model, page, added, first, last, error } = await searchParams;
+  const { q, model, page, added, deleted, first, last, error } =
+    await searchParams;
   const supabase = await createServerClient();
 
   const pageNumber = Math.max(1, Number(page) || 1);
@@ -103,6 +107,26 @@ export default async function DevicesPage({
       page: String(target),
     })}`;
 
+  // Prefills the delete range with the model's real first and last codes.
+  const bounds = activeModel
+    ? await Promise.all([
+        supabase
+          .from("devices")
+          .select("code")
+          .eq("model_id", activeModel.id)
+          .order("code")
+          .limit(1),
+        supabase
+          .from("devices")
+          .select("code")
+          .eq("model_id", activeModel.id)
+          .order("code", { ascending: false })
+          .limit(1),
+      ])
+    : null;
+  const firstCode = bounds?.[0].data?.[0]?.code ?? "";
+  const lastCode = bounds?.[1].data?.[0]?.code ?? "";
+
   return (
     <div className="space-y-6">
       <div>
@@ -110,7 +134,7 @@ export default async function DevicesPage({
         {listing ? (
           <>
             <h1 className="page-title mt-1">
-              {activeModel ? modelLabel(activeModel) : "Device search"}
+              {activeModel ? modelLabel(activeModel) : "Unit search"}
             </h1>
             <p className="muted mt-1">
               {total.toLocaleString()} {total === 1 ? "unit" : "units"}
@@ -122,7 +146,7 @@ export default async function DevicesPage({
           </>
         ) : (
           <>
-            <h1 className="page-title mt-1">Devices</h1>
+            <h1 className="page-title mt-1">Numbered units</h1>
             <p className="muted mt-1">
               {grandTotal.toLocaleString()} {grandTotal === 1 ? "unit" : "units"}{" "}
               across {stocked.length} {stocked.length === 1 ? "model" : "models"}
@@ -145,20 +169,56 @@ export default async function DevicesPage({
           />
           <button className="btn-ghost">Search</button>
         </form>
-        <Link href="/inv/devices/new" className="btn-primary">
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            aria-hidden="true"
-            className="h-4 w-4"
-          >
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-          Add units
-        </Link>
+        <div className="flex flex-wrap items-center gap-3">
+          {activeModel && (
+            <ConfirmAction
+              action={deleteDevices}
+              hidden={{ model_id: activeModel.id }}
+              trigger="Delete units"
+              triggerClassName="inline-flex min-h-9 items-center rounded-[10px] border border-[#f4c7c3] bg-white px-3 text-[13px] font-medium text-[#d92d20] transition-colors hover:bg-[#fdecea]"
+              title={`Delete ${modelLabel(activeModel)} units?`}
+              description="Permanently removes every unit whose code falls in this range. Their codes are never reused. This cannot be undone."
+              confirmLabel="Delete units"
+            >
+              <div className="grid grid-cols-2 gap-3">
+                <label>
+                  <span className="label">From code</span>
+                  <input
+                    name="from"
+                    defaultValue={firstCode}
+                    required
+                    maxLength={26}
+                    className="input font-mono"
+                  />
+                </label>
+                <label>
+                  <span className="label">To code</span>
+                  <input
+                    name="to"
+                    defaultValue={lastCode}
+                    required
+                    maxLength={26}
+                    className="input font-mono"
+                  />
+                </label>
+              </div>
+            </ConfirmAction>
+          )}
+          <Link href="/inv/devices/new" className="btn-primary">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              aria-hidden="true"
+              className="h-4 w-4"
+            >
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            Add units
+          </Link>
+        </div>
       </div>
 
       {added && (
@@ -166,6 +226,16 @@ export default async function DevicesPage({
           Added {added} {Number(added) === 1 ? "unit" : "units"}
           {first && last ? ` · ${first} – ${last}` : ""}. Print their labels from
           each unit&apos;s page.
+        </p>
+      )}
+
+      {deleted && (
+        <p className="rounded-lg border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+          {Number(deleted) === 0
+            ? "No units matched that code range — nothing was deleted."
+            : `Deleted ${Number(deleted).toLocaleString()} ${
+                Number(deleted) === 1 ? "unit" : "units"
+              }. Their codes are not reused.`}
         </p>
       )}
 

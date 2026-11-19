@@ -126,3 +126,54 @@ export async function setDeviceStatus(formData: FormData) {
   revalidatePath("/inv/devices");
   redirect(`/inv/devices/${id}`);
 }
+
+// Bulk delete by code range, scoped to one model so a typo in another model's
+// range can never bite. Codes are never reused, so deleted numbers stay gone.
+export async function deleteDevices(formData: FormData) {
+  const supabase = await createServerClient();
+  const modelId = formData.get("model_id")?.toString().trim() ?? "";
+  const listPath = `/inv/devices?model=${encodeURIComponent(modelId)}`;
+  const from = formData.get("from")?.toString().trim().toUpperCase() ?? "";
+  const to = formData.get("to")?.toString().trim().toUpperCase() ?? "";
+
+  const { data: model } = await supabase
+    .from("models")
+    .select("id, category_id")
+    .eq("id", modelId)
+    .single();
+  if (!model) fail("That model was not found.", "/inv/devices");
+
+  const { data: categories } = await supabase
+    .from("categories")
+    .select("id, parent_id, code");
+  const prefix = rootCategoryCode(categories ?? [], model.category_id);
+  if (!prefix) fail("That model's category has no code in Catalog.", listPath);
+
+  const tail = (code: string) => {
+    const digits = code.slice(prefix.length + 1);
+    return code.startsWith(`${prefix}-`) && /^\d{1,5}$/.test(digits)
+      ? Number(digits)
+      : null;
+  };
+  const fromN = tail(from);
+  const toN = tail(to);
+  if (fromN == null || toN == null) {
+    fail(`Codes look like ${prefix}-00001.`, listPath);
+  }
+  if (fromN > toN) fail("The first code is after the last code.", listPath);
+
+  const { count, error } = await supabase
+    .from("devices")
+    .delete({ count: "exact" })
+    .eq("model_id", modelId)
+    .gte("code", from)
+    .lte("code", to);
+
+  if (error) {
+    logServerError("devices.deleteRange", error);
+    fail("Could not delete those units.", listPath);
+  }
+
+  revalidatePath("/inv/devices");
+  redirect(`${listPath}&deleted=${count ?? 0}`);
+}
