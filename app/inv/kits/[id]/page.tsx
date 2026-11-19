@@ -75,7 +75,7 @@ export default async function KitDetailPage({
           <div className="flex items-center gap-3">
             <Link
               href={`/inv/assets/${k.id}?edit=1`}
-              className="btn-outline"
+              className="btn-ghost"
             >
               Edit
             </Link>
@@ -86,7 +86,7 @@ export default async function KitDetailPage({
               action={dismantleKit}
               hidden={{ kit_id: k.id }}
               trigger="Dismantle"
-              triggerClassName="btn-outline"
+              triggerClassName="btn-ghost"
               title={`Dismantle ${k.name ?? k.asset_tag}?`}
               description="Every item returns to standalone stock. The kit stays and remains available."
               confirmLabel="Dismantle"

@@ -39,7 +39,7 @@ export default function AssetEditor({
           lock();
           dialog.current?.showModal();
         }}
-        className="btn-outline"
+        className="btn-ghost"
       >
         Edit
       </button>

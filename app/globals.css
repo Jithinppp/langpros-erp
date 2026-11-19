@@ -97,10 +97,6 @@ body {
     @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#d92d20] px-4 text-sm leading-5 font-medium text-white shadow-[0_1px_2px_rgba(16,24,40,0.06)] transition-colors hover:bg-[#b42318] disabled:opacity-50;
   }
 
-  .btn-outline {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-white px-4 text-sm leading-5 font-medium text-ink transition-colors hover:bg-page disabled:opacity-50;
-  }
-
   .btn-outline-danger {
     @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#f4c7c3] bg-white px-4 text-sm leading-5 font-medium text-[#d92d20] transition-colors hover:bg-[#fdecea] disabled:opacity-50;
   }
