@@ -3,6 +3,13 @@ import { createServerClient } from "@/lib/supabase/server";
 import StatusBadge from "@/components/status-badge";
 import type { AssetStatus } from "@/lib/types";
 
+type ModelOption = {
+  id: string;
+  name: string;
+  make: string | null;
+  categories: { name: string | null; code: string | null } | null;
+};
+
 type DeviceRow = {
   id: string;
   code: string;
@@ -15,11 +22,15 @@ type DeviceRow = {
 
 const PAGE = 50;
 
+const modelLabel = (model: Pick<ModelOption, "name" | "make">) =>
+  [model.make, model.name].filter(Boolean).join(" ");
+
 export default async function DevicesPage({
   searchParams,
 }: {
   searchParams: Promise<{
     q?: string;
+    model?: string;
     page?: string;
     added?: string;
     first?: string;
@@ -27,47 +38,108 @@ export default async function DevicesPage({
     error?: string;
   }>;
 }) {
-  const { q, page, added, first, last, error } = await searchParams;
+  const { q, model, page, added, first, last, error } = await searchParams;
   const supabase = await createServerClient();
 
   const pageNumber = Math.max(1, Number(page) || 1);
   const from = (pageNumber - 1) * PAGE;
   const cleanQ = q?.trim().replace(/[,%()]/g, " ") || "";
 
-  let query = supabase
-    .from("devices")
-    .select(
-      "id, code, serial_number, status, created_at, models(name, make), locations(name)",
-      { count: "exact" },
-    );
-  if (cleanQ) {
-    query = query.or(
-      `code.ilike.%${cleanQ}%,serial_number.ilike.%${cleanQ}%`,
-    );
+  const { data: modelData } = await supabase
+    .from("models")
+    .select("id, name, make, categories(name, code)")
+    .order("name");
+  const options = (modelData ?? []) as unknown as ModelOption[];
+
+  // Any model intent or search switches from the model dashboard to the unit list.
+  const activeModel = model ? options.find((m) => m.id === model) ?? null : null;
+  const listing = Boolean(activeModel || cleanQ);
+
+  // One count per catalog model; the catalog is small, and PostgREST has no
+  // group-by without enabling aggregates.
+  const counts = listing
+    ? []
+    : await Promise.all(
+        options.map(async (option) => {
+          const { count } = await supabase
+            .from("devices")
+            .select("id", { head: true, count: "exact" })
+            .eq("model_id", option.id);
+          return { option, count: count ?? 0 };
+        }),
+      );
+  const stocked = counts.filter((entry) => entry.count > 0);
+  const grandTotal = stocked.reduce((sum, entry) => sum + entry.count, 0);
+
+  let rows: DeviceRow[] = [];
+  let total = 0;
+  let queryError: string | null = null;
+
+  if (listing) {
+    let query = supabase
+      .from("devices")
+      .select(
+        "id, code, serial_number, status, created_at, models(name, make), locations(name)",
+        { count: "exact" },
+      );
+    if (activeModel) query = query.eq("model_id", activeModel.id);
+    if (cleanQ) {
+      query = query.or(
+        `code.ilike.%${cleanQ}%,serial_number.ilike.%${cleanQ}%`,
+      );
+    }
+
+    const result = await query.order("code").range(from, from + PAGE - 1);
+    rows = (result.data ?? []) as unknown as DeviceRow[];
+    total = result.count ?? 0;
+    queryError = result.error?.message ?? null;
   }
 
-  const { data, count, error: queryError } = await query
-    .order("code")
-    .range(from, from + PAGE - 1);
-
-  const rows = (data ?? []) as unknown as DeviceRow[];
-  const total = count ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAGE));
+  const pageHref = (target: number) =>
+    `/inv/devices?${new URLSearchParams({
+      ...(activeModel ? { model: activeModel.id } : {}),
+      ...(q ? { q } : {}),
+      page: String(target),
+    })}`;
 
   return (
     <div className="space-y-6">
       <div>
         <p className="section-label">Inventory</p>
-        <h1 className="page-title mt-1">Devices</h1>
-        <p className="muted mt-1">
-          {total} {total === 1 ? "unit" : "units"}
-          {cleanQ ? ` matching “${cleanQ}”` : ""}
-          {" · numbered receivers, tour guides and similar gear"}
-        </p>
+        {listing ? (
+          <>
+            <Link href="/inv/devices" className="link-quiet mt-1 inline-block">
+              ← All models
+            </Link>
+            <h1 className="page-title mt-2">
+              {activeModel ? modelLabel(activeModel) : "Device search"}
+            </h1>
+            <p className="muted mt-1">
+              {total.toLocaleString()} {total === 1 ? "unit" : "units"}
+              {cleanQ ? ` matching “${cleanQ}”` : ""}
+              {activeModel?.categories?.name
+                ? ` · ${activeModel.categories.name}`
+                : ""}
+            </p>
+          </>
+        ) : (
+          <>
+            <h1 className="page-title mt-1">Devices</h1>
+            <p className="muted mt-1">
+              {grandTotal.toLocaleString()} {grandTotal === 1 ? "unit" : "units"}{" "}
+              across {stocked.length} {stocked.length === 1 ? "model" : "models"}
+              {" · numbered receivers, tour guides and similar gear"}
+            </p>
+          </>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <form action="/inv/devices" className="flex items-center gap-2">
+          {activeModel && (
+            <input type="hidden" name="model" value={activeModel.id} />
+          )}
           <input
             name="q"
             defaultValue={q ?? ""}
@@ -106,89 +178,124 @@ export default async function DevicesPage({
         </p>
       )}
 
-      {rows.length === 0 ? (
+      {listing ? (
+        <>
+          {rows.length === 0 ? (
+            <div className="card">
+              <p className="muted">
+                {cleanQ
+                  ? "No unit matches that code or serial."
+                  : "No units for this model yet."}
+              </p>
+            </div>
+          ) : (
+            <div className="card overflow-x-auto p-0">
+              <table className="w-full min-w-[720px] text-sm">
+                <thead className="border-b border-line bg-page">
+                  <tr className="text-left">
+                    <th className="px-4 py-2 font-medium">Code</th>
+                    <th className="px-4 py-2 font-medium">Model</th>
+                    <th className="px-4 py-2 font-medium">Serial</th>
+                    <th className="px-4 py-2 font-medium">Location</th>
+                    <th className="px-4 py-2 font-medium">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row) => (
+                    <tr
+                      key={row.id}
+                      className="border-b border-line last:border-0"
+                    >
+                      <td className="px-4 py-2">
+                        <Link
+                          href={`/inv/devices/${row.id}`}
+                          className="font-mono text-[13px] font-medium text-brand"
+                        >
+                          {row.code}
+                        </Link>
+                      </td>
+                      <td className="px-4 py-2">
+                        {[row.models?.make, row.models?.name]
+                          .filter(Boolean)
+                          .join(" ") || "—"}
+                      </td>
+                      <td className="px-4 py-2 text-muted">
+                        {row.serial_number ?? "—"}
+                      </td>
+                      <td className="px-4 py-2 text-muted">
+                        {row.locations?.name ?? "—"}
+                      </td>
+                      <td className="px-4 py-2">
+                        <StatusBadge status={row.status} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {pages > 1 && (
+            <div className="flex items-center justify-between">
+              {pageNumber > 1 ? (
+                <Link href={pageHref(pageNumber - 1)} className="btn-ghost">
+                  Previous
+                </Link>
+              ) : (
+                <span />
+              )}
+              <span className="muted">
+                Page {pageNumber} of {pages}
+              </span>
+              {pageNumber < pages ? (
+                <Link href={pageHref(pageNumber + 1)} className="btn-ghost">
+                  Next
+                </Link>
+              ) : (
+                <span />
+              )}
+            </div>
+          )}
+        </>
+      ) : stocked.length === 0 ? (
         <div className="card">
           <p className="muted">
-            {cleanQ
-              ? "No unit matches that code or serial."
-              : "No units yet. Add a few under a catalog model, e.g. Receivers → LBB4502/08 (Bosch)."}
+            No units yet. Add a few under a catalog model, e.g. Receivers →
+            LBB4502/08 (Bosch).
           </p>
         </div>
       ) : (
-        <div className="card overflow-x-auto p-0">
-          <table className="w-full min-w-[720px] text-sm">
-            <thead className="border-b border-line bg-page">
-              <tr className="text-left">
-                <th className="px-4 py-2 font-medium">Code</th>
-                <th className="px-4 py-2 font-medium">Model</th>
-                <th className="px-4 py-2 font-medium">Serial</th>
-                <th className="px-4 py-2 font-medium">Location</th>
-                <th className="px-4 py-2 font-medium">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.id} className="border-b border-line last:border-0">
-                  <td className="px-4 py-2">
-                    <Link
-                      href={`/inv/devices/${row.id}`}
-                      className="font-mono text-[13px] font-medium text-brand"
-                    >
-                      {row.code}
-                    </Link>
-                  </td>
-                  <td className="px-4 py-2">
-                    {[row.models?.make, row.models?.name]
-                      .filter(Boolean)
-                      .join(" ") || "—"}
-                  </td>
-                  <td className="px-4 py-2 text-muted">
-                    {row.serial_number ?? "—"}
-                  </td>
-                  <td className="px-4 py-2 text-muted">
-                    {row.locations?.name ?? "—"}
-                  </td>
-                  <td className="px-4 py-2">
-                    <StatusBadge status={row.status} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {pages > 1 && (
-        <div className="flex items-center justify-between">
-          {pageNumber > 1 ? (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {stocked.map(({ option, count }) => (
             <Link
-              href={`/inv/devices?${new URLSearchParams({
-                ...(q ? { q } : {}),
-                page: String(pageNumber - 1),
-              })}`}
-              className="btn-ghost"
+              key={option.id}
+              href={`/inv/devices?model=${option.id}`}
+              className="card group transition-colors hover:border-brand"
             >
-              Previous
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-ink">
+                    {modelLabel(option)}
+                  </p>
+                  <p className="mt-0.5 truncate text-xs text-muted">
+                    {option.categories?.name ?? "No category"}
+                    {option.categories?.code
+                      ? ` · ${option.categories.code}`
+                      : ""}
+                  </p>
+                </div>
+                <span className="badge bg-page font-mono text-muted group-hover:text-brand">
+                  {option.categories?.code ?? "—"}
+                </span>
+              </div>
+              <p className="mt-4 text-2xl font-semibold tracking-[-0.02em] text-ink">
+                {count.toLocaleString()}
+                <span className="ml-1.5 text-[13px] font-normal text-muted">
+                  {count === 1 ? "unit" : "units"}
+                </span>
+              </p>
             </Link>
-          ) : (
-            <span />
-          )}
-          <span className="muted">
-            Page {pageNumber} of {pages}
-          </span>
-          {pageNumber < pages ? (
-            <Link
-              href={`/inv/devices?${new URLSearchParams({
-                ...(q ? { q } : {}),
-                page: String(pageNumber + 1),
-              })}`}
-              className="btn-ghost"
-            >
-              Next
-            </Link>
-          ) : (
-            <span />
-          )}
+          ))}
         </div>
       )}
     </div>
