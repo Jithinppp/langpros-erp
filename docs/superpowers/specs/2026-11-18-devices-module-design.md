@@ -104,6 +104,8 @@ create table public.devices (
   notes; preview `REC-BOSCH-LBB08-00041 … 00090`; one batched insert.
 - **`/inv/devices/[id]`** — edit serial/location/status/notes, retire, label link.
 - **`/inv/devices/[id]/label`** — same sticker, same `qr` / `barcode` formats.
+  The code prints large with `make + model` as text beneath it, so the model is
+  readable even when the barcode is scuffed or the scanner is dead.
 - **Label sheet** — `/inv/devices/labels?model=…&from=…&to=…`, printable grid for
   a whole event's units.
 - Catalog page gains the model `code` field (used by devices, ignored by assets).
