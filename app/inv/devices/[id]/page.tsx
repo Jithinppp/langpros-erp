@@ -3,12 +3,23 @@ import { notFound } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import StatusBadge from "@/components/status-badge";
 import ConfirmAction from "@/components/confirm-action";
-import { retireDevice, updateDevice } from "../actions";
+import AssetLabel from "@/components/asset-label";
+import { orgName } from "@/lib/org";
+import { updateDevice, setDeviceStatus } from "../actions";
 import type { AssetStatus } from "@/lib/types";
 
-const STATUSES: AssetStatus[] = ["available", "in_repair", "retired"];
+type Device = {
+  id: string;
+  code: string;
+  serial_number: string | null;
+  status: AssetStatus;
+  notes: string | null;
+  location_id: string | null;
+  created_at: string;
+  models: { name: string | null; make: string | null } | null;
+};
 
-export default async function DevicePage({
+export default async function DeviceDetailPage({
   params,
   searchParams,
 }: {
@@ -18,23 +29,35 @@ export default async function DevicePage({
   const { id } = await params;
   const { error } = await searchParams;
   const supabase = await createServerClient();
-  const [{ data: device }, { data: locations }] = await Promise.all([
+
+  const [{ data: raw }, { data: locations }] = await Promise.all([
     supabase
       .from("devices")
       .select(
-        "id, code, serial_number, status, notes, location_id, models(name, make, categories(name))",
+        "id, code, serial_number, status, notes, location_id, created_at, models(name, make)",
       )
       .eq("id", id)
       .single(),
     supabase.from("locations").select("id, name").order("name"),
   ]);
 
-  if (!device) notFound();
-  const model = device.models as unknown as {
-    name: string;
-    make: string | null;
-    categories: { name: string } | null;
-  } | null;
+  if (!raw) notFound();
+  const device = raw as unknown as Device;
+  const modelName =
+    [device.models?.make, device.models?.name].filter(Boolean).join(" ") || null;
+  const locationName =
+    locations?.find((location) => location.id === device.location_id)?.name ??
+    null;
+  const retired = device.status === "retired";
+
+  const rows: { label: string; value: string | null }[] = [
+    { label: "Model", value: modelName },
+    { label: "Serial number", value: device.serial_number },
+    { label: "Location", value: locationName },
+    { label: "Added", value: device.created_at.slice(0, 10) },
+    { label: "Notes", value: device.notes },
+  ];
+  const filled = rows.filter((row) => row.value);
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -45,18 +68,28 @@ export default async function DevicePage({
         <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="page-title font-mono">{device.code}</h1>
-            <p className="muted mt-1 flex items-center gap-2 text-sm">
-              {[model?.make, model?.name].filter(Boolean).join(" ")}
-              {model?.categories?.name ? ` · ${model.categories.name}` : ""}
-              <StatusBadge status={device.status as AssetStatus} />
-            </p>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              {modelName && (
+                <span className="badge bg-page text-muted">{modelName}</span>
+              )}
+              <StatusBadge status={device.status} />
+            </div>
           </div>
-          <Link
-            href={`/inv/devices/${device.id}/label`}
-            className="btn-ghost"
-          >
-            Print label
-          </Link>
+
+          <ConfirmAction
+            action={setDeviceStatus}
+            hidden={{ id: device.id, status: retired ? "available" : "retired" }}
+            trigger={retired ? "Reinstate unit" : "Retire unit"}
+            triggerClassName="inline-flex min-h-9 items-center rounded-[10px] border border-[#f4c7c3] bg-white px-3 text-[13px] font-medium text-[#d92d20] transition-colors hover:bg-[#fdecea]"
+            title={`${retired ? "Reinstate" : "Retire"} ${device.code}?`}
+            description={
+              retired
+                ? "The unit goes back into service as available."
+                : "The unit keeps its code but is marked out of service. You can reinstate it later."
+            }
+            confirmLabel={retired ? "Reinstate" : "Retire"}
+            danger={!retired}
+          />
         </div>
       </div>
 
@@ -66,88 +99,85 @@ export default async function DevicePage({
         </p>
       )}
 
-      <form action={updateDevice} className="card space-y-5">
-        <input type="hidden" name="id" value={device.id} />
+      <AssetLabel
+        assetTag={device.code}
+        name={null}
+        modelName={modelName}
+        serialNumber={device.serial_number}
+        org={orgName}
+        assetId={device.id}
+        labelBasePath="/inv/devices"
+      />
 
-        <div className="form-grid">
+      <section className="card">
+        <h2 className="card-title">Details</h2>
+        {filled.length === 0 ? (
+          <p className="muted mt-2">No details recorded yet.</p>
+        ) : (
+          <dl className="mt-1 row-divide">
+            {filled.map((row) => (
+              <div
+                key={row.label}
+                className="flex items-baseline justify-between gap-6 py-2.5"
+              >
+                <dt className="shrink-0 text-[13px] text-muted">{row.label}</dt>
+                <dd className="text-right text-[13px] font-medium text-ink">
+                  {row.value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </section>
+
+      <section className="card">
+        <h2 className="card-title mb-3">Edit</h2>
+        <form action={updateDevice} className="form-stack">
+          <input type="hidden" name="id" value={device.id} />
+          <div className="form-grid">
+            <label>
+              <span className="label">Serial number</span>
+              <input
+                name="serial_number"
+                defaultValue={device.serial_number ?? ""}
+                maxLength={120}
+                className="input"
+              />
+            </label>
+            <label>
+              <span className="label">Location</span>
+              <select
+                name="location_id"
+                defaultValue={device.location_id ?? ""}
+                className="input select"
+              >
+                <option value="">— none —</option>
+                {(locations ?? []).map((location) => (
+                  <option key={location.id} value={location.id}>
+                    {location.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
           <label>
-            <span className="label">Serial number</span>
-            <input
-              name="serial_number"
-              defaultValue={device.serial_number ?? ""}
-              maxLength={120}
+            <span className="label">Notes</span>
+            <textarea
+              name="notes"
+              rows={2}
+              maxLength={500}
+              defaultValue={device.notes ?? ""}
               className="input"
             />
           </label>
-          <label>
-            <span className="label">Location</span>
-            <select
-              name="location_id"
-              defaultValue={device.location_id ?? ""}
-              className="select"
-            >
-              <option value="">No location</option>
-              {(locations ?? []).map((location) => (
-                <option key={location.id} value={location.id}>
-                  {location.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span className="label">Status</span>
-            <select
-              name="status"
-              defaultValue={device.status}
-              className="select"
-            >
-              {STATUSES.map((status) => (
-                <option key={status} value={status}>
-                  {status.replace("_", " ")}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-
-        <label>
-          <span className="label">Notes</span>
-          <textarea
-            name="notes"
-            rows={2}
-            maxLength={1000}
-            defaultValue={device.notes ?? ""}
-            className="input"
-          />
-        </label>
-
-        <div className="form-actions justify-between">
-          <Link href="/inv/devices" className="btn-ghost">
-            Cancel
-          </Link>
-          <button type="submit" className="btn-primary">
-            Save changes
-          </button>
-        </div>
-      </form>
-
-      {device.status !== "retired" && (
-        <div className="card flex flex-wrap items-center justify-between gap-3">
-          <p className="muted text-sm">
-            Retiring keeps the unit and its code, but marks it out of use.
-          </p>
-          <ConfirmAction
-            action={retireDevice}
-            hidden={{ id: device.id }}
-            title="Retire this device?"
-            description={`${device.code} stays in the list and keeps its code; it is just marked retired.`}
-            confirmLabel="Retire"
-            triggerLabel={`Retire ${device.code}`}
-            triggerClassName="btn-ghost text-red-700"
-            trigger="Retire"
-          />
-        </div>
-      )}
+          <div className="form-actions">
+            <Link href="/inv/devices" className="btn-ghost">
+              Back to devices
+            </Link>
+            <button className="btn-primary">Save changes</button>
+          </div>
+        </form>
+      </section>
     </div>
   );
 }

@@ -1,7 +1,39 @@
 import { notFound } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { orgName } from "@/lib/org";
-import { barcodeSvg, qrSvg } from "@/lib/labels";
+import { encodeCode128, encodeQrMatrix } from "@/lib/labels";
+
+function qrSvg(text: string): string {
+  const matrix = encodeQrMatrix(text);
+  const n = matrix.length;
+  const pad = 8;
+  const size = n * 6;
+  const rows: string[] = [];
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      if (matrix[r][c]) {
+        rows.push(`<rect x="${pad + c * 6}" y="${pad + r * 6}" width="6" height="6" />`);
+      }
+    }
+  }
+  return `<svg width="${size + pad * 2}" height="${size + pad * 2}" xmlns="http://www.w3.org/2000/svg">${rows.join("")}</svg>`;
+}
+
+function barcodeSvg(text: string): string {
+  const bits = encodeCode128(text);
+  const barW = 2.6;
+  const height = 40;
+  const pad = 6;
+  const width = bits.length * barW + pad * 2;
+  const rects: string[] = [];
+  for (let i = 0; i < bits.length; i++) {
+    if (bits[i] === "1") {
+      const x = pad + i * barW;
+      rects.push(`<rect x="${x}" y="${pad}" width="${barW}" height="${height}" />`);
+    }
+  }
+  return `<svg width="${width}" height="${height + pad * 2}" xmlns="http://www.w3.org/2000/svg">${rects.join("")}</svg>`;
+}
 
 export default async function DeviceLabelPage({
   params,
@@ -16,20 +48,15 @@ export default async function DeviceLabelPage({
 
   const { data } = await supabase
     .from("devices")
-    .select("id, code, serial_number, models(name, make)")
+    .select("code, serial_number, models(name, make)")
     .eq("id", id)
     .single();
 
   if (!data) notFound();
 
-  const model = data.models as unknown as {
-    name: string;
-    make: string | null;
-  } | null;
   const displayName =
-    [model?.make, model?.name].filter(Boolean).join(" ") || "Device";
-  const sticker =
-    format === "barcode" ? barcodeSvg(data.code) : qrSvg(data.code);
+    [data.models?.make, data.models?.name].filter(Boolean).join(" ") || "Device";
+  const sticker = format === "barcode" ? barcodeSvg(data.code) : qrSvg(data.code);
   const autoPrint = format === "barcode" || format === "qr";
 
   return (
@@ -50,27 +77,15 @@ export default async function DeviceLabelPage({
         <div className="print-only bg-white border border-line rounded-md shadow-sm p-1 inline-block">
           <div className="flex flex-col items-center gap-1 px-2 pb-2">
             <span className="text-[11px] font-medium text-muted">{orgName}</span>
-            <span className="font-mono text-[14px] font-semibold text-ink">
-              {data.code}
-            </span>
+            <span className="font-mono text-[14px] font-semibold text-ink">{data.code}</span>
             <span className="text-[12px] text-muted">{displayName}</span>
-            {data.serial_number && (
-              <span className="text-[12px] text-muted">
-                SN {data.serial_number}
-              </span>
-            )}
+            {data.serial_number && <span className="text-[12px] text-muted">SN {data.serial_number}</span>}
           </div>
-          <div
-            className="mx-auto"
-            dangerouslySetInnerHTML={{ __html: sticker }}
-          />
+          <div className="mx-auto" dangerouslySetInnerHTML={{ __html: sticker }} />
         </div>
 
         <div className="no-print px-4 py-4 space-y-4">
-          <p className="muted">
-            Sticker prints at ~2×1 inch. Use QR for phone cameras, barcode for
-            1D laser scanner guns.
-          </p>
+          <p className="muted">Sticker prints at ~2×1 inch on your label printer. Use the QR mode for small gear and phone cameras; barcode mode for 1D laser scanner guns.</p>
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -89,7 +104,9 @@ export default async function DeviceLabelPage({
           </div>
         </div>
         <script
-          dangerouslySetInnerHTML={{ __html: `${autoPrint ? "window.print();" : ""}` }}
+          dangerouslySetInnerHTML={{
+            __html: `${autoPrint ? "window.print();" : ""}`,
+          }}
         />
       </body>
     </html>

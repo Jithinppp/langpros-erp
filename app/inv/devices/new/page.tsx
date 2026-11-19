@@ -1,7 +1,13 @@
 import Link from "next/link";
 import { createServerClient } from "@/lib/supabase/server";
-import { categoryOptions } from "@/lib/categories";
 import { createDevices } from "../actions";
+
+type ModelOption = {
+  id: string;
+  name: string;
+  make: string | null;
+  categories: { id: string; name: string; code: string | null } | null;
+};
 
 export default async function NewDevicesPage({
   searchParams,
@@ -10,42 +16,41 @@ export default async function NewDevicesPage({
 }) {
   const { error } = await searchParams;
   const supabase = await createServerClient();
-  const [models, categories, locations] = await Promise.all([
+
+  const [{ data: models }, { data: locations }] = await Promise.all([
     supabase
       .from("models")
-      .select("id, name, make, code, category_id")
-      .not("code", "is", null)
+      .select("id, name, make, categories(id, name, code)")
       .order("name"),
-    supabase.from("categories").select("*").order("name"),
     supabase.from("locations").select("id, name").order("name"),
   ]);
 
-  const paths = new Map(
-    categoryOptions(categories.data ?? []).map((option) => [
-      option.id,
-      option.path,
-    ]),
-  );
-  const groups = new Map<string, { id: string; label: string }[]>();
-  for (const model of models.data ?? []) {
-    const label = paths.get(model.category_id) ?? "Other";
-    const list = groups.get(label) ?? [];
-    list.push({
-      id: model.id,
-      label: `${[model.make, model.name].filter(Boolean).join(" ")} · ${model.code}`,
-    });
-    groups.set(label, list);
+  const options = (models ?? []) as unknown as ModelOption[];
+
+  // Group by category so a long catalog stays browsable.
+  const groups = new Map<
+    string,
+    { name: string; code: string | null; models: ModelOption[] }
+  >();
+  for (const model of options) {
+    const key = model.categories?.id ?? "none";
+    const group = groups.get(key) ?? {
+      name: model.categories?.name ?? "No category",
+      code: model.categories?.code ?? null,
+      models: [],
+    };
+    group.models.push(model);
+    groups.set(key, group);
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="space-y-6">
       <div>
-        <Link href="/inv/devices" className="link-quiet">
-          ← Devices
-        </Link>
-        <h1 className="page-title mt-2">Add units</h1>
+        <p className="section-label">Inventory</p>
+        <h1 className="page-title mt-1">Add device units</h1>
         <p className="muted mt-1">
-          Codes are generated per model, e.g. REC-LBB08-00001.
+          Pick a catalog model and a quantity. Each unit gets its own code from
+          the category code, e.g. REC-00001.
         </p>
       </div>
 
@@ -55,27 +60,30 @@ export default async function NewDevicesPage({
         </p>
       )}
 
-      {groups.size === 0 ? (
-        <p className="card text-sm text-muted">
-          No model has a device code yet. Add one in{" "}
-          <Link href="/inv/catalog" className="link-quiet">
-            Catalog
-          </Link>{" "}
-          (Model → Code, e.g. LBB08) and give its category a code (e.g. REC).
-        </p>
+      {options.length === 0 ? (
+        <div className="card space-y-3">
+          <p className="muted">
+            The catalog has no models yet. Add a category (e.g. Receivers, code
+            REC) and a model (e.g. LBB4502/08, make Bosch) first.
+          </p>
+          <Link href="/inv/catalog" className="btn-ghost">
+            Open Catalog
+          </Link>
+        </div>
       ) : (
-        <form action={createDevices} className="card space-y-5">
+        <form action={createDevices} className="card form-stack max-w-xl">
           <label>
             <span className="label">Model</span>
-            <select name="model_id" required defaultValue="" className="select">
-              <option value="" disabled>
-                Choose a model…
-              </option>
-              {[...groups.entries()].map(([group, list]) => (
-                <optgroup key={group} label={group}>
-                  {list.map((model) => (
+            <select name="model_id" required className="input select">
+              <option value="">— pick a model —</option>
+              {[...groups.entries()].map(([key, group]) => (
+                <optgroup
+                  key={key}
+                  label={`${group.name}${group.code ? ` (${group.code})` : " — no code"}`}
+                >
+                  {group.models.map((model) => (
                     <option key={model.id} value={model.id}>
-                      {model.label}
+                      {[model.make, model.name].filter(Boolean).join(" ")}
                     </option>
                   ))}
                 </optgroup>
@@ -83,9 +91,9 @@ export default async function NewDevicesPage({
             </select>
           </label>
 
-          <div className="form-grid">
+          <div className="grid gap-3 sm:grid-cols-2">
             <label>
-              <span className="label">How many units</span>
+              <span className="label">Quantity</span>
               <input
                 name="quantity"
                 type="number"
@@ -98,9 +106,9 @@ export default async function NewDevicesPage({
             </label>
             <label>
               <span className="label">Location</span>
-              <select name="location_id" defaultValue="" className="select">
-                <option value="">No location</option>
-                {(locations.data ?? []).map((location) => (
+              <select name="location_id" className="input select">
+                <option value="">— none —</option>
+                {(locations ?? []).map((location) => (
                   <option key={location.id} value={location.id}>
                     {location.name}
                   </option>
@@ -111,16 +119,24 @@ export default async function NewDevicesPage({
 
           <label>
             <span className="label">Notes</span>
-            <textarea name="notes" rows={2} maxLength={1000} className="input" />
+            <input
+              name="notes"
+              maxLength={500}
+              placeholder="Optional — e.g. event stock"
+              className="input"
+            />
           </label>
+
+          <p className="muted text-[12.5px]">
+            The category needs a code in Catalog. Codes are never reused, so a
+            failed batch leaves a gap rather than a duplicate.
+          </p>
 
           <div className="form-actions justify-between">
             <Link href="/inv/devices" className="btn-ghost">
               Cancel
             </Link>
-            <button type="submit" className="btn-primary">
-              Add units
-            </button>
+            <button className="btn-primary">Add units</button>
           </div>
         </form>
       )}

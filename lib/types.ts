@@ -53,8 +53,6 @@ export type Model = {
   id: string;
   category_id: string;
   name: string;
-  code: string | null;
-  last_device_number: number;
   make: string | null;
   description: string | null;
   specs: Record<string, unknown>;
@@ -72,18 +70,6 @@ export type Location = {
   id: string;
   parent_id: string | null;
   name: string;
-  created_at: string;
-  updated_at: string;
-};
-
-export type Device = {
-  id: string;
-  model_id: string;
-  code: string;
-  serial_number: string | null;
-  location_id: string | null;
-  status: AssetStatus;
-  notes: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -219,6 +205,19 @@ export type Profile = {
   updated_at: string;
 };
 
+// Numbered units that keep their own table so they never show up in Assets.
+export type Device = {
+  id: string;
+  model_id: string;
+  code: string;
+  serial_number: string | null;
+  location_id: string | null;
+  status: AssetStatus;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
 type Relationship = {
   foreignKeyName: string;
   columns: string[];
@@ -266,23 +265,6 @@ export interface Database {
         ]
       >;
       asset_images: Table<AssetImage>;
-      devices: Table<
-        Device,
-        [
-          {
-            foreignKeyName: "devices_model_id_fkey";
-            columns: ["model_id"];
-            referencedRelation: "models";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "devices_location_id_fkey";
-            columns: ["location_id"];
-            referencedRelation: "locations";
-            referencedColumns: ["id"];
-          },
-        ]
-      >;
       project_types: Table<ProjectType>;
       projects: Table<Project>;
       project_items: Table<ProjectItem>;
@@ -311,6 +293,23 @@ export interface Database {
       >;
       audit_logs: Table<AuditLog>;
       profiles: Table<Profile>;
+      devices: Table<
+        Device,
+        [
+          {
+            foreignKeyName: "devices_model_id_fkey";
+            columns: ["model_id"];
+            referencedRelation: "models";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "devices_location_id_fkey";
+            columns: ["location_id"];
+            referencedRelation: "locations";
+            referencedColumns: ["id"];
+          },
+        ]
+      >;
     };
     Views: Record<string, never>;
     Functions: {
@@ -319,8 +318,8 @@ export interface Database {
         Returns: number;
       };
       next_device_numbers: {
-        Args: { p_model: string; p_count: number };
-        Returns: number;
+        Args: { p_category: string; p_count: number };
+        Returns: number[];
       };
     };
     Enums: {

@@ -42,6 +42,7 @@ export default function AssetLabel({
   serialNumber,
   org,
   assetId,
+  labelBasePath = "/inv/assets",
 }: {
   assetTag: string | null;
   name: string | null;
@@ -49,13 +50,14 @@ export default function AssetLabel({
   serialNumber: string | null;
   org: string;
   assetId: string;
+  labelBasePath?: string;
 }) {
   const [format, setFormat] = useState<"qr" | "barcode">("qr");
 
   if (!assetTag) return null;
 
   const displayName = name ?? modelName ?? "Asset";
-  const printHref = `/inv/assets/${assetId}/label?format=${format}`;
+  const printHref = `${labelBasePath}/${assetId}/label?format=${format}`;
 
   return (
     <div className="space-y-6">
