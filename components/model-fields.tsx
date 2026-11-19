@@ -32,6 +32,20 @@ export default function ModelFields({
           />
         </label>
         <label>
+          <span className="label">Code</span>
+          <input
+            name="code"
+            placeholder="e.g. LBB08"
+            maxLength={10}
+            defaultValue={model?.code ?? ""}
+            className="input"
+          />
+          <span className="muted mt-1 block text-xs">
+            Only used for device labels, e.g. REC-LBB08-00001. Leave blank for
+            asset-only models.
+          </span>
+        </label>
+        <label>
           <span className="label">Weight (kg)</span>
           <input
             name="weight_kg"

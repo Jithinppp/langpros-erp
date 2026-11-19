@@ -57,6 +57,17 @@ const items = [
     ),
   },
   {
+    href: "/inv/devices",
+    label: "Devices",
+    icon: (
+      <Icon>
+        <rect x="7" y="3" width="10" height="18" rx="2.5" />
+        <path d="M10.5 7.5h3" />
+        <path d="M11 18h2" />
+      </Icon>
+    ),
+  },
+  {
     href: "/inv/catalog",
     label: "Catalog",
     icon: (

@@ -1,39 +1,7 @@
 import { notFound } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { orgName } from "@/lib/org";
-import { encodeCode128, encodeQrMatrix } from "@/lib/labels";
-
-function qrSvg(text: string): string {
-  const matrix = encodeQrMatrix(text);
-  const n = matrix.length;
-  const pad = 8;
-  const size = n * 6;
-  const rows: string[] = [];
-  for (let r = 0; r < n; r++) {
-    for (let c = 0; c < n; c++) {
-      if (matrix[r][c]) {
-        rows.push(`<rect x="${pad + c * 6}" y="${pad + r * 6}" width="6" height="6" />`);
-      }
-    }
-  }
-  return `<svg width="${size + pad * 2}" height="${size + pad * 2}" xmlns="http://www.w3.org/2000/svg">${rows.join("")}</svg>`;
-}
-
-function barcodeSvg(text: string): string {
-  const bits = encodeCode128(text);
-  const barW = 2.6;
-  const height = 40;
-  const pad = 6;
-  const width = bits.length * barW + pad * 2;
-  const rects: string[] = [];
-  for (let i = 0; i < bits.length; i++) {
-    if (bits[i] === "1") {
-      const x = pad + i * barW;
-      rects.push(`<rect x="${x}" y="${pad}" width="${barW}" height="${height}" />`);
-    }
-  }
-  return `<svg width="${width}" height="${height + pad * 2}" xmlns="http://www.w3.org/2000/svg">${rects.join("")}</svg>`;
-}
+import { barcodeSvg, qrSvg } from "@/lib/labels";
 
 export default async function LabelPage({
   params,
