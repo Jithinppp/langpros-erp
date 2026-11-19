@@ -55,10 +55,7 @@ export default async function KitDetailPage({
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
-        <Link href="/inv/kits" className="link-quiet">
-          ← Kits
-        </Link>
-        <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h1 className="page-title">{k.name ?? k.asset_tag}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-2">

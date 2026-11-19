@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import StatusBadge from "@/components/status-badge";
@@ -60,12 +59,9 @@ export default async function DeviceDetailPage({
   const filled = rows.filter((row) => row.value);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="space-y-6">
       <div>
-        <Link href="/inv/devices" className="link-quiet">
-          ← Devices
-        </Link>
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="page-title font-mono">{device.code}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -170,10 +166,7 @@ export default async function DeviceDetailPage({
               className="input"
             />
           </label>
-          <div className="form-actions">
-            <Link href="/inv/devices" className="btn-ghost">
-              Back to devices
-            </Link>
+          <div className="form-actions justify-end">
             <button className="btn-primary">Save changes</button>
           </div>
         </form>

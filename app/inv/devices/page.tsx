@@ -109,10 +109,7 @@ export default async function DevicesPage({
         <p className="section-label">Inventory</p>
         {listing ? (
           <>
-            <Link href="/inv/devices" className="link-quiet mt-1 inline-block">
-              ← All models
-            </Link>
-            <h1 className="page-title mt-2">
+            <h1 className="page-title mt-1">
               {activeModel ? modelLabel(activeModel) : "Device search"}
             </h1>
             <p className="muted mt-1">

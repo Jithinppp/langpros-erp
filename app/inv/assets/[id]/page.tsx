@@ -142,22 +142,10 @@ export default async function AssetDetailPage({
   const filled = rows.filter((row) => row.value);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="space-y-6">
       <ScrollReset />
       <div>
-        <Link
-          href={
-            parentKit
-              ? `/inv/assets/${parentKit.id}`
-              : "/inv/assets"
-          }
-          className="link-quiet"
-        >
-          {parentKit
-            ? `← ${parentKit.name ?? parentKit.asset_tag ?? "Kit"}`
-            : "← Assets"}
-        </Link>
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="page-title">{a.name ?? a.asset_tag ?? "Asset"}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-2">

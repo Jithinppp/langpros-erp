@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { createServerClient } from "@/lib/supabase/server";
 import { categoryOptions } from "@/lib/categories";
 import AssetForm from "../form";
@@ -22,10 +21,7 @@ export default async function NewAssetPage({
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
-        <Link href="/inv/assets" className="link-quiet">
-          ← Assets
-        </Link>
-        <h1 className="page-title mt-2">
+        <h1 className="page-title">
           {initialKind === "kit" ? "New kit" : "New asset"}
         </h1>
       </div>
