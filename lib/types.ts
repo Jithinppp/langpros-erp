@@ -206,7 +206,7 @@ export type Profile = {
 };
 
 // Numbered units that keep their own table so they never show up in Assets.
-export type Device = {
+export type NumberedUnit = {
   id: string;
   model_id: string;
   code: string;
@@ -293,17 +293,17 @@ export interface Database {
       >;
       audit_logs: Table<AuditLog>;
       profiles: Table<Profile>;
-      devices: Table<
-        Device,
+      numbered_units: Table<
+        NumberedUnit,
         [
           {
-            foreignKeyName: "devices_model_id_fkey";
+            foreignKeyName: "numbered_units_model_id_fkey";
             columns: ["model_id"];
             referencedRelation: "models";
             referencedColumns: ["id"];
           },
           {
-            foreignKeyName: "devices_location_id_fkey";
+            foreignKeyName: "numbered_units_location_id_fkey";
             columns: ["location_id"];
             referencedRelation: "locations";
             referencedColumns: ["id"];
@@ -317,7 +317,7 @@ export interface Database {
         Args: Record<string, never>;
         Returns: number;
       };
-      next_device_numbers: {
+      next_numbered_unit_numbers: {
         Args: { p_category: string; p_count: number };
         Returns: number[];
       };

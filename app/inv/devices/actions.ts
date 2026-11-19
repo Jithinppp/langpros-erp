@@ -42,7 +42,7 @@ export async function createDevices(formData: FormData) {
   }
 
   const { data: numbers, error: seqError } = await supabase.rpc(
-    "next_device_numbers",
+    "next_numbered_unit_numbers",
     { p_category: model.category_id, p_count: quantity },
   );
   if (seqError || !Array.isArray(numbers) || numbers.length !== quantity) {
@@ -59,7 +59,7 @@ export async function createDevices(formData: FormData) {
 
   for (let i = 0; i < rows.length; i += CHUNK) {
     const { error } = await supabase
-      .from("devices")
+      .from("numbered_units")
       .insert(rows.slice(i, i + CHUNK));
     if (error) {
       logServerError("devices.create", error);
@@ -85,7 +85,7 @@ export async function updateDevice(formData: FormData) {
   if (!id) fail("Missing unit id.", "/inv/devices");
 
   const { error } = await supabase
-    .from("devices")
+    .from("numbered_units")
     .update({
       serial_number: formData.get("serial_number")?.toString().trim() || null,
       location_id: formData.get("location_id")?.toString().trim() || null,
@@ -113,7 +113,7 @@ export async function setDeviceStatus(formData: FormData) {
   }
 
   const { error } = await supabase
-    .from("devices")
+    .from("numbered_units")
     .update({ status, updated_at: new Date().toISOString() })
     .eq("id", id);
 
@@ -163,7 +163,7 @@ export async function deleteDevices(formData: FormData) {
   if (fromN > toN) fail("The first code is after the last code.", listPath);
 
   const { count, error } = await supabase
-    .from("devices")
+    .from("numbered_units")
     .delete({ count: "exact" })
     .eq("model_id", modelId)
     .gte("code", from)

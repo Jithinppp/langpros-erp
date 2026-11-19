@@ -47,7 +47,7 @@ export default async function DeviceLabelPage({
   const supabase = await createServerClient();
 
   const { data } = await supabase
-    .from("devices")
+    .from("numbered_units")
     .select("code, serial_number, models(name, make)")
     .eq("id", id)
     .single();

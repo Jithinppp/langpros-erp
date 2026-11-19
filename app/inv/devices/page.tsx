@@ -66,7 +66,7 @@ export default async function DevicesPage({
     : await Promise.all(
         options.map(async (option) => {
           const { count } = await supabase
-            .from("devices")
+            .from("numbered_units")
             .select("id", { head: true, count: "exact" })
             .eq("model_id", option.id);
           return { option, count: count ?? 0 };
@@ -81,7 +81,7 @@ export default async function DevicesPage({
 
   if (listing) {
     let query = supabase
-      .from("devices")
+      .from("numbered_units")
       .select(
         "id, code, serial_number, status, created_at, models(name, make), locations(name)",
         { count: "exact" },
@@ -111,13 +111,13 @@ export default async function DevicesPage({
   const bounds = activeModel
     ? await Promise.all([
         supabase
-          .from("devices")
+          .from("numbered_units")
           .select("code")
           .eq("model_id", activeModel.id)
           .order("code")
           .limit(1),
         supabase
-          .from("devices")
+          .from("numbered_units")
           .select("code")
           .eq("model_id", activeModel.id)
           .order("code", { ascending: false })

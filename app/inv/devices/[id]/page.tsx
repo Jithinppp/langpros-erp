@@ -31,7 +31,7 @@ export default async function DeviceDetailPage({
 
   const [{ data: raw }, { data: locations }] = await Promise.all([
     supabase
-      .from("devices")
+      .from("numbered_units")
       .select(
         "id, code, serial_number, status, notes, location_id, created_at, models(name, make)",
       )
