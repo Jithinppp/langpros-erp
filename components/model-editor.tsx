@@ -42,13 +42,26 @@ export default function ModelEditor({
     <>
       <button
         type="button"
+        title="Edit model"
+        aria-label="Edit model"
         onClick={() => {
           lock();
           dialog.current?.showModal();
         }}
-        className="text-xs font-medium text-muted transition-colors hover:text-brand"
+        className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-soft hover:text-brand"
       >
-        Edit
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+          className="h-4 w-4"
+        >
+          <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z" />
+        </svg>
       </button>
 
       <dialog
