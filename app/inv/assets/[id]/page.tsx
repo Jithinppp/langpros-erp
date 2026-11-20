@@ -183,7 +183,7 @@ export default async function AssetDetailPage({
               trigger="Delete asset"
               triggerClassName="btn-outline-danger"
               title={`Delete ${a.name ?? a.asset_tag ?? "this asset"}?`}
-              description="Permanently removes the asset and its photos. This cannot be undone."
+              description="Removes the asset from the inventory. Its record and photos stay in the database and the Log, so it can be restored from Supabase if ever needed."
             />
           </div>
         </div>

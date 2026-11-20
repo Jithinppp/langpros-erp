@@ -258,27 +258,19 @@ export async function deleteAsset(formData: FormData) {
   const id = text(formData, "id");
   if (!id) return;
 
-  // Read storage paths first, but only delete the files after the DB row delete
-  // succeeds — otherwise a restricted FK delete would destroy the photos while
-  // leaving the asset behind.
-  const { data: images } = await supabase
-    .from("asset_images")
-    .select("storage_path")
-    .eq("asset_id", id);
-  const paths = (images ?? []).map((i) => i.storage_path);
+  // Soft delete: the row and its photos stay in the database, hidden by the
+  // INV policy, and the Log shows who removed it and when.
+  const { error } = await supabase
+    .from("assets")
+    .update({ deleted_at: new Date().toISOString() })
+    .eq("id", id);
 
-  const { error } = await supabase.from("assets").delete().eq("id", id);
   if (error) {
     logServerError("assets.delete", error);
     redirect(
-      `/inv/assets?error=${encodeURIComponent(
-        "Could not delete the asset. It may still be in use.",
-      )}`,
+      `/inv/assets?error=${encodeURIComponent("Could not delete the asset.")}`,
     );
   }
 
-  if (paths.length > 0) {
-    await supabase.storage.from("asset-images").remove(paths);
-  }
   redirect("/inv/assets");
 }
