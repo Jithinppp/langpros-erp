@@ -322,6 +322,18 @@ export interface Database {
         Args: { p_category: string; p_count: number };
         Returns: number[];
       };
+      checkout_asset: {
+        Args: { p_asset: string; p_condition: Condition; p_notes: string | null };
+        Returns: string;
+      };
+      checkin_asset: {
+        Args: {
+          p_checkout: string;
+          p_condition: Condition;
+          p_notes: string | null;
+        };
+        Returns: string;
+      };
     };
     Enums: {
       role: Role;

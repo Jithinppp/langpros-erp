@@ -41,7 +41,8 @@ export async function login(
   const role: Role | null = profile?.role ?? null;
 
   if (role === "INV") redirect("/inv/dashboard");
-  // PM and TECH modules aren't built yet; land on the access page for now.
+  if (role === "TECH") redirect("/tech");
+  // The PM module isn't built yet; land on the access page for now.
   redirect("/no-access");
 }
 

@@ -1,0 +1,28 @@
+import { redirect } from "next/navigation";
+import { getProfile } from "@/lib/auth";
+import { logout } from "@/app/(auth)/actions";
+import OrgName from "@/components/org-name";
+
+export default async function TechLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const profile = await getProfile();
+  // INV can look in on the tech area; everyone else lands on the access page.
+  if (profile?.role !== "TECH" && profile?.role !== "INV") redirect("/no-access");
+
+  return (
+    <div className="min-h-screen">
+      <header className="sticky top-0 z-20 border-b border-line bg-white">
+        <div className="mx-auto flex max-w-4xl items-center justify-between gap-4 px-4 py-3">
+          <OrgName />
+          <form action={logout}>
+            <button className="btn-ghost">Sign out</button>
+          </form>
+        </div>
+      </header>
+      <main className="mx-auto w-full max-w-4xl px-4 py-8">{children}</main>
+    </div>
+  );
+}
