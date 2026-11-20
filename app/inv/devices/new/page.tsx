@@ -118,6 +118,17 @@ export default async function NewDevicesPage({
           </div>
 
           <label>
+            <span className="label">Serials (optional)</span>
+            <textarea
+              name="serials"
+              rows={3}
+              maxLength={50000}
+              placeholder={"One serial per line — the first units get them in code order.\nMost batches leave this empty."}
+              className="input"
+            />
+          </label>
+
+          <label>
             <span className="label">Notes</span>
             <input
               name="notes"

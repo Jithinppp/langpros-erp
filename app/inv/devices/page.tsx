@@ -208,6 +208,9 @@ export default async function DevicesPage({
               </div>
             </ConfirmAction>
           )}
+          <Link href="/inv/devices/export" prefetch={false} className="btn-ghost">
+            Export CSV
+          </Link>
           <Link href="/inv/devices/new" className="btn-primary">
             <svg
               viewBox="0 0 24 24"

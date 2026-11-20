@@ -20,10 +20,21 @@ export async function createDevices(formData: FormData) {
   const quantity = Number(formData.get("quantity") ?? 1);
   const locationId = formData.get("location_id")?.toString().trim() || null;
   const notes = formData.get("notes")?.toString().trim() || null;
+  // A few units in a batch may carry factory serials: one per line, given to
+  // the first units in code order. Most batches leave this empty.
+  const serials = (formData.get("serials")?.toString() ?? "")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
 
   if (!modelId) fail("Pick a model.");
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > 5000) {
     fail("Quantity must be a whole number from 1 to 5000.");
+  }
+  if (serials.length > quantity) {
+    fail(
+      `That is ${serials.length} serials for only ${quantity} ${quantity === 1 ? "unit" : "units"}.`,
+    );
   }
 
   const { data: model } = await supabase
@@ -50,10 +61,11 @@ export async function createDevices(formData: FormData) {
     fail("Could not generate codes. Nothing was saved.");
   }
 
-  const rows = (numbers as number[]).map((n) => ({
+  const rows = (numbers as number[]).map((n, i) => ({
     model_id: model.id,
     code: generateAssetTag(prefix, n),
     location_id: locationId,
+    serial_number: serials[i] ?? null,
     notes,
   }));
 
