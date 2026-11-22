@@ -319,9 +319,9 @@ export async function setProjectStatus(formData: FormData) {
   redirect(`/pm/projects/${id}`);
 }
 
-// Delete a project: soft — the row is stamped and disappears from every
-// list, calendar and availability window. The typed job number verifies
-// intent, and all gear must be back first.
+// Delete a project: soft, through the security-definer door — the row is
+// stamped and disappears from every list, calendar and availability window.
+// The typed job number and the gear-back check live inside the function.
 export async function deleteProject(
   _prev: FormState,
   formData: FormData,
@@ -335,53 +335,16 @@ export async function deleteProject(
   const id = text(formData, "id", 36);
   const confirm = text(formData, "confirm", 40);
   if (!id) return { error: "Missing project id." };
+  if (!confirm) return { field: "confirm", error: "Type the job number to confirm." };
 
-  const { data: project } = await supabase
-    .from("projects")
-    .select("id, job_id")
-    .eq("id", id)
-    .single();
-  if (!project) return { error: "That project was not found." };
-  if (confirm !== project.job_id) {
-    return {
-      field: "confirm",
-      error: `Type the job number (${project.job_id}) exactly to confirm.`,
-    };
-  }
-
-  const { count: openCheckouts, error: countError } = await supabase
-    .from("checkouts")
-    .select("id", { head: true, count: "exact" })
-    .eq("project_id", id)
-    .is("checked_in_at", null);
-  if (countError) {
-    logServerError("projects.openCheckouts", countError);
-    return {
-      error: `Could not check this project's gear: ${countError.message.slice(0, 140)}`,
-    };
-  }
-  if ((openCheckouts ?? 0) > 0) {
-    return {
-      error: `Gear is still out on this project (${openCheckouts} open checkouts) — check it all back in first.`,
-    };
-  }
-
-  const { error } = await supabase
-    .from("projects")
-    .update({ deleted_at: new Date().toISOString() })
-    .eq("id", id);
+  const { error } = await supabase.rpc("soft_delete_project", {
+    p_project: id,
+    p_confirm: confirm,
+  });
   if (error) {
     logServerError("projects.delete", error);
-    // Show the real reason: guessing at causes has cost us enough turns.
-    return {
-      error:
-        friendlyDbError(error) ??
-        `Could not delete the project — ${error.message.slice(0, 140)}`,
-    };
+    return { error: friendlyDbError(error) ?? error.message };
   }
-
-  // Crew rows go; the Log keeps the record of both.
-  await supabase.from("project_assignments").delete().eq("project_id", id);
 
   revalidatePath("/pm");
   revalidatePath("/pm/calendar");

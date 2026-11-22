@@ -520,6 +520,10 @@ export interface Database {
         Args: Record<string, never>;
         Returns: number;
       };
+      soft_delete_project: {
+        Args: { p_project: string; p_confirm: string };
+        Returns: undefined;
+      };
     };
     Enums: {
       role: Role;
