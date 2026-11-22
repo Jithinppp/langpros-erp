@@ -338,6 +338,12 @@ export interface Database {
         ProjectItem,
         [
           {
+            foreignKeyName: "project_items_project_id_fkey";
+            columns: ["project_id"];
+            referencedRelation: "projects";
+            referencedColumns: ["id"];
+          },
+          {
             foreignKeyName: "project_items_asset_id_fkey";
             columns: ["asset_id"];
             referencedRelation: "assets";

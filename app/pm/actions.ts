@@ -300,7 +300,7 @@ export async function addProjectLine(formData: FormData) {
       .from("project_items")
       .select("id")
       .eq("project_id", projectId)
-      .eq("model_id", modelId)
+      .eq("model_id", modelId!)
       .eq("subrent", false)
       .maybeSingle();
     if (dup) fail("This model already has an own line.", detail);
@@ -308,13 +308,15 @@ export async function addProjectLine(formData: FormData) {
 
   // What overlapping, still-active projects already committed of one asset
   // or model — the shared base of the bulk and unit availability rules.
-  const committedOnWindow = async (column: "asset_id" | "model_id", id: string) => {
-    const { data: rows } = await supabase
+  const committedOnWindow = async (column: "asset" | "model", id: string) => {
+    const query = supabase
       .from("project_items")
       .select("quantity, projects(id, job_id, status, load_in_date, load_out_date)")
       .neq("project_id", projectId)
-      .eq("subrent", false)
-      .eq(column, id);
+      .eq("subrent", false);
+    const { data: rows } = await (column === "asset"
+      ? query.eq("asset_id", id)
+      : query.eq("model_id", id));
     return (rows ?? []).filter(
       (row: { projects: ClashingProject | null; quantity: number }) =>
         row.projects &&
@@ -364,7 +366,7 @@ export async function addProjectLine(formData: FormData) {
       }
     } else {
       // Bulk: own quantity minus what overlapping jobs already took.
-      const rows = await committedOnWindow("asset_id", assetId);
+      const rows = await committedOnWindow("asset", assetId);
       const committed = rows.reduce((sum, row) => sum + row.quantity, 0);
       if ((asset.quantity ?? 0) - committed < quantity) {
         fail(
@@ -382,7 +384,7 @@ export async function addProjectLine(formData: FormData) {
       .select("id", { head: true, count: "exact" })
       .eq("model_id", modelId)
       .is("deleted_at", null);
-    const rows = await committedOnWindow("model_id", modelId);
+    const rows = await committedOnWindow("model", modelId);
     const committed = rows.reduce((sum, row) => sum + row.quantity, 0);
     if ((own ?? 0) - committed < quantity) {
       fail(
