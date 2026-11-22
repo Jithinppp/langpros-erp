@@ -123,14 +123,9 @@ export default async function CalendarMonth({
 }) {
   const supabase = await createServerClient();
   const profile = await getProfile();
-  // PMs open the full project, techs their scan console; INV has no project
-  // page, so their chip is plain.
-  const projectHref =
-    profile?.role === "PM"
-      ? (id: string) => `/pm/projects/${id}`
-      : profile?.role === "TECH"
-        ? (id: string) => `/tech/projects/${id}`
-        : null;
+  // One simple detail page for every role; PM/TECH jump to their own
+  // tools from there.
+  const projectHref = (id: string) => `/projects/${id}`;
   // Prev/next keep the visitor inside their own area's calendar.
   const base =
     profile?.role === "INV"
@@ -286,7 +281,7 @@ export default async function CalendarMonth({
                           />
                         </span>
                       );
-                      return projectHref ? (
+                      return (
                         <Link
                           key={project.id}
                           href={projectHref(project.id)}
@@ -294,8 +289,6 @@ export default async function CalendarMonth({
                         >
                           {chip}
                         </Link>
-                      ) : (
-                        <div key={project.id}>{chip}</div>
                       );
                     })}
                     {chips.length > 3 && (
