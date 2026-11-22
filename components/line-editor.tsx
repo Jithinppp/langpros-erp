@@ -5,8 +5,9 @@ import { useRouter } from "next/navigation";
 import { updateProjectLine, type FormState } from "@/app/pm/actions";
 import { useModalScrollLock } from "@/components/use-modal-scroll-lock";
 
-// Edit a gear line's quantity and notes. Kits and individual items are
-// fixed at one, so their quantity input is not offered.
+// Edit a count line's quantity and notes (bulk stock, unit models and
+// sub-rented lines). Kits and individual items never get the pencil — the
+// server still refuses a quantity other than one, whoever asks.
 export default function LineEditor({
   line,
 }: {
@@ -16,7 +17,6 @@ export default function LineEditor({
     label: string;
     quantity: number;
     notes: string | null;
-    fixedQty: boolean;
     subrent: boolean;
   };
 }) {
@@ -85,33 +85,26 @@ export default function LineEditor({
           <input type="hidden" name="project_id" value={line.project_id} />
 
           <div className="form-stack mt-4">
-            {line.fixedQty ? (
-              <p className="muted text-xs">
-                Kits and individual items are one line each — the quantity
-                stays at 1.
-              </p>
-            ) : (
-              <label>
-                <span className="label">Quantity</span>
-                <input
-                  name="quantity"
-                  type="number"
-                  min={1}
-                  max={10000}
-                  defaultValue={line.quantity}
-                  required
-                  className="input w-32"
-                />
-                {state?.field === "quantity" && (
-                  <p className="mt-1 text-xs text-red-700">{state.error}</p>
-                )}
-                {line.subrent && (
-                  <span className="mt-1 block text-xs text-muted">
-                    Sub-rented lines have no stock limit.
-                  </span>
-                )}
-              </label>
-            )}
+            <label>
+              <span className="label">Quantity</span>
+              <input
+                name="quantity"
+                type="number"
+                min={1}
+                max={10000}
+                defaultValue={line.quantity}
+                required
+                className="input w-32"
+              />
+              {state?.field === "quantity" && (
+                <p className="mt-1 text-xs text-red-700">{state.error}</p>
+              )}
+              {line.subrent && (
+                <span className="mt-1 block text-xs text-muted">
+                  Sub-rented lines have no stock limit.
+                </span>
+              )}
+            </label>
             <label>
               <span className="label">Notes</span>
               <textarea

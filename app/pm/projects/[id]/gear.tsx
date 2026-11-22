@@ -521,21 +521,22 @@ export default async function GearSection({
                         sub-rented
                       </span>
                     )}
-                    {isPM && !frozen && (
-                      <LineEditor
-                        line={{
-                          id: line.id,
-                          project_id: project.id,
-                          label: label.split(" · ")[0] ?? label,
-                          quantity: line.quantity,
-                          notes: line.notes,
-                          fixedQty:
-                            Boolean(line.assets) &&
-                            line.assets?.kind !== "bulk",
-                          subrent: line.subrent,
-                        }}
-                      />
-                    )}
+                    {/* Only count lines are editable: kits and individual
+                        items are one line each, forever. */}
+                    {(line.assets?.kind === "bulk" || Boolean(line.model_id)) &&
+                      isPM &&
+                      !frozen && (
+                        <LineEditor
+                          line={{
+                            id: line.id,
+                            project_id: project.id,
+                            label: label.split(" · ")[0] ?? label,
+                            quantity: line.quantity,
+                            notes: line.notes,
+                            subrent: line.subrent,
+                          }}
+                        />
+                      )}
                     {isPM && !frozen && (
                       <ConfirmAction
                         action={removeProjectLine}
