@@ -6,9 +6,9 @@ import type { Supplier } from "@/lib/types";
 export default async function SuppliersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; edit?: string }>;
+  searchParams: Promise<{ error?: string }>;
 }) {
-  const { error, edit } = await searchParams;
+  const { error } = await searchParams;
   const supabase = await createServerClient();
 
   const { data } = await supabase
