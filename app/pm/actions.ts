@@ -6,7 +6,7 @@ import { createServerClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/auth";
 import { formatJobNumber } from "@/lib/jobs";
 import { isProjectColor, rotateColor } from "@/lib/colors";
-import { windowsOverlap } from "@/lib/schedule";
+import { windowsOverlap, validateProjectDates } from "@/lib/schedule";
 import { logServerError } from "@/lib/errors";
 import type { ProjectStatus } from "@/lib/types";
 
@@ -43,19 +43,16 @@ export async function createProject(
   const loadOut = text(formData, "load_out_date", 16);
   const eventStart = text(formData, "event_start_date", 16);
   const eventEnd = text(formData, "event_end_date", 16);
-  if (loadIn && loadOut && loadOut < loadIn) {
-    return { field: "load_out_date", error: "Load-out can't be before load-in." };
-  }
-  // The event sits inside the load window: gear goes in before the show
-  // and comes out after it.
-  if (eventStart && eventEnd && eventEnd < eventStart) {
-    return { field: "event_end_date", error: "Event end can't be before event start." };
-  }
-  if (loadIn && eventStart && loadIn > eventStart) {
-    return { field: "load_in_date", error: "Load-in can't be after the event starts." };
-  }
-  if (loadOut && eventEnd && loadOut < eventEnd) {
-    return { field: "load_out_date", error: "Load-out can't be before the event ends." };
+  // Same rules the live form runs, one shared source.
+  const dateErrors = validateProjectDates({
+    event_start_date: eventStart,
+    event_end_date: eventEnd,
+    load_in_date: loadIn,
+    load_out_date: loadOut,
+  });
+  const firstError = Object.entries(dateErrors)[0];
+  if (firstError) {
+    return { field: firstError[0], error: firstError[1] };
   }
 
   const { data: n, error: counterError } = await supabase.rpc("next_job_number", {
@@ -173,17 +170,16 @@ export async function updateProject(
   const eventEnd = formData.has("event_end_date")
     ? text(formData, "event_end_date", 16)
     : undefined;
-  if (loadIn && loadOut && loadOut < loadIn) {
-    return { field: "load_out_date", error: "Load-out can't be before load-in." };
-  }
-  if (eventStart && eventEnd && eventEnd < eventStart) {
-    return { field: "event_end_date", error: "Event end can't be before event start." };
-  }
-  if (loadIn && eventStart && loadIn > eventStart) {
-    return { field: "load_in_date", error: "Load-in can't be after the event starts." };
-  }
-  if (loadOut && eventEnd && loadOut < eventEnd) {
-    return { field: "load_out_date", error: "Load-out can't be before the event ends." };
+  // Same rules the live form runs, one shared source.
+  const dateErrors = validateProjectDates({
+    event_start_date: eventStart,
+    event_end_date: eventEnd,
+    load_in_date: loadIn,
+    load_out_date: loadOut,
+  });
+  const firstError = Object.entries(dateErrors)[0];
+  if (firstError) {
+    return { field: firstError[0], error: firstError[1] };
   }
 
   // Only fields the form actually posted are updated; a status-only change
