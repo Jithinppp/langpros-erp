@@ -168,7 +168,6 @@ export default async function CasesPage({
                   </div>
                 </div>
               }
-              edit={<CaseFields unitCase={unitCase} />}
             />
           ))}
         </div>
