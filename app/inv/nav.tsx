@@ -68,6 +68,15 @@ const items = [
     ),
   },
   {
+    href: "/inv/availability",
+    label: "Availability",
+    icon: (
+      <Icon>
+        <path d="M5 20V10M12 20V4M19 20v-6" />
+      </Icon>
+    ),
+  },
+  {
     href: "/inv/cases",
     label: "Flight cases",
     icon: (
