@@ -637,7 +637,7 @@ export async function addProjectLine(
   });
   if (error) {
     logServerError("projectItems.create", error);
-    return { error: "Could not add that line." };
+    return { error: friendlyDbError(error) ?? "Could not add that line." };
   }
 
   revalidatePath(`/pm/projects/${projectId}`);
@@ -752,7 +752,7 @@ export async function updateProjectLine(
     .eq("project_id", projectId);
   if (error) {
     logServerError("projectItems.update", error);
-    return { error: "Could not save the line." };
+    return { error: friendlyDbError(error) ?? "Could not save the line." };
   }
 
   revalidatePath(`/pm/projects/${projectId}`);
@@ -779,7 +779,7 @@ export async function removeProjectLine(formData: FormData) {
 
   if (error) {
     logServerError("projectItems.remove", error);
-    fail("Could not remove that line.", detail);
+    fail(friendlyDbError(error) ?? "Could not remove that line.", detail);
   }
 
   revalidatePath(detail);
