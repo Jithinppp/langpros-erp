@@ -77,16 +77,16 @@ export default async function NewProjectPage({
         <div className="form-grid">
           <label>
             <span className="label">Event start date</span>
-            <input name="event_start_date" type="date" className="input" />
+            <input name="event_start_date" type="datetime-local" className="input" />
             <span className="mt-1 block text-xs text-muted">
-              The first show day.
+              The first show day and its start time.
             </span>
           </label>
           <label>
             <span className="label">Event end date</span>
-            <input name="event_end_date" type="date" className="input" />
+            <input name="event_end_date" type="datetime-local" className="input" />
             <span className="mt-1 block text-xs text-muted">
-              The last show day — same as start for one-day shows.
+              The last show day and end time — same as start for one-day shows.
             </span>
           </label>
         </div>
@@ -94,16 +94,16 @@ export default async function NewProjectPage({
         <div className="form-grid">
           <label>
             <span className="label">Load-in date</span>
-            <input name="load_in_date" type="date" className="input" />
+            <input name="load_in_date" type="datetime-local" className="input" />
             <span className="mt-1 block text-xs text-muted">
-              Gear goes into the venue — before the event.
+              Gear goes into the venue, at this time — before the show.
             </span>
           </label>
           <label>
             <span className="label">Load-out date</span>
-            <input name="load_out_date" type="date" className="input" />
+            <input name="load_out_date" type="datetime-local" className="input" />
             <span className="mt-1 block text-xs text-muted">
-              Gear comes out — after the event.
+              Gear comes out, at this time — after the show.
             </span>
           </label>
         </div>

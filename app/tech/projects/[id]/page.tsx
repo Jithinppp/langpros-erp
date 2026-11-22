@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import ConfirmAction from "@/components/confirm-action";
+import { formatWhen } from "@/lib/when";
 import {
   techCheckoutAsset,
   techCheckinAsset,
@@ -203,7 +204,7 @@ export default async function TechProjectPage({
                 .filter(Boolean)
                 .join(" · ") || "—"}
               {" · "}
-              {project.load_in_date ?? "?"} → {project.load_out_date ?? "?"}
+              {formatWhen(project.load_in_date) ?? "?"} → {formatWhen(project.load_out_date) ?? "?"}
             </p>
           </div>
           <span

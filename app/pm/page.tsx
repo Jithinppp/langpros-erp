@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { createServerClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/auth";
+import { formatWhen } from "@/lib/when";
 import type { ProjectStatus } from "@/lib/types";
 
 type ProjectRow = {
@@ -155,8 +156,8 @@ export default async function ProjectsPage({
                   </td>
                   <td className="px-4 py-2">{row.clients?.name ?? "—"}</td>
                   <td className="px-4 py-2 text-muted">{row.event_name ?? "—"}</td>
-                  <td className="px-4 py-2 text-muted">{row.load_in_date ?? "—"}</td>
-                  <td className="px-4 py-2 text-muted">{row.load_out_date ?? "—"}</td>
+                  <td className="px-4 py-2 text-muted">{formatWhen(row.load_in_date) ?? "—"}</td>
+                  <td className="px-4 py-2 text-muted">{formatWhen(row.load_out_date) ?? "—"}</td>
                   <td className="px-4 py-2 text-muted">
                     {row.created_by ? names.get(row.created_by) ?? "—" : "—"}
                   </td>

@@ -32,10 +32,10 @@ export async function createProject(formData: FormData) {
   }
   const supabase = await createServerClient();
 
-  const loadIn = text(formData, "load_in_date", 10);
-  const loadOut = text(formData, "load_out_date", 10);
-  const eventStart = text(formData, "event_start_date", 10);
-  const eventEnd = text(formData, "event_end_date", 10);
+  const loadIn = text(formData, "load_in_date", 16);
+  const loadOut = text(formData, "load_out_date", 16);
+  const eventStart = text(formData, "event_start_date", 16);
+  const eventEnd = text(formData, "event_end_date", 16);
   if (loadIn && loadOut && loadOut < loadIn) {
     fail("Load-out can't be before load-in.");
   }
@@ -147,16 +147,16 @@ export async function updateProject(formData: FormData) {
   }
 
   const loadIn = formData.has("load_in_date")
-    ? text(formData, "load_in_date", 10)
+    ? text(formData, "load_in_date", 16)
     : undefined;
   const loadOut = formData.has("load_out_date")
-    ? text(formData, "load_out_date", 10)
+    ? text(formData, "load_out_date", 16)
     : undefined;
   const eventStart = formData.has("event_start_date")
-    ? text(formData, "event_start_date", 10)
+    ? text(formData, "event_start_date", 16)
     : undefined;
   const eventEnd = formData.has("event_end_date")
-    ? text(formData, "event_end_date", 10)
+    ? text(formData, "event_end_date", 16)
     : undefined;
   if (
     (loadIn ?? loadOut) &&

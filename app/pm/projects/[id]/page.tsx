@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/auth";
 import { updateProject, assignTech, removeTech } from "../../actions";
+import { formatWhen } from "@/lib/when";
 import GearSection from "./gear";
 import type { ProjectStatus } from "@/lib/types";
 
@@ -125,16 +126,16 @@ export default async function ProjectDetailPage({
     { label: "Type", value: project.project_types?.name ?? null },
     { label: "Event", value: project.event_name },
     {
-      label: "Event dates",
+      label: "Show times",
       value:
         project.event_start_date && project.event_end_date
-          ? project.event_start_date === project.event_end_date
-            ? project.event_start_date
-            : `${project.event_start_date} → ${project.event_end_date}`
-          : project.event_start_date ?? project.event_end_date,
+          ? project.event_start_date.slice(0, 10) === project.event_end_date.slice(0, 10)
+            ? formatWhen(project.event_start_date)
+            : `${formatWhen(project.event_start_date)} → ${formatWhen(project.event_end_date)}`
+          : formatWhen(project.event_start_date ?? project.event_end_date),
     },
-    { label: "Load in", value: project.load_in_date },
-    { label: "Load out", value: project.load_out_date },
+    { label: "Load in", value: formatWhen(project.load_in_date) },
+    { label: "Load out", value: formatWhen(project.load_out_date) },
     {
       label: "Venue",
       value:
@@ -267,24 +268,24 @@ export default async function ProjectDetailPage({
                 <span className="label">Event start date</span>
                 <input
                   name="event_start_date"
-                  type="date"
-                  defaultValue={project.event_start_date ?? ""}
+                  type="datetime-local"
+                  defaultValue={project.event_start_date?.slice(0, 16) ?? ""}
                   className="input"
                 />
                 <span className="mt-1 block text-xs text-muted">
-                  The first show day.
+                  The first show day and its start time.
                 </span>
               </label>
               <label>
                 <span className="label">Event end date</span>
                 <input
                   name="event_end_date"
-                  type="date"
-                  defaultValue={project.event_end_date ?? ""}
+                  type="datetime-local"
+                  defaultValue={project.event_end_date?.slice(0, 16) ?? ""}
                   className="input"
                 />
                 <span className="mt-1 block text-xs text-muted">
-                  The last show day — same as start for one-day shows.
+                  The last show day and end time — same as start for one-day shows.
                 </span>
               </label>
             </div>
@@ -293,24 +294,24 @@ export default async function ProjectDetailPage({
                 <span className="label">Load-in date</span>
                 <input
                   name="load_in_date"
-                  type="date"
-                  defaultValue={project.load_in_date ?? ""}
+                  type="datetime-local"
+                  defaultValue={project.load_in_date?.slice(0, 16) ?? ""}
                   className="input"
                 />
                 <span className="mt-1 block text-xs text-muted">
-                  Gear goes into the venue — before the event.
+                  Gear goes into the venue, at this time — before the show.
                 </span>
               </label>
               <label>
                 <span className="label">Load-out date</span>
                 <input
                   name="load_out_date"
-                  type="date"
-                  defaultValue={project.load_out_date ?? ""}
+                  type="datetime-local"
+                  defaultValue={project.load_out_date?.slice(0, 16) ?? ""}
                   className="input"
                 />
                 <span className="mt-1 block text-xs text-muted">
-                  Gear comes out — after the event.
+                  Gear comes out, at this time — after the show.
                 </span>
               </label>
             </div>

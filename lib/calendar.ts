@@ -22,7 +22,8 @@ const dayKey = (date: Date) =>
   date.getFullYear() * 10000 + (date.getMonth() + 1) * 100 + date.getDate();
 
 const parseKey = (value: string) => {
-  const [y, m, d] = value.split("-").map(Number);
+  // Values may be plain dates or full datetimes; the day is what matters.
+  const [y, m, d] = value.slice(0, 10).split("-").map(Number);
   return y * 10000 + m * 100 + d;
 };
 

@@ -1,5 +1,5 @@
 // Project load-in → load-out windows, used for double-booking checks.
-// Dates are YYYY-MM-DD strings; a missing side collapses to the other, and
+// Values are date or datetime strings; a missing side collapses to the other, and
 // a project with no dates at all never blocks anything.
 
 export function windowsOverlap(

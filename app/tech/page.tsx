@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { createServerClient } from "@/lib/supabase/server";
 import StatusBadge from "@/components/status-badge";
+import { formatWhen } from "@/lib/when";
 import { checkoutAsset, checkinAsset } from "./actions";
 import type { AssetStatus, Condition } from "@/lib/types";
 
@@ -138,7 +139,8 @@ export default async function TechPage({
                       .join(" · ") || "—"}
                   </span>
                   <p className="mt-0.5 text-xs text-muted">
-                    {row.load_in_date ?? "?"} → {row.load_out_date ?? "?"} ·{" "}
+                    {formatWhen(row.load_in_date) ?? "?"} →{" "}
+                    {formatWhen(row.load_out_date) ?? "?"} ·{" "}
                     {row.status.replace("_", " ")}
                   </p>
                 </div>

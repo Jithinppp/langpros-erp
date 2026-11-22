@@ -187,11 +187,11 @@ export default async function CalendarPage({
                           <span className="truncate text-muted">
                             {project.clients?.name ?? project.event_name ?? ""}
                           </span>
-                          {project.load_in_date ===
+                          {project.load_in_date?.slice(0, 10) ===
                             `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}` && (
                             <span className="shrink-0 font-medium text-brand">in</span>
                           )}
-                          {project.load_out_date ===
+                          {project.load_out_date?.slice(0, 10) ===
                             `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}` && (
                             <span className="shrink-0 font-medium text-amber-700">out</span>
                           )}
