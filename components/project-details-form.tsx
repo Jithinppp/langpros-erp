@@ -40,7 +40,7 @@ export default function ProjectDetailsForm({
   >(updateProject, undefined);
 
   return (
-    <form action={formAction} className="form-stack max-w-2xl">
+    <form action={formAction} className="form-stack">
       <input type="hidden" name="id" value={project.id} />
       <div className="form-grid">
         <label>
