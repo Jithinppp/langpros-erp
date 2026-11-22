@@ -42,11 +42,28 @@ export default function SubRentForm({
             onChange={(event) => setTarget(event.target.value)}
             className="input select"
           >
-            {options.map((option) => (
-              <option key={option.id} value={`${option.kind}:${option.id}`}>
-                {option.label}
-              </option>
-            ))}
+            {options.some((option) => option.kind === "asset") && (
+              <optgroup label="Bulk stock">
+                {options
+                  .filter((option) => option.kind === "asset")
+                  .map((option) => (
+                    <option key={option.id} value={`asset:${option.id}`}>
+                      {option.label.replace(" — bulk stock", "")}
+                    </option>
+                  ))}
+              </optgroup>
+            )}
+            {options.some((option) => option.kind === "model") && (
+              <optgroup label="Numbered units">
+                {options
+                  .filter((option) => option.kind === "model")
+                  .map((option) => (
+                    <option key={option.id} value={`model:${option.id}`}>
+                      {option.label.replace(" — units", "")}
+                    </option>
+                  ))}
+              </optgroup>
+            )}
           </select>
         </label>
         <label>

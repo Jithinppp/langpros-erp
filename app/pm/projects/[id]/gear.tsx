@@ -27,6 +27,7 @@ type AssetHit = {
   asset_tag: string | null;
   name: string | null;
   kind: string;
+  parent_kit_id: string | null;
   quantity: number;
   category_id: string | null;
   models: { name: string | null; make: string | null } | null;
@@ -151,7 +152,7 @@ export default async function GearSection({
         supabase
           .from("assets")
           .select(
-            "id, asset_tag, name, kind, quantity, models(name, make, category_id)",
+            "id, asset_tag, name, kind, parent_kit_id, quantity, models(name, make, category_id)",
           )
           .order("name")
           .limit(200),
@@ -173,6 +174,9 @@ export default async function GearSection({
       ];
 
   let assetHits = ((assetData ?? []) as unknown as AssetHit[]).filter((hit) => {
+    // Kit members are not individually addable — they leave stock only
+    // when INV dismantles the kit. Kits themselves have no parent.
+    if (hit.parent_kit_id) return false;
     if (kindFilter && hit.kind !== kindFilter) return false;
     if (cat && (hit.models as unknown as { category_id: string | null } | null)?.category_id !== cat)
       return false;
@@ -344,15 +348,17 @@ export default async function GearSection({
     }
   }
 
+  // Sub-rent options cover every bulk item and every unit model, whatever
+  // the browse filters are showing — rented-in stock has no limits.
   const subRentOptions = [
-    ...assetHits
+    ...((assetData ?? []) as unknown as AssetHit[])
       .filter((hit) => hit.kind === "bulk")
       .map((hit) => ({
         id: hit.id,
         kind: "asset" as const,
         label: `${hit.name ?? hit.models?.name ?? "Bulk"} — bulk stock`,
       })),
-    ...modelHits.map((model) => ({
+    ...((modelData ?? []) as unknown as ModelHit[]).map((model) => ({
       id: model.id,
       kind: "model" as const,
       label: `${[model.make, model.name].filter(Boolean).join(" ")} — units`,
@@ -477,7 +483,9 @@ export default async function GearSection({
               </p>
             )}
 
-            {assetHits.map((hit) => {
+            {assetHits
+              .filter((hit) => hit.kind !== "bulk" || (bulkFree.get(hit.id) ?? 0) > 0)
+              .map((hit) => {
               const clash = clashByCandidate.get(hit.id) ?? null;
               return (
                 <div
@@ -491,7 +499,7 @@ export default async function GearSection({
                     <span className="text-muted">
                       {hit.name ?? hit.models?.name ?? ""}
                       {hit.kind === "kit" ? " (kit)" : ""}
-                      {hit.kind === "bulk" ? ` · ${bulkFree.get(hit.id) ?? hit.quantity} free` : ""}
+                      {hit.kind === "bulk" ? ` · ${bulkFree.get(hit.id) ?? 0} free` : ""}
                     </span>
                   </div>
                   {clash ? (
@@ -502,19 +510,22 @@ export default async function GearSection({
                     <LineForm
                       projectId={project.id}
                       hidden={{ asset_id: hit.id }}
-                      maxQty={bulkFree.get(hit.id) ?? hit.quantity}
+                      maxQty={bulkFree.get(hit.id) ?? 0}
                     />
                   ) : (
                     <LineForm
                       projectId={project.id}
                       hidden={{ asset_id: hit.id }}
+                      fixedQty
                     />
                   )}
                 </div>
               );
             })}
 
-            {modelHits.map((model) => {
+            {modelHits
+              .filter((model) => (unitFree.get(model.id) ?? 0) > 0)
+              .map((model) => {
               const free = unitFree.get(model.id) ?? 0;
               return (
                 <div

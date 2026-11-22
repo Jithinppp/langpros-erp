@@ -10,10 +10,14 @@ export default function LineForm({
   projectId,
   hidden,
   maxQty,
+  fixedQty,
 }: {
   projectId: string;
   hidden: Record<string, string>;
+  /** Cap for count lines (bulk stock, unit models). */
   maxQty?: number;
+  /** Serialized items and kits come as exactly one — no quantity input. */
+  fixedQty?: boolean;
 }) {
   const router = useRouter();
   const [state, formAction, pending] = useActionState<
@@ -32,16 +36,20 @@ export default function LineForm({
         {Object.entries(hidden).map(([name, value]) => (
           <input key={name} type="hidden" name={name} value={value} />
         ))}
-        <input
-          name="quantity"
-          type="number"
-          min={1}
-          max={maxQty}
-          defaultValue={1}
-          required
-          aria-label="Quantity"
-          className="input w-20"
-        />
+        {fixedQty ? (
+          <input type="hidden" name="quantity" value="1" />
+        ) : (
+          <input
+            name="quantity"
+            type="number"
+            min={1}
+            max={maxQty}
+            defaultValue={1}
+            required
+            aria-label="Quantity"
+            className="input w-20"
+          />
+        )}
         <button disabled={pending} className="btn-primary shrink-0">
           {pending ? "Adding…" : "Add"}
         </button>
