@@ -873,6 +873,34 @@ export async function updateClient(
   return {};
 }
 
+// Deleting a client only unlinks projects (set null); the Log keeps the record.
+export async function removeClient(formData: FormData) {
+  const profile = await getProfile();
+  if (profile?.role !== "PM") {
+    redirect("/no-access");
+  }
+  const supabase = await createServerClient();
+
+  const id = formData.get("id")?.toString().trim();
+  if (!id) {
+    redirect(`/pm/clients?error=${encodeURIComponent("Missing client id.")}`);
+  }
+
+  const { error } = await supabase.from("clients").delete().eq("id", id);
+  if (error) {
+    logServerError("clients.remove", error);
+    redirect(
+      `/pm/clients?error=${encodeURIComponent(
+        friendlyDbError(error) ?? "Could not remove the client.",
+      )}`,
+    );
+  }
+
+  revalidatePath("/pm/clients");
+  revalidatePath("/pm/new");
+  redirect("/pm/clients");
+}
+
 export async function createVenue(
   _prev: FormState,
   formData: FormData,
