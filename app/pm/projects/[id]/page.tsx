@@ -48,11 +48,13 @@ const STATUSES: ProjectStatus[] = [
   "cancelled",
 ];
 
-function Row({ label, value }: { label: string; value: string | null }) {
+function Field({ label, value }: { label: string; value: string | null }) {
   return (
-    <div className="flex items-baseline justify-between gap-6 py-2.5">
-      <dt className="shrink-0 text-[13px] text-muted">{label}</dt>
-      <dd className="text-right text-[13px] font-medium text-ink">{value}</dd>
+    <div>
+      <p className="text-[11px] font-medium uppercase tracking-wide text-muted">
+        {label}
+      </p>
+      <p className="mt-1 text-sm font-medium text-ink">{value}</p>
     </div>
   );
 }
@@ -190,11 +192,11 @@ export default async function ProjectDetailPage({
         {filled.length === 0 ? (
           <p className="muted mt-2">No details recorded yet.</p>
         ) : (
-          <dl className="mt-1 row-divide">
+          <div className="mt-1 grid gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
             {filled.map((row) => (
-              <Row key={row.label} label={row.label} value={row.value} />
+              <Field key={row.label} label={row.label} value={row.value} />
             ))}
-          </dl>
+          </div>
         )}
         {mapUrl && (
           <a
