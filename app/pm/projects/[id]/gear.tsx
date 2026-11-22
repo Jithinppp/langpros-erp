@@ -103,8 +103,8 @@ export default async function GearSection({
 
   let assetHits: AssetHit[] = [];
   let modelHits: ModelHit[] = [];
-  let clashJobs = new Map<string, string>();
-  let freeUnits = new Map<string, number>();
+  const clashJobs = new Map<string, string>();
+  const freeUnits = new Map<string, number>();
 
   if (isPM && !frozen && cleanQ) {
     const [{ data: assets }, { data: models }] = await Promise.all([
