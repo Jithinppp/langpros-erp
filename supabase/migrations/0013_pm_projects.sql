@@ -403,6 +403,7 @@ $$;
 create or replace function public.confirm_count_out(
   p_project uuid,
   p_model uuid,
+  p_asset uuid,
   p_qty integer
 )
 returns uuid
@@ -422,12 +423,15 @@ begin
   ) then
     raise exception 'That project is completed or cancelled';
   end if;
+  if (p_model is null) = (p_asset is null) then
+    raise exception 'Pick a model or an asset to count';
+  end if;
   if p_qty is null or p_qty < 1 or p_qty > 10000 then
     raise exception 'Count must be between 1 and 10000';
   end if;
 
-  insert into public.checkouts (model_id, project_id, user_id, quantity, checked_out_at)
-  values (p_model, p_project, auth.uid(), p_qty, now())
+  insert into public.checkouts (model_id, asset_id, project_id, user_id, quantity, checked_out_at)
+  values (p_model, p_asset, p_project, auth.uid(), p_qty, now())
   returning id into v_id;
 
   return v_id;
@@ -444,7 +448,7 @@ declare
   v_row public.checkouts%rowtype;
 begin
   select * into v_row from public.checkouts
-   where id = p_checkout and checked_in_at is null and model_id is not null;
+   where id = p_checkout and checked_in_at is null and quantity is not null;
   if v_row.id is null then
     raise exception 'Count checkout not found or already confirmed back';
   end if;
@@ -467,5 +471,5 @@ grant execute on function public.checkout_asset(uuid, public.condition, text, uu
 grant execute on function public.checkin_asset(uuid, public.condition, text) to authenticated;
 grant execute on function public.checkout_case(uuid, uuid) to authenticated;
 grant execute on function public.checkin_case(uuid, uuid) to authenticated;
-grant execute on function public.confirm_count_out(uuid, uuid, integer) to authenticated;
+grant execute on function public.confirm_count_out(uuid, uuid, uuid, integer) to authenticated;
 grant execute on function public.confirm_count_in(uuid, integer) to authenticated;

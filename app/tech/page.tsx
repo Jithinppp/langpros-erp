@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { createServerClient } from "@/lib/supabase/server";
 import StatusBadge from "@/components/status-badge";
 import { checkoutAsset, checkinAsset } from "./actions";
@@ -53,6 +54,23 @@ export default async function TechPage({
   const supabase = await createServerClient();
   const cleanQ = q?.trim().replace(/[,%()]/g, " ") || "";
 
+  // Active projects first: scan against one of these.
+  const { data: me } = await supabase.auth.getUser();
+  const myId = me.user?.id ?? "";
+  const [{ data: activeProjects }, { data: myAssignments }] = await Promise.all([
+    supabase
+      .from("projects")
+      .select("id, job_id, status, event_name, load_in_date, load_out_date, clients(name)")
+      .not("status", "in", '("completed","cancelled")')
+      .order("load_in_date", { ascending: true, nullsFirst: false })
+      .limit(25),
+    supabase
+      .from("project_assignments")
+      .select("project_id")
+      .eq("user_id", myId),
+  ]);
+  const assignedIds = new Set((myAssignments ?? []).map((row) => row.project_id));
+
   const [{ data: openData }, results] = await Promise.all([
     supabase
       .from("checkouts")
@@ -84,8 +102,7 @@ export default async function TechPage({
         <p className="section-label">Tech</p>
         <h1 className="page-title mt-1">Check in / out</h1>
         <p className="muted mt-1">
-          Search or scan a tag, check the item out to yourself, and check it
-          back in when it returns.
+          Pick a project to scan against, or check something out to yourself.
         </p>
       </div>
 
@@ -94,6 +111,45 @@ export default async function TechPage({
           {error}
         </p>
       )}
+
+      <section className="card">
+        <h2 className="card-title mb-3">Active projects</h2>
+        {(activeProjects ?? []).length === 0 ? (
+          <p className="muted">No active projects right now.</p>
+        ) : (
+          <ul className="row-divide">
+            {(activeProjects ?? []).map((row) => (
+              <li
+                key={row.id}
+                className="flex flex-wrap items-center justify-between gap-3 py-2.5"
+              >
+                <div className="min-w-0">
+                  <Link
+                    href={`/tech/projects/${row.id}`}
+                    className="font-mono text-[13px] font-medium text-brand"
+                  >
+                    {row.job_id}
+                  </Link>
+                  <span className="ml-2 text-sm text-ink">
+                    {[row.clients?.name, row.event_name]
+                      .filter(Boolean)
+                      .join(" · ") || "—"}
+                  </span>
+                  <p className="mt-0.5 text-xs text-muted">
+                    {row.load_in_date ?? "?"} → {row.load_out_date ?? "?"} ·{" "}
+                    {row.status.replace("_", " ")}
+                  </p>
+                </div>
+                {assignedIds.has(row.id) && (
+                  <span className="badge bg-brand-soft text-brand">
+                    you&apos;re on it
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <form action="/tech" className="flex gap-2">
         <input

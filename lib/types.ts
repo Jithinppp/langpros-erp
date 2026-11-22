@@ -466,7 +466,12 @@ export interface Database {
         Returns: number;
       };
       confirm_count_out: {
-        Args: { p_project: string; p_model: string; p_qty: number };
+        Args: {
+          p_project: string;
+          p_model: string | null;
+          p_asset: string | null;
+          p_qty: number;
+        };
         Returns: string;
       };
       confirm_count_in: {

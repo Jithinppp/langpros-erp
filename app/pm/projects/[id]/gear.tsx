@@ -101,6 +101,37 @@ export default async function GearSection({
     .order("created_at");
   const lines = (items ?? []) as unknown as LineRow[];
 
+  // Scan reality against the plan: open/closed checkout rows per line.
+  const { data: checkoutData } = await supabase
+    .from("checkouts")
+    .select("asset_id, unit_id, model_id, quantity, quantity_in, checked_in_at")
+    .eq("project_id", project.id)
+    .limit(1000);
+  const checkouts = (checkoutData ?? []) as {
+    asset_id: string | null;
+    unit_id: string | null;
+    model_id: string | null;
+    quantity: number | null;
+    quantity_in: number | null;
+    checked_in_at: string | null;
+  }[];
+
+  const scanBadge = (line: LineRow): string | null => {
+    if (line.assets && line.assets.kind !== "bulk") {
+      const row = checkouts.find((c) => c.asset_id === line.asset_id);
+      return row ? (row.checked_in_at ? "returned" : "out") : null;
+    }
+    const row = checkouts.find(
+      (c) =>
+        (c.model_id && c.model_id === line.model_id) ||
+        (c.asset_id && c.asset_id === line.asset_id && c.quantity),
+    );
+    if (!row) return null;
+    return row.checked_in_at
+      ? `${row.quantity_in ?? row.quantity} back`
+      : `${row.quantity} out`;
+  };
+
   let assetHits: AssetHit[] = [];
   let modelHits: ModelHit[] = [];
   const clashJobs = new Map<string, string>();
@@ -243,6 +274,11 @@ export default async function GearSection({
                 </p>
               </div>
               <div className="flex items-center gap-2">
+                {scanBadge(line) && (
+                  <span className="badge bg-page text-muted">
+                    {scanBadge(line)}
+                  </span>
+                )}
                 {line.subrent && (
                   <span className="badge bg-amber-50 text-amber-700">
                     subrent
