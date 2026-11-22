@@ -18,7 +18,12 @@ export default function ProjectForm({
 }: {
   clients: { id: string; name: string }[];
   types: { id: string; name: string; code: string | null }[];
-  venues: { id: string; name: string }[];
+  venues: {
+    id: string;
+    name: string;
+    address: string | null;
+    gmap_url: string | null;
+  }[];
 }) {
   const [state, formAction, pending] = useActionState<
     FormState,
@@ -169,7 +174,21 @@ export default function ProjectForm({
       <div className="form-grid">
         <label>
           <span className="label">Venue</span>
-          <select name="venue_id" className="input select">
+          <select
+            name="venue_id"
+            onChange={(event) => {
+              // Autofill from the venue record, only into still-empty fields.
+              const venue = venues.find((v) => v.id === event.target.value);
+              if (!venue) return;
+              if (!form.values.address && venue.address) {
+                form.set("address", venue.address);
+              }
+              if (!form.values.gmap_url && venue.gmap_url) {
+                form.set("gmap_url", venue.gmap_url);
+              }
+            }}
+            className="input select"
+          >
             <option value="">— none —</option>
             {venues.map((venue) => (
               <option key={venue.id} value={venue.id}>

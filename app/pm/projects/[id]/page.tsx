@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/auth";
@@ -81,7 +82,7 @@ export default async function ProjectDetailPage({
   if (!raw) notFound();
   const project = raw as unknown as ProjectRow;
 
-  const [{ data: crewRows }, { data: techs }, { data: clients }, { data: venues }] =
+  const [{ data: crewRows }, { data: techs }, { data: clients }, { data: venues }, { data: returnRows }] =
     await Promise.all([
       supabase
         .from("project_assignments")
@@ -93,7 +94,18 @@ export default async function ProjectDetailPage({
         .eq("role", "TECH")
         .order("full_name"),
       supabase.from("clients").select("id, name").order("name"),
-      supabase.from("venues").select("id, name").order("name"),
+      supabase
+          .from("venues")
+          .select("id, name, address, gmap_url")
+          .order("name"),
+      supabase
+          .from("checkouts")
+          .select(
+            "id, asset_id, unit_id, model_id, quantity, quantity_in, checked_in_at, assets(name, asset_tag), numbered_units(code), models(name)",
+          )
+          .eq("project_id", id)
+          .order("checked_out_at", { ascending: false })
+          .limit(500),
     ]);
 
   const crewIds = (crewRows ?? []).map((row) => row.user_id);
@@ -121,6 +133,49 @@ export default async function ProjectDetailPage({
 
   const frozen =
     project.status === "completed" || project.status === "cancelled";
+
+  // ---- the wrap-up: what is still out, what came back short ----
+  type ReturnRow = {
+    id: string;
+    asset_id: string | null;
+    unit_id: string | null;
+    model_id: string | null;
+    quantity: number | null;
+    quantity_in: number | null;
+    checked_in_at: string | null;
+    assets: { name: string | null; asset_tag: string | null } | null;
+    numbered_units: { code: string | null } | null;
+    models: { name: string | null } | null;
+  };
+  const returns = (returnRows ?? []) as unknown as ReturnRow[];
+  const open = returns.filter((row) => !row.checked_in_at);
+  const openAssets = open.filter((row) => row.asset_id);
+  const openUnits = open.filter((row) => row.unit_id);
+  const openCounts = open.filter((row) => row.model_id);
+  const shortfalls = returns.filter(
+    (row) =>
+      row.checked_in_at &&
+      row.quantity &&
+      row.quantity_in != null &&
+      row.quantity_in < row.quantity,
+  );
+  const everythingBack =
+    returns.length > 0 &&
+    open.length === 0 &&
+    shortfalls.length === 0;
+  const allScannedOut = returns.length > 0 && open.length === 0;
+
+  const loadOutPassed = project.load_out_date
+    ? project.load_out_date.slice(0, 16) <
+      new Date().toISOString().slice(0, 16)
+    : false;
+  const nudgeOnSite =
+    (project.status === "confirmed" || project.status === "prep") &&
+    allScannedOut;
+  const nudgeComplete =
+    ["confirmed", "prep", "on_site"].includes(project.status) &&
+    loadOutPassed &&
+    everythingBack;
 
   const rows: { label: string; value: string | null }[] = [
     { label: "Client", value: project.clients?.name ?? null },
@@ -183,6 +238,28 @@ export default async function ProjectDetailPage({
         <p className="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}
         </p>
+      )}
+
+      {nudgeOnSite && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-100 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          <span>All gear is scanned out — this show is live.</span>
+          <form action={setProjectStatus}>
+            <input type="hidden" name="id" value={project.id} />
+            <input type="hidden" name="status" value="on_site" />
+            <button className="btn-primary">Set on site</button>
+          </form>
+        </div>
+      )}
+
+      {nudgeComplete && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+          <span>The window has passed and everything is back.</span>
+          <form action={setProjectStatus}>
+            <input type="hidden" name="id" value={project.id} />
+            <input type="hidden" name="status" value="completed" />
+            <button className="btn-primary">Mark completed</button>
+          </form>
+        </div>
       )}
 
       <section className="card">
@@ -314,6 +391,97 @@ export default async function ProjectDetailPage({
         kind={kind}
         lineq={lineq}
       />
+
+      {returns.length > 0 && (
+        <section className="card">
+          <h2 className="card-title">Returns</h2>
+
+          {everythingBack ? (
+            <p className="mt-2 text-sm text-emerald-700">
+              Everything is back. Nothing outstanding.
+            </p>
+          ) : (
+            <div className="mt-2 space-y-3">
+              {openAssets.length > 0 && (
+                <div>
+                  <p className="text-[11px] font-medium uppercase tracking-wide text-muted">
+                    Items still out ({openAssets.length})
+                  </p>
+                  <ul className="mt-1 space-y-1">
+                    {openAssets.map((row) => (
+                      <li key={row.id} className="text-sm">
+                        <Link
+                          href={`/inv/assets/${row.asset_id}`}
+                          className="font-mono text-[13px] font-medium text-brand"
+                        >
+                          {row.assets?.asset_tag ?? "—"}
+                        </Link>
+                        <span className="text-muted">
+                          {" "}
+                          {row.assets?.name ?? ""}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {openUnits.length > 0 && (
+                <div>
+                  <p className="text-[11px] font-medium uppercase tracking-wide text-muted">
+                    Units still out ({openUnits.length})
+                  </p>
+                  <p className="mt-1 text-sm text-muted">
+                    {openUnits
+                      .slice(0, 5)
+                      .map((row) => row.numbered_units?.code ?? "—")
+                      .join(", ")}
+                    {openUnits.length > 5 && ` … and ${openUnits.length - 5} more`}
+                  </p>
+                </div>
+              )}
+
+              {openCounts.length > 0 && (
+                <div>
+                  <p className="text-[11px] font-medium uppercase tracking-wide text-muted">
+                    Counts never confirmed back ({openCounts.length})
+                  </p>
+                  <ul className="mt-1 space-y-1 text-sm">
+                    {openCounts.map((row) => (
+                      <li key={row.id}>
+                        {row.models?.name ?? "Count"} — {row.quantity} still out
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {shortfalls.length > 0 && (
+                <div>
+                  <p className="text-[11px] font-medium uppercase tracking-wide text-muted">
+                    Short returns ({shortfalls.length})
+                  </p>
+                  <ul className="mt-1 space-y-1 text-sm">
+                    {shortfalls.map((row) => (
+                      <li key={row.id}>
+                        {row.models?.name ?? "Count"} — {row.quantity_in} of{" "}
+                        {row.quantity} came back,{" "}
+                        <span className="text-amber-700">
+                          {row.quantity! - row.quantity_in!} missing
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="muted mt-1 text-xs">
+                    Chase the client or log it against the sub-rent — INV can
+                    retire a lost unit from its page.
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+      )}
 
       {isPM && <DeleteProject projectId={project.id} jobId={project.job_id} />}
     </div>

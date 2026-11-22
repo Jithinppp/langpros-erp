@@ -18,7 +18,10 @@ export default async function NewProjectPage({
     await Promise.all([
       supabase.from("clients").select("id, name").order("name"),
       supabase.from("project_types").select("id, name, code").order("name"),
-      supabase.from("venues").select("id, name").order("name"),
+      supabase
+          .from("venues")
+          .select("id, name, address, gmap_url")
+          .order("name"),
     ]);
 
   return (

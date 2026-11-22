@@ -15,6 +15,7 @@ type LineRow = {
   notes: string | null;
   asset_id: string | null;
   model_id: string | null;
+  suppliers: { name: string | null } | null;
   assets: {
     asset_tag: string | null;
     name: string | null;
@@ -94,12 +95,12 @@ export default async function GearSection({
     ? (kind ?? "")
     : "";
 
-  const [{ data: items }, { data: checkoutData }, { data: categories }] =
+  const [{ data: items }, { data: checkoutData }, { data: categories }, { data: suppliers }] =
     await Promise.all([
       supabase
         .from("project_items")
         .select(
-          "id, quantity, subrent, notes, asset_id, model_id, assets(asset_tag, name, kind, quantity, models(name, make)), models(name, make)",
+          "id, quantity, subrent, notes, asset_id, model_id, suppliers(name), assets(asset_tag, name, kind, quantity, models(name, make)), models(name, make)",
         )
         .eq("project_id", project.id)
         .order("created_at"),
@@ -113,6 +114,7 @@ export default async function GearSection({
         .from("categories")
         .select("id, name, parent_id")
         .order("name"),
+      supabase.from("suppliers").select("id, name").order("name"),
     ]);
   const lines = (items ?? []) as unknown as LineRow[];
   const checkouts = (checkoutData ?? []) as CheckoutRow[];
@@ -655,7 +657,11 @@ export default async function GearSection({
             Running short? Add the overflow here with its details — no stock
             limits, no clash checks.
           </p>
-          <SubRentForm projectId={project.id} options={subRentOptions} />
+          <SubRentForm
+            projectId={project.id}
+            options={subRentOptions}
+            suppliers={(suppliers ?? []) as { id: string; name: string }[]}
+          />
         </section>
       )}
     </>

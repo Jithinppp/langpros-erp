@@ -197,6 +197,7 @@ export type ProjectItem = {
   project_id: string;
   asset_id: string | null;
   model_id: string | null;
+  supplier_id: string | null;
   quantity: number;
   subrent: boolean;
   notes: string | null;
@@ -410,6 +411,12 @@ export interface Database {
             foreignKeyName: "project_items_model_id_fkey";
             columns: ["model_id"];
             referencedRelation: "models";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "project_items_supplier_id_fkey";
+            columns: ["supplier_id"];
+            referencedRelation: "suppliers";
             referencedColumns: ["id"];
           },
         ]

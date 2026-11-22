@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { updateProject, type FormState } from "@/app/pm/actions";
 import ColorPicker from "@/components/color-picker";
 
@@ -32,12 +32,16 @@ export default function ProjectDetailsForm({
     notes: string | null;
   };
   clients: { id: string; name: string }[];
-  venues: { id: string; name: string }[];
+  venues: { id: string; name: string; address: string | null; gmap_url: string | null }[];
 }) {
   const [state, formAction, pending] = useActionState<
     FormState,
     FormData
   >(updateProject, undefined);
+  // Address and map stay locally controlled so picking a venue can autofill
+  // them; everything else posts as defaultValue.
+  const [address, setAddress] = useState(project.address ?? "");
+  const [gmap, setGmap] = useState(project.gmap_url ?? "");
 
   return (
     <form action={formAction} className="form-stack">
@@ -130,6 +134,17 @@ export default function ProjectDetailsForm({
           <select
             name="venue_id"
             defaultValue={project.venue_id ?? ""}
+            onChange={(event) => {
+              // Autofill from the venue record, only into still-empty fields.
+              const venue = venues.find((v) => v.id === event.target.value);
+              if (!venue) return;
+              if (!address && venue.address) {
+                setAddress(venue.address);
+              }
+              if (!gmap && venue.gmap_url) {
+                setGmap(venue.gmap_url);
+              }
+            }}
             className="input select"
           >
             <option value="">— none —</option>
@@ -139,6 +154,9 @@ export default function ProjectDetailsForm({
               </option>
             ))}
           </select>
+          <span className="mt-1 block text-xs text-muted">
+            Picking a venue fills its address and map link when empty.
+          </span>
         </label>
         <label>
           <span className="label">Hall</span>
@@ -174,7 +192,8 @@ export default function ProjectDetailsForm({
         <span className="label">Google Maps link</span>
         <input
           name="gmap_url"
-          defaultValue={project.gmap_url ?? ""}
+          value={gmap}
+          onChange={(event) => setGmap(event.target.value)}
           maxLength={500}
           placeholder="https://maps.google.com/… (optional)"
           className="input"

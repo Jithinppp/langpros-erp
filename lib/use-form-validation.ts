@@ -57,5 +57,11 @@ export function useFormValidation(
     return false;
   };
 
-  return { values, errors, bind, setError, valid };
+  // Programmatic set (autofill); clears that field's error on success.
+  const set = (field: string, value: string) => {
+    setValues((prev) => ({ ...prev, [field]: value }));
+    checkField(field, value, false);
+  };
+
+  return { values, errors, bind, setError, set, valid };
 }

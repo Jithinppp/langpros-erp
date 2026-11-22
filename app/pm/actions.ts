@@ -499,6 +499,7 @@ export async function addProjectLine(
   const quantity = Number(formData.get("quantity") ?? 1);
   const subrent = formData.get("subrent") === "on";
   const notes = text(formData, "notes", 200);
+  const supplierId = text(formData, "supplier_id", 36);
 
   if (!projectId) return { error: "Missing project." };
   if (Boolean(assetId) === Boolean(modelId)) {
@@ -629,6 +630,7 @@ export async function addProjectLine(
     project_id: projectId,
     asset_id: assetId ?? null,
     model_id: modelId ?? null,
+    supplier_id: subrent ? supplierId : null,
     quantity,
     subrent,
     notes,

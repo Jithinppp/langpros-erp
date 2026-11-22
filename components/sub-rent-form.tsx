@@ -9,9 +9,11 @@ import { addProjectLine, type FormState } from "@/app/pm/actions";
 export default function SubRentForm({
   projectId,
   options,
+  suppliers,
 }: {
   projectId: string;
   options: { id: string; label: string; kind: "asset" | "model" }[];
+  suppliers: { id: string; name: string }[];
 }) {
   const router = useRouter();
   const [state, formAction, pending] = useActionState<
@@ -79,15 +81,28 @@ export default function SubRentForm({
           />
         </label>
       </div>
-      <label>
-        <span className="label">Details (supplier, cost, notes)</span>
-        <input
-          name="notes"
-          maxLength={200}
-          placeholder="Rented from … · cost · pickup day"
-          className="input"
-        />
-      </label>
+      <div className="form-grid">
+        <label>
+          <span className="label">Rented from</span>
+          <select name="supplier_id" className="input select">
+            <option value="">— pick a supplier —</option>
+            {suppliers.map((supplier) => (
+              <option key={supplier.id} value={supplier.id}>
+                {supplier.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span className="label">Details (cost, pickup, notes)</span>
+          <input
+            name="notes"
+            maxLength={200}
+            placeholder="$4/unit · pickup Friday"
+            className="input"
+          />
+        </label>
+      </div>
       <div className="form-actions justify-end">
         <button disabled={pending} className="btn-primary">
           {pending ? "Adding…" : "Add sub-rented item"}
