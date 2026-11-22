@@ -102,17 +102,26 @@ export default function GearFilters({
           ))}
         </select>
       </label>
-      <label>
-        <span className="label">Search</span>
-        <input
-          value={filters.lineq}
-          onChange={(event) =>
-            setFilters((prev) => ({ ...prev, lineq: event.target.value }))
-          }
-          placeholder="Type to filter"
-          className="input w-44"
-        />
-      </label>
+      <div className="ml-auto flex items-end gap-2">
+        <label>
+          <span className="label">Search</span>
+          <input
+            value={filters.lineq}
+            onChange={(event) =>
+              setFilters((prev) => ({ ...prev, lineq: event.target.value }))
+            }
+            placeholder="Type to search asset"
+            className="input w-52"
+          />
+        </label>
+        <button
+          type="button"
+          onClick={() => apply({ lineq: filters.lineq })}
+          className="btn-ghost shrink-0"
+        >
+          Search
+        </button>
+      </div>
     </div>
   );
 }

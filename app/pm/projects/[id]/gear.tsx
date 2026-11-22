@@ -1,5 +1,6 @@
 import { createServerClient } from "@/lib/supabase/server";
 import ConfirmAction from "@/components/confirm-action";
+import LineEditor from "@/components/line-editor";
 import LineForm from "@/components/line-form";
 import SubRentForm from "@/components/sub-rent-form";
 import GearFilters from "@/components/gear-filters";
@@ -18,6 +19,7 @@ type LineRow = {
     asset_tag: string | null;
     name: string | null;
     kind: string;
+    quantity: number | null;
     models: { name: string | null; make: string | null } | null;
   } | null;
   models: { name: string | null; make: string | null } | null;
@@ -97,7 +99,7 @@ export default async function GearSection({
       supabase
         .from("project_items")
         .select(
-          "id, quantity, subrent, notes, asset_id, model_id, assets(asset_tag, name, kind, models(name, make)), models(name, make)",
+          "id, quantity, subrent, notes, asset_id, model_id, assets(asset_tag, name, kind, quantity, models(name, make)), models(name, make)",
         )
         .eq("project_id", project.id)
         .order("created_at"),
@@ -125,6 +127,79 @@ export default async function GearSection({
     const parent = row.parent_id ? catById.get(row.parent_id) : null;
     return parent ? `${parent.name} · ${row.name}` : row.name;
   };
+
+  // How much own stock each count line can still draw on, for the
+  // "not enough" badge.
+  const lineFree = new Map<string, number>();
+  if (isPM || true) {
+    const bulkLineIds = lines
+      .filter((l) => l.assets?.kind === "bulk" && l.asset_id && !l.subrent)
+      .map((l) => l.asset_id!) as string[];
+    if (bulkLineIds.length > 0) {
+      const { data: committed } = await supabase
+        .from("project_items")
+        .select("asset_id, quantity, projects(status, load_in_date, load_out_date)")
+        .neq("project_id", project.id)
+        .eq("subrent", false)
+        .in("asset_id", bulkLineIds);
+      for (const line of lines) {
+        if (line.assets?.kind !== "bulk" || !line.asset_id || line.subrent) continue;
+        const used = ((committed ?? []) as {
+          asset_id: string;
+          quantity: number;
+          projects: ClashingProject | null;
+        }[]).filter(
+          (row) =>
+            row.asset_id === line.asset_id &&
+            row.projects &&
+            active(row.projects.status) &&
+            windowsOverlap(
+              project.load_in_date,
+              project.load_out_date,
+              row.projects.load_in_date,
+              row.projects.load_out_date,
+            ),
+        );
+        lineFree.set(
+          line.id,
+          Math.max(0, (line.assets.quantity ?? 0) - used.reduce((s, r) => s + r.quantity, 0)),
+        );
+      }
+    }
+
+    for (const line of lines) {
+      if (!line.model_id || line.subrent) continue;
+      const { count } = await supabase
+        .from("numbered_units")
+        .select("id", { head: true, count: "exact" })
+        .eq("model_id", line.model_id)
+        .is("deleted_at", null);
+      const { data: committed } = await supabase
+        .from("project_items")
+        .select("model_id, quantity, projects(status, load_in_date, load_out_date)")
+        .neq("project_id", project.id)
+        .eq("subrent", false)
+        .eq("model_id", line.model_id);
+      const used = ((committed ?? []) as {
+        quantity: number;
+        projects: ClashingProject | null;
+      }[]).filter(
+        (row) =>
+          row.projects &&
+          active(row.projects.status) &&
+          windowsOverlap(
+            project.load_in_date,
+            project.load_out_date,
+            row.projects.load_in_date,
+            row.projects.load_out_date,
+          ),
+      );
+      lineFree.set(
+        line.id,
+        Math.max(0, (count ?? 0) - used.reduce((s, r) => s + r.quantity, 0)),
+      );
+    }
+  }
 
   const scanBadge = (line: LineRow): string | null => {
     if (line.assets && line.assets.kind !== "bulk") {
@@ -380,56 +455,101 @@ export default async function GearSection({
           <p className="muted">Nothing on the gear list yet.</p>
         ) : (
           <ul className="row-divide">
-            {lines.map((line) => (
-              <li
-                key={line.id}
-                className="flex flex-wrap items-center justify-between gap-3 py-2.5"
-              >
-                <div className="min-w-0">
-                  <p className="text-sm text-ink">
-                    {line.assets
-                      ? [
-                          line.assets.asset_tag,
-                          line.assets.name ?? line.assets.models?.name,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")
-                      : [line.models?.make, line.models?.name]
-                          .filter(Boolean)
-                          .join(" ")}
-                    {line.assets?.kind === "kit" && " (kit)"}
-                  </p>
-                  <p className="mt-0.5 text-xs text-muted">
-                    {line.assets?.models?.make} ·{" "}
-                    {line.assets?.kind === "bulk" ? "bulk" : line.assets?.kind} ·
-                    qty {line.quantity}
-                    {line.notes ? ` · ${line.notes}` : ""}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  {scanBadge(line) && (
-                    <span className="badge bg-page text-muted">
-                      {scanBadge(line)}
-                    </span>
-                  )}
-                  {line.subrent && (
-                    <span className="badge bg-amber-50 text-amber-700">
-                      subrent
-                    </span>
-                  )}
-                  {isPM && !frozen && (
-                    <ConfirmAction
-                      action={removeProjectLine}
-                      hidden={{ id: line.id, project_id: project.id }}
-                      trigger="Remove"
-                      triggerClassName="btn-small"
-                      title="Remove this gear line?"
-                      description="The line comes off the gear list. Scans already recorded stay in the project's history."
-                    />
-                  )}
-                </div>
-              </li>
-            ))}
+            {lines.map((line) => {
+              const label = line.assets
+                ? [
+                    line.assets.asset_tag,
+                    line.assets.name ?? line.assets.models?.name,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")
+                : [line.models?.make, line.models?.name]
+                    .filter(Boolean)
+                    .join(" ");
+              const isCount =
+                (line.assets?.kind === "bulk" || Boolean(line.model_id)) &&
+                !line.subrent;
+              const free = lineFree.get(line.id) ?? 0;
+              const short = isCount ? Math.max(0, line.quantity - free) : 0;
+              return (
+                <li
+                  key={line.id}
+                  className="flex flex-wrap items-center justify-between gap-3 py-2.5"
+                >
+                  <div className="min-w-0">
+                    <p className="text-sm text-ink">
+                      {label}
+                      {line.assets?.kind === "kit" && " (kit)"}
+                    </p>
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                      {line.assets?.models?.make && (
+                        <span className="text-xs text-muted">
+                          {line.assets.models.make}
+                        </span>
+                      )}
+                      <span className="badge bg-page font-mono text-muted">
+                        ×{line.quantity}
+                      </span>
+                      {isCount && (
+                        <span
+                          className={`badge ${
+                            short > 0
+                              ? "bg-amber-50 text-amber-700"
+                              : "bg-page text-muted"
+                          }`}
+                        >
+                          {short > 0
+                            ? `short ${short} — sub-rent the rest`
+                            : `${free} free`}
+                        </span>
+                      )}
+                      {line.notes && (
+                        <span className="truncate text-xs italic text-muted">
+                          {line.notes}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {scanBadge(line) && (
+                      <span className="badge bg-page text-muted">
+                        {scanBadge(line)}
+                      </span>
+                    )}
+                    {line.subrent && (
+                      <span className="badge bg-amber-50 text-amber-700">
+                        sub-rented
+                      </span>
+                    )}
+                    {isPM && !frozen && (
+                      <LineEditor
+                        line={{
+                          id: line.id,
+                          project_id: project.id,
+                          label: label.split(" · ")[0] ?? label,
+                          quantity: line.quantity,
+                          notes: line.notes,
+                          fixedQty:
+                            Boolean(line.assets) &&
+                            line.assets?.kind !== "bulk",
+                          subrent: line.subrent,
+                        }}
+                      />
+                    )}
+                    {isPM && !frozen && (
+                      <ConfirmAction
+                        action={removeProjectLine}
+                        hidden={{ id: line.id, project_id: project.id }}
+                        trigger="Remove"
+                        triggerClassName="btn-small"
+                        title="Remove this gear line?"
+                        description="The line comes off the gear list. Scans already recorded stay in the project's history."
+                      />
+                    )}
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>

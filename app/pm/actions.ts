@@ -354,6 +354,37 @@ type ClashingProject = {
 const active = (project: { status: ProjectStatus }) =>
   project.status !== "completed" && project.status !== "cancelled";
 
+// What other still-active projects with overlapping windows already
+// committed of one asset or model. Shared by add and edit.
+async function committedOnWindowFor(
+  supabase: Awaited<ReturnType<typeof createServerClient>>,
+  projectId: string,
+  loadIn: string | null,
+  loadOut: string | null,
+  column: "asset" | "model",
+  id: string,
+) {
+  const query = supabase
+    .from("project_items")
+    .select("quantity, projects(id, job_id, status, load_in_date, load_out_date)")
+    .neq("project_id", projectId)
+    .eq("subrent", false);
+  const { data: rows } = await (column === "asset"
+    ? query.eq("asset_id", id)
+    : query.eq("model_id", id));
+  return (rows ?? []).filter(
+    (row: { projects: ClashingProject | null; quantity: number }) =>
+      row.projects &&
+      active(row.projects) &&
+      windowsOverlap(
+        loadIn,
+        loadOut,
+        row.projects.load_in_date,
+        row.projects.load_out_date,
+      ),
+  );
+}
+
 // One line = one asset (serialized, kit, bulk with a count) or one model
 // count (numbered units, or subrented bulk). Own lines must fit the window;
 // subrent lines bypass every availability rule.
@@ -415,27 +446,15 @@ export async function addProjectLine(
 
   // What overlapping, still-active projects already committed of one asset
   // or model — the shared base of the bulk and unit availability rules.
-  const committedOnWindow = async (column: "asset" | "model", id: string) => {
-    const query = supabase
-      .from("project_items")
-      .select("quantity, projects(id, job_id, status, load_in_date, load_out_date)")
-      .neq("project_id", projectId)
-      .eq("subrent", false);
-    const { data: rows } = await (column === "asset"
-      ? query.eq("asset_id", id)
-      : query.eq("model_id", id));
-    return (rows ?? []).filter(
-      (row: { projects: ClashingProject | null; quantity: number }) =>
-        row.projects &&
-        active(row.projects) &&
-        windowsOverlap(
-          project.load_in_date,
-          project.load_out_date,
-          row.projects.load_in_date,
-          row.projects.load_out_date,
-        ),
+  const committedOnWindow = (column: "asset" | "model", id: string) =>
+    committedOnWindowFor(
+      supabase,
+      projectId,
+      project.load_in_date,
+      project.load_out_date,
+      column,
+      id,
     );
-  };
 
   if (assetId && !subrent) {
     const { data: asset } = await supabase
@@ -518,6 +537,115 @@ export async function addProjectLine(
   if (error) {
     logServerError("projectItems.create", error);
     return { error: "Could not add that line." };
+  }
+
+  revalidatePath(`/pm/projects/${projectId}`);
+  return {};
+}
+
+// Edit an existing gear line: quantity and notes. Serialized items and
+// kits stay at one; own count lines must still fit the window.
+export async function updateProjectLine(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const profile = await getProfile();
+  if (profile?.role !== "PM") {
+    redirect("/no-access");
+  }
+  const supabase = await createServerClient();
+
+  const id = text(formData, "id", 36);
+  const projectId = text(formData, "project_id", 36);
+  if (!id || !projectId) return { error: "Missing gear line." };
+
+  const quantity = Number(formData.get("quantity") ?? 1);
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > 10000) {
+    return { field: "quantity", error: "Quantity must be a whole number from 1 to 10000." };
+  }
+
+  const { data: line } = await supabase
+    .from("project_items")
+    .select("id, asset_id, model_id, subrent, quantity")
+    .eq("id", id)
+    .eq("project_id", projectId)
+    .maybeSingle();
+  if (!line) return { error: "That line is not on this project." };
+
+  const { data: project } = await supabase
+    .from("projects")
+    .select("id, status, load_in_date, load_out_date")
+    .eq("id", projectId)
+    .single();
+  if (!project || !active(project)) {
+    return { error: "That project is completed or cancelled." };
+  }
+
+  const notes = text(formData, "notes", 200);
+
+  if (line.asset_id && !line.subrent) {
+    const { data: asset } = await supabase
+      .from("assets")
+      .select("kind, quantity")
+      .eq("id", line.asset_id)
+      .single();
+    if (!asset) return { error: "That asset was not found." };
+
+    if (asset.kind === "serialized" || asset.kind === "kit") {
+      if (quantity !== 1) {
+        return { field: "quantity", error: "Kits and individual items are one line each." };
+      }
+    } else if (quantity !== line.quantity) {
+      const rows = await committedOnWindowFor(
+        supabase,
+        projectId,
+        project.load_in_date,
+        project.load_out_date,
+        "asset",
+        line.asset_id,
+      );
+      // Only other projects count: this line's own quantity is the ask.
+      const others = rows.reduce((sum, row) => sum + row.quantity, 0);
+      if ((asset.quantity ?? 0) - others < quantity) {
+        return {
+          field: "quantity",
+          error: `Only ${Math.max(0, (asset.quantity ?? 0) - others)} in stock on these dates — put the rest in sub-rent.`,
+        };
+      }
+    }
+  }
+
+  if (line.model_id && !line.subrent && quantity !== line.quantity) {
+    const { count: own } = await supabase
+      .from("numbered_units")
+      .select("id", { head: true, count: "exact" })
+      .eq("model_id", line.model_id)
+      .is("deleted_at", null);
+    const rows = await committedOnWindowFor(
+      supabase,
+      projectId,
+      project.load_in_date,
+      project.load_out_date,
+      "model",
+      line.model_id,
+    );
+    const others = rows.reduce((sum, row) => sum + row.quantity, 0);
+    if ((own ?? 0) - others - quantity < 0) {
+      return {
+        field: "quantity",
+        error: `Only ${Math.max(0, (own ?? 0) - others)} free on these dates — put the rest in sub-rent.`,
+      };
+    }
+  }
+
+  const { error } = await supabase
+    .from("project_items")
+    .update({ quantity, notes })
+    .eq("id", id)
+    .eq("project_id", projectId);
+  if (error) {
+    logServerError("projectItems.update", error);
+    return { error: "Could not save the line." };
   }
 
   revalidatePath(`/pm/projects/${projectId}`);
