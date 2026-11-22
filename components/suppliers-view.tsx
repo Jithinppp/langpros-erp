@@ -79,189 +79,168 @@ export default async function SuppliersView({
           </p>
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {suppliers.map((supplier) => (
-            <div key={supplier.id} className="relative">
-              <DetailEditModal
-                title={supplier.name}
-                trigger={
-                  <div className="card h-full transition-colors hover:border-brand">
-                    <p className="truncate pr-8 text-sm font-medium text-ink">
-                      {supplier.name}
-                    </p>
-                    {supplier.notes && (
-                      <p className="mt-0.5 truncate text-xs text-muted">
-                        {supplier.notes}
-                      </p>
-                    )}
-
-                    <div className="mt-3 space-y-1">
-                      {supplier.contacts.length === 0 ? (
-                        <p className="text-xs text-muted">No contacts yet</p>
-                      ) : (
-                        <>
-                          {supplier.contacts.slice(0, 2).map((contact, index) => (
-                            <p key={index} className="truncate text-xs">
-                              <span className="text-ink">
-                                {contact.name ?? "—"}
-                              </span>
-                              {contact.role && (
-                                <span className="text-muted"> · {contact.role}</span>
-                              )}
-                              {contact.phone && (
-                                <span className="text-muted"> · {contact.phone}</span>
-                              )}
-                            </p>
-                          ))}
-                          {supplier.contacts.length > 2 && (
-                            <p className="text-xs text-muted">
-                              +{supplier.contacts.length - 2} more
-                            </p>
-                          )}
-                        </>
-                      )}
-                    </div>
-
-                    <div className="mt-4 flex items-center gap-3 text-xs">
-                      {supplier.email && (
-                        <a
-                          href={`mailto:${supplier.email}`}
-                          onClick={(event) => event.stopPropagation()}
-                          className="text-brand hover:underline"
-                        >
-                          email
-                        </a>
-                      )}
-                      {supplier.website && (
-                        <a
-                          href={supplier.website}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={(event) => event.stopPropagation()}
-                          className="text-brand hover:underline"
-                        >
-                          website
-                        </a>
-                      )}
-                      {!supplier.email && !supplier.website && (
-                        <span className="text-muted">—</span>
-                      )}
-                    </div>
-                  </div>
-                }
-                detail={
-                  <div className="space-y-4">
-                    <div>
-                      <p className="text-[11px] font-medium uppercase tracking-wide text-muted">
-                        Contacts
-                      </p>
-                      {supplier.contacts.length === 0 ? (
-                        <p className="muted mt-1 text-sm">—</p>
-                      ) : (
-                        <ul className="mt-1 space-y-1">
-                          {supplier.contacts.map((contact, index) => (
-                            <li key={index} className="text-sm">
-                              <span className="text-ink">
-                                {contact.name ?? "—"}
-                                {contact.role && (
-                                  <span className="text-muted"> — {contact.role}</span>
-                                )}
-                              </span>
-                              {contact.phone && (
-                                <span className="text-muted"> · {contact.phone}</span>
-                              )}
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
-                    <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
-                      <div>
-                        <p className="text-[11px] font-medium uppercase tracking-wide text-muted">
-                          Email
-                        </p>
-                        <p className="mt-1 text-sm text-ink">
-                          {supplier.email ? (
-                            <a
-                              href={`mailto:${supplier.email}`}
-                              className="text-brand hover:underline"
-                            >
-                              {supplier.email}
-                            </a>
-                          ) : (
-                            "—"
-                          )}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-[11px] font-medium uppercase tracking-wide text-muted">
-                          Website
-                        </p>
-                        <p className="mt-1 text-sm">
-                          {supplier.website ? (
-                            <a
-                              href={supplier.website}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-brand hover:underline"
-                            >
-                              {supplier.website.replace(/^https?:\/\//, "")}
-                            </a>
-                          ) : (
-                            <span className="text-muted">—</span>
-                          )}
-                        </p>
-                      </div>
-                    </div>
-                    {supplier.notes && (
-                      <div>
-                        <p className="text-[11px] font-medium uppercase tracking-wide text-muted">
-                          Notes
-                        </p>
-                        <p className="mt-1 text-sm italic text-muted">
-                          {supplier.notes}
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                }
-                edit={
-                  canManage ? <SupplierFields supplier={supplier} /> : undefined
-                }
-              />
-              {canManage && (
-                <div className="absolute right-3 top-3">
-                  <ConfirmAction
-                    action={removeSupplier}
-                    hidden={{ id: supplier.id, return_to: basePath }}
-                    trigger={
-                      <svg
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.7"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                        className="h-4 w-4"
-                      >
-                        <path d="M3 6h18" />
-                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
-                        <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                        <path d="M10 11v6" />
-                        <path d="M14 11v6" />
-                      </svg>
-                    }
-                    triggerClassName="inline-flex h-7 w-7 items-center justify-center rounded-md bg-white/80 text-muted transition-colors hover:bg-red-50 hover:text-red-600"
-                    triggerLabel={`Delete ${supplier.name}`}
-                    title={`Remove ${supplier.name}?`}
-                    description="Assets naming this supplier keep their reference; the Log keeps the record."
-                  />
-                </div>
-              )}
+        <section className="card overflow-x-auto p-0">
+          <div className="min-w-[680px]">
+            <div className="grid grid-cols-[1.3fr_1fr_0.8fr_0.4fr_2.5rem] items-center bg-page text-sm">
+              <span className="px-4 py-2 font-medium">Supplier</span>
+              <span className="px-4 py-2 font-medium">Contacts</span>
+              <span className="px-4 py-2 font-medium">Email</span>
+              <span className="px-4 py-2 font-medium">Website</span>
+              {canManage && <span className="px-3" />}
             </div>
-          ))}
-        </div>
+            {suppliers.map((supplier) => (
+              <div
+                key={supplier.id}
+                className="grid grid-cols-[1.3fr_1fr_0.8fr_0.4fr_2.5rem] items-center border-t border-line"
+              >
+                <DetailEditModal
+                  wrapperClassName="contents"
+                  triggerClassName="col-span-4"
+                  title={supplier.name}
+                  trigger={
+                    <div className="grid grid-cols-[1.3fr_1fr_0.8fr_0.4fr] items-center transition-colors hover:bg-soft/70">
+                      <div className="min-w-0 px-4 py-2.5">
+                        <p className="truncate font-medium text-ink">
+                          {supplier.name}
+                        </p>
+                        {supplier.notes && (
+                          <p className="mt-0.5 truncate text-xs italic text-muted">
+                            {supplier.notes}
+                          </p>
+                        )}
+                      </div>
+                      <p className="min-w-0 truncate px-4 text-xs text-muted">
+                        {supplier.contacts.length === 0
+                          ? "—"
+                          : supplier.contacts
+                              .map(
+                                (contact) =>
+                                  `${contact.name ?? "—"}${contact.role ? ` (${contact.role})` : ""}`,
+                              )
+                              .join(", ")}
+                      </p>
+                      <p className="min-w-0 truncate px-4 text-xs text-muted">
+                        {supplier.email ?? "—"}
+                      </p>
+                      <p className="px-4 text-xs text-muted">
+                        {supplier.website ? "site" : "—"}
+                      </p>
+                    </div>
+                  }
+                  detail={
+                    <div className="space-y-4">
+                      <div>
+                        <p className="text-[11px] font-medium uppercase tracking-wide text-muted">
+                          Contacts
+                        </p>
+                        {supplier.contacts.length === 0 ? (
+                          <p className="muted mt-1 text-sm">—</p>
+                        ) : (
+                          <ul className="mt-1 space-y-1">
+                            {supplier.contacts.map((contact, index) => (
+                              <li key={index} className="text-sm">
+                                <span className="text-ink">
+                                  {contact.name ?? "—"}
+                                  {contact.role && (
+                                    <span className="text-muted"> — {contact.role}</span>
+                                  )}
+                                </span>
+                                {contact.phone && (
+                                  <span className="text-muted"> · {contact.phone}</span>
+                                )}
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                      <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+                        <div>
+                          <p className="text-[11px] font-medium uppercase tracking-wide text-muted">
+                            Email
+                          </p>
+                          <p className="mt-1 text-sm text-ink">
+                            {supplier.email ? (
+                              <a
+                                href={`mailto:${supplier.email}`}
+                                className="text-brand hover:underline"
+                              >
+                                {supplier.email}
+                              </a>
+                            ) : (
+                              "—"
+                            )}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-[11px] font-medium uppercase tracking-wide text-muted">
+                            Website
+                          </p>
+                          <p className="mt-1 text-sm">
+                            {supplier.website ? (
+                              <a
+                                href={supplier.website}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-brand hover:underline"
+                              >
+                                {supplier.website.replace(/^https?:\/\//, "")}
+                              </a>
+                            ) : (
+                              <span className="text-muted">—</span>
+                            )}
+                          </p>
+                        </div>
+                      </div>
+                      {supplier.notes && (
+                        <div>
+                          <p className="text-[11px] font-medium uppercase tracking-wide text-muted">
+                            Notes
+                          </p>
+                          <p className="mt-1 text-sm italic text-muted">
+                            {supplier.notes}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  }
+                  edit={
+                    canManage ? <SupplierFields supplier={supplier} /> : undefined
+                  }
+                />
+                {canManage && (
+                  <div className="py-2 pr-5 pl-3">
+                    <ConfirmAction
+                      action={removeSupplier}
+                      hidden={{ id: supplier.id, return_to: basePath }}
+                      trigger={
+                        <svg
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.7"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                          className="h-4 w-4"
+                        >
+                          <path d="M3 6h18" />
+                          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+                          <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                          <path d="M10 11v6" />
+                          <path d="M14 11v6" />
+                        </svg>
+                      }
+                      triggerClassName="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-red-50 hover:text-red-600"
+                      triggerLabel={`Delete ${supplier.name}`}
+                      title={`Remove ${supplier.name}?`}
+                      description="Assets naming this supplier keep their reference; the Log keeps the record."
+                    />
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
       )}
     </div>
   );
