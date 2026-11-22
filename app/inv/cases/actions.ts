@@ -1,0 +1,100 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { createServerClient } from "@/lib/supabase/server";
+import { generateAssetTag } from "@/lib/assets";
+import { logServerError } from "@/lib/errors";
+
+function fail(message: string, caseId?: string): never {
+  const path = caseId ? `/inv/cases/${caseId}` : "/inv/cases";
+  redirect(`${path}?error=${encodeURIComponent(message)}`);
+}
+
+// Case codes run FLC-00001 upward, the same generator as every other code.
+export async function createCase(formData: FormData) {
+  const supabase = await createServerClient();
+
+  const name = formData.get("name")?.toString().trim();
+  const notes = formData.get("notes")?.toString().trim() || null;
+  if (!name) fail("Give the case a name.");
+
+  const { data: n, error: counterError } = await supabase.rpc("next_case_number");
+  if (counterError || !n) {
+    logServerError("cases.nextCaseNumber", counterError);
+    fail("Could not assign a case code.");
+  }
+
+  const { data, error } = await supabase
+    .from("unit_cases")
+    .insert({ code: generateAssetTag("FLC", n), name, notes })
+    .select("id")
+    .single();
+
+  if (error || !data) {
+    logServerError("cases.create", error);
+    fail("Could not save the case.");
+  }
+
+  revalidatePath("/inv/cases");
+  redirect(`/inv/cases/${data.id}`);
+}
+
+export async function updateCase(formData: FormData) {
+  const supabase = await createServerClient();
+
+  const id = formData.get("id")?.toString().trim();
+  if (!id) fail("Missing case id.");
+  const name = formData.get("name")?.toString().trim();
+  if (!name) fail("Give the case a name.", id);
+
+  const { error } = await supabase
+    .from("unit_cases")
+    .update({
+      name,
+      notes: formData.get("notes")?.toString().trim() || null,
+    })
+    .eq("id", id);
+
+  if (error) {
+    logServerError("cases.update", error);
+    fail("Could not save the changes.", id);
+  }
+
+  revalidatePath(`/inv/cases/${id}`);
+  revalidatePath("/inv/cases");
+  redirect(`/inv/cases/${id}`);
+}
+
+// Move one unit into a case by its typed code; an empty case field removes
+// it. Membership is what a case QR stands for, so keep it true.
+export async function setUnitCase(formData: FormData) {
+  const supabase = await createServerClient();
+
+  const caseId = formData.get("case_id")?.toString().trim() || null;
+  const code = formData.get("unit_code")?.toString().trim().toUpperCase();
+  if (!code) fail("Type a unit code like REC-00001.", caseId ?? undefined);
+
+  const { data: unit } = await supabase
+    .from("numbered_units")
+    .select("id")
+    .eq("code", code)
+    .is("deleted_at", null)
+    .maybeSingle();
+
+  if (!unit) fail(`No unit named ${code}.`, caseId ?? undefined);
+
+  const { error } = await supabase
+    .from("numbered_units")
+    .update({ case_id: caseId, updated_at: new Date().toISOString() })
+    .eq("id", unit.id);
+
+  if (error) {
+    logServerError("cases.setUnit", error);
+    fail(`Could not move ${code}.`, caseId ?? undefined);
+  }
+
+  if (caseId) revalidatePath(`/inv/cases/${caseId}`);
+  revalidatePath("/inv/cases");
+  redirect(caseId ? `/inv/cases/${caseId}` : "/inv/cases");
+}
