@@ -36,6 +36,32 @@ export default async function NewProjectPage({
         </p>
       )}
 
+      {/* Kept outside the createProject form: a form inside a form is
+          invalid HTML and the Add button would submit the project instead. */}
+      <details className="card p-4">
+        <summary className="cursor-pointer text-sm font-medium text-muted transition-colors hover:text-brand">
+          Add a project type
+        </summary>
+        <form action={createProjectType} className="form-section mt-3 flex gap-2">
+          <input
+            name="name"
+            placeholder="Name (SI, dry hire)"
+            required
+            maxLength={80}
+            className="input"
+          />
+          <input
+            name="code"
+            placeholder="Code (SI)"
+            required
+            maxLength={12}
+            pattern="[A-Za-z0-9_-]*"
+            className="input w-32 shrink-0"
+          />
+          <button className="btn-ghost shrink-0">Add</button>
+        </form>
+      </details>
+
       <form action={createProject} className="card form-stack max-w-2xl">
         <div className="form-grid">
           <label>
@@ -68,30 +94,6 @@ export default async function NewProjectPage({
             </select>
           </label>
         </div>
-
-        <details className="form-section">
-          <summary className="cursor-pointer text-xs font-medium text-muted transition-colors hover:text-brand">
-            Add a project type
-          </summary>
-          <form action={createProjectType} className="mt-3 flex gap-2">
-            <input
-              name="name"
-              placeholder="Name (SI, dry hire)"
-              required
-              maxLength={80}
-              className="input"
-            />
-            <input
-              name="code"
-              placeholder="Code (SI)"
-              required
-              maxLength={12}
-              pattern="[A-Za-z0-9_-]*"
-              className="input w-32 shrink-0"
-            />
-            <button className="btn-ghost shrink-0">Add</button>
-          </form>
-        </details>
 
         <label>
           <span className="label">Event name</span>

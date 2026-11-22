@@ -41,16 +41,20 @@ const active = (status: ProjectStatus) =>
 
 function LineForm({
   projectId,
+  lineq,
   hidden,
   children,
 }: {
   projectId: string;
+  lineq: string;
   hidden: Record<string, string>;
   children: React.ReactNode;
 }) {
   return (
     <form action={addProjectLine} className="flex flex-wrap items-center gap-2">
       <input type="hidden" name="project_id" value={projectId} />
+      {/* Carried back on rejection so the picker keeps its search. */}
+      <input type="hidden" name="lineq" value={lineq} />
       {Object.entries(hidden).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
@@ -106,6 +110,7 @@ export default async function GearSection({
     .from("checkouts")
     .select("asset_id, unit_id, model_id, quantity, quantity_in, checked_in_at")
     .eq("project_id", project.id)
+    .order("checked_out_at", { ascending: false })
     .limit(1000);
   const checkouts = (checkoutData ?? []) as {
     asset_id: string | null;
@@ -118,14 +123,17 @@ export default async function GearSection({
 
   const scanBadge = (line: LineRow): string | null => {
     if (line.assets && line.assets.kind !== "bulk") {
-      const row = checkouts.find((c) => c.asset_id === line.asset_id);
+      // Newest first and open rows win: an out→in→out cycle must read "out".
+      const rows = checkouts.filter((c) => c.asset_id === line.asset_id);
+      const row = rows.find((c) => !c.checked_in_at) ?? rows[0];
       return row ? (row.checked_in_at ? "returned" : "out") : null;
     }
-    const row = checkouts.find(
+    const rows = checkouts.filter(
       (c) =>
         (c.model_id && c.model_id === line.model_id) ||
         (c.asset_id && c.asset_id === line.asset_id && c.quantity),
     );
+    const row = rows.find((c) => !c.checked_in_at) ?? rows[0];
     if (!row) return null;
     return row.checked_in_at
       ? `${row.quantity_in ?? row.quantity} back`
@@ -134,7 +142,7 @@ export default async function GearSection({
 
   let assetHits: AssetHit[] = [];
   let modelHits: ModelHit[] = [];
-  const clashJobs = new Map<string, string>();
+  const clashByCandidate = new Map<string, string>();
   const freeUnits = new Map<string, number>();
 
   if (isPM && !frozen && cleanQ) {
@@ -156,13 +164,31 @@ export default async function GearSection({
     modelHits = (models ?? []) as unknown as ModelHit[];
 
     // Which candidate assets are already booked on an overlapping job?
+    // Kits clash through their children as well as themselves.
+    const kitCandidates = assetHits.filter((hit) => hit.kind === "kit");
+    const childToKit = new Map<string, string>();
+    if (kitCandidates.length > 0) {
+      const { data: children } = await supabase
+        .from("assets")
+        .select("id, parent_kit_id")
+        .in(
+          "parent_kit_id",
+          kitCandidates.map((kit) => kit.id),
+        );
+      for (const child of children ?? []) {
+        childToKit.set(child.id, child.parent_kit_id!);
+      }
+    }
+
     const clashIds = [
-      ...new Set(
-        assetHits.flatMap((hit) =>
+      ...new Set([
+        ...assetHits.flatMap((hit) =>
           [hit.id, hit.parent_kit_id].filter(Boolean) as string[],
         ),
-      ),
+        ...[...childToKit.keys()],
+      ]),
     ];
+    const bookedById = new Map<string, string>();
     if (clashIds.length > 0) {
       const { data: booked } = await supabase
         .from("project_items")
@@ -187,11 +213,26 @@ export default async function GearSection({
             row.projects.load_in_date,
             row.projects.load_out_date,
           ) &&
-          !clashJobs.has(row.asset_id)
+          !bookedById.has(row.asset_id)
         ) {
-          clashJobs.set(row.asset_id, row.projects.job_id);
+          bookedById.set(row.asset_id, row.projects.job_id);
         }
       }
+    }
+    for (const hit of assetHits) {
+      let job = bookedById.get(hit.id) ?? null;
+      if (!job && hit.parent_kit_id) {
+        job = bookedById.get(hit.parent_kit_id) ?? null;
+      }
+      if (!job && hit.kind === "kit") {
+        for (const [child, kit] of childToKit) {
+          if (kit === hit.id && bookedById.has(child)) {
+            job = bookedById.get(child)!;
+            break;
+          }
+        }
+      }
+      if (job) clashByCandidate.set(hit.id, job);
     }
 
     // How many units of each candidate model are free on this window?
@@ -322,7 +363,7 @@ export default async function GearSection({
               )}
 
               {assetHits.map((hit) => {
-                const clash = clashJobs.get(hit.id) ?? clashJobs.get(hit.parent_kit_id ?? "");
+                const clash = clashByCandidate.get(hit.id) ?? null;
                 return (
                   <div
                     key={hit.id}
@@ -343,7 +384,11 @@ export default async function GearSection({
                         On {clash}
                       </span>
                     ) : (
-                      <LineForm projectId={project.id} hidden={{ asset_id: hit.id }}>
+                      <LineForm
+                        projectId={project.id}
+                        lineq={cleanQ}
+                        hidden={{ asset_id: hit.id }}
+                      >
                         <span className="text-xs text-muted">
                           {hit.kind === "bulk" ? "qty from stock" : "1 unit"}
                         </span>
@@ -368,7 +413,11 @@ export default async function GearSection({
                         {free} units free on these dates
                       </span>
                     </div>
-                    <LineForm projectId={project.id} hidden={{ model_id: model.id }}>
+                    <LineForm
+                      projectId={project.id}
+                      lineq={cleanQ}
+                      hidden={{ model_id: model.id }}
+                    >
                       <span className="text-xs text-muted">unit count</span>
                     </LineForm>
                   </div>

@@ -75,7 +75,7 @@ export default async function ProjectDetailPage({
   if (!raw) notFound();
   const project = raw as unknown as ProjectRow;
 
-  const [{ data: crewRows }, { data: techs }] = await Promise.all([
+  const [{ data: crewRows }, { data: techs }, { data: clients }] = await Promise.all([
     supabase
       .from("project_assignments")
       .select("user_id, created_at")
@@ -85,6 +85,7 @@ export default async function ProjectDetailPage({
       .select("id, full_name")
       .eq("role", "TECH")
       .order("full_name"),
+    supabase.from("clients").select("id, name").order("name"),
   ]);
 
   const crewIds = (crewRows ?? []).map((row) => row.user_id);
@@ -202,6 +203,125 @@ export default async function ProjectDetailPage({
               </select>
             </label>
             <button className="btn-primary">Save status</button>
+          </form>
+        </section>
+      )}
+
+      {isPM && !frozen && (
+        <section className="card">
+          <h2 className="card-title mb-3">Edit details</h2>
+          <form action={updateProject} className="form-stack max-w-2xl">
+            <input type="hidden" name="id" value={project.id} />
+            <div className="form-grid">
+              <label>
+                <span className="label">Event name</span>
+                <input
+                  name="event_name"
+                  defaultValue={project.event_name ?? ""}
+                  maxLength={160}
+                  className="input"
+                />
+              </label>
+              <label>
+                <span className="label">Client</span>
+                <select
+                  name="client_id"
+                  defaultValue={project.client_id ?? ""}
+                  className="input select"
+                >
+                  <option value="">— none —</option>
+                  {(clients ?? []).map((client) => (
+                    <option key={client.id} value={client.id}>
+                      {client.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <div className="form-grid">
+              <label>
+                <span className="label">Load-in date</span>
+                <input
+                  name="load_in_date"
+                  type="date"
+                  defaultValue={project.load_in_date ?? ""}
+                  className="input"
+                />
+              </label>
+              <label>
+                <span className="label">Load-out date</span>
+                <input
+                  name="load_out_date"
+                  type="date"
+                  defaultValue={project.load_out_date ?? ""}
+                  className="input"
+                />
+              </label>
+            </div>
+            <div className="form-grid">
+              <label>
+                <span className="label">Venue</span>
+                <input
+                  name="venue"
+                  defaultValue={project.venue ?? ""}
+                  maxLength={160}
+                  className="input"
+                />
+              </label>
+              <label>
+                <span className="label">Hall</span>
+                <input
+                  name="hall_name"
+                  defaultValue={project.hall_name ?? ""}
+                  maxLength={120}
+                  className="input"
+                />
+              </label>
+            </div>
+            <div className="form-grid">
+              <label>
+                <span className="label">Address</span>
+                <input
+                  name="address"
+                  defaultValue={project.address ?? ""}
+                  maxLength={240}
+                  className="input"
+                />
+              </label>
+              <div className="grid grid-cols-[1fr_8rem] gap-3">
+                <label>
+                  <span className="label">City</span>
+                  <input
+                    name="city"
+                    defaultValue={project.city ?? ""}
+                    maxLength={120}
+                    className="input"
+                  />
+                </label>
+                <label>
+                  <span className="label">Postcode</span>
+                  <input
+                    name="postcode"
+                    defaultValue={project.postcode ?? ""}
+                    maxLength={16}
+                    className="input"
+                  />
+                </label>
+              </div>
+            </div>
+            <label>
+              <span className="label">Notes</span>
+              <textarea
+                name="notes"
+                rows={2}
+                maxLength={500}
+                defaultValue={project.notes ?? ""}
+                className="input"
+              />
+            </label>
+            <div className="form-actions justify-end">
+              <button className="btn-primary">Save details</button>
+            </div>
           </form>
         </section>
       )}

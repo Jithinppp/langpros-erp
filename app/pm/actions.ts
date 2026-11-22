@@ -131,10 +131,30 @@ export async function updateProject(formData: FormData) {
     }
   }
 
+  const loadIn = formData.has("load_in_date")
+    ? text(formData, "load_in_date", 10)
+    : undefined;
+  const loadOut = formData.has("load_out_date")
+    ? text(formData, "load_out_date", 10)
+    : undefined;
+  if (
+    (loadIn ?? loadOut) &&
+    (loadIn ?? loadOut)! < (loadOut ?? loadIn)!
+  ) {
+    redirect(
+      `/pm/projects/${id}?error=${encodeURIComponent(
+        "Load-out can't be before load-in.",
+      )}`,
+    );
+  }
+
   // Only fields the form actually posted are updated; a status-only change
   // must not wipe the venue details.
   const patch: Record<string, string | ProjectStatus | null> = {};
   if (status) patch.status = status;
+  if (loadIn !== undefined) patch.load_in_date = loadIn;
+  if (loadOut !== undefined) patch.load_out_date = loadOut;
+  if (formData.has("client_id")) patch.client_id = text(formData, "client_id", 36);
   const fields = [
     ["event_name", 160],
     ["venue", 160],
@@ -223,6 +243,16 @@ export async function removeTech(formData: FormData) {
   const detail = `/pm/projects/${projectId}`;
   if (!projectId || !userId) fail("Missing project or technician.", detail);
 
+  const { data: project } = await supabase
+    .from("projects")
+    .select("status")
+    .eq("id", projectId)
+    .single();
+  if (!project) fail("That project was not found.", detail);
+  if (project.status === "completed" || project.status === "cancelled") {
+    fail("That project is completed or cancelled.", detail);
+  }
+
   const { error } = await supabase
     .from("project_assignments")
     .delete()
@@ -266,13 +296,20 @@ export async function addProjectLine(formData: FormData) {
   const subrent = formData.get("subrent") === "on";
   const notes = text(formData, "notes", 200);
   const detail = `/pm/projects/${projectId ?? ""}`;
+  // Rejections keep the picker search so the PM does not retype it.
+  const lineq = text(formData, "lineq", 120) ?? "";
+  function failLine(message: string): never {
+    redirect(
+      `${detail}?error=${encodeURIComponent(message)}&lineq=${encodeURIComponent(lineq)}`,
+    );
+  }
 
   if (!projectId) fail("Missing project.", "/pm");
   if (Boolean(assetId) === Boolean(modelId)) {
-    fail("Pick exactly one asset or model.", detail);
+    failLine("Pick exactly one asset or model.");
   }
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > 10000) {
-    fail("Quantity must be a whole number from 1 to 10000.", detail);
+    failLine("Quantity must be a whole number from 1 to 10000.");
   }
 
   const { data: project } = await supabase
@@ -282,7 +319,7 @@ export async function addProjectLine(formData: FormData) {
     .single();
   if (!project) fail("That project was not found.", "/pm");
   if (!active(project)) {
-    fail("That project is completed or cancelled.", detail);
+    failLine("That project is completed or cancelled.");
   }
 
   // Duplicates: an asset appears once; a model carries one own line (subrent
@@ -294,7 +331,7 @@ export async function addProjectLine(formData: FormData) {
       .eq("project_id", projectId)
       .eq("asset_id", assetId)
       .maybeSingle();
-    if (dup) fail("This asset is already on the gear list.", detail);
+    if (dup) failLine("This asset is already on the gear list.");
   } else if (!subrent) {
     const { data: dup } = await supabase
       .from("project_items")
@@ -303,7 +340,7 @@ export async function addProjectLine(formData: FormData) {
       .eq("model_id", modelId!)
       .eq("subrent", false)
       .maybeSingle();
-    if (dup) fail("This model already has an own line.", detail);
+    if (dup) failLine("This model already has an own line.");
   }
 
   // What overlapping, still-active projects already committed of one asset
@@ -336,16 +373,25 @@ export async function addProjectLine(formData: FormData) {
       .select("id, parent_kit_id, kind, quantity")
       .eq("id", assetId)
       .single();
-    if (!asset) fail("That asset was not found.", detail);
+    if (!asset) failLine("That asset was not found.");
 
     if (asset.kind === "serialized" || asset.kind === "kit") {
-      // The clash check sees through kit membership: a kit's child is
-      // blocked whenever the kit (or the child itself) is booked.
-      const clashIds = [asset.id, asset.parent_kit_id].filter(Boolean);
+      // The clash check sees through kit membership both ways: a kit's child
+      // is blocked when the kit (or the child) is booked, and booking a kit
+      // is blocked when any of its children is already loose on a clash.
+      const clashIds = new Set<string>([asset.id]);
+      if (asset.parent_kit_id) clashIds.add(asset.parent_kit_id);
+      if (asset.kind === "kit") {
+        const { data: children } = await supabase
+          .from("assets")
+          .select("id")
+          .eq("parent_kit_id", assetId);
+        for (const child of children ?? []) clashIds.add(child.id);
+      }
       const { data: clashes } = await supabase
         .from("project_items")
         .select("projects(id, job_id, status, load_in_date, load_out_date)")
-        .in("asset_id", clashIds as string[])
+        .in("asset_id", [...clashIds])
         .neq("project_id", projectId);
       const hit = (clashes ?? []).find(
         (row: { projects: ClashingProject | null }) =>
@@ -404,7 +450,7 @@ export async function addProjectLine(formData: FormData) {
   });
   if (error) {
     logServerError("projectItems.create", error);
-    fail("Could not add that line.", detail);
+    failLine("Could not add that line.");
   }
 
   revalidatePath(detail);

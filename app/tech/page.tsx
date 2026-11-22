@@ -77,6 +77,8 @@ export default async function TechPage({
       .select(
         "id, checked_out_at, notes, assets(id, asset_tag, name, models(name))",
       )
+      // Personal loans only: project rows live on the project console.
+      .is("project_id", null)
       .is("checked_in_at", null)
       .order("checked_out_at", { ascending: false })
       .limit(25),
