@@ -1,6 +1,8 @@
 import { createServerClient } from "@/lib/supabase/server";
 import ConfirmAction from "@/components/confirm-action";
-import { createSupplier, removeSupplier } from "./actions";
+import SupplierForm from "@/components/supplier-form";
+import SupplierEditor from "@/components/supplier-editor";
+import { removeSupplier } from "./actions";
 import type { Supplier } from "@/lib/types";
 
 export default async function SuppliersPage({
@@ -36,70 +38,98 @@ export default async function SuppliersPage({
 
       <section className="card">
         <h2 className="card-title mb-3">Add supplier</h2>
-        <form action={createSupplier} className="form-stack">
-          <div className="form-grid">
-            <label>
-              <span className="label">Name</span>
-              <input name="name" required maxLength={120} className="input" />
-            </label>
-            <label>
-              <span className="label">Contact</span>
-              <input name="contact" maxLength={120} className="input" />
-            </label>
-          </div>
-          <div className="form-grid">
-            <label>
-              <span className="label">Phone</span>
-              <input name="phone" maxLength={60} className="input" />
-            </label>
-            <label>
-              <span className="label">Email</span>
-              <input name="email" type="email" maxLength={160} className="input" />
-            </label>
-          </div>
-          <label>
-            <span className="label">Notes</span>
-            <textarea name="notes" rows={2} maxLength={500} className="input" />
-          </label>
-          <div className="form-actions">
-            <button className="btn-primary">Add supplier</button>
-          </div>
-        </form>
+        <SupplierForm />
       </section>
 
       {suppliers.length > 0 && (
-        <section className="card">
-          <h2 className="card-title mb-3">All suppliers</h2>
-          <ul className="row-divide">
-            {suppliers.map((supplier) => (
-              <li
-                key={supplier.id}
-                className="flex items-center justify-between gap-3 py-2.5"
-              >
-                <div className="min-w-0">
-                  <p className="text-sm text-ink">{supplier.name}</p>
-                  <p className="mt-0.5 text-xs text-muted">
-                    {[
-                      supplier.contact,
-                      supplier.phone,
-                      supplier.email,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ") || "—"}
-                  </p>
-                </div>
-                <ConfirmAction
-                  action={removeSupplier}
-                  hidden={{ id: supplier.id }}
-                  trigger="✕"
-                  triggerClassName="rounded-lg px-2 py-1 text-xs text-muted transition-colors hover:bg-red-50 hover:text-red-600"
-                  triggerLabel={`Remove ${supplier.name}`}
-                  title={`Remove ${supplier.name}?`}
-                  description="Assets naming this supplier keep their reference; the Log keeps the record."
-                />
-              </li>
-            ))}
-          </ul>
+        <section className="card overflow-x-auto p-0">
+          <table className="w-full min-w-[720px] text-sm">
+            <thead className="border-b border-line bg-page">
+              <tr className="text-left">
+                <th className="px-4 py-2 font-medium">Supplier</th>
+                <th className="px-4 py-2 font-medium">Contacts</th>
+                <th className="px-4 py-2 font-medium">Email</th>
+                <th className="px-4 py-2 font-medium">Website</th>
+                <th className="px-4 py-2" />
+              </tr>
+            </thead>
+            <tbody>
+              {suppliers.map((supplier) => (
+                <tr
+                  key={supplier.id}
+                  className="border-b border-line last:border-0 transition-colors hover:bg-soft/60"
+                >
+                  <td className="px-4 py-2.5">
+                    <p className="font-medium text-ink">{supplier.name}</p>
+                    {supplier.notes && (
+                      <p className="mt-0.5 truncate text-xs italic text-muted">
+                        {supplier.notes}
+                      </p>
+                    )}
+                  </td>
+                  <td className="px-4 py-2.5">
+                    {supplier.contacts.length === 0 ? (
+                      <span className="text-muted">—</span>
+                    ) : (
+                      <ul className="space-y-0.5">
+                        {supplier.contacts.map((contact, index) => (
+                          <li key={index} className="text-xs">
+                            <span className="text-ink">{contact.name ?? "—"}</span>
+                            {contact.role && (
+                              <span className="text-muted"> ({contact.role})</span>
+                            )}
+                            {contact.phone && (
+                              <span className="text-muted"> · {contact.phone}</span>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </td>
+                  <td className="px-4 py-2.5">
+                    {supplier.email ? (
+                      <a
+                        href={`mailto:${supplier.email}`}
+                        className="text-brand hover:underline"
+                      >
+                        {supplier.email}
+                      </a>
+                    ) : (
+                      <span className="text-muted">—</span>
+                    )}
+                  </td>
+                  <td className="px-4 py-2.5">
+                    {supplier.website ? (
+                      <a
+                        href={supplier.website}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-brand hover:underline"
+                      >
+                        site
+                      </a>
+                    ) : (
+                      <span className="text-muted">—</span>
+                    )}
+                  </td>
+                  <td className="px-4 py-2.5">
+                    <div className="flex items-center justify-end gap-1">
+                      <SupplierEditor supplier={supplier} />
+                      <ConfirmAction
+                        action={removeSupplier}
+                        hidden={{ id: supplier.id }}
+                        trigger="✕"
+                        triggerClassName="rounded-lg px-2 py-1 text-xs text-muted transition-colors hover:bg-red-50 hover:text-red-600"
+                        triggerLabel={`Remove ${supplier.name}`}
+                        title={`Remove ${supplier.name}?`}
+                        description="Assets naming this supplier keep their reference; the Log keeps the record."
+                      />
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </section>
       )}
     </div>

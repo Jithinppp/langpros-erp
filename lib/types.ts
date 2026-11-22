@@ -100,11 +100,17 @@ export type Asset = {
   updated_at: string;
 };
 
+export type SupplierContact = {
+  name: string | null;
+  phone: string | null;
+  role: string | null;
+};
+
 export type Supplier = {
   id: string;
   name: string;
-  contact: string | null;
-  phone: string | null;
+  contacts: SupplierContact[];
+  website: string | null;
   email: string | null;
   notes: string | null;
   created_at: string;

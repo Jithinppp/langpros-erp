@@ -5,11 +5,18 @@
 export default function ContactRows({
   value,
   onChange,
+  withRole = false,
 }: {
-  value: { name: string; phone: string }[];
-  onChange: (rows: { name: string; phone: string }[]) => void;
+  value: { name: string; phone: string; role?: string }[];
+  onChange: (rows: { name: string; phone: string; role?: string }[]) => void;
+  /** Suppliers record each contact's role; clients do not. */
+  withRole?: boolean;
 }) {
-  const update = (index: number, field: "name" | "phone", next: string) =>
+  const update = (
+    index: number,
+    field: "name" | "phone" | "role",
+    next: string,
+  ) =>
     onChange(
       value.map((row, i) => (i === index ? { ...row, [field]: next } : row)),
     );
@@ -39,6 +46,15 @@ export default function ContactRows({
               maxLength={60}
               className="input flex-1"
             />
+            {withRole && (
+              <input
+                value={row.role ?? ""}
+                onChange={(event) => update(index, "role", event.target.value)}
+                placeholder="Role (sales, tech…)"
+                maxLength={80}
+                className="input flex-1"
+              />
+            )}
             <button
               type="button"
               aria-label="Remove contact"

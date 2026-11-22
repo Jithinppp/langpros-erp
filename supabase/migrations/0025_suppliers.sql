@@ -1,10 +1,11 @@
 -- Suppliers become a managed table: assets' free-text vendor column turns
--- into a reference, with existing vendor names carried over.
+-- into a reference, with existing vendor names carried over. Contacts are
+-- structured (name, phone, role) and the supplier carries a website.
 create table public.suppliers (
   id uuid primary key default gen_random_uuid(),
   name text not null,
-  contact text,
-  phone text,
+  contacts jsonb not null default '[]'::jsonb,
+  website text,
   email text,
   notes text,
   created_at timestamptz not null default now(),
