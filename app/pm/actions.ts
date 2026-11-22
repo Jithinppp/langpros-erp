@@ -437,3 +437,61 @@ export async function removeProjectLine(formData: FormData) {
   revalidatePath(detail);
   redirect(detail);
 }
+
+export async function createClient(formData: FormData) {
+  const profile = await getProfile();
+  if (profile?.role !== "PM") {
+    redirect("/no-access");
+  }
+  const supabase = await createServerClient();
+
+  const name = text(formData, "name", 120);
+  if (!name) fail("Give the client a name.", "/pm/clients");
+
+  const { error } = await supabase.from("clients").insert({
+    name,
+    contact: text(formData, "contact", 120),
+    phone: text(formData, "phone", 60),
+    email: text(formData, "email", 160),
+    notes: text(formData, "notes", 500),
+  });
+  if (error) {
+    logServerError("clients.create", error);
+    fail("Could not save the client.", "/pm/clients");
+  }
+
+  revalidatePath("/pm/clients");
+  revalidatePath("/pm/new");
+  redirect("/pm/clients");
+}
+
+export async function updateClient(formData: FormData) {
+  const profile = await getProfile();
+  if (profile?.role !== "PM") {
+    redirect("/no-access");
+  }
+  const supabase = await createServerClient();
+
+  const id = text(formData, "id", 36);
+  if (!id) fail("Missing client id.", "/pm/clients");
+
+  const { error } = await supabase
+    .from("clients")
+    .update({
+      name: text(formData, "name", 120),
+      contact: text(formData, "contact", 120),
+      phone: text(formData, "phone", 60),
+      email: text(formData, "email", 160),
+      notes: text(formData, "notes", 500),
+    })
+    .eq("id", id);
+
+  if (error) {
+    logServerError("clients.update", error);
+    fail("Could not save the changes.", "/pm/clients");
+  }
+
+  revalidatePath("/pm/clients");
+  revalidatePath("/pm/new");
+  redirect("/pm/clients");
+}
