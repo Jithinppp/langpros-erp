@@ -1,33 +1,41 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { createSupplier, type SupplierFormState } from "@/app/inv/suppliers/actions";
-import { supplierFormSchema } from "@/lib/suppliers";
+import {
+  createClient,
+  updateClient,
+  type FormState,
+} from "@/app/pm/actions";
+import { clientFormSchema } from "@/lib/forms";
 import { useFormValidation } from "@/lib/use-form-validation";
 import ContactRows from "@/components/contact-rows";
 import FieldError from "@/components/field-error";
+import { useEntityModal } from "@/components/entity-modal";
+import type { Client } from "@/lib/types";
 
-// Add supplier: contact rows with roles, website, and live validation.
-export default function SupplierForm() {
-  const router = useRouter();
+// Client form for both the Add modal and the detail modal's edit mode.
+export default function ClientFields({ client }: { client?: Client }) {
+  const { close, done } = useEntityModal();
   const [state, formAction, pending] = useActionState<
-    SupplierFormState,
+    FormState,
     FormData
-  >(createSupplier, undefined);
-  const form = useFormValidation(supplierFormSchema, {
-    name: "",
-    email: "",
-    website: "",
-    notes: "",
+  >(client ? updateClient : createClient, undefined);
+  const form = useFormValidation(clientFormSchema, {
+    name: client?.name ?? "",
+    email: client?.email ?? "",
+    website: client?.website ?? "",
+    notes: client?.notes ?? "",
   });
-  const [contacts, setContacts] = useState<
-    { name: string; phone: string; role?: string }[]
-  >([]);
+  const [contacts, setContacts] = useState<{ name: string; phone: string }[]>(
+    (client?.contacts ?? []).map((row) => ({
+      name: row.name ?? "",
+      phone: row.phone ?? "",
+    })),
+  );
 
   useEffect(() => {
-    if (state && !state.error) router.refresh();
-  }, [state, router]);
+    if (state && !state.error) done();
+  }, [state, done]);
 
   return (
     <form
@@ -37,11 +45,8 @@ export default function SupplierForm() {
       }}
       className="form-stack"
     >
-      <input
-        type="hidden"
-        name="contacts"
-        value={JSON.stringify(contacts)}
-      />
+      {client && <input type="hidden" name="id" value={client.id} />}
+      <input type="hidden" name="contacts" value={JSON.stringify(contacts)} />
 
       <div className="form-grid">
         <label>
@@ -74,7 +79,7 @@ export default function SupplierForm() {
         <FieldError error={form.errors.website} />
       </label>
 
-      <ContactRows value={contacts} onChange={setContacts} withRole />
+      <ContactRows value={contacts} onChange={setContacts} />
 
       <label>
         <span className="label">Notes</span>
@@ -82,18 +87,25 @@ export default function SupplierForm() {
         <FieldError error={form.errors.notes} />
       </label>
 
+      {state?.error && !state.field && (
+        <p className="text-sm text-red-700">{state.error}</p>
+      )}
+
       <div className="form-actions">
+        <button type="button" onClick={close} className="btn-ghost">
+          Cancel
+        </button>
         <button
           disabled={pending || Object.keys(form.errors).length > 0}
           className="btn-primary"
         >
-          {pending ? "Adding…" : "Add supplier"}
+          {pending
+            ? "Saving…"
+            : client
+              ? "Save client"
+              : "Add client"}
         </button>
       </div>
-
-      {state?.error && !state.field && (
-        <p className="text-sm text-red-700">{state.error}</p>
-      )}
     </form>
   );
 }

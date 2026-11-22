@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import StatusBadge from "@/components/status-badge";
-import { updateCase, setUnitCase, addUnitsToCase } from "../actions";
+import { updateCaseForm, setUnitCase, addUnitsToCase } from "../actions";
 import type { AssetStatus } from "@/lib/types";
 
 type CaseRow = {
@@ -177,7 +177,7 @@ export default async function CaseDetailPage({
 
       <section className="card">
         <h2 className="card-title mb-3">Edit case</h2>
-        <form action={updateCase} className="form-stack max-w-xl">
+        <form action={updateCaseForm} className="form-stack max-w-xl">
           <input type="hidden" name="id" value={unitCase.id} />
           <div className="form-grid">
             <label>

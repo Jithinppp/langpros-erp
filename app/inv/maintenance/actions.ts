@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { nextDueDate, formatDate } from "@/lib/maintenance";
@@ -14,6 +15,8 @@ import {
 } from "@/lib/validate";
 import { logServerError } from "@/lib/errors";
 
+export type MaintenanceFormState = { error?: string } | undefined;
+
 function fail(message: string, path = "/inv/maintenance"): never {
   const sep = path.includes("?") ? "&" : "?";
   redirect(`${path}${sep}error=${encodeURIComponent(message)}`);
@@ -26,9 +29,11 @@ function back(formData: FormData, fallback = "/inv/maintenance"): string {
   return to && /^\/inv\/[A-Za-z0-9/_\-?=&%.]*$/.test(to) ? to : fallback;
 }
 
-export async function createSchedule(formData: FormData) {
+export async function createSchedule(
+  _prev: MaintenanceFormState,
+  formData: FormData,
+): Promise<MaintenanceFormState> {
   const supabase = await createServerClient();
-  const to = back(formData);
   try {
     const assetId = requiredText(formData, "asset_id", "Asset");
     const name = requiredText(formData, "name", "Schedule name", 120);
@@ -57,18 +62,21 @@ export async function createSchedule(formData: FormData) {
     });
     if (error) {
       logServerError("maintenance.createSchedule", error);
-      fail("Could not save the schedule.", to);
+      return { error: "Could not save the schedule." };
     }
   } catch (e) {
-    if (e instanceof ValidationError) fail(e.message, to);
+    if (e instanceof ValidationError) return { error: e.message };
     throw e;
   }
-  redirect(to);
+  revalidatePath("/inv/maintenance");
+  return {};
 }
 
-export async function logRecord(formData: FormData) {
+export async function logRecord(
+  _prev: MaintenanceFormState,
+  formData: FormData,
+): Promise<MaintenanceFormState> {
   const supabase = await createServerClient();
-  const to = back(formData);
 
   try {
     const assetId = requiredText(formData, "asset_id", "Asset");
@@ -87,7 +95,7 @@ export async function logRecord(formData: FormData) {
     });
     if (error) {
       logServerError("maintenance.logRecord", error);
-      fail("Could not log the record.", to);
+      return { error: "Could not log the record." };
     }
 
     if (scheduleId) {
@@ -114,10 +122,11 @@ export async function logRecord(formData: FormData) {
       }
     }
   } catch (e) {
-    if (e instanceof ValidationError) fail(e.message, to);
+    if (e instanceof ValidationError) return { error: e.message };
     throw e;
   }
-  redirect(to);
+  revalidatePath("/inv/maintenance");
+  return {};
 }
 
 export async function updateSchedule(formData: FormData) {
@@ -160,5 +169,6 @@ export async function updateSchedule(formData: FormData) {
     if (e instanceof ValidationError) fail(e.message, to);
     throw e;
   }
+  revalidatePath(to);
   redirect(to);
 }

@@ -1,0 +1,91 @@
+"use client";
+
+import { useActionState, useEffect } from "react";
+import {
+  createProjectType,
+  updateProjectType,
+  type FormState,
+} from "@/app/pm/actions";
+import { projectTypeFormSchema } from "@/lib/forms";
+import { useFormValidation } from "@/lib/use-form-validation";
+import FieldError from "@/components/field-error";
+import { useEntityModal } from "@/components/entity-modal";
+import type { ProjectType } from "@/lib/types";
+
+// Project type form for both the Add modal and the detail modal's edit mode.
+export default function TypeFields({ type }: { type?: ProjectType }) {
+  const { close, done } = useEntityModal();
+  const [state, formAction, pending] = useActionState<
+    FormState,
+    FormData
+  >(type ? updateProjectType : createProjectType, undefined);
+  const form = useFormValidation(projectTypeFormSchema, {
+    name: type?.name ?? "",
+    code: type?.code ?? "",
+    description: type?.description ?? "",
+  });
+
+  useEffect(() => {
+    if (state && !state.error) done();
+  }, [state, done]);
+
+  return (
+    <form
+      action={formAction}
+      onSubmit={(event) => {
+        if (!form.valid()) event.preventDefault();
+      }}
+      className="form-stack"
+    >
+      {type && <input type="hidden" name="id" value={type.id} />}
+
+      <div className="form-grid">
+        <label>
+          <span className="label">Name</span>
+          <input {...form.bind("name")} name="name" maxLength={80} className="input" />
+          <FieldError error={form.errors.name} />
+        </label>
+        <label>
+          <span className="label">Code</span>
+          <input
+            {...form.bind("code")}
+            name="code"
+            maxLength={12}
+            pattern="[A-Za-z0-9_-]*"
+            className="input font-mono"
+          />
+          <FieldError error={form.errors.code} />
+        </label>
+      </div>
+
+      <label>
+        <span className="label">Description</span>
+        <textarea
+          {...form.bind("description")}
+          name="description"
+          rows={2}
+          maxLength={500}
+          placeholder="What this type covers"
+          className="input"
+        />
+        <FieldError error={form.errors.description} />
+      </label>
+
+      {state?.error && !state.field && (
+        <p className="text-sm text-red-700">{state.error}</p>
+      )}
+
+      <div className="form-actions">
+        <button type="button" onClick={close} className="btn-ghost">
+          Cancel
+        </button>
+        <button
+          disabled={pending || Object.keys(form.errors).length > 0}
+          className="btn-primary"
+        >
+          {pending ? "Saving…" : type ? "Save type" : "Add type"}
+        </button>
+      </div>
+    </form>
+  );
+}

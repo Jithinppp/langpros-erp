@@ -127,7 +127,10 @@ export async function createProject(
   redirect(`/pm/projects/${data.id}`);
 }
 
-export async function createProjectType(formData: FormData) {
+export async function createProjectType(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
   const profile = await getProfile();
   if (profile?.role !== "PM") {
     redirect("/no-access");
@@ -868,7 +871,10 @@ export async function updateClient(
   return {};
 }
 
-export async function createVenue(formData: FormData) {
+export async function createVenue(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
   const profile = await getProfile();
   if (profile?.role !== "PM") {
     redirect("/no-access");
@@ -885,7 +891,7 @@ export async function createVenue(formData: FormData) {
       notes: formData.get("notes")?.toString() ?? "",
     }),
   );
-  if (venueIssue) fail(venueIssue.error, "/pm/utils");
+  if (venueIssue) return { field: venueIssue.field, error: venueIssue.error };
 
   const { error } = await supabase.from("venues").insert({
     name: text(formData, "name", 120),
@@ -899,12 +905,14 @@ export async function createVenue(formData: FormData) {
   });
   if (error) {
     logServerError("venues.create", error);
-    fail(friendlyDbError(error) ?? "Could not save the venue.", "/pm/utils");
+    return {
+      error: friendlyDbError(error) ?? "Could not save the venue.",
+    };
   }
 
   revalidatePath("/pm/utils");
   revalidatePath("/pm/new");
-  redirect("/pm/utils");
+  return {};
 }
 
 export async function removeVenue(formData: FormData) {

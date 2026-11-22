@@ -1,0 +1,198 @@
+"use client";
+
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { useRouter } from "next/navigation";
+import { useModalScrollLock } from "@/components/use-modal-scroll-lock";
+
+// The house modal pattern for list pages: a row opens as a read-only
+// detail, an Edit button flips the same dialog into its form, and an Add
+// button opens the form empty. Forms close or refresh through
+// useEntityModal() instead of managing their own dialogs.
+
+type ModalApi = { close: () => void; done: () => void };
+const EntityModalContext = createContext<ModalApi | null>(null);
+
+export function useEntityModal(): ModalApi {
+  const ctx = useContext(EntityModalContext);
+  if (!ctx) {
+    throw new Error("useEntityModal must be used inside an entity modal");
+  }
+  return ctx;
+}
+
+const DIALOG_CLASS =
+  "m-auto max-h-[85vh] w-[min(40rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain rounded-2xl border border-line bg-white p-0 text-left whitespace-normal text-ink shadow-[0_16px_48px_rgba(16,17,20,0.16)] backdrop:bg-[#101114]/35";
+
+// Clicking the row opens the detail; Edit flips to the form.
+export default function DetailEditModal({
+  trigger,
+  title,
+  detail,
+  edit,
+  actions,
+}: {
+  trigger: ReactNode;
+  title: ReactNode;
+  detail: ReactNode;
+  edit: ReactNode;
+  /** Shown beside the title in detail mode (remove, links…). */
+  actions?: ReactNode;
+}) {
+  const router = useRouter();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const { lock, unlock } = useModalScrollLock();
+  const [editing, setEditing] = useState(false);
+
+  useEffect(() => {
+    const el = dialog.current;
+    if (!el) return;
+    el.addEventListener("close", unlock);
+    return () => el.removeEventListener("close", unlock);
+  }, [unlock]);
+
+  const close = () => dialog.current?.close();
+  const done = () => {
+    close();
+    router.refresh();
+  };
+
+  return (
+    <EntityModalContext.Provider value={{ close, done }}>
+      <div>
+        <button
+          type="button"
+          onClick={() => {
+            setEditing(false);
+            lock();
+            dialog.current?.showModal();
+          }}
+          className="block w-full text-left"
+          aria-haspopup="dialog"
+        >
+          {trigger}
+        </button>
+
+        <dialog
+          ref={dialog}
+          aria-label={typeof title === "string" ? title : "Details"}
+          onClick={(event) => {
+            if (event.target === dialog.current) close();
+          }}
+          className={DIALOG_CLASS}
+        >
+          <div className="p-5">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-[15px] leading-5 font-semibold tracking-[-0.02em]">
+                {title}
+              </h2>
+              {!editing && actions && (
+                <div className="flex items-center gap-2">{actions}</div>
+              )}
+            </div>
+            <div className="mt-4">
+              {editing ? (
+                edit
+              ) : (
+                <>
+                  {detail}
+                  <div className="mt-5 flex items-center justify-end gap-2">
+                    {actions}
+                    <button
+                      type="button"
+                      onClick={() => setEditing(true)}
+                      className="btn-ghost"
+                    >
+                      Edit
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        </dialog>
+      </div>
+    </EntityModalContext.Provider>
+  );
+}
+
+// The Add button: opens straight into the form.
+export function AddModal({
+  trigger,
+  title,
+  children,
+}: {
+  trigger: ReactNode;
+  title: string;
+  children: ReactNode;
+}) {
+  const router = useRouter();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const { lock, unlock } = useModalScrollLock();
+
+  useEffect(() => {
+    const el = dialog.current;
+    if (!el) return;
+    el.addEventListener("close", unlock);
+    return () => el.removeEventListener("close", unlock);
+  }, [unlock]);
+
+  const close = () => dialog.current?.close();
+  const done = () => {
+    close();
+    router.refresh();
+  };
+
+  return (
+    <EntityModalContext.Provider value={{ close, done }}>
+      <div>
+        <button
+          type="button"
+          onClick={() => {
+            lock();
+            dialog.current?.showModal();
+          }}
+          aria-haspopup="dialog"
+        >
+          {trigger}
+        </button>
+
+        <dialog
+          ref={dialog}
+          aria-label={title}
+          onClick={(event) => {
+            if (event.target === dialog.current) close();
+          }}
+          className={DIALOG_CLASS}
+        >
+          <FormModalWrapper title={title}>{children}</FormModalWrapper>
+        </dialog>
+      </div>
+    </EntityModalContext.Provider>
+  );
+}
+
+// Small inline helper so AddModal's markup stays near-identical to the
+// detail modal.
+function FormModalWrapper({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="p-5">
+      <h2 className="text-[15px] leading-5 font-semibold tracking-[-0.02em]">
+        {title}
+      </h2>
+      <div className="mt-4">{children}</div>
+    </div>
+  );
+}

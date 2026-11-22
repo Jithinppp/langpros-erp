@@ -1,33 +1,44 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { createClient, type FormState } from "@/app/pm/actions";
-import { clientFormSchema } from "@/lib/forms";
+import {
+  createSupplier,
+  updateSupplier,
+  type SupplierFormState,
+} from "@/app/inv/suppliers/actions";
+import { supplierFormSchema } from "@/lib/suppliers";
 import { useFormValidation } from "@/lib/use-form-validation";
 import ContactRows from "@/components/contact-rows";
 import FieldError from "@/components/field-error";
+import { useEntityModal } from "@/components/entity-modal";
+import type { Supplier } from "@/lib/types";
 
-// Add client: contact persons as name + phone rows, notes at the bottom.
-export default function ClientForm() {
-  const router = useRouter();
+// Supplier form for both the Add modal and the detail modal's edit mode.
+export default function SupplierFields({ supplier }: { supplier?: Supplier }) {
+  const { close, done } = useEntityModal();
   const [state, formAction, pending] = useActionState<
-    FormState,
+    SupplierFormState,
     FormData
-  >(createClient, undefined);
-  const form = useFormValidation(clientFormSchema, {
-    name: "",
-    email: "",
-    website: "",
-    notes: "",
+  >(supplier ? updateSupplier : createSupplier, undefined);
+  const form = useFormValidation(supplierFormSchema, {
+    name: supplier?.name ?? "",
+    email: supplier?.email ?? "",
+    website: supplier?.website ?? "",
+    notes: supplier?.notes ?? "",
   });
-  const [contacts, setContacts] = useState<{ name: string; phone: string }[]>(
-    [],
+  const [contacts, setContacts] = useState<
+    { name: string; phone: string; role?: string }[]
+  >(
+    (supplier?.contacts ?? []).map((row) => ({
+      name: row.name ?? "",
+      phone: row.phone ?? "",
+      role: row.role ?? "",
+    })),
   );
 
   useEffect(() => {
-    if (state && !state.error) router.refresh();
-  }, [state, router]);
+    if (state && !state.error) done();
+  }, [state, done]);
 
   return (
     <form
@@ -37,11 +48,8 @@ export default function ClientForm() {
       }}
       className="form-stack"
     >
-      <input
-        type="hidden"
-        name="contacts"
-        value={JSON.stringify(contacts)}
-      />
+      {supplier && <input type="hidden" name="id" value={supplier.id} />}
+      <input type="hidden" name="contacts" value={JSON.stringify(contacts)} />
 
       <div className="form-grid">
         <label>
@@ -74,7 +82,7 @@ export default function ClientForm() {
         <FieldError error={form.errors.website} />
       </label>
 
-      <ContactRows value={contacts} onChange={setContacts} />
+      <ContactRows value={contacts} onChange={setContacts} withRole />
 
       <label>
         <span className="label">Notes</span>
@@ -82,18 +90,25 @@ export default function ClientForm() {
         <FieldError error={form.errors.notes} />
       </label>
 
+      {state?.error && !state.field && (
+        <p className="text-sm text-red-700">{state.error}</p>
+      )}
+
       <div className="form-actions">
+        <button type="button" onClick={close} className="btn-ghost">
+          Cancel
+        </button>
         <button
           disabled={pending || Object.keys(form.errors).length > 0}
           className="btn-primary"
         >
-          {pending ? "Adding…" : "Add client"}
+          {pending
+            ? "Saving…"
+            : supplier
+              ? "Save supplier"
+              : "Add supplier"}
         </button>
       </div>
-
-      {state?.error && !state.field && (
-        <p className="text-sm text-red-700">{state.error}</p>
-      )}
     </form>
   );
 }

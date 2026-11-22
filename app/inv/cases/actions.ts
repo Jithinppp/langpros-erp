@@ -4,15 +4,21 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { generateAssetTag } from "@/lib/assets";
-import { logServerError } from "@/lib/errors";
+import { logServerError, friendlyDbError } from "@/lib/errors";
 
 function fail(message: string, caseId?: string): never {
   const path = caseId ? `/inv/cases/${caseId}` : "/inv/cases";
   redirect(`${path}?error=${encodeURIComponent(message)}`);
 }
 
+type CaseState = { error?: string; field?: string } | undefined;
+
 // Case codes run FLC-00001 upward, the same generator as every other code.
-export async function createCase(formData: FormData) {
+// Creating redirects to the case page so unit filling comes next.
+export async function createCase(
+  _prev: CaseState,
+  formData: FormData,
+): Promise<CaseState> {
   const supabase = await createServerClient();
 
   const name = formData.get("name")?.toString().trim();
@@ -40,13 +46,25 @@ export async function createCase(formData: FormData) {
   redirect(`/inv/cases/${data.id}`);
 }
 
-export async function updateCase(formData: FormData) {
+// Plain-form wrapper for server components that don't track state.
+export async function updateCaseForm(formData: FormData) {
+  await updateCase(undefined, formData);
+  const id = formData.get("id")?.toString().trim();
+  revalidatePath(`/inv/cases/${id ?? ""}`);
+  revalidatePath("/inv/cases");
+  redirect(`/inv/cases/${id ?? ""}`);
+}
+
+export async function updateCase(
+  _prev: CaseState,
+  formData: FormData,
+): Promise<CaseState> {
   const supabase = await createServerClient();
 
   const id = formData.get("id")?.toString().trim();
-  if (!id) fail("Missing case id.");
+  if (!id) return { error: "Missing case id." };
   const name = formData.get("name")?.toString().trim();
-  if (!name) fail("Give the case a name.", id);
+  if (!name) return { field: "name", error: "Give the case a name." };
 
   const { error } = await supabase
     .from("unit_cases")
@@ -58,12 +76,12 @@ export async function updateCase(formData: FormData) {
 
   if (error) {
     logServerError("cases.update", error);
-    fail("Could not save the changes.", id);
+    return { error: friendlyDbError(error) ?? "Could not save the changes." };
   }
 
   revalidatePath(`/inv/cases/${id}`);
   revalidatePath("/inv/cases");
-  redirect(`/inv/cases/${id}`);
+  return {};
 }
 
 // Bulk case filling: scoop up the next free units of one model.

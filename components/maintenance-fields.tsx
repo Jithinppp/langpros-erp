@@ -1,0 +1,155 @@
+"use client";
+
+import { useActionState, useEffect } from "react";
+import {
+  createSchedule,
+  logRecord,
+  type MaintenanceFormState,
+} from "@/app/inv/maintenance/actions";
+import AssetPicker from "@/components/asset-picker";
+import { useEntityModal } from "@/components/entity-modal";
+
+const TYPES = ["repair", "service", "inspection", "safety_test"] as const;
+const FREQUENCIES = [
+  "daily",
+  "weekly",
+  "monthly",
+  "quarterly",
+  "yearly",
+] as const;
+
+// The two maintenance buttons: log a one-off record, or set up the
+// recurring schedule that advances itself as records land.
+export function LogMaintenanceFields() {
+  const { close, done } = useEntityModal();
+  const [state, formAction, pending] = useActionState<
+    MaintenanceFormState,
+    FormData
+  >(logRecord, undefined);
+
+  useEffect(() => {
+    if (state && !state.error) done();
+  }, [state, done]);
+
+  return (
+    <form action={formAction} className="form-stack">
+      <AssetPicker name="asset_id" label="Asset" />
+      <div className="form-grid">
+        <label>
+          <span className="label">Type</span>
+          <select name="type" className="input select capitalize">
+            {TYPES.map((type) => (
+              <option key={type} value={type}>
+                {type.replace("_", " ")}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span className="label">Date</span>
+          <input name="date" type="date" className="input" />
+        </label>
+      </div>
+      <div className="form-grid">
+        <label>
+          <span className="label">Cost</span>
+          <input name="cost" type="number" min={0} className="input" />
+        </label>
+        <label>
+          <span className="label">Performed by</span>
+          <input name="performed_by" maxLength={120} className="input" />
+        </label>
+      </div>
+      <label>
+        <span className="label">Description</span>
+        <textarea name="description" rows={2} maxLength={1000} className="input" />
+      </label>
+
+      {state?.error && <p className="text-sm text-red-700">{state.error}</p>}
+
+      <div className="form-actions">
+        <button type="button" onClick={close} className="btn-ghost">
+          Cancel
+        </button>
+        <button disabled={pending} className="btn-primary">
+          {pending ? "Saving…" : "Log maintenance"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+export function RecurringScheduleFields() {
+  const { close, done } = useEntityModal();
+  const [state, formAction, pending] = useActionState<
+    MaintenanceFormState,
+    FormData
+  >(createSchedule, undefined);
+
+  useEffect(() => {
+    if (state && !state.error) done();
+  }, [state, done]);
+
+  return (
+    <form action={formAction} className="form-stack">
+      <AssetPicker name="asset_id" label="Asset" />
+      <label>
+        <span className="label">Name</span>
+        <input
+          name="name"
+          placeholder="e.g. Battery check"
+          required
+          maxLength={120}
+          className="input"
+        />
+      </label>
+      <div className="form-grid">
+        <label>
+          <span className="label">Type</span>
+          <select name="type" className="input select capitalize">
+            {TYPES.map((type) => (
+              <option key={type} value={type}>
+                {type.replace("_", " ")}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span className="label">Frequency</span>
+          <select name="frequency" className="input select capitalize">
+            {FREQUENCIES.map((frequency) => (
+              <option key={frequency} value={frequency}>
+                {frequency}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div className="form-grid">
+        <label>
+          <span className="label">Every (n)</span>
+          <input name="interval" type="number" min={1} max={365} defaultValue={1} className="input" />
+        </label>
+        <label>
+          <span className="label">First due</span>
+          <input name="next_due_date" type="date" className="input" />
+        </label>
+      </div>
+      <label>
+        <span className="label">Notes</span>
+        <textarea name="notes" rows={2} maxLength={1000} className="input" />
+      </label>
+
+      {state?.error && <p className="text-sm text-red-700">{state.error}</p>}
+
+      <div className="form-actions">
+        <button type="button" onClick={close} className="btn-ghost">
+          Cancel
+        </button>
+        <button disabled={pending} className="btn-primary">
+          {pending ? "Saving…" : "Create schedule"}
+        </button>
+      </div>
+    </form>
+  );
+}

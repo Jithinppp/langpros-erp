@@ -1,12 +1,13 @@
 import { createServerClient } from "@/lib/supabase/server";
 import { formatDate } from "@/lib/maintenance";
-import AssetPicker from "@/components/asset-picker";
-import { createSchedule, logRecord } from "./actions";
+import { AddModal } from "@/components/entity-modal";
+import {
+  LogMaintenanceFields,
+  RecurringScheduleFields,
+} from "@/components/maintenance-fields";
 import type {
-  Frequency,
   MaintenanceRecord,
   MaintenanceSchedule,
-  MaintType,
 } from "@/lib/types";
 
 type ScheduleRow = MaintenanceSchedule & {
@@ -16,15 +17,6 @@ type ScheduleRow = MaintenanceSchedule & {
 type RecordRow = MaintenanceRecord & {
   assets: { name: string | null; asset_tag: string | null } | null;
 };
-
-const TYPES: MaintType[] = ["repair", "service", "inspection", "safety_test"];
-const FREQUENCIES: Frequency[] = [
-  "daily",
-  "weekly",
-  "monthly",
-  "quarterly",
-  "yearly",
-];
 
 // "Name (TAG)" so a dropdown entry is identifiable, not a bare id.
 function assetLabel(asset: {
@@ -141,141 +133,24 @@ export default async function MaintenancePage({
         </div>
 
         <div className="space-y-4">
-          <section className="card">
-            <h2 className="card-title mb-3">New recurring schedule</h2>
-            <form action={createSchedule} className="form-stack">
-              <AssetPicker name="asset_id" label="Asset" />
-              <label>
-                <span className="label">Name</span>
-                <input
-                  name="name"
-                  placeholder="e.g. Battery check"
-                  required
-                  maxLength={120}
-                  className="input"
-                />
-              </label>
-              <div className="form-grid">
-                <label>
-                  <span className="label">Type</span>
-                  <select name="type" className="input select capitalize">
-                    {TYPES.map((type) => (
-                      <option key={type} value={type}>
-                        {type.replace("_", " ")}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  <span className="label">Frequency</span>
-                  <select name="frequency" className="input select capitalize">
-                    {FREQUENCIES.map((frequency) => (
-                      <option key={frequency} value={frequency}>
-                        {frequency}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-              <div className="form-grid">
-                <label>
-                  <span className="label">Every (n)</span>
-                  <input
-                    name="interval"
-                    type="number"
-                    min={1}
-                    max={365}
-                    defaultValue={1}
-                    className="input"
-                  />
-                </label>
-                <label>
-                  <span className="label">First due</span>
-                  <input
-                    name="next_due_date"
-                    type="date"
-                    className="input"
-                  />
-                </label>
-              </div>
-              <label>
-                <span className="label">Notes</span>
-                <textarea name="notes" rows={2} maxLength={1000} className="input" />
-              </label>
-              <div className="form-actions">
-                <button className="btn-primary">Create schedule</button>
-              </div>
-            </form>
-          </section>
-
-          <section className="card">
-            <h2 className="card-title mb-3">Log a record</h2>
-            <form action={logRecord} className="form-stack">
-              <AssetPicker name="asset_id" label="Asset" />
-              <label>
-                <span className="label">Schedule</span>
-                <select name="schedule_id" className="input select">
-                  <option value="">— ad-hoc (no schedule) —</option>
-                  {all.map((schedule) => (
-                    <option key={schedule.id} value={schedule.id}>
-                      {schedule.assets
-                        ? `${assetLabel(schedule.assets)} — ${schedule.name}`
-                        : `Unknown asset — ${schedule.name}`}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <div className="form-grid">
-                <label>
-                  <span className="label">Type</span>
-                  <select name="type" className="input select capitalize">
-                    {TYPES.map((type) => (
-                      <option key={type} value={type}>
-                        {type.replace("_", " ")}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  <span className="label">Date</span>
-                  <input
-                    name="date"
-                    type="date"
-                    defaultValue={today}
-                    className="input"
-                  />
-                </label>
-              </div>
-              <div className="form-grid">
-                <label>
-                  <span className="label">Cost</span>
-                  <input
-                    name="cost"
-                    type="number"
-                    step="0.01"
-                    min={0}
-                    className="input"
-                  />
-                </label>
-                <label>
-                  <span className="label">Performed by</span>
-                  <input name="performed_by" className="input" />
-                </label>
-              </div>
-              <label>
-                <span className="label">Description</span>
-                <textarea
-                  name="description"
-                  rows={2}
-                  maxLength={1000}
-                  className="input"
-                />
-              </label>
-              <div className="form-actions">
-                <button className="btn-primary">Log record</button>
-              </div>
-            </form>
-          </section>
+          <div className="flex flex-wrap gap-2">
+            <AddModal
+              title="Log maintenance"
+              trigger={<span className="btn-primary">Log maintenance</span>}
+            >
+              <LogMaintenanceFields />
+            </AddModal>
+            <AddModal
+              title="New recurring schedule"
+              trigger={<span className="btn-ghost">Recurring schedule</span>}
+            >
+              <RecurringScheduleFields />
+            </AddModal>
+          </div>
+          <p className="muted text-xs">
+            Log covers the one-off repair or service; a recurring schedule
+            advances itself every time you log against it.
+          </p>
         </div>
       </div>
     </div>
