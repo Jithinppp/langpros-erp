@@ -74,6 +74,17 @@ const items = [
       </Icon>
     ),
   },
+  {
+    href: "/pm/suppliers",
+    label: "Suppliers",
+    icon: (
+      <Icon>
+        <path d="M4 11 12 4l8 7" />
+        <path d="M6 10v10h12V10" />
+        <path d="M10 20v-4h4v4" />
+      </Icon>
+    ),
+  },
 ];
 
 export default function Nav({ variant = "sidebar" }: { variant?: "sidebar" | "mobile" }) {

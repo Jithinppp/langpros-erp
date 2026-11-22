@@ -142,28 +142,30 @@ export default async function CasesPage({
                       </p>
                     </div>
                   )}
-                  <div className="flex items-center gap-3 pt-1">
+                  <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                      <Link
+                        href={`/inv/cases/${unitCase.id}/label?format=qr`}
+                        target="_blank"
+                        className="btn-ghost"
+                      >
+                        QR label
+                      </Link>
+                      <Link
+                        href={`/inv/cases/${unitCase.id}/label?format=barcode`}
+                        target="_blank"
+                        className="btn-ghost"
+                      >
+                        Barcode label
+                      </Link>
+                    </div>
                     <Link
-                      href={`/inv/cases/${unitCase.id}/label?format=qr`}
-                      target="_blank"
-                      className="btn-ghost"
+                      href={`/inv/cases/${unitCase.id}`}
+                      className="btn-primary"
                     >
-                      QR label
-                    </Link>
-                    <Link
-                      href={`/inv/cases/${unitCase.id}/label?format=barcode`}
-                      target="_blank"
-                      className="btn-ghost"
-                    >
-                      Barcode label
+                      Manage units
                     </Link>
                   </div>
-                  <Link
-                    href={`/inv/cases/${unitCase.id}`}
-                    className="btn-primary"
-                  >
-                    Manage units
-                  </Link>
                 </div>
               }
               edit={<CaseFields unitCase={unitCase} />}

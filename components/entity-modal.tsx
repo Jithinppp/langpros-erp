@@ -41,7 +41,8 @@ export default function DetailEditModal({
   trigger: ReactNode;
   title: ReactNode;
   detail: ReactNode;
-  edit: ReactNode;
+  /** Omit for read-only viewers — no Edit button is offered. */
+  edit?: ReactNode;
   /** Shown beside the title in detail mode (remove, links…). */
   actions?: ReactNode;
 }) {
@@ -97,21 +98,25 @@ export default function DetailEditModal({
               )}
             </div>
             <div className="mt-4">
-              {editing ? (
+              {editing && edit ? (
                 edit
               ) : (
                 <>
                   {detail}
-                  <div className="mt-5 flex items-center justify-end gap-2">
-                    {actions}
-                    <button
-                      type="button"
-                      onClick={() => setEditing(true)}
-                      className="btn-ghost"
-                    >
-                      Edit
-                    </button>
-                  </div>
+                  {(edit || actions) && (
+                    <div className="mt-5 flex items-center justify-end gap-2">
+                      {actions}
+                      {edit && (
+                        <button
+                          type="button"
+                          onClick={() => setEditing(true)}
+                          className="btn-ghost"
+                        >
+                          Edit
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </>
               )}
             </div>

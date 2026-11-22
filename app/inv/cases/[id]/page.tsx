@@ -38,10 +38,27 @@ export default async function CaseDetailPage({
   if (!raw) notFound();
   const unitCase = raw as unknown as CaseRow;
 
-  const { data: models } = await supabase
+  // Only models that actually hold numbered units belong in a case —
+  // serialized and bulk gear never rides in one.
+  const { data: allModels } = await supabase
     .from("models")
     .select("id, name, make")
     .order("name");
+  const modelStock = await Promise.all(
+    ((allModels ?? []) as { id: string; name: string; make: string | null }[]).map(
+      async (model) => {
+        const { count } = await supabase
+          .from("numbered_units")
+          .select("id", { head: true, count: "exact" })
+          .eq("model_id", model.id)
+          .is("deleted_at", null);
+        return { model, count: count ?? 0 };
+      },
+    ),
+  );
+  const models = modelStock
+    .filter((entry) => entry.count > 0)
+    .map((entry) => entry.model);
 
   const { data: units } = await supabase
     .from("numbered_units")
