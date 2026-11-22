@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import Link from "next/link";
 import { createProject, type FormState } from "@/app/pm/actions";
+import ColorPicker from "@/components/color-picker";
 
 function FieldError({ state, field }: { state: FormState; field: string }) {
   if (state?.field !== field) return null;
@@ -56,6 +57,16 @@ export default function ProjectForm({
         <span className="label">Event name</span>
         <input name="event_name" maxLength={160} className="input" />
       </label>
+
+      <div>
+        <span className="label">Calendar colour</span>
+        <div className="mt-1">
+          <ColorPicker name="color" />
+        </div>
+        <span className="mt-1 block text-xs text-muted">
+          Auto rotates through the palette by job number.
+        </span>
+      </div>
 
       <div className="form-grid">
         <label>

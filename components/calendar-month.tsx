@@ -9,6 +9,7 @@ type ProjectRow = {
   id: string;
   job_id: string;
   status: ProjectStatus;
+  color: string | null;
   event_name: string | null;
   event_start_date: string | null;
   event_end_date: string | null;
@@ -35,14 +36,18 @@ const MONTHS = [
   "December",
 ];
 
-const STATUS_DOTS: Record<ProjectStatus, string> = {
-  draft: "bg-muted",
-  confirmed: "bg-brand",
-  prep: "bg-amber-400",
-  on_site: "bg-emerald-500",
-  completed: "bg-muted",
-  cancelled: "bg-red-500",
+// Projects without a picked colour fall back to a status shade.
+const STATUS_FALLBACK: Record<ProjectStatus, string> = {
+  draft: "#9aa0b0",
+  confirmed: "#5b6ee1",
+  prep: "#e6a23c",
+  on_site: "#3aa76d",
+  completed: "#b3b8c4",
+  cancelled: "#e05252",
 };
+
+const dotColor = (project: { status: ProjectStatus; color: string | null }) =>
+  project.color ?? STATUS_FALLBACK[project.status];
 
 // The details card that appears above a chip on hover: the event at a
 // glance without leaving the calendar.
@@ -65,7 +70,10 @@ function ProjectHover({
   return (
     <span className="pointer-events-none absolute bottom-full left-0 z-20 mb-1 hidden w-72 rounded-lg border border-line bg-white p-3 text-left shadow-[0_12px_32px_rgba(16,17,20,0.14)] group-hover:block">
       <span className="flex items-center gap-1.5">
-        <span className={`h-1.5 w-1.5 rounded-full ${STATUS_DOTS[project.status]}`} />
+        <span
+          style={{ backgroundColor: dotColor(project) }}
+          className="h-2 w-2 rounded-full"
+        />
         <span className="font-mono text-[11px] font-semibold text-ink">
           {project.job_id}
         </span>
@@ -139,7 +147,7 @@ export default async function CalendarMonth({
   const { data } = await supabase
     .from("projects")
     .select(
-      "id, job_id, status, event_name, event_start_date, event_end_date, load_in_date, load_out_date, hall_name, created_by, clients(name), venues(name)",
+      "id, job_id, status, color, event_name, event_start_date, event_end_date, load_in_date, load_out_date, hall_name, created_by, clients(name), venues(name)",
     )
     .neq("status", "cancelled")
     .order("load_in_date", { ascending: true, nullsFirst: false });
@@ -254,7 +262,8 @@ export default async function CalendarMonth({
                       const chip = (
                         <span className="group relative flex items-center gap-1 rounded-md bg-page px-1.5 py-1 text-[11px] leading-tight text-ink">
                           <span
-                            className={`h-1.5 w-1.5 shrink-0 rounded-full ${STATUS_DOTS[project.status]}`}
+                            style={{ backgroundColor: dotColor(project) }}
+                            className="h-2 w-2 shrink-0 rounded-full"
                           />
                           <span className="truncate font-mono">
                             {project.job_id.replace("JOB-", "")}

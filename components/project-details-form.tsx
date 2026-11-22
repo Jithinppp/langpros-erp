@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { updateProject, type FormState } from "@/app/pm/actions";
+import ColorPicker from "@/components/color-picker";
 
 function FieldError({ state, field }: { state: FormState; field: string }) {
   if (state?.field !== field) return null;
@@ -27,6 +28,7 @@ export default function ProjectDetailsForm({
     address: string | null;
     city: string | null;
     gmap_url: string | null;
+    color: string | null;
     notes: string | null;
   };
   clients: { id: string; name: string }[];
@@ -178,6 +180,16 @@ export default function ProjectDetailsForm({
           className="input"
         />
       </label>
+      <div>
+        <span className="label">Calendar colour</span>
+        <div className="mt-1">
+          <ColorPicker name="color" defaultValue={project.color ?? ""} />
+        </div>
+        <span className="mt-1 block text-xs text-muted">
+          Auto falls back to the status colour.
+        </span>
+      </div>
+
       <label>
         <span className="label">Notes</span>
         <textarea

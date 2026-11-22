@@ -11,6 +11,7 @@ type ProjectRow = {
   load_in_date: string | null;
   load_out_date: string | null;
   status: ProjectStatus;
+  color: string | null;
   created_by: string | null;
   clients: { name: string | null } | null;
 };
@@ -25,6 +26,15 @@ const STATUS_STYLES: Record<ProjectStatus, string> = {
 };
 
 const PAGE = 50;
+
+const STATUS_FALLBACK: Record<ProjectStatus, string> = {
+  draft: "#9aa0b0",
+  confirmed: "#5b6ee1",
+  prep: "#e6a23c",
+  on_site: "#3aa76d",
+  completed: "#b3b8c4",
+  cancelled: "#e05252",
+};
 
 export default async function ProjectsPage({
   searchParams,
@@ -149,8 +159,15 @@ export default async function ProjectsPage({
                   <td className="px-4 py-2">
                     <Link
                       href={`/pm/projects/${row.id}`}
-                      className="font-mono text-[13px] font-medium text-brand"
+                      className="flex items-center gap-1.5 font-mono text-[13px] font-medium text-brand"
                     >
+                      <span
+                        style={{
+                          backgroundColor:
+                            row.color ?? STATUS_FALLBACK[row.status],
+                        }}
+                        className="h-2 w-2 rounded-full"
+                      />
                       {row.job_id}
                     </Link>
                   </td>

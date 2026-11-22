@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/auth";
 import { formatJobNumber } from "@/lib/jobs";
+import { isProjectColor, rotateColor } from "@/lib/colors";
 import { windowsOverlap } from "@/lib/schedule";
 import { logServerError } from "@/lib/errors";
 import type { ProjectStatus } from "@/lib/types";
@@ -65,11 +66,16 @@ export async function createProject(
     return { error: "Could not assign a job number. Nothing was saved." };
   }
   const jobId = formatJobNumber(localDay(), n);
+  // No colour picked: rotate through the palette by job number so a
+  // calendar full of shows reads without anyone choosing swatches.
+  const pickedColor = text(formData, "color", 7);
+  const color = isProjectColor(pickedColor) ? pickedColor : rotateColor(n);
 
   const { data, error } = await supabase
     .from("projects")
     .insert({
       job_id: jobId,
+      color,
       project_type_id: text(formData, "project_type_id", 36),
       client_id: text(formData, "client_id", 36),
       event_name: text(formData, "event_name", 160),
@@ -191,6 +197,10 @@ export async function updateProject(
   if (formData.has("client_id")) patch.client_id = text(formData, "client_id", 36);
   if (formData.has("venue_id")) patch.venue_id = text(formData, "venue_id", 36);
   if (formData.has("gmap_url")) patch.gmap_url = text(formData, "gmap_url", 500);
+  if (formData.has("color")) {
+    const picked = text(formData, "color", 7);
+    patch.color = isProjectColor(picked) ? picked : null;
+  }
   const fields = [
     ["event_name", 160],
     ["hall_name", 120],

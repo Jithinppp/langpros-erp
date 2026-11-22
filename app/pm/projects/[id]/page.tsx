@@ -13,6 +13,7 @@ type ProjectRow = {
   id: string;
   job_id: string;
   status: ProjectStatus;
+  color: string | null;
   event_name: string | null;
   event_start_date: string | null;
   event_end_date: string | null;
@@ -239,6 +240,7 @@ export default async function ProjectDetailPage({
               address: project.address,
               city: project.city,
               gmap_url: project.gmap_url,
+              color: project.color,
               notes: project.notes,
             }}
             clients={clients ?? []}
@@ -294,7 +296,7 @@ export default async function ProjectDetailPage({
                   </option>
                 ))}
             </select>
-            <button className="btn-primary-small shrink-0">Assign</button>
+            <button className="btn-primary shrink-0">Assign</button>
           </form>
         )}
       </section>

@@ -159,6 +159,7 @@ export type Project = {
   lat: number | null;
   lng: number | null;
   status: ProjectStatus;
+  color: string | null;
   notes: string | null;
   created_by: string | null;
   created_at: string;
