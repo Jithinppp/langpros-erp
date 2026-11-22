@@ -23,7 +23,7 @@ function Icon({ children }: { children: ReactNode }) {
 
 const items = [
   {
-    href: "/calendar",
+    href: "/pm/calendar",
     label: "Calendar",
     icon: (
       <Icon>
