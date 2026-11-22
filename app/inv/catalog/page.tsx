@@ -69,8 +69,8 @@ function CatTree({
             <ConfirmAction
               action={deleteCategory}
               hidden={{ id: node.id }}
-              trigger="✕"
-              triggerClassName="rounded-lg px-2 py-1 text-xs text-muted transition-colors hover:bg-red-50 hover:text-red-600"
+              trigger="Delete"
+              triggerClassName="btn-outline-danger"
               triggerLabel="Delete category"
               title={`Delete ${node.name}?`}
               description="Removes the category and its subcategories. Models or assets still using it must be moved or deleted first."

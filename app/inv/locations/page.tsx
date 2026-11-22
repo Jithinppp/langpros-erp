@@ -55,8 +55,8 @@ function LocTree({
             <ConfirmAction
               action={deleteLocation}
               hidden={{ id: node.id }}
-              trigger="✕"
-              triggerClassName="rounded-lg px-2 py-1 text-xs text-muted transition-colors hover:bg-red-50 hover:text-red-600"
+              trigger="Delete"
+              triggerClassName="btn-outline-danger"
               triggerLabel="Delete location"
               title={`Delete ${node.name}?`}
               description="Removes the location. Sub-locations and assets must be moved or deleted first."

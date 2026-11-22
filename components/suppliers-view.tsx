@@ -205,8 +205,8 @@ export default async function SuppliersView({
                           <ConfirmAction
                             action={removeSupplier}
                             hidden={{ id: supplier.id, return_to: basePath }}
-                            trigger="✕"
-                            triggerClassName="rounded-lg px-2 py-1 text-xs text-muted transition-colors hover:bg-red-50 hover:text-red-600"
+                            trigger="Delete"
+                            triggerClassName="btn-outline-danger"
                             triggerLabel={`Remove ${supplier.name}`}
                             title={`Remove ${supplier.name}?`}
                             description="Assets naming this supplier keep their reference; the Log keeps the record."

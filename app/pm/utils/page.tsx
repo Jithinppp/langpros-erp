@@ -136,8 +136,8 @@ export default async function UtilsPage({
                         <ConfirmAction
                           action={removeProjectType}
                           hidden={{ id: type.id }}
-                          trigger="✕"
-                          triggerClassName="rounded-lg px-2 py-1 text-xs text-muted transition-colors hover:bg-red-50 hover:text-red-600"
+                          trigger="Delete"
+                          triggerClassName="btn-outline-danger"
                           triggerLabel={`Remove ${type.name}`}
                           title={`Remove ${type.name}?`}
                           description="Projects using this type block the removal."
@@ -298,8 +298,8 @@ export default async function UtilsPage({
                         <ConfirmAction
                           action={removeVenue}
                           hidden={{ id: venue.id }}
-                          trigger="✕"
-                          triggerClassName="rounded-lg px-2 py-1 text-xs text-muted transition-colors hover:bg-red-50 hover:text-red-600"
+                          trigger="Delete"
+                          triggerClassName="btn-outline-danger"
                           triggerLabel={`Remove ${venue.name}`}
                           title={`Remove ${venue.name}?`}
                           description="Projects using this venue lose the link but keep their own address details."
