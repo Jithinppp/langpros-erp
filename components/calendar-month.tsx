@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createServerClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/auth";
 import { monthGrid, coversDay } from "@/lib/calendar";
+import { formatWhen } from "@/lib/when";
 import type { ProjectStatus } from "@/lib/types";
 
 type ProjectRow = {
@@ -9,10 +10,14 @@ type ProjectRow = {
   job_id: string;
   status: ProjectStatus;
   event_name: string | null;
+  event_start_date: string | null;
+  event_end_date: string | null;
   load_in_date: string | null;
   load_out_date: string | null;
+  hall_name: string | null;
   created_by: string | null;
   clients: { name: string | null } | null;
+  venues: { name: string | null } | null;
 };
 
 const MONTHS = [
@@ -38,6 +43,65 @@ const STATUS_DOTS: Record<ProjectStatus, string> = {
   completed: "bg-muted",
   cancelled: "bg-red-500",
 };
+
+// The details card that appears above a chip on hover: the event at a
+// glance without leaving the calendar.
+function ProjectHover({
+  project,
+  pm,
+  crew,
+}: {
+  project: ProjectRow;
+  pm: string;
+  crew: string;
+}) {
+  const show =
+    project.event_start_date && project.event_end_date
+      ? project.event_start_date.slice(0, 10) ===
+        project.event_end_date.slice(0, 10)
+        ? formatWhen(project.event_start_date)
+        : `${formatWhen(project.event_start_date)} → ${formatWhen(project.event_end_date)}`
+      : null;
+  return (
+    <span className="pointer-events-none absolute bottom-full left-0 z-20 mb-1 hidden w-72 rounded-lg border border-line bg-white p-3 text-left shadow-[0_12px_32px_rgba(16,17,20,0.14)] group-hover:block">
+      <span className="flex items-center gap-1.5">
+        <span className={`h-1.5 w-1.5 rounded-full ${STATUS_DOTS[project.status]}`} />
+        <span className="font-mono text-[11px] font-semibold text-ink">
+          {project.job_id}
+        </span>
+        <span className="text-[11px] capitalize text-muted">
+          {project.status.replace("_", " ")}
+        </span>
+      </span>
+      {(project.clients?.name || project.event_name) && (
+        <span className="mt-1.5 block text-xs font-medium text-ink">
+          {[project.clients?.name, project.event_name].filter(Boolean).join(" · ")}
+        </span>
+      )}
+      {show && (
+        <span className="mt-1 block text-[11px] text-muted">Show: {show}</span>
+      )}
+      {(project.load_in_date || project.load_out_date) && (
+        <span className="mt-0.5 block text-[11px] text-muted">
+          Load in {formatWhen(project.load_in_date) ?? "—"} · out{" "}
+          {formatWhen(project.load_out_date) ?? "—"}
+        </span>
+      )}
+      {(project.venues?.name || project.hall_name) && (
+        <span className="mt-0.5 block text-[11px] text-muted">
+          {[project.venues?.name, project.hall_name].filter(Boolean).join(" · ")}
+        </span>
+      )}
+      {(pm || crew) && (
+        <span className="mt-1 block text-[11px] text-muted">
+          {pm ? `PM ${pm}` : ""}
+          {pm && crew ? " · " : ""}
+          {crew ? `Crew ${crew}` : ""}
+        </span>
+      )}
+    </span>
+  );
+}
 
 function monthParam(offset: number, year: number, month: number): string {
   const date = new Date(year, month + offset, 1);
@@ -75,7 +139,7 @@ export default async function CalendarMonth({
   const { data } = await supabase
     .from("projects")
     .select(
-      "id, job_id, status, event_name, load_in_date, load_out_date, created_by, clients(name)",
+      "id, job_id, status, event_name, event_start_date, event_end_date, load_in_date, load_out_date, hall_name, created_by, clients(name), venues(name)",
     )
     .neq("status", "cancelled")
     .order("load_in_date", { ascending: true, nullsFirst: false });
@@ -147,7 +211,7 @@ export default async function CalendarMonth({
         </Link>
       </div>
 
-      <section className="card overflow-x-auto p-0">
+      <section className="card overflow-x-auto p-0 lg:overflow-visible">
         <div className="min-w-[720px]">
           <div className="grid grid-cols-7 border-b border-line bg-page text-center">
             {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((label) => (
@@ -188,10 +252,7 @@ export default async function CalendarMonth({
                         ? names.get(project.created_by) ?? ""
                         : "";
                       const chip = (
-                        <span
-                          title={`PM ${pm}${crew ? ` · ${crew}` : ""}`}
-                          className="flex items-center gap-1 rounded-md bg-page px-1.5 py-1 text-[11px] leading-tight text-ink"
-                        >
+                        <span className="group relative flex items-center gap-1 rounded-md bg-page px-1.5 py-1 text-[11px] leading-tight text-ink">
                           <span
                             className={`h-1.5 w-1.5 shrink-0 rounded-full ${STATUS_DOTS[project.status]}`}
                           />
@@ -209,6 +270,11 @@ export default async function CalendarMonth({
                             `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}` && (
                             <span className="shrink-0 font-medium text-amber-700">out</span>
                           )}
+                          <ProjectHover
+                            project={project}
+                            pm={pm}
+                            crew={crew}
+                          />
                         </span>
                       );
                       return projectHref ? (
