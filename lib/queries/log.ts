@@ -3,6 +3,15 @@ import type { LogEntry } from "@/lib/types";
 
 export type LogRow = LogEntry & { actor_name: string | null };
 
+// The Log lives in the inventory area; the project domain is PM noise there.
+export const PROJECT_ENTITIES = [
+  "projects",
+  "project_items",
+  "project_assignments",
+  "clients",
+  "venues",
+] as const;
+
 export const LOG_ENTITIES = [
   "assets",
   "numbered_units",
@@ -11,10 +20,6 @@ export const LOG_ENTITIES = [
   "locations",
   "maintenance_schedules",
   "maintenance_records",
-  "projects",
-  "project_items",
-  "clients",
-  "venues",
 ] as const;
 
 export async function getLog(
@@ -25,6 +30,7 @@ export async function getLog(
   let query = supabase
     .from("logs")
     .select("*")
+    .not("entity", "in", `("${PROJECT_ENTITIES.join('","')}")`)
     .order("created_at", { ascending: false })
     .limit(limit);
   if (entity) query = query.eq("entity", entity);

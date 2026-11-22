@@ -66,6 +66,53 @@ export async function updateCase(formData: FormData) {
   redirect(`/inv/cases/${id}`);
 }
 
+// Bulk case filling: scoop up the next free units of one model.
+export async function addUnitsToCase(formData: FormData) {
+  const supabase = await createServerClient();
+
+  const caseId = formData.get("case_id")?.toString().trim();
+  const modelId = formData.get("model_id")?.toString().trim();
+  const quantity = Number(formData.get("quantity") ?? 1);
+  if (!caseId || !modelId) fail("Pick a model.", caseId ?? undefined);
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > 5000) {
+    fail("Quantity must be a whole number from 1 to 5000.", caseId ?? undefined);
+  }
+
+  // Free = available, not deleted, and not already living in some case.
+  const { data: free } = await supabase
+    .from("numbered_units")
+    .select("id")
+    .eq("model_id", modelId)
+    .eq("status", "available")
+    .is("deleted_at", null)
+    .is("case_id", null)
+    .order("code")
+    .limit(quantity);
+
+  if ((free ?? []).length < quantity) {
+    fail(
+      `Only ${free?.length ?? 0} ${free?.length === 1 ? "unit is" : "units are"} free for that model — the rest are out, deleted, or already in a case.`,
+      caseId ?? undefined,
+    );
+  }
+
+  const { error } = await supabase
+    .from("numbered_units")
+    .update({ case_id: caseId, updated_at: new Date().toISOString() })
+    .in(
+      "id",
+      (free ?? []).map((unit) => unit.id),
+    );
+  if (error) {
+    logServerError("cases.addUnits", error);
+    fail("Could not add those units.", caseId ?? undefined);
+  }
+
+  revalidatePath(`/inv/cases/${caseId}`);
+  revalidatePath("/inv/cases");
+  redirect(`/inv/cases/${caseId}`);
+}
+
 // Move one unit into a case by its typed code; an empty case field removes
 // it. Membership is what a case QR stands for, so keep it true.
 export async function setUnitCase(formData: FormData) {

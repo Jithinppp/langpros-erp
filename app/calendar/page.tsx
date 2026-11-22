@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createServerClient } from "@/lib/supabase/server";
+import { getProfile } from "@/lib/auth";
 import { monthGrid, coversDay } from "@/lib/calendar";
 import type { ProjectStatus } from "@/lib/types";
 
@@ -50,6 +51,15 @@ export default async function CalendarPage({
 }) {
   const { month } = await searchParams;
   const supabase = await createServerClient();
+  const profile = await getProfile();
+  // PMs open the full project, techs their scan console; INV has no project
+  // page, so their chip is plain.
+  const projectHref =
+    profile?.role === "PM"
+      ? (id: string) => `/pm/projects/${id}`
+      : profile?.role === "TECH"
+        ? (id: string) => `/tech/projects/${id}`
+        : null;
 
   const now = new Date();
   const parsed = /^(\d{4})-(\d{2})$/.exec(month ?? "");
@@ -171,12 +181,10 @@ export default async function CalendarPage({
                       const pm = project.created_by
                         ? names.get(project.created_by) ?? ""
                         : "";
-                      return (
-                        <Link
-                          key={project.id}
-                          href={`/pm/projects/${project.id}`}
+                      const chip = (
+                        <span
                           title={`PM ${pm}${crew ? ` · ${crew}` : ""}`}
-                          className="flex items-center gap-1 rounded-md bg-page px-1.5 py-1 text-[11px] leading-tight text-ink transition-colors hover:bg-brand-soft hover:text-brand"
+                          className="flex items-center gap-1 rounded-md bg-page px-1.5 py-1 text-[11px] leading-tight text-ink"
                         >
                           <span
                             className={`h-1.5 w-1.5 shrink-0 rounded-full ${STATUS_DOTS[project.status]}`}
@@ -195,7 +203,18 @@ export default async function CalendarPage({
                             `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}` && (
                             <span className="shrink-0 font-medium text-amber-700">out</span>
                           )}
+                        </span>
+                      );
+                      return projectHref ? (
+                        <Link
+                          key={project.id}
+                          href={projectHref(project.id)}
+                          className="rounded-md transition-colors hover:bg-brand-soft"
+                        >
+                          {chip}
                         </Link>
+                      ) : (
+                        <div key={project.id}>{chip}</div>
                       );
                     })}
                     {chips.length > 3 && (

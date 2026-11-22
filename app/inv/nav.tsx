@@ -110,7 +110,7 @@ const items = [
     ),
   },
   {
-    href: "/pm/calendar",
+    href: "/calendar",
     label: "Calendar",
     icon: (
       <Icon>

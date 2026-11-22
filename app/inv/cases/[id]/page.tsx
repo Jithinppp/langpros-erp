@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import StatusBadge from "@/components/status-badge";
-import { updateCase, setUnitCase } from "../actions";
+import { updateCase, setUnitCase, addUnitsToCase } from "../actions";
 import type { AssetStatus } from "@/lib/types";
 
 type CaseRow = {
@@ -37,6 +37,11 @@ export default async function CaseDetailPage({
     .single();
   if (!raw) notFound();
   const unitCase = raw as unknown as CaseRow;
+
+  const { data: models } = await supabase
+    .from("models")
+    .select("id, name, make")
+    .order("name");
 
   const { data: units } = await supabase
     .from("numbered_units")
@@ -124,14 +129,49 @@ export default async function CaseDetailPage({
           </ul>
         )}
 
-        <form action={setUnitCase} className="form-section mt-5 flex gap-2">
+        <form action={setUnitCase} className="form-section mt-2 flex gap-2">
           <input type="hidden" name="case_id" value={unitCase.id} />
           <input
             name="unit_code"
-            placeholder="Add a unit code (REC-00042)"
+            placeholder="Add one unit by code (REC-00042)"
             className="input font-mono"
           />
           <button className="btn-primary shrink-0">Add unit</button>
+        </form>
+
+        <form
+          action={addUnitsToCase}
+          className="form-section mt-4 flex flex-wrap items-end gap-3"
+        >
+          <input type="hidden" name="case_id" value={unitCase.id} />
+          <label>
+            <span className="label">Fill with units</span>
+            <select name="model_id" required className="input select">
+              <option value="">— pick a model —</option>
+              {(models ?? []).map((model) => (
+                <option key={model.id} value={model.id}>
+                  {[model.make, model.name].filter(Boolean).join(" ")}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <span className="label">Quantity</span>
+            <input
+              name="quantity"
+              type="number"
+              min={1}
+              max={5000}
+              defaultValue={100}
+              required
+              className="input w-24"
+            />
+          </label>
+          <button className="btn-primary shrink-0">Add units</button>
+          <p className="w-full text-xs text-muted">
+            Takes the next free units of that model — available, not deleted,
+            not already in another case.
+          </p>
         </form>
       </section>
 

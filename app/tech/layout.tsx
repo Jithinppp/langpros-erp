@@ -10,8 +10,16 @@ export default async function TechLayout({
   children: React.ReactNode;
 }) {
   const profile = await getProfile();
-  // INV can look in on the tech area; everyone else lands on the access page.
-  if (profile?.role !== "TECH" && profile?.role !== "INV") redirect("/no-access");
+  // The tech's own area; everyone else is sent back to theirs.
+  if (profile?.role !== "TECH") {
+    redirect(
+      profile?.role === "INV"
+        ? "/inv/dashboard"
+        : profile?.role === "PM"
+          ? "/pm"
+          : "/no-access",
+    );
+  }
 
   return (
     <div className="min-h-screen">
@@ -22,7 +30,7 @@ export default async function TechLayout({
             <Link href="/tech" className="text-[13px] font-medium text-muted transition-colors hover:text-brand">
               Projects
             </Link>
-            <Link href="/pm/calendar" className="text-[13px] font-medium text-muted transition-colors hover:text-brand">
+            <Link href="/calendar" className="text-[13px] font-medium text-muted transition-colors hover:text-brand">
               Calendar
             </Link>
             <form action={logout}>
