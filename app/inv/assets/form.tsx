@@ -280,7 +280,7 @@ export default function AssetForm({
         </div>
       </div>
 
-      <div className="border-t border-line pt-6">
+      <div className="pt-6">
         <label>
           <span className="label">Notes</span>
           <textarea

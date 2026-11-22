@@ -49,7 +49,7 @@ export default async function ProfilePage() {
           </div>
         </div>
 
-        <div className="mt-6 border-t border-line pt-5">
+        <div className="mt-6 pt-5">
           <DetailGrid rows={rows} />
         </div>
       </div>

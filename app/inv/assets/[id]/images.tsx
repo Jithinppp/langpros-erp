@@ -122,7 +122,7 @@ export default function AssetImages({
 
       <form
         action={formAction}
-        className="mt-5 flex flex-wrap items-center gap-3 border-t border-line pt-5"
+        className="mt-5 flex flex-wrap items-center gap-3 pt-5"
       >
         <input type="hidden" name="asset_id" value={assetId} />
         <input

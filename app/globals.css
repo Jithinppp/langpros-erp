@@ -105,11 +105,6 @@ body {
     @apply inline-flex min-h-9 items-center justify-center gap-1.5 rounded-[10px] bg-[rgba(148,151,169,0.11)] px-3 text-[13px] leading-[19.5px] font-medium text-ink transition-colors hover:bg-[rgba(148,151,169,0.18)] disabled:opacity-50;
   }
 
-  /* The primary action at row scale — same size as btn-small, brand colour. */
-  .btn-primary-small {
-    @apply inline-flex min-h-9 items-center justify-center gap-1.5 rounded-[10px] bg-brand px-3 text-[13px] leading-[19.5px] font-medium text-white transition-colors hover:bg-brand-dark disabled:opacity-50;
-  }
-
   .pill {
     @apply inline-flex min-h-8 items-center rounded-[10px] bg-[rgba(148,151,169,0.11)] px-3 text-[13px] font-medium text-ink transition-colors hover:bg-[rgba(148,151,169,0.18)];
   }
@@ -135,7 +130,10 @@ body {
   }
 
   .row-divide {
-    @apply divide-y divide-line;
+    /* Separators as bottom borders: no element ever gets a border-top. */
+  }
+  .row-divide > *:not(:last-child) {
+    border-bottom: 1px solid var(--color-line);
   }
 
   /* Form rhythm: one place that decides label/control, grid and button
@@ -150,11 +148,11 @@ body {
   }
 
   .form-section {
-    @apply flex flex-col gap-4 border-t border-line pt-6;
+    @apply flex flex-col gap-4 pt-6;
   }
 
   .form-actions {
-    @apply mt-2 flex items-center justify-between gap-3 border-t border-line pt-6;
+    @apply mt-2 flex items-center justify-between gap-3 pt-6;
   }
 }
 

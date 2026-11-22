@@ -26,7 +26,7 @@ export default async function InvLayout({
           <Nav />
         </div>
 
-        <div className="mt-3 border-t border-line pt-3">
+        <div className="mt-3 pt-3">
           <Link
             href="/inv/profile"
             className="flex items-center gap-2.5 rounded-md px-2 py-2 transition-colors hover:bg-page"

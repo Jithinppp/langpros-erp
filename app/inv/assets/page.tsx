@@ -210,7 +210,7 @@ export default async function AssetsPage({
 
         <div className="overflow-x-auto">
           <table className="w-full min-w-[860px] text-sm">
-            <thead className="border-y border-line bg-page">
+            <thead className="border-b border-line bg-page">
               <tr>
                 <th className="th">Tag</th>
                 <th className="th">Name</th>
