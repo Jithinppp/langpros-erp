@@ -23,6 +23,16 @@ function Icon({ children }: { children: ReactNode }) {
 
 const items = [
   {
+    href: "/pm/calendar",
+    label: "Calendar",
+    icon: (
+      <Icon>
+        <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
+        <path d="M3.5 9.5h17M8 3.5v3M16 3.5v3" />
+      </Icon>
+    ),
+  },
+  {
     href: "/pm",
     label: "Projects",
     icon: (
@@ -52,16 +62,6 @@ const items = [
         <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
         <circle cx="15" cy="7" r="2.2" />
         <circle cx="9" cy="17" r="2.2" />
-      </Icon>
-    ),
-  },
-  {
-    href: "/pm/calendar",
-    label: "Calendar",
-    icon: (
-      <Icon>
-        <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
-        <path d="M3.5 9.5h17M8 3.5v3M16 3.5v3" />
       </Icon>
     ),
   },
