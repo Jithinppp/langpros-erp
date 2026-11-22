@@ -93,9 +93,6 @@ export default function DetailEditModal({
               <h2 className="text-[15px] leading-5 font-semibold tracking-[-0.02em]">
                 {title}
               </h2>
-              {!editing && actions && (
-                <div className="flex items-center gap-2">{actions}</div>
-              )}
             </div>
             <div className="mt-4">
               {editing && edit ? (
