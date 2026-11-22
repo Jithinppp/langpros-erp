@@ -86,22 +86,28 @@ export async function removeSupplier(formData: FormData) {
   const supabase = await createServerClient();
 
   const id = formData.get("id")?.toString().trim();
-  if (!id) {
-    redirect(`/inv/suppliers?error=${encodeURIComponent("Missing supplier id.")}`);
+  // Either area's page may host the remove; same-app paths only.
+  const back =
+    formData.get("return_to")?.toString() === "/pm/suppliers"
+      ? "/pm/suppliers"
+      : "/inv/suppliers";
+  function fail(message: string): never {
+    redirect(`${back}?error=${encodeURIComponent(message)}`);
   }
+
+  if (!id) fail("Missing supplier id.");
 
   const { error } = await supabase.from("suppliers").delete().eq("id", id);
   if (error) {
     logServerError("suppliers.remove", error);
-    redirect(
-      `/inv/suppliers?error=${encodeURIComponent(
-        error.code === "23503"
-          ? "Assets still name this supplier — they keep the reference."
-          : friendlyDbError(error) ?? "Could not remove the supplier.",
-      )}`,
+    fail(
+      error.code === "23503"
+        ? "Assets still name this supplier — they keep the reference."
+        : friendlyDbError(error) ?? "Could not remove the supplier.",
     );
   }
 
   revalidatePath("/inv/suppliers");
-  redirect("/inv/suppliers");
+  revalidatePath("/pm/suppliers");
+  redirect(back);
 }

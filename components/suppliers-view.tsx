@@ -10,9 +10,12 @@ import type { Supplier } from "@/lib/types";
 export default async function SuppliersView({
   error,
   canManage,
+  basePath = "/inv/suppliers",
 }: {
   error?: string;
   canManage: boolean;
+  /** Where the remove action returns to. */
+  basePath?: string;
 }) {
   const supabase = await createServerClient();
 
@@ -201,7 +204,7 @@ export default async function SuppliersView({
                         canManage ? (
                           <ConfirmAction
                             action={removeSupplier}
-                            hidden={{ id: supplier.id }}
+                            hidden={{ id: supplier.id, return_to: basePath }}
                             trigger="✕"
                             triggerClassName="rounded-lg px-2 py-1 text-xs text-muted transition-colors hover:bg-red-50 hover:text-red-600"
                             triggerLabel={`Remove ${supplier.name}`}
