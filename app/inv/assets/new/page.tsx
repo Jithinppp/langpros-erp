@@ -20,7 +20,7 @@ export default async function NewAssetPage({
   ]);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="space-y-6">
       <div>
         <h1 className="page-title">
           {initialKind === "kit" ? "New kit" : "New asset"}

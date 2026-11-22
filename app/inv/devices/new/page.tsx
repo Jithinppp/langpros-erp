@@ -71,7 +71,7 @@ export default async function NewDevicesPage({
           </Link>
         </div>
       ) : (
-        <form action={createDevices} className="card form-stack max-w-xl">
+        <form action={createDevices} className="card form-stack">
           <label>
             <span className="label">Model</span>
             <select name="model_id" required className="input select">
