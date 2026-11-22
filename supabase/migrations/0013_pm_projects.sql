@@ -220,6 +220,14 @@ create policy checkouts_tech_read on public.checkouts
     )
   );
 
+-- PM and TECH read inventory to plan and fulfil gear lists.
+create policy assets_pm_read on public.assets
+  for select using (public.is_pm() and deleted_at is null);
+create policy numbered_units_tech_read on public.numbered_units
+  for select using (public.is_tech() and deleted_at is null);
+create policy numbered_units_pm_read on public.numbered_units
+  for select using (public.is_pm() and deleted_at is null);
+
 -- ---------------------------------------------------------------------------
 -- Scan functions (the only write door for TECH/PM)
 -- ---------------------------------------------------------------------------

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/auth";
 import { formatJobNumber } from "@/lib/jobs";
+import { windowsOverlap } from "@/lib/schedule";
 import { logServerError } from "@/lib/errors";
 import type { ProjectStatus } from "@/lib/types";
 
@@ -235,4 +236,202 @@ export async function removeTech(formData: FormData) {
 
   revalidatePath(`/pm/projects/${projectId}`);
   redirect(`/pm/projects/${projectId}`);
+}
+
+type ClashingProject = {
+  id: string;
+  job_id: string;
+  status: ProjectStatus;
+  load_in_date: string | null;
+  load_out_date: string | null;
+};
+
+const active = (project: { status: ProjectStatus }) =>
+  project.status !== "completed" && project.status !== "cancelled";
+
+// One line = one asset (serialized, kit, bulk with a count) or one model
+// count (numbered units, or subrented bulk). Own lines must fit the window;
+// subrent lines bypass every availability rule.
+export async function addProjectLine(formData: FormData) {
+  const profile = await getProfile();
+  if (profile?.role !== "PM") {
+    redirect("/no-access");
+  }
+  const supabase = await createServerClient();
+
+  const projectId = text(formData, "project_id", 36);
+  const assetId = text(formData, "asset_id", 36);
+  const modelId = text(formData, "model_id", 36);
+  const quantity = Number(formData.get("quantity") ?? 1);
+  const subrent = formData.get("subrent") === "on";
+  const notes = text(formData, "notes", 200);
+  const detail = `/pm/projects/${projectId ?? ""}`;
+
+  if (!projectId) fail("Missing project.", "/pm");
+  if (Boolean(assetId) === Boolean(modelId)) {
+    fail("Pick exactly one asset or model.", detail);
+  }
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > 10000) {
+    fail("Quantity must be a whole number from 1 to 10000.", detail);
+  }
+
+  const { data: project } = await supabase
+    .from("projects")
+    .select("id, status, load_in_date, load_out_date")
+    .eq("id", projectId)
+    .single();
+  if (!project) fail("That project was not found.", "/pm");
+  if (!active(project)) {
+    fail("That project is completed or cancelled.", detail);
+  }
+
+  // Duplicates: an asset appears once; a model carries one own line (subrent
+  // lines may repeat).
+  if (assetId) {
+    const { data: dup } = await supabase
+      .from("project_items")
+      .select("id")
+      .eq("project_id", projectId)
+      .eq("asset_id", assetId)
+      .maybeSingle();
+    if (dup) fail("This asset is already on the gear list.", detail);
+  } else if (!subrent) {
+    const { data: dup } = await supabase
+      .from("project_items")
+      .select("id")
+      .eq("project_id", projectId)
+      .eq("model_id", modelId)
+      .eq("subrent", false)
+      .maybeSingle();
+    if (dup) fail("This model already has an own line.", detail);
+  }
+
+  // What overlapping, still-active projects already committed of one asset
+  // or model — the shared base of the bulk and unit availability rules.
+  const committedOnWindow = async (column: "asset_id" | "model_id", id: string) => {
+    const { data: rows } = await supabase
+      .from("project_items")
+      .select("quantity, projects(id, job_id, status, load_in_date, load_out_date)")
+      .neq("project_id", projectId)
+      .eq("subrent", false)
+      .eq(column, id);
+    return (rows ?? []).filter(
+      (row: { projects: ClashingProject | null; quantity: number }) =>
+        row.projects &&
+        active(row.projects) &&
+        windowsOverlap(
+          project.load_in_date,
+          project.load_out_date,
+          row.projects.load_in_date,
+          row.projects.load_out_date,
+        ),
+    );
+  };
+
+  if (assetId && !subrent) {
+    const { data: asset } = await supabase
+      .from("assets")
+      .select("id, parent_kit_id, kind, quantity")
+      .eq("id", assetId)
+      .single();
+    if (!asset) fail("That asset was not found.", detail);
+
+    if (asset.kind === "serialized" || asset.kind === "kit") {
+      // The clash check sees through kit membership: a kit's child is
+      // blocked whenever the kit (or the child itself) is booked.
+      const clashIds = [asset.id, asset.parent_kit_id].filter(Boolean);
+      const { data: clashes } = await supabase
+        .from("project_items")
+        .select("projects(id, job_id, status, load_in_date, load_out_date)")
+        .in("asset_id", clashIds as string[])
+        .neq("project_id", projectId);
+      const hit = (clashes ?? []).find(
+        (row: { projects: ClashingProject | null }) =>
+          row.projects &&
+          active(row.projects) &&
+          windowsOverlap(
+            project.load_in_date,
+            project.load_out_date,
+            row.projects.load_in_date,
+            row.projects.load_out_date,
+          ),
+      );
+      if (hit?.projects) {
+        fail(
+          `Already on ${hit.projects.job_id} (${hit.projects.load_in_date ?? "?"} → ${hit.projects.load_out_date ?? "?"}).`,
+          detail,
+        );
+      }
+    } else {
+      // Bulk: own quantity minus what overlapping jobs already took.
+      const rows = await committedOnWindow("asset_id", assetId);
+      const committed = rows.reduce((sum, row) => sum + row.quantity, 0);
+      if ((asset.quantity ?? 0) - committed < quantity) {
+        fail(
+          `Only ${Math.max(0, (asset.quantity ?? 0) - committed)} in stock on these dates — put the rest on a subrent line.`,
+          detail,
+        );
+      }
+    }
+  }
+
+  if (modelId && !subrent) {
+    // Numbered units: active count minus overlapping commitments.
+    const { count: own } = await supabase
+      .from("numbered_units")
+      .select("id", { head: true, count: "exact" })
+      .eq("model_id", modelId)
+      .is("deleted_at", null);
+    const rows = await committedOnWindow("model_id", modelId);
+    const committed = rows.reduce((sum, row) => sum + row.quantity, 0);
+    if ((own ?? 0) - committed < quantity) {
+      fail(
+        `Only ${Math.max(0, (own ?? 0) - committed)} free on these dates — put the rest on a subrent line.`,
+        detail,
+      );
+    }
+  }
+
+  const { error } = await supabase.from("project_items").insert({
+    project_id: projectId,
+    asset_id: assetId ?? null,
+    model_id: modelId ?? null,
+    quantity,
+    subrent,
+    notes,
+  });
+  if (error) {
+    logServerError("projectItems.create", error);
+    fail("Could not add that line.", detail);
+  }
+
+  revalidatePath(detail);
+  redirect(detail);
+}
+
+export async function removeProjectLine(formData: FormData) {
+  const profile = await getProfile();
+  if (profile?.role !== "PM") {
+    redirect("/no-access");
+  }
+  const supabase = await createServerClient();
+
+  const id = text(formData, "id", 36);
+  const projectId = text(formData, "project_id", 36);
+  const detail = `/pm/projects/${projectId ?? ""}`;
+  if (!id || !projectId) fail("Missing gear line.", detail);
+
+  const { error } = await supabase
+    .from("project_items")
+    .delete()
+    .eq("id", id)
+    .eq("project_id", projectId);
+
+  if (error) {
+    logServerError("projectItems.remove", error);
+    fail("Could not remove that line.", detail);
+  }
+
+  revalidatePath(detail);
+  redirect(detail);
 }

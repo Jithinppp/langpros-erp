@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/auth";
 import { updateProject, assignTech, removeTech } from "../../actions";
+import GearSection from "./gear";
 import type { ProjectStatus } from "@/lib/types";
 
 type ProjectRow = {
@@ -56,10 +57,10 @@ export default async function ProjectDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; lineq?: string }>;
 }) {
   const { id } = await params;
-  const { error } = await searchParams;
+  const { error, lineq } = await searchParams;
   const supabase = await createServerClient();
   const profile = await getProfile();
   const isPM = profile?.role === "PM";
@@ -252,6 +253,17 @@ export default async function ProjectDetailPage({
           </form>
         )}
       </section>
+
+      <GearSection
+        project={{
+          id: project.id,
+          status: project.status,
+          load_in_date: project.load_in_date,
+          load_out_date: project.load_out_date,
+        }}
+        isPM={isPM}
+        lineq={lineq}
+      />
     </div>
   );
 }
