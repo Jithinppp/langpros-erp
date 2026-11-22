@@ -349,11 +349,17 @@ export async function deleteProject(
     };
   }
 
-  const { count: openCheckouts } = await supabase
+  const { count: openCheckouts, error: countError } = await supabase
     .from("checkouts")
     .select("id", { head: true, count: "exact" })
     .eq("project_id", id)
     .is("checked_in_at", null);
+  if (countError) {
+    logServerError("projects.openCheckouts", countError);
+    return {
+      error: `Could not check this project's gear: ${countError.message.slice(0, 140)}`,
+    };
+  }
   if ((openCheckouts ?? 0) > 0) {
     return {
       error: `Gear is still out on this project (${openCheckouts} open checkouts) — check it all back in first.`,
@@ -366,8 +372,11 @@ export async function deleteProject(
     .eq("id", id);
   if (error) {
     logServerError("projects.delete", error);
+    // Show the real reason: guessing at causes has cost us enough turns.
     return {
-      error: friendlyDbError(error) ?? "Could not delete the project.",
+      error:
+        friendlyDbError(error) ??
+        `Could not delete the project — ${error.message.slice(0, 140)}`,
     };
   }
 
