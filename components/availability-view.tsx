@@ -35,8 +35,6 @@ export default async function AvailabilityView({
     : iso(addDays(today, 30));
 
   const rows = await getAvailability(periodFrom, periodTo, q);
-  const claimCount = rows.reduce((sum, row) => sum + row.claims.length, 0);
-  const shortCount = rows.filter((row) => row.free < 0).length;
 
   return (
     <div className="space-y-6">
@@ -44,12 +42,8 @@ export default async function AvailabilityView({
         <p className="section-label">Availability</p>
         <h1 className="page-title mt-1">Availability</h1>
         <p className="muted mt-1">
-          {periodFrom} → {periodTo} · {rows.length}{" "}
-          {rows.length === 1 ? "item" : "items"} · {claimCount}{" "}
-          {claimCount === 1 ? "claim" : "claims"}
-          {shortCount > 0
-            ? ` · ${shortCount} ${shortCount === 1 ? "item" : "items"} short`
-            : ""}
+          What is free to promise, per period, after the jobs that already
+          claimed from it.
         </p>
       </div>
 
