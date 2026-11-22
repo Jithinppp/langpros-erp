@@ -56,7 +56,7 @@ export default function ProjectForm({
         // Live rules first; the server re-runs them anyway.
         if (!form.valid()) event.preventDefault();
       }}
-      className="card form-stack max-w-2xl"
+      className="card form-stack"
     >
       <div className="form-grid">
         <label>
