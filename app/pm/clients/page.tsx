@@ -40,28 +40,31 @@ export default async function ClientsPage({
         </p>
       )}
 
-      {clients.length === 0 && !isPM ? (
-        <div className="card">
-          <p className="muted">No clients yet.</p>
-        </div>
-      ) : (
-        <div className="card overflow-x-auto p-0">
-          <table className="w-full min-w-[760px] text-sm">
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        {isPM && (
+          <section className="card">
+            <h2 className="card-title mb-3">Add client</h2>
+            <ClientForm />
+          </section>
+        )}
+
+        <section className="card overflow-x-auto p-0">
+          <h2 className="card-title px-4 py-3">All clients</h2>
+          <table className="w-full min-w-[560px] text-sm">
             <thead className="border-b border-line bg-page">
               <tr className="text-left">
                 <th className="px-4 py-2 font-medium">Client</th>
                 <th className="px-4 py-2 font-medium">Contact</th>
                 <th className="px-4 py-2 font-medium">Phones</th>
                 <th className="px-4 py-2 font-medium">Email</th>
-                <th className="px-4 py-2 font-medium">Website</th>
                 <th className="px-4 py-2" />
               </tr>
             </thead>
             <tbody>
               {clients.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-4 py-6 text-center text-muted">
-                    No clients yet — add the first one below.
+                  <td colSpan={5} className="px-4 py-6 text-center text-muted">
+                    No clients yet{isPM ? " — add the first one." : "."}
                   </td>
                 </tr>
               )}
@@ -71,7 +74,19 @@ export default async function ClientsPage({
                   className="border-b border-line last:border-0 transition-colors hover:bg-soft/60"
                 >
                   <td className="px-4 py-2.5">
-                    <p className="font-medium text-ink">{client.name}</p>
+                    <p className="font-medium text-ink">
+                      {client.name}
+                      {client.website && (
+                        <a
+                          href={client.website}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="ml-2 text-xs font-medium text-brand hover:underline"
+                        >
+                          site
+                        </a>
+                      )}
+                    </p>
                     {client.notes && (
                       <p className="mt-0.5 truncate text-xs italic text-muted">
                         {client.notes}
@@ -96,20 +111,6 @@ export default async function ClientsPage({
                       <span className="text-muted">—</span>
                     )}
                   </td>
-                  <td className="px-4 py-2.5">
-                    {client.website ? (
-                      <a
-                        href={client.website}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-brand hover:underline"
-                      >
-                        site
-                      </a>
-                    ) : (
-                      <span className="text-muted">—</span>
-                    )}
-                  </td>
                   <td className="px-4 py-2.5 text-right">
                     {isPM && <ClientEditor client={client} />}
                   </td>
@@ -117,15 +118,8 @@ export default async function ClientsPage({
               ))}
             </tbody>
           </table>
-        </div>
-      )}
-
-      {isPM && (
-        <section className="card">
-          <h2 className="card-title mb-3">Add client</h2>
-          <ClientForm />
         </section>
-      )}
+      </div>
     </div>
   );
 }
