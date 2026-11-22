@@ -117,12 +117,15 @@ export type ProjectType = {
   created_at: string;
 };
 
+export type ClientContact = {
+  name: string | null;
+  phone: string | null;
+};
+
 export type Client = {
   id: string;
   name: string;
-  contact: string | null;
-  phone: string | null;
-  phones: string | null;
+  contacts: ClientContact[];
   website: string | null;
   email: string | null;
   notes: string | null;

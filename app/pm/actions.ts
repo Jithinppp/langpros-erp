@@ -10,6 +10,7 @@ import { windowsOverlap, validateProjectDates } from "@/lib/schedule";
 import { logServerError, friendlyDbError } from "@/lib/errors";
 import {
   clientFormSchema,
+  parseContacts,
   firstIssue,
   lineFormSchema,
   projectFormSchema,
@@ -760,19 +761,18 @@ export async function createClient(
 
   const clientValues = {
     name: formData.get("name")?.toString() ?? "",
-    contact: formData.get("contact")?.toString() ?? "",
-    phones: formData.get("phones")?.toString() ?? "",
     email: formData.get("email")?.toString() ?? "",
     website: formData.get("website")?.toString() ?? "",
     notes: formData.get("notes")?.toString() ?? "",
   };
   const clientIssue = firstIssue(clientFormSchema.safeParse(clientValues));
   if (clientIssue) return { field: clientIssue.field, error: clientIssue.error };
+  const contacts = parseContacts(formData.get("contacts"));
+  if (!contacts.ok) return { error: contacts.error };
 
   const { error } = await supabase.from("clients").insert({
     name,
-    contact: text(formData, "contact", 120),
-    phones: text(formData, "phones", 500),
+    contacts: contacts.contacts,
     website: text(formData, "website", 240),
     email: text(formData, "email", 160),
     notes: text(formData, "notes", 500),
@@ -804,21 +804,20 @@ export async function updateClient(
 
   const clientValues = {
     name: formData.get("name")?.toString() ?? "",
-    contact: formData.get("contact")?.toString() ?? "",
-    phones: formData.get("phones")?.toString() ?? "",
     email: formData.get("email")?.toString() ?? "",
     website: formData.get("website")?.toString() ?? "",
     notes: formData.get("notes")?.toString() ?? "",
   };
   const clientIssue = firstIssue(clientFormSchema.safeParse(clientValues));
   if (clientIssue) return { field: clientIssue.field, error: clientIssue.error };
+  const contacts = parseContacts(formData.get("contacts"));
+  if (!contacts.ok) return { error: contacts.error };
 
   const { error } = await supabase
     .from("clients")
     .update({
       name,
-      contact: text(formData, "contact", 120),
-      phones: text(formData, "phones", 500),
+      contacts: contacts.contacts,
       website: text(formData, "website", 240),
       email: text(formData, "email", 160),
       notes: text(formData, "notes", 500),

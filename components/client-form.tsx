@@ -1,13 +1,14 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient, type FormState } from "@/app/pm/actions";
 import { clientFormSchema } from "@/lib/forms";
 import { useFormValidation } from "@/lib/use-form-validation";
+import ContactRows from "@/components/contact-rows";
 import FieldError from "@/components/field-error";
 
-// Add client: the error sits under the field, the form keeps its values.
+// Add client: contact persons as name + phone rows, notes at the bottom.
 export default function ClientForm() {
   const router = useRouter();
   const [state, formAction, pending] = useActionState<
@@ -16,12 +17,13 @@ export default function ClientForm() {
   >(createClient, undefined);
   const form = useFormValidation(clientFormSchema, {
     name: "",
-    contact: "",
-    phones: "",
     email: "",
     website: "",
     notes: "",
   });
+  const [contacts, setContacts] = useState<{ name: string; phone: string }[]>(
+    [],
+  );
 
   useEffect(() => {
     if (state && !state.error) router.refresh();
@@ -35,30 +37,17 @@ export default function ClientForm() {
       }}
       className="form-stack"
     >
+      <input
+        type="hidden"
+        name="contacts"
+        value={JSON.stringify(contacts)}
+      />
+
       <div className="form-grid">
         <label>
           <span className="label">Name</span>
           <input {...form.bind("name")} name="name" maxLength={120} className="input" />
           <FieldError error={form.errors.name} />
-        </label>
-        <label>
-          <span className="label">Contact</span>
-          <input {...form.bind("contact")} name="contact" maxLength={120} className="input" />
-          <FieldError error={form.errors.contact} />
-        </label>
-      </div>
-      <div className="form-grid">
-        <label>
-          <span className="label">Phone numbers</span>
-          <textarea
-            {...form.bind("phones")}
-            name="phones"
-            rows={2}
-            maxLength={500}
-            placeholder="One per line"
-            className="input"
-          />
-          <FieldError error={form.errors.phones} />
         </label>
         <label>
           <span className="label">Email</span>
@@ -72,24 +61,27 @@ export default function ClientForm() {
           <FieldError error={form.errors.email} />
         </label>
       </div>
-      <div className="form-grid">
-        <label>
-          <span className="label">Website</span>
-          <input
-            {...form.bind("website")}
-            name="website"
-            maxLength={240}
-            placeholder="https://…"
-            className="input"
-          />
-          <FieldError error={form.errors.website} />
-        </label>
-        <label>
-          <span className="label">Notes</span>
-          <textarea {...form.bind("notes")} name="notes" rows={2} maxLength={500} className="input" />
-          <FieldError error={form.errors.notes} />
-        </label>
-      </div>
+
+      <label>
+        <span className="label">Website</span>
+        <input
+          {...form.bind("website")}
+          name="website"
+          maxLength={240}
+          placeholder="https://…"
+          className="input"
+        />
+        <FieldError error={form.errors.website} />
+      </label>
+
+      <ContactRows value={contacts} onChange={setContacts} />
+
+      <label>
+        <span className="label">Notes</span>
+        <textarea {...form.bind("notes")} name="notes" rows={2} maxLength={500} className="input" />
+        <FieldError error={form.errors.notes} />
+      </label>
+
       <div className="form-actions">
         <button
           disabled={pending || Object.keys(form.errors).length > 0}
@@ -98,6 +90,7 @@ export default function ClientForm() {
           {pending ? "Adding…" : "Add client"}
         </button>
       </div>
+
       {state?.error && !state.field && (
         <p className="text-sm text-red-700">{state.error}</p>
       )}

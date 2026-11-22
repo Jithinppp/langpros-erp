@@ -1,10 +1,11 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { updateClient, type FormState } from "@/app/pm/actions";
 import { clientFormSchema } from "@/lib/forms";
 import { useFormValidation } from "@/lib/use-form-validation";
+import ContactRows from "@/components/contact-rows";
 import FieldError from "@/components/field-error";
 import { useModalScrollLock } from "@/components/use-modal-scroll-lock";
 import type { Client } from "@/lib/types";
@@ -21,12 +22,16 @@ export default function ClientEditor({ client }: { client: Client }) {
   >(updateClient, undefined);
   const form = useFormValidation(clientFormSchema, {
     name: client.name,
-    contact: client.contact ?? "",
-    phones: client.phones ?? client.phone ?? "",
     email: client.email ?? "",
     website: client.website ?? "",
     notes: client.notes ?? "",
   });
+  const [contacts, setContacts] = useState(
+    (client.contacts ?? []).map((row) => ({
+      name: row.name ?? "",
+      phone: row.phone ?? "",
+    })),
+  );
 
   useEffect(() => {
     const el = dialog.current;
@@ -88,6 +93,11 @@ export default function ClientEditor({ client }: { client: Client }) {
             Edit {client.name}
           </h2>
           <input type="hidden" name="id" value={client.id} />
+          <input
+            type="hidden"
+            name="contacts"
+            value={JSON.stringify(contacts)}
+          />
 
           <div className="form-stack mt-4">
             <div className="form-grid">
@@ -102,28 +112,30 @@ export default function ClientEditor({ client }: { client: Client }) {
                 <FieldError error={form.errors.name} />
               </label>
               <label>
-                <span className="label">Contact</span>
+                <span className="label">Email</span>
                 <input
-                  {...form.bind("contact")}
-                  name="contact"
-                  maxLength={120}
+                  {...form.bind("email")}
+                  name="email"
+                  type="email"
+                  maxLength={160}
                   className="input"
                 />
-                <FieldError error={form.errors.contact} />
+                <FieldError error={form.errors.email} />
               </label>
             </div>
             <label>
-              <span className="label">Phone numbers</span>
-              <textarea
-                {...form.bind("phones")}
-                name="phones"
-                rows={2}
-                maxLength={500}
-                placeholder="One per line"
+              <span className="label">Website</span>
+              <input
+                {...form.bind("website")}
+                name="website"
+                maxLength={240}
+                placeholder="https://…"
                 className="input"
               />
-              <FieldError error={form.errors.phones} />
+              <FieldError error={form.errors.website} />
             </label>
+
+            <ContactRows value={contacts} onChange={setContacts} />
             <div className="form-grid">
               <label>
                 <span className="label">Email</span>
