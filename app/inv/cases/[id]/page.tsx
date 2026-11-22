@@ -129,7 +129,7 @@ export default async function CaseDetailPage({
           </ul>
         )}
 
-        <form action={setUnitCase} className="form-section mt-2 flex gap-2">
+        <form action={setUnitCase} className="mt-2 flex gap-2">
           <input type="hidden" name="case_id" value={unitCase.id} />
           <input
             name="unit_code"
@@ -141,7 +141,7 @@ export default async function CaseDetailPage({
 
         <form
           action={addUnitsToCase}
-          className="form-section mt-4 flex flex-wrap items-end gap-3"
+          className="mt-4 flex flex-wrap items-end gap-3"
         >
           <input type="hidden" name="case_id" value={unitCase.id} />
           <label>

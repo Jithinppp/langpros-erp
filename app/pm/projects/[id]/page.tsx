@@ -284,7 +284,7 @@ export default async function ProjectDetailPage({
         )}
 
         {isPM && !frozen && (
-          <form action={assignTech} className="form-section mt-4 flex gap-2">
+          <form action={assignTech} className="mt-4 flex gap-2">
             <input type="hidden" name="project_id" value={project.id} />
             <select name="user_id" required className="input select">
               <option value="">— pick a technician —</option>
