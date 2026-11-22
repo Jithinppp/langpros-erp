@@ -12,7 +12,9 @@ export default async function InvLayout({
   children: React.ReactNode;
 }) {
   const profile = await getProfile();
-  if (profile?.role !== "INV") redirect("/no-access");
+  if (profile?.role !== "INV") {
+    redirect(profile?.role === "PM" ? "/pm" : profile?.role === "TECH" ? "/tech" : "/no-access");
+  }
 
   return (
     <div className="min-h-screen">
