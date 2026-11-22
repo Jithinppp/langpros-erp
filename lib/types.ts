@@ -113,6 +113,7 @@ export type ProjectType = {
   id: string;
   name: string;
   code: string;
+  description: string | null;
   created_at: string;
 };
 
@@ -134,6 +135,10 @@ export type Venue = {
   name: string;
   address: string | null;
   gmap_url: string | null;
+  passes_required: boolean;
+  ppe_required: boolean;
+  contact: string | null;
+  phone: string | null;
   notes: string | null;
   created_at: string;
   updated_at: string;

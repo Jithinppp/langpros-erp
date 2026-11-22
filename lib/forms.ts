@@ -38,6 +38,30 @@ export const clientFormSchema = z.object({
   notes: z.string().trim().max(500, "Keep the notes under 500 characters."),
 });
 
+export const venueFormSchema = z.object({
+  name: z.string().trim().min(1, "Give the venue a name.").max(120, "Keep the name under 120 characters."),
+  address: z.string().trim().max(240, "Keep the address under 240 characters."),
+  gmap_url: z
+    .string()
+    .trim()
+    .max(500, "That link is too long.")
+    .refine((v) => v === "" || /^https?:\/\//.test(v), "Paste a link starting with http."),
+  contact: z.string().trim().max(120, "Keep the contact under 120 characters."),
+  phone: z.string().trim().max(60, "Keep the phone under 60 characters."),
+  notes: z.string().trim().max(500, "Keep the notes under 500 characters."),
+});
+
+export const projectTypeFormSchema = z.object({
+  name: z.string().trim().min(1, "Give the type a name.").max(80, "Keep the name under 80 characters."),
+  code: z
+    .string()
+    .trim()
+    .min(1, "Types need a short code.")
+    .max(12, "Codes are at most 12 characters.")
+    .refine((v) => /^[A-Za-z0-9_-]*$/.test(v), "Codes are letters, digits, - or _."),
+  description: z.string().trim().max(500, "Keep the description under 500 characters."),
+});
+
 export const lineFormSchema = z.object({
   quantity: z.coerce
     .number({ message: "Enter a whole quantity." })

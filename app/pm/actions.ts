@@ -8,7 +8,14 @@ import { formatJobNumber } from "@/lib/jobs";
 import { isProjectColor, rotateColor } from "@/lib/colors";
 import { windowsOverlap, validateProjectDates } from "@/lib/schedule";
 import { logServerError, friendlyDbError } from "@/lib/errors";
-import { clientFormSchema, firstIssue, lineFormSchema, projectFormSchema } from "@/lib/forms";
+import {
+  clientFormSchema,
+  firstIssue,
+  lineFormSchema,
+  projectFormSchema,
+  projectTypeFormSchema,
+  venueFormSchema,
+} from "@/lib/forms";
 import type { ProjectStatus } from "@/lib/types";
 
 // Inline form state: the error renders next to the field it names.
@@ -126,22 +133,29 @@ export async function createProjectType(formData: FormData) {
   }
   const supabase = await createServerClient();
 
-  const name = text(formData, "name", 80);
-  const code = text(formData, "code", 12)?.toUpperCase() ?? null;
-  if (!name) fail("Give the type a name.");
-  if (!code || !/^[A-Z0-9_-]{1,12}$/.test(code)) {
-    fail("Type codes are up to 12 letters, digits, - or _.");
+  const typeIssue = firstIssue(
+    projectTypeFormSchema.safeParse({
+      name: formData.get("name")?.toString() ?? "",
+      code: formData.get("code")?.toString() ?? "",
+      description: formData.get("description")?.toString() ?? "",
+    }),
+  );
+  if (typeIssue) {
+    fail(typeIssue.error, "/pm/utils");
   }
 
-  const { error } = await supabase
-    .from("project_types")
-    .insert({ name, code });
+  const { error } = await supabase.from("project_types").insert({
+    name: text(formData, "name", 80),
+    code: text(formData, "code", 12)?.toUpperCase() ?? null,
+    description: text(formData, "description", 500),
+  });
   if (error) {
     logServerError("projectTypes.create", error);
     fail(
       error.code === "23505"
         ? "That type code is already used."
-        : "Could not save the project type.",
+        : friendlyDbError(error) ?? "Could not save the project type.",
+      "/pm/utils",
     );
   }
 
@@ -830,18 +844,31 @@ export async function createVenue(formData: FormData) {
   }
   const supabase = await createServerClient();
 
-  const name = text(formData, "name", 120);
-  if (!name) fail("Give the venue a name.", "/pm/utils");
+  const venueIssue = firstIssue(
+    venueFormSchema.safeParse({
+      name: formData.get("name")?.toString() ?? "",
+      address: formData.get("address")?.toString() ?? "",
+      gmap_url: formData.get("gmap_url")?.toString() ?? "",
+      contact: formData.get("contact")?.toString() ?? "",
+      phone: formData.get("phone")?.toString() ?? "",
+      notes: formData.get("notes")?.toString() ?? "",
+    }),
+  );
+  if (venueIssue) fail(venueIssue.error, "/pm/utils");
 
   const { error } = await supabase.from("venues").insert({
-    name,
+    name: text(formData, "name", 120),
     address: text(formData, "address", 240),
     gmap_url: text(formData, "gmap_url", 500),
+    passes_required: formData.get("passes_required") === "on",
+    ppe_required: formData.get("ppe_required") === "on",
+    contact: text(formData, "contact", 120),
+    phone: text(formData, "phone", 60),
     notes: text(formData, "notes", 500),
   });
   if (error) {
     logServerError("venues.create", error);
-    fail("Could not save the venue.", "/pm/utils");
+    fail(friendlyDbError(error) ?? "Could not save the venue.", "/pm/utils");
   }
 
   revalidatePath("/pm/utils");
@@ -872,6 +899,103 @@ export async function removeVenue(formData: FormData) {
 
   revalidatePath("/pm/utils");
   redirect("/pm/utils");
+}
+
+// Edit a project type from its modal in Utils.
+export async function updateProjectType(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const profile = await getProfile();
+  if (profile?.role !== "PM") {
+    redirect("/no-access");
+  }
+  const supabase = await createServerClient();
+
+  const id = text(formData, "id", 36);
+  if (!id) return { error: "Missing type id." };
+
+  const typeIssue = firstIssue(
+    projectTypeFormSchema.safeParse({
+      name: formData.get("name")?.toString() ?? "",
+      code: formData.get("code")?.toString() ?? "",
+      description: formData.get("description")?.toString() ?? "",
+    }),
+  );
+  if (typeIssue) return { field: typeIssue.field, error: typeIssue.error };
+
+  const { error } = await supabase
+    .from("project_types")
+    .update({
+      name: text(formData, "name", 80),
+      code: text(formData, "code", 12)?.toUpperCase() ?? null,
+      description: text(formData, "description", 500),
+    })
+    .eq("id", id);
+
+  if (error) {
+    logServerError("projectTypes.update", error);
+    return {
+      error:
+        error.code === "23505"
+          ? "That type code is already used."
+          : friendlyDbError(error) ?? "Could not save the changes.",
+    };
+  }
+
+  revalidatePath("/pm/utils");
+  revalidatePath("/pm/new");
+  return {};
+}
+
+// Edit a venue from its modal in Utils.
+export async function updateVenue(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const profile = await getProfile();
+  if (profile?.role !== "PM") {
+    redirect("/no-access");
+  }
+  const supabase = await createServerClient();
+
+  const id = text(formData, "id", 36);
+  if (!id) return { error: "Missing venue id." };
+
+  const venueIssue = firstIssue(
+    venueFormSchema.safeParse({
+      name: formData.get("name")?.toString() ?? "",
+      address: formData.get("address")?.toString() ?? "",
+      gmap_url: formData.get("gmap_url")?.toString() ?? "",
+      contact: formData.get("contact")?.toString() ?? "",
+      phone: formData.get("phone")?.toString() ?? "",
+      notes: formData.get("notes")?.toString() ?? "",
+    }),
+  );
+  if (venueIssue) return { field: venueIssue.field, error: venueIssue.error };
+
+  const { error } = await supabase
+    .from("venues")
+    .update({
+      name: text(formData, "name", 120),
+      address: text(formData, "address", 240),
+      gmap_url: text(formData, "gmap_url", 500),
+      passes_required: formData.get("passes_required") === "on",
+      ppe_required: formData.get("ppe_required") === "on",
+      contact: text(formData, "contact", 120),
+      phone: text(formData, "phone", 60),
+      notes: text(formData, "notes", 500),
+    })
+    .eq("id", id);
+
+  if (error) {
+    logServerError("venues.update", error);
+    return { error: friendlyDbError(error) ?? "Could not save the changes." };
+  }
+
+  revalidatePath("/pm/utils");
+  revalidatePath("/pm/new");
+  return {};
 }
 
 export async function removeProjectType(formData: FormData) {
