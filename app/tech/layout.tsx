@@ -22,6 +22,9 @@ export default async function TechLayout({
             <Link href="/tech" className="text-[13px] font-medium text-muted transition-colors hover:text-brand">
               Projects
             </Link>
+            <Link href="/pm/calendar" className="text-[13px] font-medium text-muted transition-colors hover:text-brand">
+              Calendar
+            </Link>
             <form action={logout}>
               <button className="btn-ghost">Sign out</button>
             </form>
