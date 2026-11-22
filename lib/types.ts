@@ -121,7 +121,19 @@ export type Client = {
   name: string;
   contact: string | null;
   phone: string | null;
+  phones: string | null;
+  website: string | null;
   email: string | null;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type Venue = {
+  id: string;
+  name: string;
+  address: string | null;
+  gmap_url: string | null;
   notes: string | null;
   created_at: string;
   updated_at: string;
@@ -133,8 +145,11 @@ export type Project = {
   project_type_id: string | null;
   client_id: string | null;
   event_name: string | null;
+  event_date: string | null;
   load_in_date: string | null;
   load_out_date: string | null;
+  gmap_url: string | null;
+  venue_id: string | null;
   venue: string | null;
   hall_name: string | null;
   address: string | null;
@@ -316,6 +331,12 @@ export interface Database {
             referencedRelation: "project_types";
             referencedColumns: ["id"];
           },
+          {
+            foreignKeyName: "projects_venue_id_fkey";
+            columns: ["venue_id"];
+            referencedRelation: "venues";
+            referencedColumns: ["id"];
+          },
         ]
       >;
       project_assignments: Table<
@@ -388,6 +409,7 @@ export interface Database {
         ]
       >;
       unit_cases: Table<UnitCase>;
+      venues: Table<Venue>;
       maintenance_schedules: Table<
         MaintenanceSchedule,
         [

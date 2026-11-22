@@ -10,18 +10,21 @@ type ProjectRow = {
   job_id: string;
   status: ProjectStatus;
   event_name: string | null;
+  event_date: string | null;
   load_in_date: string | null;
   load_out_date: string | null;
   venue: string | null;
+  venue_id: string | null;
+  gmap_url: string | null;
   hall_name: string | null;
   address: string | null;
   city: string | null;
-  postcode: string | null;
   notes: string | null;
   created_by: string | null;
   project_type_id: string | null;
   client_id: string | null;
   clients: { name: string | null } | null;
+  venues: { name: string | null; gmap_url: string | null } | null;
   project_types: { name: string | null } | null;
 };
 
@@ -68,25 +71,27 @@ export default async function ProjectDetailPage({
   const { data: raw } = await supabase
     .from("projects")
     .select(
-      "*, clients(name), project_types(name)",
+      "*, clients(name), project_types(name), venues(name, gmap_url)",
     )
     .eq("id", id)
     .single();
   if (!raw) notFound();
   const project = raw as unknown as ProjectRow;
 
-  const [{ data: crewRows }, { data: techs }, { data: clients }] = await Promise.all([
-    supabase
-      .from("project_assignments")
-      .select("user_id, created_at")
-      .eq("project_id", id),
-    supabase
-      .from("profiles")
-      .select("id, full_name")
-      .eq("role", "TECH")
-      .order("full_name"),
-    supabase.from("clients").select("id, name").order("name"),
-  ]);
+  const [{ data: crewRows }, { data: techs }, { data: clients }, { data: venues }] =
+    await Promise.all([
+      supabase
+        .from("project_assignments")
+        .select("user_id, created_at")
+        .eq("project_id", id),
+      supabase
+        .from("profiles")
+        .select("id, full_name")
+        .eq("role", "TECH")
+        .order("full_name"),
+      supabase.from("clients").select("id, name").order("name"),
+      supabase.from("venues").select("id, name").order("name"),
+    ]);
 
   const crewIds = (crewRows ?? []).map((row) => row.user_id);
   let crew: { id: string; name: string | null }[] = [];
@@ -118,24 +123,24 @@ export default async function ProjectDetailPage({
     { label: "Client", value: project.clients?.name ?? null },
     { label: "Type", value: project.project_types?.name ?? null },
     { label: "Event", value: project.event_name },
+    { label: "Event date", value: project.event_date },
     { label: "Load in", value: project.load_in_date },
     { label: "Load out", value: project.load_out_date },
     {
       label: "Venue",
       value:
-        [project.venue, project.hall_name].filter(Boolean).join(" · ") || null,
+        [project.venues?.name, project.hall_name].filter(Boolean).join(" · ") ||
+        project.venue,
     },
     {
       label: "Address",
-      value:
-        [project.address, project.city, project.postcode]
-          .filter(Boolean)
-          .join(", ") || null,
+      value: [project.address, project.city].filter(Boolean).join(", ") || null,
     },
     { label: "PM in charge", value: pmName },
     { label: "Notes", value: project.notes },
   ];
   const filled = rows.filter((row) => row.value);
+  const mapUrl = project.gmap_url ?? project.venues?.gmap_url ?? null;
 
   return (
     <div className="space-y-6">
@@ -180,6 +185,16 @@ export default async function ProjectDetailPage({
               <Row key={row.label} label={row.label} value={row.value} />
             ))}
           </dl>
+        )}
+        {mapUrl && (
+          <a
+            href={mapUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="link-quiet mt-3 inline-block"
+          >
+            Open in Google Maps
+          </a>
         )}
       </section>
 
@@ -240,33 +255,50 @@ export default async function ProjectDetailPage({
             </div>
             <div className="form-grid">
               <label>
-                <span className="label">Load-in date</span>
+                <span className="label">Event date</span>
                 <input
-                  name="load_in_date"
+                  name="event_date"
                   type="date"
-                  defaultValue={project.load_in_date ?? ""}
+                  defaultValue={project.event_date ?? ""}
                   className="input"
                 />
               </label>
-              <label>
-                <span className="label">Load-out date</span>
-                <input
-                  name="load_out_date"
-                  type="date"
-                  defaultValue={project.load_out_date ?? ""}
-                  className="input"
-                />
-              </label>
+              <div className="grid grid-cols-2 gap-3">
+                <label>
+                  <span className="label">Load-in date</span>
+                  <input
+                    name="load_in_date"
+                    type="date"
+                    defaultValue={project.load_in_date ?? ""}
+                    className="input"
+                  />
+                </label>
+                <label>
+                  <span className="label">Load-out date</span>
+                  <input
+                    name="load_out_date"
+                    type="date"
+                    defaultValue={project.load_out_date ?? ""}
+                    className="input"
+                  />
+                </label>
+              </div>
             </div>
             <div className="form-grid">
               <label>
                 <span className="label">Venue</span>
-                <input
-                  name="venue"
-                  defaultValue={project.venue ?? ""}
-                  maxLength={160}
-                  className="input"
-                />
+                <select
+                  name="venue_id"
+                  defaultValue={project.venue_id ?? ""}
+                  className="input select"
+                >
+                  <option value="">— none —</option>
+                  {(venues ?? []).map((venue) => (
+                    <option key={venue.id} value={venue.id}>
+                      {venue.name}
+                    </option>
+                  ))}
+                </select>
               </label>
               <label>
                 <span className="label">Hall</span>
@@ -288,27 +320,26 @@ export default async function ProjectDetailPage({
                   className="input"
                 />
               </label>
-              <div className="grid grid-cols-[1fr_8rem] gap-3">
-                <label>
-                  <span className="label">City</span>
-                  <input
-                    name="city"
-                    defaultValue={project.city ?? ""}
-                    maxLength={120}
-                    className="input"
-                  />
-                </label>
-                <label>
-                  <span className="label">Postcode</span>
-                  <input
-                    name="postcode"
-                    defaultValue={project.postcode ?? ""}
-                    maxLength={16}
-                    className="input"
-                  />
-                </label>
-              </div>
+              <label>
+                <span className="label">City</span>
+                <input
+                  name="city"
+                  defaultValue={project.city ?? ""}
+                  maxLength={120}
+                  className="input"
+                />
+              </label>
             </div>
+            <label>
+              <span className="label">Google Maps link</span>
+              <input
+                name="gmap_url"
+                defaultValue={project.gmap_url ?? ""}
+                maxLength={500}
+                placeholder="https://maps.google.com/… (optional)"
+                className="input"
+              />
+            </label>
             <label>
               <span className="label">Notes</span>
               <textarea

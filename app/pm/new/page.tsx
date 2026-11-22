@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/auth";
-import { createProject, createProjectType } from "../actions";
+import { createProject } from "../actions";
 
 export default async function NewProjectPage({
   searchParams,
@@ -14,10 +14,12 @@ export default async function NewProjectPage({
   if (profile?.role !== "PM") redirect("/pm");
   const supabase = await createServerClient();
 
-  const [{ data: clients }, { data: types }] = await Promise.all([
-    supabase.from("clients").select("id, name").order("name"),
-    supabase.from("project_types").select("id, name, code").order("name"),
-  ]);
+  const [{ data: clients }, { data: types }, { data: venues }] =
+    await Promise.all([
+      supabase.from("clients").select("id, name").order("name"),
+      supabase.from("project_types").select("id, name, code").order("name"),
+      supabase.from("venues").select("id, name").order("name"),
+    ]);
 
   return (
     <div className="space-y-6">
@@ -26,7 +28,11 @@ export default async function NewProjectPage({
         <h1 className="page-title mt-1">New project</h1>
         <p className="muted mt-1">
           The job number is assigned automatically when you save, like
-          JOB-20261122-001.
+          JOB-20261122-001. Types and venues are managed in{" "}
+          <Link href="/pm/utils" className="text-brand hover:underline">
+            Utils
+          </Link>
+          .
         </p>
       </div>
 
@@ -35,32 +41,6 @@ export default async function NewProjectPage({
           {error}
         </p>
       )}
-
-      {/* Kept outside the createProject form: a form inside a form is
-          invalid HTML and the Add button would submit the project instead. */}
-      <details className="card p-4">
-        <summary className="cursor-pointer text-sm font-medium text-muted transition-colors hover:text-brand">
-          Add a project type
-        </summary>
-        <form action={createProjectType} className="form-section mt-3 flex gap-2">
-          <input
-            name="name"
-            placeholder="Name (SI, dry hire)"
-            required
-            maxLength={80}
-            className="input"
-          />
-          <input
-            name="code"
-            placeholder="Code (SI)"
-            required
-            maxLength={12}
-            pattern="[A-Za-z0-9_-]*"
-            className="input w-32 shrink-0"
-          />
-          <button className="btn-ghost shrink-0">Add</button>
-        </form>
-      </details>
 
       <form action={createProject} className="card form-stack max-w-2xl">
         <div className="form-grid">
@@ -74,12 +54,6 @@ export default async function NewProjectPage({
                 </option>
               ))}
             </select>
-            <Link
-              href="/pm/clients"
-              className="mt-1 inline-block text-xs font-medium text-muted transition-colors hover:text-brand"
-            >
-              Manage clients
-            </Link>
           </label>
           <label>
             <span className="label">Type</span>
@@ -95,10 +69,16 @@ export default async function NewProjectPage({
           </label>
         </div>
 
-        <label>
-          <span className="label">Event name</span>
-          <input name="event_name" maxLength={160} className="input" />
-        </label>
+        <div className="form-grid">
+          <label>
+            <span className="label">Event name</span>
+            <input name="event_name" maxLength={160} className="input" />
+          </label>
+          <label>
+            <span className="label">Event date</span>
+            <input name="event_date" type="date" className="input" />
+          </label>
+        </div>
 
         <div className="form-grid">
           <label>
@@ -114,7 +94,14 @@ export default async function NewProjectPage({
         <div className="form-grid">
           <label>
             <span className="label">Venue</span>
-            <input name="venue" maxLength={160} className="input" />
+            <select name="venue_id" className="input select">
+              <option value="">— none —</option>
+              {(venues ?? []).map((venue) => (
+                <option key={venue.id} value={venue.id}>
+                  {venue.name}
+                </option>
+              ))}
+            </select>
           </label>
           <label>
             <span className="label">Hall</span>
@@ -127,17 +114,21 @@ export default async function NewProjectPage({
             <span className="label">Address</span>
             <input name="address" maxLength={240} className="input" />
           </label>
-          <div className="grid grid-cols-[1fr_8rem] gap-3">
-            <label>
-              <span className="label">City</span>
-              <input name="city" maxLength={120} className="input" />
-            </label>
-            <label>
-              <span className="label">Postcode</span>
-              <input name="postcode" maxLength={16} className="input" />
-            </label>
-          </div>
+          <label>
+            <span className="label">City</span>
+            <input name="city" maxLength={120} className="input" />
+          </label>
         </div>
+
+        <label>
+          <span className="label">Google Maps link</span>
+          <input
+            name="gmap_url"
+            maxLength={500}
+            placeholder="https://maps.google.com/… (optional)"
+            className="input"
+          />
+        </label>
 
         <label>
           <span className="label">Notes</span>

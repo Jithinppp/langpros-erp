@@ -34,8 +34,17 @@ export async function createProject(formData: FormData) {
 
   const loadIn = text(formData, "load_in_date", 10);
   const loadOut = text(formData, "load_out_date", 10);
+  const eventDate = text(formData, "event_date", 10);
   if (loadIn && loadOut && loadOut < loadIn) {
     fail("Load-out can't be before load-in.");
+  }
+  // The event sits inside the load window: gear goes in before, comes out
+  // after.
+  if (loadIn && eventDate && loadIn > eventDate) {
+    fail("Load-in can't be after the event date.");
+  }
+  if (loadOut && eventDate && loadOut < eventDate) {
+    fail("Load-out can't be before the event date.");
   }
 
   const { data: n, error: counterError } = await supabase.rpc("next_job_number", {
@@ -54,13 +63,14 @@ export async function createProject(formData: FormData) {
       project_type_id: text(formData, "project_type_id", 36),
       client_id: text(formData, "client_id", 36),
       event_name: text(formData, "event_name", 160),
+      event_date: eventDate,
       load_in_date: loadIn,
       load_out_date: loadOut,
-      venue: text(formData, "venue", 160),
+      venue_id: text(formData, "venue_id", 36),
       hall_name: text(formData, "hall_name", 120),
       address: text(formData, "address", 240),
       city: text(formData, "city", 120),
-      postcode: text(formData, "postcode", 16),
+      gmap_url: text(formData, "gmap_url", 500),
       notes: text(formData, "notes", 500),
       created_by: profile.id,
     })
@@ -137,6 +147,9 @@ export async function updateProject(formData: FormData) {
   const loadOut = formData.has("load_out_date")
     ? text(formData, "load_out_date", 10)
     : undefined;
+  const eventDate = formData.has("event_date")
+    ? text(formData, "event_date", 10)
+    : undefined;
   if (
     (loadIn ?? loadOut) &&
     (loadIn ?? loadOut)! < (loadOut ?? loadIn)!
@@ -147,6 +160,20 @@ export async function updateProject(formData: FormData) {
       )}`,
     );
   }
+  if (loadIn && eventDate && loadIn > eventDate) {
+    redirect(
+      `/pm/projects/${id}?error=${encodeURIComponent(
+        "Load-in can't be after the event date.",
+      )}`,
+    );
+  }
+  if (loadOut && eventDate && loadOut < eventDate) {
+    redirect(
+      `/pm/projects/${id}?error=${encodeURIComponent(
+        "Load-out can't be before the event date.",
+      )}`,
+    );
+  }
 
   // Only fields the form actually posted are updated; a status-only change
   // must not wipe the venue details.
@@ -154,14 +181,15 @@ export async function updateProject(formData: FormData) {
   if (status) patch.status = status;
   if (loadIn !== undefined) patch.load_in_date = loadIn;
   if (loadOut !== undefined) patch.load_out_date = loadOut;
+  if (eventDate !== undefined) patch.event_date = eventDate;
   if (formData.has("client_id")) patch.client_id = text(formData, "client_id", 36);
+  if (formData.has("venue_id")) patch.venue_id = text(formData, "venue_id", 36);
+  if (formData.has("gmap_url")) patch.gmap_url = text(formData, "gmap_url", 500);
   const fields = [
     ["event_name", 160],
-    ["venue", 160],
     ["hall_name", 120],
     ["address", 240],
     ["city", 120],
-    ["postcode", 16],
     ["notes", 500],
   ] as const;
   for (const [name, max] of fields) {
@@ -497,7 +525,8 @@ export async function createClient(formData: FormData) {
   const { error } = await supabase.from("clients").insert({
     name,
     contact: text(formData, "contact", 120),
-    phone: text(formData, "phone", 60),
+    phones: text(formData, "phones", 500),
+    website: text(formData, "website", 240),
     email: text(formData, "email", 160),
     notes: text(formData, "notes", 500),
   });
@@ -526,7 +555,8 @@ export async function updateClient(formData: FormData) {
     .update({
       name: text(formData, "name", 120),
       contact: text(formData, "contact", 120),
-      phone: text(formData, "phone", 60),
+      phones: text(formData, "phones", 500),
+      website: text(formData, "website", 240),
       email: text(formData, "email", 160),
       notes: text(formData, "notes", 500),
     })
@@ -540,4 +570,81 @@ export async function updateClient(formData: FormData) {
   revalidatePath("/pm/clients");
   revalidatePath("/pm/new");
   redirect("/pm/clients");
+}
+
+export async function createVenue(formData: FormData) {
+  const profile = await getProfile();
+  if (profile?.role !== "PM") {
+    redirect("/no-access");
+  }
+  const supabase = await createServerClient();
+
+  const name = text(formData, "name", 120);
+  if (!name) fail("Give the venue a name.", "/pm/utils");
+
+  const { error } = await supabase.from("venues").insert({
+    name,
+    address: text(formData, "address", 240),
+    gmap_url: text(formData, "gmap_url", 500),
+    notes: text(formData, "notes", 500),
+  });
+  if (error) {
+    logServerError("venues.create", error);
+    fail("Could not save the venue.", "/pm/utils");
+  }
+
+  revalidatePath("/pm/utils");
+  revalidatePath("/pm/new");
+  redirect("/pm/utils");
+}
+
+export async function removeVenue(formData: FormData) {
+  const profile = await getProfile();
+  if (profile?.role !== "PM") {
+    redirect("/no-access");
+  }
+  const supabase = await createServerClient();
+
+  const id = text(formData, "id", 36);
+  if (!id) fail("Missing venue id.", "/pm/utils");
+
+  const { error } = await supabase.from("venues").delete().eq("id", id);
+  if (error) {
+    logServerError("venues.remove", error);
+    fail(
+      error.code === "23503"
+        ? "That venue is used by a project."
+        : "Could not remove the venue.",
+      "/pm/utils",
+    );
+  }
+
+  revalidatePath("/pm/utils");
+  redirect("/pm/utils");
+}
+
+export async function removeProjectType(formData: FormData) {
+  const profile = await getProfile();
+  if (profile?.role !== "PM") {
+    redirect("/no-access");
+  }
+  const supabase = await createServerClient();
+
+  const id = text(formData, "id", 36);
+  if (!id) fail("Missing type id.", "/pm/utils");
+
+  const { error } = await supabase.from("project_types").delete().eq("id", id);
+  if (error) {
+    logServerError("projectTypes.remove", error);
+    fail(
+      error.code === "23503"
+        ? "That type is used by a project."
+        : "Could not remove the type.",
+      "/pm/utils",
+    );
+  }
+
+  revalidatePath("/pm/utils");
+  revalidatePath("/pm/new");
+  redirect("/pm/utils");
 }
