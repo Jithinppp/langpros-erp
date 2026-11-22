@@ -1,6 +1,8 @@
 import { createServerClient } from "@/lib/supabase/server";
 import ConfirmAction from "@/components/confirm-action";
-import { addProjectLine, removeProjectLine } from "../../actions";
+import LineForm from "@/components/line-form";
+import SubRentForm from "@/components/sub-rent-form";
+import { removeProjectLine } from "../../actions";
 import { windowsOverlap } from "@/lib/schedule";
 import type { ProjectStatus } from "@/lib/types";
 
@@ -25,8 +27,8 @@ type AssetHit = {
   asset_tag: string | null;
   name: string | null;
   kind: string;
-  parent_kit_id: string | null;
   quantity: number;
+  category_id: string | null;
   models: { name: string | null; make: string | null } | null;
 };
 
@@ -34,53 +36,40 @@ type ModelHit = {
   id: string;
   name: string;
   make: string | null;
+  category_id: string;
 };
+
+type CheckoutRow = {
+  asset_id: string | null;
+  unit_id: string | null;
+  model_id: string | null;
+  quantity: number | null;
+  quantity_in: number | null;
+  checked_in_at: string | null;
+};
+
+const KINDS = [
+  { value: "", label: "Everything" },
+  { value: "kit", label: "Kits" },
+  { value: "serialized", label: "Individual items" },
+  { value: "bulk", label: "Bulk stock" },
+  { value: "units", label: "Numbered units" },
+];
 
 const active = (status: ProjectStatus) =>
   status !== "completed" && status !== "cancelled";
 
-function LineForm({
-  projectId,
-  lineq,
-  hidden,
-  children,
-}: {
-  projectId: string;
-  lineq: string;
-  hidden: Record<string, string>;
-  children: React.ReactNode;
-}) {
-  return (
-    <form action={addProjectLine} className="flex flex-wrap items-center gap-2">
-      <input type="hidden" name="project_id" value={projectId} />
-      {/* Carried back on rejection so the picker keeps its search. */}
-      <input type="hidden" name="lineq" value={lineq} />
-      {Object.entries(hidden).map(([name, value]) => (
-        <input key={name} type="hidden" name={name} value={value} />
-      ))}
-      {children}
-      <input
-        name="quantity"
-        type="number"
-        min={1}
-        max={10000}
-        defaultValue={1}
-        required
-        aria-label="Quantity"
-        className="input w-20"
-      />
-      <label className="flex items-center gap-1.5 text-xs text-muted">
-        <input type="checkbox" name="subrent" className="accent-brand" />
-        subrent
-      </label>
-      <button className="btn-primary shrink-0">Add</button>
-    </form>
-  );
-}
+type ClashingProject = {
+  status: ProjectStatus;
+  load_in_date: string | null;
+  load_out_date: string | null;
+};
 
 export default async function GearSection({
   project,
   isPM,
+  cat,
+  kind,
   lineq,
 }: {
   project: {
@@ -90,40 +79,53 @@ export default async function GearSection({
     load_out_date: string | null;
   };
   isPM: boolean;
+  cat?: string;
+  kind?: string;
   lineq?: string;
 }) {
   const supabase = await createServerClient();
   const cleanQ = lineq?.trim().replace(/[,%()]/g, " ") || "";
   const frozen = !active(project.status);
+  const kindFilter = KINDS.some((option) => option.value === kind)
+    ? (kind ?? "")
+    : "";
 
-  const { data: items } = await supabase
-    .from("project_items")
-    .select(
-      "id, quantity, subrent, notes, asset_id, model_id, assets(asset_tag, name, kind, models(name, make)), models(name, make)",
-    )
-    .eq("project_id", project.id)
-    .order("created_at");
+  const [{ data: items }, { data: checkoutData }, { data: categories }] =
+    await Promise.all([
+      supabase
+        .from("project_items")
+        .select(
+          "id, quantity, subrent, notes, asset_id, model_id, assets(asset_tag, name, kind, models(name, make)), models(name, make)",
+        )
+        .eq("project_id", project.id)
+        .order("created_at"),
+      supabase
+        .from("checkouts")
+        .select("asset_id, unit_id, model_id, quantity, quantity_in, checked_in_at")
+        .eq("project_id", project.id)
+        .order("checked_out_at", { ascending: false })
+        .limit(1000),
+      supabase
+        .from("categories")
+        .select("id, name, parent_id")
+        .order("name"),
+    ]);
   const lines = (items ?? []) as unknown as LineRow[];
+  const checkouts = (checkoutData ?? []) as CheckoutRow[];
 
-  // Scan reality against the plan: open/closed checkout rows per line.
-  const { data: checkoutData } = await supabase
-    .from("checkouts")
-    .select("asset_id, unit_id, model_id, quantity, quantity_in, checked_in_at")
-    .eq("project_id", project.id)
-    .order("checked_out_at", { ascending: false })
-    .limit(1000);
-  const checkouts = (checkoutData ?? []) as {
-    asset_id: string | null;
-    unit_id: string | null;
-    model_id: string | null;
-    quantity: number | null;
-    quantity_in: number | null;
-    checked_in_at: string | null;
-  }[];
+  // Flat "Parent · Child" names for the category filter.
+  const catById = new Map(
+    (categories ?? []).map((row) => [row.id, row]),
+  );
+  const catLabel = (id: string) => {
+    const row = catById.get(id);
+    if (!row) return "—";
+    const parent = row.parent_id ? catById.get(row.parent_id) : null;
+    return parent ? `${parent.name} · ${row.name}` : row.name;
+  };
 
   const scanBadge = (line: LineRow): string | null => {
     if (line.assets && line.assets.kind !== "bulk") {
-      // Newest first and open rows win: an out→in→out cycle must read "out".
       const rows = checkouts.filter((c) => c.asset_id === line.asset_id);
       const row = rows.find((c) => !c.checked_in_at) ?? rows[0];
       return row ? (row.checked_in_at ? "returned" : "out") : null;
@@ -140,90 +142,121 @@ export default async function GearSection({
       : `${row.quantity} out`;
   };
 
-  let assetHits: AssetHit[] = [];
-  let modelHits: ModelHit[] = [];
+  // ---- browse list (PM, not frozen) ----
+  const showAssets = kindFilter !== "units";
+  const showUnits = kindFilter === "units" || kindFilter === "";
+
+  const [{ data: assetData }, { data: modelData }] = showAssets
+    ? await Promise.all([
+        supabase
+          .from("assets")
+          .select(
+            "id, asset_tag, name, kind, quantity, models(name, make, category_id)",
+          )
+          .order("name")
+          .limit(200),
+        showUnits
+          ? supabase
+              .from("models")
+              .select("id, name, make, category_id")
+              .order("name")
+              .limit(200)
+          : Promise.resolve({ data: null }),
+      ])
+    : [
+        { data: null },
+        await supabase
+          .from("models")
+          .select("id, name, make, category_id")
+          .order("name")
+          .limit(200),
+      ];
+
+  let assetHits = ((assetData ?? []) as unknown as AssetHit[]).filter((hit) => {
+    if (kindFilter && hit.kind !== kindFilter) return false;
+    if (cat && (hit.models as unknown as { category_id: string | null } | null)?.category_id !== cat)
+      return false;
+    if (
+      cleanQ &&
+      ![hit.asset_tag, hit.name, hit.models?.name, hit.models?.make]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase()
+        .includes(cleanQ.toLowerCase())
+    )
+      return false;
+    return true;
+  });
+  assetHits = assetHits.slice(0, 25);
+
+  let modelHits = ((modelData ?? []) as unknown as ModelHit[]).filter((hit) => {
+    if (cat && hit.category_id !== cat) return false;
+    if (
+      cleanQ &&
+      ![hit.name, hit.make]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase()
+        .includes(cleanQ.toLowerCase())
+    )
+      return false;
+    return true;
+  });
+  modelHits = modelHits.slice(0, 15);
+
+  // Which browsed assets are already booked on an overlapping job (kits
+  // through their children as well as themselves)?
+  const bookedById = new Map<string, string>();
   const clashByCandidate = new Map<string, string>();
-  const freeUnits = new Map<string, number>();
-
-  if (isPM && !frozen && cleanQ) {
-    const [{ data: assets }, { data: models }] = await Promise.all([
-      supabase
-        .from("assets")
-        .select("id, asset_tag, name, kind, parent_kit_id, quantity, models(name, make)")
-        .or(
-          `asset_tag.ilike.%${cleanQ}%,name.ilike.%${cleanQ}%,serial_number.ilike.%${cleanQ}%`,
-        )
-        .limit(10),
-      supabase
-        .from("models")
-        .select("id, name, make")
-        .or(`name.ilike.%${cleanQ}%,make.ilike.%${cleanQ}%`)
-        .limit(10),
-    ]);
-    assetHits = (assets ?? []) as unknown as AssetHit[];
-    modelHits = (models ?? []) as unknown as ModelHit[];
-
-    // Which candidate assets are already booked on an overlapping job?
-    // Kits clash through their children as well as themselves.
-    const kitCandidates = assetHits.filter((hit) => hit.kind === "kit");
-    const childToKit = new Map<string, string>();
-    if (kitCandidates.length > 0) {
+  const childToKit = new Map<string, string>();
+  if (assetHits.length > 0 && isPM && !frozen) {
+    const kitIds = assetHits.filter((h) => h.kind === "kit").map((h) => h.id);
+    if (kitIds.length > 0) {
       const { data: children } = await supabase
         .from("assets")
         .select("id, parent_kit_id")
-        .in(
-          "parent_kit_id",
-          kitCandidates.map((kit) => kit.id),
-        );
+        .in("parent_kit_id", kitIds);
       for (const child of children ?? []) {
         childToKit.set(child.id, child.parent_kit_id!);
       }
     }
-
     const clashIds = [
       ...new Set([
-        ...assetHits.flatMap((hit) =>
-          [hit.id, hit.parent_kit_id].filter(Boolean) as string[],
-        ),
+        ...assetHits.flatMap((hit) => [hit.id]),
         ...[...childToKit.keys()],
       ]),
     ];
-    const bookedById = new Map<string, string>();
-    if (clashIds.length > 0) {
-      const { data: booked } = await supabase
-        .from("project_items")
-        .select("asset_id, projects(job_id, status, load_in_date, load_out_date)")
-        .in("asset_id", clashIds)
-        .neq("project_id", project.id);
-      for (const row of (booked ?? []) as {
-        asset_id: string;
-        projects: {
-          job_id: string;
-          status: ProjectStatus;
-          load_in_date: string | null;
-          load_out_date: string | null;
-        } | null;
-      }[]) {
-        if (
-          row.projects &&
-          active(row.projects.status) &&
-          windowsOverlap(
-            project.load_in_date,
-            project.load_out_date,
-            row.projects.load_in_date,
-            row.projects.load_out_date,
-          ) &&
-          !bookedById.has(row.asset_id)
-        ) {
-          bookedById.set(row.asset_id, row.projects.job_id);
-        }
+    const { data: booked } = await supabase
+      .from("project_items")
+      .select("asset_id, projects(job_id, status, load_in_date, load_out_date)")
+      .in("asset_id", clashIds)
+      .neq("project_id", project.id);
+    for (const row of (booked ?? []) as {
+      asset_id: string;
+      projects: {
+        job_id: string;
+        status: ProjectStatus;
+        load_in_date: string | null;
+        load_out_date: string | null;
+      } | null;
+    }[]) {
+      if (
+        row.projects &&
+        active(row.projects.status) &&
+        windowsOverlap(
+          project.load_in_date,
+          project.load_out_date,
+          row.projects.load_in_date,
+          row.projects.load_out_date,
+        ) &&
+        !bookedById.has(row.asset_id)
+      ) {
+        bookedById.set(row.asset_id, row.projects.job_id);
       }
     }
+    // Resolve per candidate: itself, or any of its children booked.
     for (const hit of assetHits) {
       let job = bookedById.get(hit.id) ?? null;
-      if (!job && hit.parent_kit_id) {
-        job = bookedById.get(hit.parent_kit_id) ?? null;
-      }
       if (!job && hit.kind === "kit") {
         for (const [child, kit] of childToKit) {
           if (kit === hit.id && bookedById.has(child)) {
@@ -234,31 +267,26 @@ export default async function GearSection({
       }
       if (job) clashByCandidate.set(hit.id, job);
     }
+  }
 
-    // How many units of each candidate model are free on this window?
-    for (const model of modelHits) {
-      const [{ count: own }, { data: committed }] = await Promise.all([
-        supabase
-          .from("numbered_units")
-          .select("id", { head: true, count: "exact" })
-          .eq("model_id", model.id)
-          .is("deleted_at", null),
-        supabase
-          .from("project_items")
-          .select("quantity, projects(status, load_in_date, load_out_date)")
-          .neq("project_id", project.id)
-          .eq("subrent", false)
-          .eq("model_id", model.id),
-      ]);
+  // Free stock per browsed bulk asset on this window.
+  const bulkFree = new Map<string, number>();
+  const bulkIds = assetHits.filter((h) => h.kind === "bulk").map((h) => h.id);
+  if (bulkIds.length > 0 && isPM && !frozen) {
+    const { data: committed } = await supabase
+      .from("project_items")
+      .select("asset_id, quantity, projects(status, load_in_date, load_out_date)")
+      .neq("project_id", project.id)
+      .eq("subrent", false)
+      .in("asset_id", bulkIds);
+    for (const hit of assetHits.filter((h) => h.kind === "bulk")) {
       const used = ((committed ?? []) as {
+        asset_id: string;
         quantity: number;
-        projects: {
-          status: ProjectStatus;
-          load_in_date: string | null;
-          load_out_date: string | null;
-        } | null;
+        projects: ClashingProject | null;
       }[]).filter(
         (row) =>
+          row.asset_id === hit.id &&
           row.projects &&
           active(row.projects.status) &&
           windowsOverlap(
@@ -268,165 +296,261 @@ export default async function GearSection({
             row.projects.load_out_date,
           ),
       );
-      freeUnits.set(model.id, Math.max(0, (own ?? 0) - used.reduce((s, r) => s + r.quantity, 0)));
+      bulkFree.set(
+        hit.id,
+        Math.max(0, (hit.quantity ?? 0) - used.reduce((s, r) => s + r.quantity, 0)),
+      );
     }
   }
 
-  return (
-    <section className="card">
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="card-title">
-          Gear
-          <span className="badge ml-2 bg-page text-muted">{lines.length}</span>
-        </h2>
-      </div>
+  // Free units per browsed model on this window.
+  const unitFree = new Map<string, number>();
+  if (modelHits.length > 0 && isPM && !frozen) {
+    const { data: committed } = await supabase
+      .from("project_items")
+      .select("model_id, quantity, projects(status, load_in_date, load_out_date)")
+      .neq("project_id", project.id)
+      .eq("subrent", false)
+      .in(
+        "model_id",
+        modelHits.map((m) => m.id),
+      );
+    for (const model of modelHits) {
+      const { count } = await supabase
+        .from("numbered_units")
+        .select("id", { head: true, count: "exact" })
+        .eq("model_id", model.id)
+        .is("deleted_at", null);
+      const used = ((committed ?? []) as {
+        model_id: string;
+        quantity: number;
+        projects: ClashingProject | null;
+      }[]).filter(
+        (row) =>
+          row.model_id === model.id &&
+          row.projects &&
+          active(row.projects.status) &&
+          windowsOverlap(
+            project.load_in_date,
+            project.load_out_date,
+            row.projects.load_in_date,
+            row.projects.load_out_date,
+          ),
+      );
+      unitFree.set(
+        model.id,
+        Math.max(0, (count ?? 0) - used.reduce((s, r) => s + r.quantity, 0)),
+      );
+    }
+  }
 
-      {lines.length === 0 ? (
-        <p className="muted">Nothing on the gear list yet.</p>
-      ) : (
-        <ul className="row-divide">
-          {lines.map((line) => (
-            <li
-              key={line.id}
-              className="flex flex-wrap items-center justify-between gap-3 py-2.5"
-            >
-              <div className="min-w-0">
-                <p className="text-sm text-ink">
-                  {line.assets
-                    ? [
-                        line.assets.asset_tag,
-                        line.assets.name ?? line.assets.models?.name,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")
-                    : [
-                        line.models?.make,
-                        line.models?.name,
-                      ]
-                        .filter(Boolean)
-                        .join(" ")}
-                  {line.assets?.kind === "kit" && " (kit)"}
-                </p>
-                <p className="mt-0.5 text-xs text-muted">
-                  {line.assets?.models?.make} ·{" "}
-                  {line.assets?.kind === "bulk" ? "bulk" : line.assets?.kind} ·
-                  qty {line.quantity}
-                  {line.notes ? ` · ${line.notes}` : ""}
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                {scanBadge(line) && (
-                  <span className="badge bg-page text-muted">
-                    {scanBadge(line)}
-                  </span>
-                )}
-                {line.subrent && (
-                  <span className="badge bg-amber-50 text-amber-700">
-                    subrent
-                  </span>
-                )}
-                {isPM && !frozen && (
-                  <ConfirmAction
-                    action={removeProjectLine}
-                    hidden={{ id: line.id, project_id: project.id }}
-                    trigger="Remove"
-                    triggerClassName="btn-small"
-                    title="Remove this gear line?"
-                    description="The line comes off the gear list. Scans already recorded stay in the project's history."
+  const subRentOptions = [
+    ...assetHits
+      .filter((hit) => hit.kind === "bulk")
+      .map((hit) => ({
+        id: hit.id,
+        kind: "asset" as const,
+        label: `${hit.name ?? hit.models?.name ?? "Bulk"} — bulk stock`,
+      })),
+    ...modelHits.map((model) => ({
+      id: model.id,
+      kind: "model" as const,
+      label: `${[model.make, model.name].filter(Boolean).join(" ")} — units`,
+    })),
+  ];
+
+  return (
+    <>
+      <section className="card">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h2 className="card-title">
+            Gear
+            <span className="badge ml-2 bg-page text-muted">{lines.length}</span>
+          </h2>
+        </div>
+
+        {lines.length === 0 ? (
+          <p className="muted">Nothing on the gear list yet.</p>
+        ) : (
+          <ul className="row-divide">
+            {lines.map((line) => (
+              <li
+                key={line.id}
+                className="flex flex-wrap items-center justify-between gap-3 py-2.5"
+              >
+                <div className="min-w-0">
+                  <p className="text-sm text-ink">
+                    {line.assets
+                      ? [
+                          line.assets.asset_tag,
+                          line.assets.name ?? line.assets.models?.name,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")
+                      : [line.models?.make, line.models?.name]
+                          .filter(Boolean)
+                          .join(" ")}
+                    {line.assets?.kind === "kit" && " (kit)"}
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted">
+                    {line.assets?.models?.make} ·{" "}
+                    {line.assets?.kind === "bulk" ? "bulk" : line.assets?.kind} ·
+                    qty {line.quantity}
+                    {line.notes ? ` · ${line.notes}` : ""}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  {scanBadge(line) && (
+                    <span className="badge bg-page text-muted">
+                      {scanBadge(line)}
+                    </span>
+                  )}
+                  {line.subrent && (
+                    <span className="badge bg-amber-50 text-amber-700">
+                      subrent
+                    </span>
+                  )}
+                  {isPM && !frozen && (
+                    <ConfirmAction
+                      action={removeProjectLine}
+                      hidden={{ id: line.id, project_id: project.id }}
+                      trigger="Remove"
+                      triggerClassName="btn-small"
+                      title="Remove this gear line?"
+                      description="The line comes off the gear list. Scans already recorded stay in the project's history."
+                    />
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {isPM && !frozen && (
+        <section className="card">
+          <h2 className="card-title mb-3">Add gear</h2>
+
+          <form
+            action={`/pm/projects/${project.id}`}
+            className="flex flex-wrap items-end gap-3"
+          >
+            <label>
+              <span className="label">Category</span>
+              <select name="cat" defaultValue={cat ?? ""} className="input select">
+                <option value="">All categories</option>
+                {(categories ?? []).map((category) => (
+                  <option key={category.id} value={category.id}>
+                    {catLabel(category.id)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <span className="label">Type</span>
+              <select name="kind" defaultValue={kindFilter} className="input select">
+                {KINDS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <span className="label">Search</span>
+              <input
+                name="lineq"
+                defaultValue={lineq ?? ""}
+                placeholder="Optional text filter"
+                className="input w-44"
+              />
+            </label>
+            <button className="btn-primary shrink-0">Show</button>
+          </form>
+
+          <div className="mt-4 space-y-2">
+            {assetHits.length === 0 && modelHits.length === 0 && (
+              <p className="muted">
+                {cat || kindFilter || cleanQ
+                  ? "Nothing matches those filters."
+                  : "Browse or filter to add gear."}
+              </p>
+            )}
+
+            {assetHits.map((hit) => {
+              const clash = clashByCandidate.get(hit.id) ?? null;
+              return (
+                <div
+                  key={hit.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-page px-3 py-2"
+                >
+                  <div className="min-w-0 text-sm">
+                    <span className="font-mono text-[13px] text-ink">
+                      {hit.asset_tag ?? "—"}
+                    </span>{" "}
+                    <span className="text-muted">
+                      {hit.name ?? hit.models?.name ?? ""}
+                      {hit.kind === "kit" ? " (kit)" : ""}
+                      {hit.kind === "bulk" ? ` · ${bulkFree.get(hit.id) ?? hit.quantity} free` : ""}
+                    </span>
+                  </div>
+                  {clash ? (
+                    <span className="badge bg-red-50 text-red-700">
+                      On {clash}
+                    </span>
+                  ) : hit.kind === "bulk" ? (
+                    <LineForm
+                      projectId={project.id}
+                      hidden={{ asset_id: hit.id }}
+                      maxQty={bulkFree.get(hit.id) ?? hit.quantity}
+                    />
+                  ) : (
+                    <LineForm
+                      projectId={project.id}
+                      hidden={{ asset_id: hit.id }}
+                    />
+                  )}
+                </div>
+              );
+            })}
+
+            {modelHits.map((model) => {
+              const free = unitFree.get(model.id) ?? 0;
+              return (
+                <div
+                  key={model.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-page px-3 py-2"
+                >
+                  <div className="min-w-0 text-sm">
+                    <span className="text-ink">
+                      {[model.make, model.name].filter(Boolean).join(" ")}
+                    </span>{" "}
+                    <span className="text-xs text-muted">
+                      {free} {free === 1 ? "unit" : "units"} free on these dates
+                    </span>
+                  </div>
+                  <LineForm
+                    projectId={project.id}
+                    hidden={{ model_id: model.id }}
+                    maxQty={free}
                   />
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
+                </div>
+              );
+            })}
+          </div>
+        </section>
       )}
 
       {isPM && !frozen && (
-        <div className="form-section mt-5">
-          <form
-            action={`/pm/projects/${project.id}`}
-            className="flex items-center gap-2"
-          >
-            <input
-              name="lineq"
-              defaultValue={lineq ?? ""}
-              placeholder="Search gear to add — tag, name, serial, model"
-              className="input"
-            />
-            <button className="btn-ghost shrink-0">Search</button>
-          </form>
-
-          {cleanQ && (
-            <div className="mt-3 space-y-2">
-              {assetHits.length === 0 && modelHits.length === 0 && (
-                <p className="muted">Nothing matches “{cleanQ}”.</p>
-              )}
-
-              {assetHits.map((hit) => {
-                const clash = clashByCandidate.get(hit.id) ?? null;
-                return (
-                  <div
-                    key={hit.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-page px-3 py-2"
-                  >
-                    <div className="min-w-0 text-sm">
-                      <span className="font-mono text-[13px] text-ink">
-                        {hit.asset_tag ?? "—"}
-                      </span>{" "}
-                      <span className="text-muted">
-                        {hit.name ?? hit.models?.name ?? ""}
-                        {hit.kind === "kit" ? " (kit)" : ""}
-                        {hit.kind === "bulk" ? ` · ${hit.quantity} in stock` : ""}
-                      </span>
-                    </div>
-                    {clash ? (
-                      <span className="badge bg-red-50 text-red-700">
-                        On {clash}
-                      </span>
-                    ) : (
-                      <LineForm
-                        projectId={project.id}
-                        lineq={cleanQ}
-                        hidden={{ asset_id: hit.id }}
-                      >
-                        <span className="text-xs text-muted">
-                          {hit.kind === "bulk" ? "qty from stock" : "1 unit"}
-                        </span>
-                      </LineForm>
-                    )}
-                  </div>
-                );
-              })}
-
-              {modelHits.map((model) => {
-                const free = freeUnits.get(model.id) ?? 0;
-                return (
-                  <div
-                    key={model.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-page px-3 py-2"
-                  >
-                    <div className="min-w-0 text-sm">
-                      <span className="text-ink">
-                        {[model.make, model.name].filter(Boolean).join(" ")}
-                      </span>{" "}
-                      <span className="text-xs text-muted">
-                        {free} units free on these dates
-                      </span>
-                    </div>
-                    <LineForm
-                      projectId={project.id}
-                      lineq={cleanQ}
-                      hidden={{ model_id: model.id }}
-                    >
-                      <span className="text-xs text-muted">unit count</span>
-                    </LineForm>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
+        <section className="card">
+          <h2 className="card-title mb-1">Sub-rented gear</h2>
+          <p className="muted mb-3 text-[12.5px]">
+            Running short? Add the overflow here with its details — no stock
+            limits, no clash checks.
+          </p>
+          <SubRentForm projectId={project.id} options={subRentOptions} />
+        </section>
       )}
-    </section>
+    </>
   );
 }

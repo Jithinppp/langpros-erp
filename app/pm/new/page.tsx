@@ -1,15 +1,15 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/auth";
-import { createProject } from "../actions";
+import ProjectForm from "@/components/project-form";
+import Link from "next/link";
 
 export default async function NewProjectPage({
   searchParams,
 }: {
   searchParams: Promise<{ error?: string }>;
 }) {
-  const { error } = await searchParams;
+  await searchParams;
   const profile = await getProfile();
   if (profile?.role !== "PM") redirect("/pm");
   const supabase = await createServerClient();
@@ -36,129 +36,11 @@ export default async function NewProjectPage({
         </p>
       </div>
 
-      {error && (
-        <p className="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </p>
-      )}
-
-      <form action={createProject} className="card form-stack max-w-2xl">
-        <div className="form-grid">
-          <label>
-            <span className="label">Client</span>
-            <select name="client_id" className="input select">
-              <option value="">— none —</option>
-              {(clients ?? []).map((client) => (
-                <option key={client.id} value={client.id}>
-                  {client.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span className="label">Type</span>
-            <select name="project_type_id" className="input select">
-              <option value="">— none —</option>
-              {(types ?? []).map((type) => (
-                <option key={type.id} value={type.id}>
-                  {type.name}
-                  {type.code ? ` (${type.code})` : ""}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-
-        <label>
-          <span className="label">Event name</span>
-          <input name="event_name" maxLength={160} className="input" />
-        </label>
-
-        <div className="form-grid">
-          <label>
-            <span className="label">Event start date</span>
-            <input name="event_start_date" type="datetime-local" className="input" />
-            <span className="mt-1 block text-xs text-muted">
-              The first show day and its start time.
-            </span>
-          </label>
-          <label>
-            <span className="label">Event end date</span>
-            <input name="event_end_date" type="datetime-local" className="input" />
-            <span className="mt-1 block text-xs text-muted">
-              The last show day and end time — same as start for one-day shows.
-            </span>
-          </label>
-        </div>
-
-        <div className="form-grid">
-          <label>
-            <span className="label">Load-in date</span>
-            <input name="load_in_date" type="datetime-local" className="input" />
-            <span className="mt-1 block text-xs text-muted">
-              Gear goes into the venue, at this time — before the show.
-            </span>
-          </label>
-          <label>
-            <span className="label">Load-out date</span>
-            <input name="load_out_date" type="datetime-local" className="input" />
-            <span className="mt-1 block text-xs text-muted">
-              Gear comes out, at this time — after the show.
-            </span>
-          </label>
-        </div>
-
-        <div className="form-grid">
-          <label>
-            <span className="label">Venue</span>
-            <select name="venue_id" className="input select">
-              <option value="">— none —</option>
-              {(venues ?? []).map((venue) => (
-                <option key={venue.id} value={venue.id}>
-                  {venue.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span className="label">Hall</span>
-            <input name="hall_name" maxLength={120} className="input" />
-          </label>
-        </div>
-
-        <div className="form-grid">
-          <label>
-            <span className="label">Address</span>
-            <input name="address" maxLength={240} className="input" />
-          </label>
-          <label>
-            <span className="label">City</span>
-            <input name="city" maxLength={120} className="input" />
-          </label>
-        </div>
-
-        <label>
-          <span className="label">Google Maps link</span>
-          <input
-            name="gmap_url"
-            maxLength={500}
-            placeholder="https://maps.google.com/… (optional)"
-            className="input"
-          />
-        </label>
-
-        <label>
-          <span className="label">Notes</span>
-          <textarea name="notes" rows={2} maxLength={500} className="input" />
-        </label>
-
-        <div className="form-actions">
-          <Link href="/pm" className="btn-ghost">
-            Cancel
-          </Link>
-          <button className="btn-primary">Create project</button>
-        </div>
-      </form>
+      <ProjectForm
+        clients={clients ?? []}
+        types={types ?? []}
+        venues={venues ?? []}
+      />
     </div>
   );
 }

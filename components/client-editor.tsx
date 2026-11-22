@@ -1,15 +1,21 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { updateClient } from "@/app/pm/actions";
+import { useActionState, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
+import { updateClient, type FormState } from "@/app/pm/actions";
 import { useModalScrollLock } from "@/components/use-modal-scroll-lock";
 import type { Client } from "@/lib/types";
 
 // Edit opens straight from the list; the row data is already on the page.
 export default function ClientEditor({ client }: { client: Client }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const router = useRouter();
   const { lock, unlock } = useModalScrollLock();
   const close = () => dialog.current?.close();
+  const [state, formAction, pending] = useActionState<
+    FormState,
+    FormData
+  >(updateClient, undefined);
 
   useEffect(() => {
     const el = dialog.current;
@@ -17,6 +23,14 @@ export default function ClientEditor({ client }: { client: Client }) {
     el.addEventListener("close", unlock);
     return () => el.removeEventListener("close", unlock);
   }, [unlock]);
+
+  // Close only when the save worked; errors stay visible in the dialog.
+  useEffect(() => {
+    if (state && !state.error) {
+      close();
+      router.refresh();
+    }
+  }, [state, router]);
 
   return (
     <>
@@ -52,8 +66,7 @@ export default function ClientEditor({ client }: { client: Client }) {
         }}
         className="m-auto max-h-[85vh] w-[min(40rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain rounded-2xl border border-line bg-white p-0 text-left whitespace-normal text-ink shadow-[0_16px_48px_rgba(16,17,20,0.16)] backdrop:bg-[#101114]/35"
       >
-        {/* shortcut: closes optimistically; a server error surfaces on the page, not in the dialog. */}
-        <form action={updateClient} onSubmit={close} className="p-5">
+        <form action={formAction} className="p-5">
           <h2 className="text-[15px] leading-5 font-semibold tracking-[-0.02em]">
             Edit {client.name}
           </h2>
@@ -126,11 +139,19 @@ export default function ClientEditor({ client }: { client: Client }) {
             </label>
           </div>
 
+          {state?.error && (
+            <p className="mt-4 rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-sm text-red-700">
+              {state.error}
+            </p>
+          )}
+
           <div className="form-actions">
             <button type="button" onClick={close} className="btn-ghost">
               Cancel
             </button>
-            <button className="btn-primary">Save client</button>
+            <button disabled={pending} className="btn-primary">
+              {pending ? "Saving…" : "Save client"}
+            </button>
           </div>
         </form>
       </dialog>

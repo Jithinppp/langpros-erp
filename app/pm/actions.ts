@@ -9,6 +9,9 @@ import { windowsOverlap } from "@/lib/schedule";
 import { logServerError } from "@/lib/errors";
 import type { ProjectStatus } from "@/lib/types";
 
+// Inline form state: the error renders next to the field it names.
+export type FormState = { error?: string; field?: string } | undefined;
+
 function fail(message: string, path = "/pm/new"): never {
   redirect(`${path}?error=${encodeURIComponent(message)}`);
 }
@@ -25,7 +28,10 @@ function text(formData: FormData, key: string, max: number): string | null {
 }
 
 // Job numbers are date + per-day counter, assigned by the database.
-export async function createProject(formData: FormData) {
+export async function createProject(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
   const profile = await getProfile();
   if (profile?.role !== "PM") {
     redirect("/no-access");
@@ -37,18 +43,18 @@ export async function createProject(formData: FormData) {
   const eventStart = text(formData, "event_start_date", 16);
   const eventEnd = text(formData, "event_end_date", 16);
   if (loadIn && loadOut && loadOut < loadIn) {
-    fail("Load-out can't be before load-in.");
+    return { field: "load_out_date", error: "Load-out can't be before load-in." };
   }
   // The event sits inside the load window: gear goes in before the show
   // and comes out after it.
   if (eventStart && eventEnd && eventEnd < eventStart) {
-    fail("Event end can't be before event start.");
+    return { field: "event_end_date", error: "Event end can't be before event start." };
   }
   if (loadIn && eventStart && loadIn > eventStart) {
-    fail("Load-in can't be after the event starts.");
+    return { field: "load_in_date", error: "Load-in can't be after the event starts." };
   }
   if (loadOut && eventEnd && loadOut < eventEnd) {
-    fail("Load-out can't be before the event ends.");
+    return { field: "load_out_date", error: "Load-out can't be before the event ends." };
   }
 
   const { data: n, error: counterError } = await supabase.rpc("next_job_number", {
@@ -56,7 +62,7 @@ export async function createProject(formData: FormData) {
   });
   if (counterError || !n) {
     logServerError("projects.next_job_number", counterError);
-    fail("Could not assign a job number. Nothing was saved.");
+    return { error: "Could not assign a job number. Nothing was saved." };
   }
   const jobId = formatJobNumber(localDay(), n);
 
@@ -84,7 +90,7 @@ export async function createProject(formData: FormData) {
 
   if (error || !data) {
     logServerError("projects.create", error);
-    fail("Could not save the project.");
+    return { error: "Could not save the project." };
   }
 
   revalidatePath("/pm");
@@ -121,7 +127,10 @@ export async function createProjectType(formData: FormData) {
   redirect("/pm/new");
 }
 
-export async function updateProject(formData: FormData) {
+export async function updateProject(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
   const profile = await getProfile();
   if (profile?.role !== "PM") {
     redirect("/no-access");
@@ -129,7 +138,7 @@ export async function updateProject(formData: FormData) {
   const supabase = await createServerClient();
 
   const id = text(formData, "id", 36);
-  if (!id) fail("Missing project id.");
+  if (!id) return { error: "Missing project id." };
 
   const status = formData.get("status")?.toString() as ProjectStatus | undefined;
   if (status) {
@@ -142,7 +151,7 @@ export async function updateProject(formData: FormData) {
       "cancelled",
     ];
     if (!allowed.includes(status)) {
-      fail("Unknown status.");
+      return { error: "Unknown status." };
     }
   }
 
@@ -158,39 +167,17 @@ export async function updateProject(formData: FormData) {
   const eventEnd = formData.has("event_end_date")
     ? text(formData, "event_end_date", 16)
     : undefined;
-  if (
-    (loadIn ?? loadOut) &&
-    (loadIn ?? loadOut)! < (loadOut ?? loadIn)!
-  ) {
-    redirect(
-      `/pm/projects/${id}?error=${encodeURIComponent(
-        "Load-out can't be before load-in.",
-      )}`,
-    );
+  if (loadIn && loadOut && loadOut < loadIn) {
+    return { field: "load_out_date", error: "Load-out can't be before load-in." };
   }
-  if (
-    (eventStart ?? eventEnd) &&
-    (eventStart ?? eventEnd)! > (eventEnd ?? eventStart)!
-  ) {
-    redirect(
-      `/pm/projects/${id}?error=${encodeURIComponent(
-        "Event end can't be before event start.",
-      )}`,
-    );
+  if (eventStart && eventEnd && eventEnd < eventStart) {
+    return { field: "event_end_date", error: "Event end can't be before event start." };
   }
   if (loadIn && eventStart && loadIn > eventStart) {
-    redirect(
-      `/pm/projects/${id}?error=${encodeURIComponent(
-        "Load-in can't be after the event starts.",
-      )}`,
-    );
+    return { field: "load_in_date", error: "Load-in can't be after the event starts." };
   }
   if (loadOut && eventEnd && loadOut < eventEnd) {
-    redirect(
-      `/pm/projects/${id}?error=${encodeURIComponent(
-        "Load-out can't be before the event ends.",
-      )}`,
-    );
+    return { field: "load_out_date", error: "Load-out can't be before the event ends." };
   }
 
   // Only fields the form actually posted are updated; a status-only change
@@ -222,8 +209,48 @@ export async function updateProject(formData: FormData) {
 
   if (error) {
     logServerError("projects.update", error);
+    return { error: "Could not save the changes." };
+  }
+
+  revalidatePath(`/pm/projects/${id}`);
+  revalidatePath("/pm");
+  redirect(`/pm/projects/${id}`);
+}
+
+// Status-only change, straight from the detail header: a select cannot
+// produce field errors, so it stays a plain redirecting action.
+export async function setProjectStatus(formData: FormData) {
+  const profile = await getProfile();
+  if (profile?.role !== "PM") {
+    redirect("/no-access");
+  }
+  const supabase = await createServerClient();
+
+  const id = text(formData, "id", 36);
+  const status = formData.get("status")?.toString() as ProjectStatus | undefined;
+  if (!id || !status) {
+    redirect(`/pm/projects/${id ?? ""}`);
+  }
+  const allowed: ProjectStatus[] = [
+    "draft",
+    "confirmed",
+    "prep",
+    "on_site",
+    "completed",
+    "cancelled",
+  ];
+  if (!allowed.includes(status)) {
+    redirect(`/pm/projects/${id}`);
+  }
+
+  const { error } = await supabase
+    .from("projects")
+    .update({ status })
+    .eq("id", id);
+  if (error) {
+    logServerError("projects.setStatus", error);
     redirect(
-      `/pm/projects/${id}?error=${encodeURIComponent("Could not save the changes.")}`,
+      `/pm/projects/${id}?error=${encodeURIComponent("Could not change the status.")}`,
     );
   }
 
@@ -330,7 +357,10 @@ const active = (project: { status: ProjectStatus }) =>
 // One line = one asset (serialized, kit, bulk with a count) or one model
 // count (numbered units, or subrented bulk). Own lines must fit the window;
 // subrent lines bypass every availability rule.
-export async function addProjectLine(formData: FormData) {
+export async function addProjectLine(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
   const profile = await getProfile();
   if (profile?.role !== "PM") {
     redirect("/no-access");
@@ -343,21 +373,13 @@ export async function addProjectLine(formData: FormData) {
   const quantity = Number(formData.get("quantity") ?? 1);
   const subrent = formData.get("subrent") === "on";
   const notes = text(formData, "notes", 200);
-  const detail = `/pm/projects/${projectId ?? ""}`;
-  // Rejections keep the picker search so the PM does not retype it.
-  const lineq = text(formData, "lineq", 120) ?? "";
-  function failLine(message: string): never {
-    redirect(
-      `${detail}?error=${encodeURIComponent(message)}&lineq=${encodeURIComponent(lineq)}`,
-    );
-  }
 
-  if (!projectId) fail("Missing project.", "/pm");
+  if (!projectId) return { error: "Missing project." };
   if (Boolean(assetId) === Boolean(modelId)) {
-    failLine("Pick exactly one asset or model.");
+    return { error: "Pick exactly one asset or model." };
   }
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > 10000) {
-    failLine("Quantity must be a whole number from 1 to 10000.");
+    return { error: "Quantity must be a whole number from 1 to 10000." };
   }
 
   const { data: project } = await supabase
@@ -365,9 +387,9 @@ export async function addProjectLine(formData: FormData) {
     .select("id, status, load_in_date, load_out_date")
     .eq("id", projectId)
     .single();
-  if (!project) fail("That project was not found.", "/pm");
+  if (!project) return { error: "That project was not found." };
   if (!active(project)) {
-    failLine("That project is completed or cancelled.");
+    return { error: "That project is completed or cancelled." };
   }
 
   // Duplicates: an asset appears once; a model carries one own line (subrent
@@ -379,7 +401,7 @@ export async function addProjectLine(formData: FormData) {
       .eq("project_id", projectId)
       .eq("asset_id", assetId)
       .maybeSingle();
-    if (dup) failLine("This asset is already on the gear list.");
+    if (dup) return { error: "This asset is already on the gear list." };
   } else if (!subrent) {
     const { data: dup } = await supabase
       .from("project_items")
@@ -388,7 +410,7 @@ export async function addProjectLine(formData: FormData) {
       .eq("model_id", modelId!)
       .eq("subrent", false)
       .maybeSingle();
-    if (dup) failLine("This model already has an own line.");
+    if (dup) return { error: "This model already has an own line." };
   }
 
   // What overlapping, still-active projects already committed of one asset
@@ -421,7 +443,7 @@ export async function addProjectLine(formData: FormData) {
       .select("id, parent_kit_id, kind, quantity")
       .eq("id", assetId)
       .single();
-    if (!asset) failLine("That asset was not found.");
+    if (!asset) return { error: "That asset was not found." };
 
     if (asset.kind === "serialized" || asset.kind === "kit") {
       // The clash check sees through kit membership both ways: a kit's child
@@ -453,20 +475,18 @@ export async function addProjectLine(formData: FormData) {
           ),
       );
       if (hit?.projects) {
-        fail(
-          `Already on ${hit.projects.job_id} (${hit.projects.load_in_date ?? "?"} → ${hit.projects.load_out_date ?? "?"}).`,
-          detail,
-        );
+        return {
+          error: `Already on ${hit.projects.job_id} (${hit.projects.load_in_date?.slice(0, 10) ?? "?"} → ${hit.projects.load_out_date?.slice(0, 10) ?? "?"}).`,
+        };
       }
     } else {
       // Bulk: own quantity minus what overlapping jobs already took.
       const rows = await committedOnWindow("asset", assetId);
       const committed = rows.reduce((sum, row) => sum + row.quantity, 0);
       if ((asset.quantity ?? 0) - committed < quantity) {
-        fail(
-          `Only ${Math.max(0, (asset.quantity ?? 0) - committed)} in stock on these dates — put the rest on a subrent line.`,
-          detail,
-        );
+        return {
+          error: `Only ${Math.max(0, (asset.quantity ?? 0) - committed)} in stock on these dates — put the rest in the sub-rented section below.`,
+        };
       }
     }
   }
@@ -481,10 +501,9 @@ export async function addProjectLine(formData: FormData) {
     const rows = await committedOnWindow("model", modelId);
     const committed = rows.reduce((sum, row) => sum + row.quantity, 0);
     if ((own ?? 0) - committed < quantity) {
-      fail(
-        `Only ${Math.max(0, (own ?? 0) - committed)} free on these dates — put the rest on a subrent line.`,
-        detail,
-      );
+      return {
+        error: `Only ${Math.max(0, (own ?? 0) - committed)} free on these dates — put the rest in the sub-rented section below.`,
+      };
     }
   }
 
@@ -498,11 +517,11 @@ export async function addProjectLine(formData: FormData) {
   });
   if (error) {
     logServerError("projectItems.create", error);
-    failLine("Could not add that line.");
+    return { error: "Could not add that line." };
   }
 
-  revalidatePath(detail);
-  redirect(detail);
+  revalidatePath(`/pm/projects/${projectId}`);
+  return {};
 }
 
 export async function removeProjectLine(formData: FormData) {
@@ -532,7 +551,10 @@ export async function removeProjectLine(formData: FormData) {
   redirect(detail);
 }
 
-export async function createClient(formData: FormData) {
+export async function createClient(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
   const profile = await getProfile();
   if (profile?.role !== "PM") {
     redirect("/no-access");
@@ -540,7 +562,7 @@ export async function createClient(formData: FormData) {
   const supabase = await createServerClient();
 
   const name = text(formData, "name", 120);
-  if (!name) fail("Give the client a name.", "/pm/clients");
+  if (!name) return { field: "name", error: "Give the client a name." };
 
   const { error } = await supabase.from("clients").insert({
     name,
@@ -552,15 +574,18 @@ export async function createClient(formData: FormData) {
   });
   if (error) {
     logServerError("clients.create", error);
-    fail("Could not save the client.", "/pm/clients");
+    return { error: "Could not save the client." };
   }
 
   revalidatePath("/pm/clients");
   revalidatePath("/pm/new");
-  redirect("/pm/clients");
+  return {};
 }
 
-export async function updateClient(formData: FormData) {
+export async function updateClient(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
   const profile = await getProfile();
   if (profile?.role !== "PM") {
     redirect("/no-access");
@@ -568,12 +593,15 @@ export async function updateClient(formData: FormData) {
   const supabase = await createServerClient();
 
   const id = text(formData, "id", 36);
-  if (!id) fail("Missing client id.", "/pm/clients");
+  if (!id) return { error: "Missing client id." };
+
+  const name = text(formData, "name", 120);
+  if (!name) return { field: "name", error: "Give the client a name." };
 
   const { error } = await supabase
     .from("clients")
     .update({
-      name: text(formData, "name", 120),
+      name,
       contact: text(formData, "contact", 120),
       phones: text(formData, "phones", 500),
       website: text(formData, "website", 240),
@@ -584,12 +612,12 @@ export async function updateClient(formData: FormData) {
 
   if (error) {
     logServerError("clients.update", error);
-    fail("Could not save the changes.", "/pm/clients");
+    return { error: "Could not save the changes." };
   }
 
   revalidatePath("/pm/clients");
   revalidatePath("/pm/new");
-  redirect("/pm/clients");
+  return {};
 }
 
 export async function createVenue(formData: FormData) {

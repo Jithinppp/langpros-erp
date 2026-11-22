@@ -1,7 +1,7 @@
 import { createServerClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/auth";
 import ClientEditor from "@/components/client-editor";
-import { createClient } from "../actions";
+import ClientForm from "@/components/client-form";
 import type { Client } from "@/lib/types";
 
 const phoneList = (client: Client) =>
@@ -47,52 +47,7 @@ export default async function ClientsPage({
       {isPM && (
         <section className="card">
           <h2 className="card-title mb-3">Add client</h2>
-          <form action={createClient} className="form-stack">
-            <div className="form-grid">
-              <label>
-                <span className="label">Name</span>
-                <input name="name" required maxLength={120} className="input" />
-              </label>
-              <label>
-                <span className="label">Contact</span>
-                <input name="contact" maxLength={120} className="input" />
-              </label>
-            </div>
-            <div className="form-grid">
-              <label>
-                <span className="label">Phone numbers</span>
-                <textarea
-                  name="phones"
-                  rows={2}
-                  maxLength={500}
-                  placeholder="One per line"
-                  className="input"
-                />
-              </label>
-              <div className="space-y-4">
-                <label>
-                  <span className="label">Email</span>
-                  <input name="email" type="email" maxLength={160} className="input" />
-                </label>
-                <label>
-                  <span className="label">Website</span>
-                  <input
-                    name="website"
-                    maxLength={240}
-                    placeholder="https://…"
-                    className="input"
-                  />
-                </label>
-              </div>
-            </div>
-            <label>
-              <span className="label">Notes</span>
-              <textarea name="notes" rows={2} maxLength={500} className="input" />
-            </label>
-            <div className="form-actions">
-              <button className="btn-primary">Add client</button>
-            </div>
-          </form>
+          <ClientForm />
         </section>
       )}
 

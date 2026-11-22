@@ -1,0 +1,203 @@
+"use client";
+
+import { useActionState } from "react";
+import { updateProject, type FormState } from "@/app/pm/actions";
+
+function FieldError({ state, field }: { state: FormState; field: string }) {
+  if (state?.field !== field) return null;
+  return <p className="mt-1 text-xs text-red-700">{state.error}</p>;
+}
+
+// Edit details: errors land under the field that caused them.
+export default function ProjectDetailsForm({
+  project,
+  clients,
+  venues,
+}: {
+  project: {
+    id: string;
+    event_name: string | null;
+    event_start_date: string | null;
+    event_end_date: string | null;
+    load_in_date: string | null;
+    load_out_date: string | null;
+    client_id: string | null;
+    venue_id: string | null;
+    hall_name: string | null;
+    address: string | null;
+    city: string | null;
+    gmap_url: string | null;
+    notes: string | null;
+  };
+  clients: { id: string; name: string }[];
+  venues: { id: string; name: string }[];
+}) {
+  const [state, formAction, pending] = useActionState<
+    FormState,
+    FormData
+  >(updateProject, undefined);
+
+  return (
+    <form action={formAction} className="form-stack max-w-2xl">
+      <input type="hidden" name="id" value={project.id} />
+      <div className="form-grid">
+        <label>
+          <span className="label">Event name</span>
+          <input
+            name="event_name"
+            defaultValue={project.event_name ?? ""}
+            maxLength={160}
+            className="input"
+          />
+        </label>
+        <label>
+          <span className="label">Client</span>
+          <select
+            name="client_id"
+            defaultValue={project.client_id ?? ""}
+            className="input select"
+          >
+            <option value="">— none —</option>
+            {clients.map((client) => (
+              <option key={client.id} value={client.id}>
+                {client.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div className="form-grid">
+        <label>
+          <span className="label">Event start</span>
+          <input
+            name="event_start_date"
+            type="datetime-local"
+            defaultValue={project.event_start_date?.slice(0, 16) ?? ""}
+            className="input"
+          />
+          <span className="mt-1 block text-xs text-muted">
+            The first show day and its start time.
+          </span>
+          <FieldError state={state} field="event_start_date" />
+        </label>
+        <label>
+          <span className="label">Event end</span>
+          <input
+            name="event_end_date"
+            type="datetime-local"
+            defaultValue={project.event_end_date?.slice(0, 16) ?? ""}
+            className="input"
+          />
+          <span className="mt-1 block text-xs text-muted">
+            The last show day and end time — same as start for one-day shows.
+          </span>
+          <FieldError state={state} field="event_end_date" />
+        </label>
+      </div>
+      <div className="form-grid">
+        <label>
+          <span className="label">Load-in</span>
+          <input
+            name="load_in_date"
+            type="datetime-local"
+            defaultValue={project.load_in_date?.slice(0, 16) ?? ""}
+            className="input"
+          />
+          <span className="mt-1 block text-xs text-muted">
+            Gear goes into the venue, at this time — before the show.
+          </span>
+          <FieldError state={state} field="load_in_date" />
+        </label>
+        <label>
+          <span className="label">Load-out</span>
+          <input
+            name="load_out_date"
+            type="datetime-local"
+            defaultValue={project.load_out_date?.slice(0, 16) ?? ""}
+            className="input"
+          />
+          <span className="mt-1 block text-xs text-muted">
+            Gear comes out, at this time — after the show.
+          </span>
+          <FieldError state={state} field="load_out_date" />
+        </label>
+      </div>
+      <div className="form-grid">
+        <label>
+          <span className="label">Venue</span>
+          <select
+            name="venue_id"
+            defaultValue={project.venue_id ?? ""}
+            className="input select"
+          >
+            <option value="">— none —</option>
+            {venues.map((venue) => (
+              <option key={venue.id} value={venue.id}>
+                {venue.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span className="label">Hall</span>
+          <input
+            name="hall_name"
+            defaultValue={project.hall_name ?? ""}
+            maxLength={120}
+            className="input"
+          />
+        </label>
+      </div>
+      <div className="form-grid">
+        <label>
+          <span className="label">Address</span>
+          <input
+            name="address"
+            defaultValue={project.address ?? ""}
+            maxLength={240}
+            className="input"
+          />
+        </label>
+        <label>
+          <span className="label">City</span>
+          <input
+            name="city"
+            defaultValue={project.city ?? ""}
+            maxLength={120}
+            className="input"
+          />
+        </label>
+      </div>
+      <label>
+        <span className="label">Google Maps link</span>
+        <input
+          name="gmap_url"
+          defaultValue={project.gmap_url ?? ""}
+          maxLength={500}
+          placeholder="https://maps.google.com/… (optional)"
+          className="input"
+        />
+      </label>
+      <label>
+        <span className="label">Notes</span>
+        <textarea
+          name="notes"
+          rows={2}
+          maxLength={500}
+          defaultValue={project.notes ?? ""}
+          className="input"
+        />
+      </label>
+
+      {state?.error && !state.field && (
+        <p className="text-sm text-red-700">{state.error}</p>
+      )}
+
+      <div className="form-actions justify-end">
+        <button disabled={pending} className="btn-primary">
+          {pending ? "Saving…" : "Save details"}
+        </button>
+      </div>
+    </form>
+  );
+}

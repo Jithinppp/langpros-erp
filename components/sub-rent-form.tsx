@@ -1,0 +1,84 @@
+"use client";
+
+import { useActionState, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { addProjectLine, type FormState } from "@/app/pm/actions";
+
+// The separate sub-rented section: no stock limits, no clash checks — just
+// what is being rented in and from whom.
+export default function SubRentForm({
+  projectId,
+  options,
+}: {
+  projectId: string;
+  options: { id: string; label: string; kind: "asset" | "model" }[];
+}) {
+  const router = useRouter();
+  const [state, formAction, pending] = useActionState<
+    FormState,
+    FormData
+  >(addProjectLine, undefined);
+  const [target, setTarget] = useState(options[0] ? `${options[0].kind}:${options[0].id}` : "");
+
+  useEffect(() => {
+    if (state && !state.error) router.refresh();
+  }, [state, router]);
+
+  const [kind, id] = target.split(":");
+
+  return (
+    <form action={formAction} className="form-stack">
+      <input type="hidden" name="project_id" value={projectId} />
+      <input type="hidden" name="subrent" value="on" />
+      {/* Exactly one of the two, matching the line's target. */}
+      {kind === "asset" && <input type="hidden" name="asset_id" value={id} />}
+      {kind === "model" && <input type="hidden" name="model_id" value={id} />}
+
+      <div className="form-grid">
+        <label>
+          <span className="label">Item</span>
+          <select
+            value={target}
+            onChange={(event) => setTarget(event.target.value)}
+            className="input select"
+          >
+            {options.map((option) => (
+              <option key={option.id} value={`${option.kind}:${option.id}`}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span className="label">Quantity</span>
+          <input
+            name="quantity"
+            type="number"
+            min={1}
+            max={10000}
+            defaultValue={1}
+            required
+            className="input"
+          />
+        </label>
+      </div>
+      <label>
+        <span className="label">Details (supplier, cost, notes)</span>
+        <input
+          name="notes"
+          maxLength={200}
+          placeholder="Rented from … · cost · pickup day"
+          className="input"
+        />
+      </label>
+      <div className="form-actions justify-end">
+        <button disabled={pending} className="btn-primary">
+          {pending ? "Adding…" : "Add sub-rented item"}
+        </button>
+      </div>
+      {state?.error && (
+        <p className="text-right text-xs text-red-700">{state.error}</p>
+      )}
+    </form>
+  );
+}

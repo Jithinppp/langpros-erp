@@ -1,9 +1,11 @@
 import { notFound } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/auth";
-import { updateProject, assignTech, removeTech } from "../../actions";
+import { setProjectStatus, assignTech, removeTech } from "../../actions";
 import { formatWhen } from "@/lib/when";
 import DetailGrid from "@/components/detail-grid";
+import ProjectDetailsForm from "@/components/project-details-form";
+import ConfirmAction from "@/components/confirm-action";
 import GearSection from "./gear";
 import type { ProjectStatus } from "@/lib/types";
 
@@ -54,10 +56,15 @@ export default async function ProjectDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string; lineq?: string }>;
+  searchParams: Promise<{
+    error?: string;
+    lineq?: string;
+    cat?: string;
+    kind?: string;
+  }>;
 }) {
   const { id } = await params;
-  const { error, lineq } = await searchParams;
+  const { error, lineq, cat, kind } = await searchParams;
   const supabase = await createServerClient();
   const profile = await getProfile();
   const isPM = profile?.role === "PM";
@@ -194,7 +201,7 @@ export default async function ProjectDetailPage({
       {isPM && (
         <section className="card">
           <h2 className="card-title mb-3">Status</h2>
-          <form action={updateProject} className="flex flex-wrap items-end gap-3">
+          <form action={setProjectStatus} className="flex flex-wrap items-end gap-3">
             <input type="hidden" name="id" value={project.id} />
             <label>
               <span className="label">Set status</span>
@@ -218,156 +225,25 @@ export default async function ProjectDetailPage({
       {isPM && !frozen && (
         <section className="card">
           <h2 className="card-title mb-3">Edit details</h2>
-          <form action={updateProject} className="form-stack max-w-2xl">
-            <input type="hidden" name="id" value={project.id} />
-            <div className="form-grid">
-              <label>
-                <span className="label">Event name</span>
-                <input
-                  name="event_name"
-                  defaultValue={project.event_name ?? ""}
-                  maxLength={160}
-                  className="input"
-                />
-              </label>
-              <label>
-                <span className="label">Client</span>
-                <select
-                  name="client_id"
-                  defaultValue={project.client_id ?? ""}
-                  className="input select"
-                >
-                  <option value="">— none —</option>
-                  {(clients ?? []).map((client) => (
-                    <option key={client.id} value={client.id}>
-                      {client.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-            <div className="form-grid">
-              <label>
-                <span className="label">Event start date</span>
-                <input
-                  name="event_start_date"
-                  type="datetime-local"
-                  defaultValue={project.event_start_date?.slice(0, 16) ?? ""}
-                  className="input"
-                />
-                <span className="mt-1 block text-xs text-muted">
-                  The first show day and its start time.
-                </span>
-              </label>
-              <label>
-                <span className="label">Event end date</span>
-                <input
-                  name="event_end_date"
-                  type="datetime-local"
-                  defaultValue={project.event_end_date?.slice(0, 16) ?? ""}
-                  className="input"
-                />
-                <span className="mt-1 block text-xs text-muted">
-                  The last show day and end time — same as start for one-day shows.
-                </span>
-              </label>
-            </div>
-            <div className="form-grid">
-              <label>
-                <span className="label">Load-in date</span>
-                <input
-                  name="load_in_date"
-                  type="datetime-local"
-                  defaultValue={project.load_in_date?.slice(0, 16) ?? ""}
-                  className="input"
-                />
-                <span className="mt-1 block text-xs text-muted">
-                  Gear goes into the venue, at this time — before the show.
-                </span>
-              </label>
-              <label>
-                <span className="label">Load-out date</span>
-                <input
-                  name="load_out_date"
-                  type="datetime-local"
-                  defaultValue={project.load_out_date?.slice(0, 16) ?? ""}
-                  className="input"
-                />
-                <span className="mt-1 block text-xs text-muted">
-                  Gear comes out, at this time — after the show.
-                </span>
-              </label>
-            </div>
-            <div className="form-grid">
-              <label>
-                <span className="label">Venue</span>
-                <select
-                  name="venue_id"
-                  defaultValue={project.venue_id ?? ""}
-                  className="input select"
-                >
-                  <option value="">— none —</option>
-                  {(venues ?? []).map((venue) => (
-                    <option key={venue.id} value={venue.id}>
-                      {venue.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                <span className="label">Hall</span>
-                <input
-                  name="hall_name"
-                  defaultValue={project.hall_name ?? ""}
-                  maxLength={120}
-                  className="input"
-                />
-              </label>
-            </div>
-            <div className="form-grid">
-              <label>
-                <span className="label">Address</span>
-                <input
-                  name="address"
-                  defaultValue={project.address ?? ""}
-                  maxLength={240}
-                  className="input"
-                />
-              </label>
-              <label>
-                <span className="label">City</span>
-                <input
-                  name="city"
-                  defaultValue={project.city ?? ""}
-                  maxLength={120}
-                  className="input"
-                />
-              </label>
-            </div>
-            <label>
-              <span className="label">Google Maps link</span>
-              <input
-                name="gmap_url"
-                defaultValue={project.gmap_url ?? ""}
-                maxLength={500}
-                placeholder="https://maps.google.com/… (optional)"
-                className="input"
-              />
-            </label>
-            <label>
-              <span className="label">Notes</span>
-              <textarea
-                name="notes"
-                rows={2}
-                maxLength={500}
-                defaultValue={project.notes ?? ""}
-                className="input"
-              />
-            </label>
-            <div className="form-actions justify-end">
-              <button className="btn-primary">Save details</button>
-            </div>
-          </form>
+          <ProjectDetailsForm
+            project={{
+              id: project.id,
+              event_name: project.event_name,
+              event_start_date: project.event_start_date,
+              event_end_date: project.event_end_date,
+              load_in_date: project.load_in_date,
+              load_out_date: project.load_out_date,
+              client_id: project.client_id,
+              venue_id: project.venue_id,
+              hall_name: project.hall_name,
+              address: project.address,
+              city: project.city,
+              gmap_url: project.gmap_url,
+              notes: project.notes,
+            }}
+            clients={clients ?? []}
+            venues={venues ?? []}
+          />
         </section>
       )}
 
@@ -390,11 +266,15 @@ export default async function ProjectDetailPage({
               >
                 <span className="text-sm text-ink">{member.name ?? "—"}</span>
                 {isPM && !frozen && (
-                  <form action={removeTech}>
-                    <input type="hidden" name="project_id" value={project.id} />
-                    <input type="hidden" name="user_id" value={member.id} />
-                    <button className="btn-small">Remove</button>
-                  </form>
+                  <ConfirmAction
+                    action={removeTech}
+                    hidden={{ project_id: project.id, user_id: member.id }}
+                    trigger="Remove"
+                    triggerClassName="btn-small"
+                    title={`Remove ${member.name ?? "this technician"}?`}
+                    description="They can no longer scan for this project. Their recorded scans stay."
+                    confirmLabel="Remove technician"
+                  />
                 )}
               </li>
             ))}
@@ -427,6 +307,8 @@ export default async function ProjectDetailPage({
           load_out_date: project.load_out_date,
         }}
         isPM={isPM}
+        cat={cat}
+        kind={kind}
         lineq={lineq}
       />
     </div>
