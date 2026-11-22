@@ -41,10 +41,6 @@ export default async function AvailabilityView({
       <div>
         <p className="section-label">Availability</p>
         <h1 className="page-title mt-1">Availability</h1>
-        <p className="muted mt-1">
-          What is free to promise, per period, after the jobs that already
-          claimed from it.
-        </p>
       </div>
 
       <form action={area} className="flex flex-wrap items-end gap-3">
