@@ -149,7 +149,7 @@ function editableFields(formData: FormData, kind: AssetKind) {
       min: 0,
       max: 100000000,
     }),
-    vendor: text(formData, "vendor", 120),
+    supplier_id: text(formData, "supplier_id", 36),
     invoice_no: text(formData, "invoice_no", 60),
     case_number: text(formData, "case_number", 60),
     warranty_until: date(formData, "warranty_until", "Warranty until"),

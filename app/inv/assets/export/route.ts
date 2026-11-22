@@ -15,7 +15,7 @@ type ExportRow = {
   ownership: string;
   purchase_date: string | null;
   purchase_cost: number | null;
-  vendor: string | null;
+  suppliers: { name: string | null } | null;
   invoice_no: string | null;
   case_number: string | null;
   warranty_until: string | null;
@@ -39,7 +39,7 @@ export async function GET(request: Request) {
       supabase
         .from("assets")
         .select(
-          "asset_tag, kind, name, serial_number, quantity, min_stock, status, condition, ownership, purchase_date, purchase_cost, vendor, invoice_no, case_number, warranty_until, notes, models(name, make, categories(name)), locations(name), parent:assets!parent_kit_id(asset_tag)",
+          "asset_tag, kind, name, serial_number, quantity, min_stock, status, condition, ownership, purchase_date, purchase_cost, invoice_no, case_number, warranty_until, notes, models(name, make, categories(name)), locations(name), suppliers(name), parent:assets!parent_kit_id(asset_tag)",
         )
         .order("asset_tag")
         // Bulk rows share a null tag; id keeps paging stable so no row is
@@ -70,7 +70,7 @@ export async function GET(request: Request) {
         a.parent?.[0]?.asset_tag ?? "",
         a.purchase_date ?? "",
         a.purchase_cost != null ? String(a.purchase_cost) : "",
-        a.vendor ?? "",
+        a.suppliers?.name ?? "",
         a.invoice_no ?? "",
         a.case_number ?? "",
         a.warranty_until ?? "",

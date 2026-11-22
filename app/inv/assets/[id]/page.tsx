@@ -43,15 +43,16 @@ export default async function AssetDetailPage({
   const { maint, error } = await searchParams;
   const supabase = await createServerClient();
 
-  const [asset, categories, locations, images, schedules, records] =
+  const [asset, categories, locations, suppliers, images, schedules, records] =
     await Promise.all([
       supabase
         .from("assets")
-        .select("*, models(id, name), locations(id, name)")
+        .select("*, models(id, name), locations(id, name), suppliers(name)")
         .eq("id", id)
         .single(),
       supabase.from("categories").select("*").order("name"),
       supabase.from("locations").select("id, name").order("name"),
+      supabase.from("suppliers").select("id, name").order("name"),
       supabase
         .from("asset_images")
         .select("*")
@@ -127,7 +128,7 @@ export default async function AssetDetailPage({
     { label: "Condition", value: a.condition },
     { label: "Ownership", value: a.ownership },
     { label: "Location", value: locationName },
-    { label: "Vendor", value: a.vendor },
+    { label: "Supplier", value: a.suppliers?.name ?? null },
     { label: "Invoice no", value: a.invoice_no },
     { label: "Case number", value: a.case_number },
     { label: "Purchase date", value: a.purchase_date },
@@ -174,6 +175,7 @@ export default async function AssetDetailPage({
               modelCategoryId={model?.category_id ?? null}
               modelName={modelName}
               locations={locations.data ?? []}
+              suppliers={suppliers.data ?? []}
             />
             <ConfirmAction
               action={deleteAsset}

@@ -13,9 +13,10 @@ export default async function NewAssetPage({
   const initialKind: AssetKind =
     kind === "kit" ? "kit" : "serialized";
   const supabase = await createServerClient();
-  const [categories, locations] = await Promise.all([
+  const [categories, locations, suppliers] = await Promise.all([
     supabase.from("categories").select("*").order("name"),
     supabase.from("locations").select("id, name").order("name"),
+    supabase.from("suppliers").select("id, name").order("name"),
   ]);
 
   return (
@@ -31,6 +32,7 @@ export default async function NewAssetPage({
           action={createAsset}
           categories={categoryOptions(categories.data ?? [])}
           locations={locations.data ?? []}
+          suppliers={suppliers.data ?? []}
           submitLabel={initialKind === "kit" ? "Create kit" : "Create asset"}
           initialKind={initialKind}
         />

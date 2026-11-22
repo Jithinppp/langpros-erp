@@ -31,6 +31,7 @@ export default function AssetForm({
   modelCategoryId,
   modelName,
   locations,
+  suppliers,
   submitLabel,
   cancelHref = "/inv/assets",
   onCancel,
@@ -45,6 +46,7 @@ export default function AssetForm({
   modelCategoryId?: string | null;
   modelName?: string | null;
   locations: Option[];
+  suppliers: Option[];
   submitLabel: string;
   cancelHref?: string;
   onCancel?: () => void;
@@ -217,13 +219,19 @@ export default function AssetForm({
         <p className="section-label">Purchase & documents</p>
         <div className="form-grid">
           <label>
-            <span className="label">Vendor</span>
-            <input
-              name="vendor"
-              defaultValue={initial?.vendor ?? ""}
-              maxLength={120}
-              className="input"
-            />
+            <span className="label">Supplier</span>
+            <select
+              name="supplier_id"
+              defaultValue={initial?.supplier_id ?? ""}
+              className="input select"
+            >
+              <option value="">— none —</option>
+              {suppliers.map((supplier) => (
+                <option key={supplier.id} value={supplier.id}>
+                  {supplier.name}
+                </option>
+              ))}
+            </select>
           </label>
 
           <label>

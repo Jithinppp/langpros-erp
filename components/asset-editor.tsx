@@ -14,12 +14,14 @@ export default function AssetEditor({
   modelCategoryId,
   modelName,
   locations,
+  suppliers,
 }: {
   asset: Asset;
   categories: { id: string; path: string }[];
   modelCategoryId?: string | null;
   modelName?: string | null;
   locations: Option[];
+  suppliers: Option[];
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const { lock, unlock } = useModalScrollLock();
@@ -63,6 +65,7 @@ export default function AssetEditor({
               modelCategoryId={modelCategoryId}
               modelName={modelName}
               locations={locations}
+              suppliers={suppliers}
               submitLabel="Save changes"
               onCancel={() => dialog.current?.close()}
             />

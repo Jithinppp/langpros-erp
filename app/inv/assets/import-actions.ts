@@ -86,7 +86,8 @@ export async function importAssets(
 
   const supabase = await createServerClient();
 
-  const [categoriesRes, modelsRes, locationsRes, assetsRes] = await Promise.all([
+  const [categoriesRes, modelsRes, locationsRes, suppliersRes, assetsRes] =
+    await Promise.all([
     fetchAllRows<CategoryRow>((from, to) =>
       supabase
         .from("categories")
@@ -102,6 +103,9 @@ export async function importAssets(
     ),
     fetchAllRows<{ id: string; name: string }>((from, to) =>
       supabase.from("locations").select("id, name").range(from, to),
+    ),
+    fetchAllRows<{ id: string; name: string }>((from, to) =>
+      supabase.from("suppliers").select("id, name").range(from, to),
     ),
     fetchAllRows<{
       id: string;
@@ -120,7 +124,7 @@ export async function importAssets(
 
   // Without the catalog, every lookup misses and the import would create
   // duplicate categories, models, locations and assets. Stop before writing.
-  const lookupError = [categoriesRes, modelsRes, locationsRes, assetsRes].find(
+  const lookupError = [categoriesRes, modelsRes, locationsRes, suppliersRes, assetsRes].find(
     (result) => result.error,
   );
   if (lookupError) {
@@ -229,7 +233,30 @@ export async function importAssets(
     return data.id as string;
   };
 
-  const ensureLocation = async (name: string): Promise<string | null> => {
+  // Suppliers arrive as names; find or create by name, case-insensitive.
+  const supplierBy = new Map<string, string>(
+    ((suppliersRes.data ?? []) as { id: string; name: string }[]).map((row) => [
+      row.name.trim().toLowerCase(),
+      row.id,
+    ]),
+  );
+  const ensureSupplier = async (name: string): Promise<string | null> => {
+    if (!name?.trim()) return null;
+    const key = name.trim().toLowerCase();
+    if (key === "") return null;
+    const found = supplierBy.get(key);
+    if (found) return found;
+    const { data, error } = await supabase
+      .from("suppliers")
+      .insert({ name: name.trim() })
+      .select("id")
+      .single();
+    if (error || !data) throw new Error(`Could not create the supplier ${name}.`);
+    supplierBy.set(key, data.id as string);
+    return data.id as string;
+  };
+
+const ensureLocation = async (name: string): Promise<string | null> => {
     if (!name) return null;
     const found = locations.get(name.toLowerCase());
     if (found) return found;
@@ -308,7 +335,7 @@ export async function importAssets(
         parent_kit_id: parentKitId,
         purchase_date: row.purchase_date || null,
         purchase_cost: row.purchase_cost,
-        vendor: row.vendor || null,
+        supplier_id: await ensureSupplier(row.vendor),
         invoice_no: row.invoice_no || null,
         case_number: row.case_number || null,
         warranty_until: row.warranty_until || null,

@@ -90,12 +90,23 @@ export type Asset = {
   parent_kit_id: string | null;
   purchase_date: string | null;
   purchase_cost: number | null;
-  vendor: string | null;
+  supplier_id: string | null;
   invoice_no: string | null;
   case_number: string | null;
   warranty_until: string | null;
   notes: string | null;
   custom_fields: Record<string, unknown>;
+  created_at: string;
+  updated_at: string;
+};
+
+export type Supplier = {
+  id: string;
+  name: string;
+  contact: string | null;
+  phone: string | null;
+  email: string | null;
+  notes: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -323,6 +334,12 @@ export interface Database {
             referencedRelation: "assets";
             referencedColumns: ["id"];
           },
+          {
+            foreignKeyName: "assets_supplier_id_fkey";
+            columns: ["supplier_id"];
+            referencedRelation: "suppliers";
+            referencedColumns: ["id"];
+          },
         ]
       >;
       asset_images: Table<AssetImage>;
@@ -422,6 +439,7 @@ export interface Database {
       >;
       unit_cases: Table<UnitCase>;
       venues: Table<Venue>;
+      suppliers: Table<Supplier>;
       maintenance_schedules: Table<
         MaintenanceSchedule,
         [
