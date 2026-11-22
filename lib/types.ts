@@ -246,6 +246,7 @@ export type NumberedUnit = {
   location_id: string | null;
   status: AssetStatus;
   notes: string | null;
+  case_id: string | null;
   deleted_at: string | null;
   created_at: string;
   updated_at: string;
