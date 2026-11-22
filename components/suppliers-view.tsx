@@ -81,7 +81,7 @@ export default async function SuppliersView({
       ) : (
         <section className="card overflow-x-auto p-0">
           <div className="min-w-[680px]">
-            <div className="grid grid-cols-[1.3fr_1fr_0.8fr_0.4fr_2.5rem] items-center bg-page text-sm">
+            <div className="grid grid-cols-[1.3fr_1fr_0.8fr_0.4fr_4.5rem] items-center bg-page text-sm">
               <span className="px-4 py-2 font-medium">Supplier</span>
               <span className="px-4 py-2 font-medium">Contacts</span>
               <span className="px-4 py-2 font-medium">Email</span>
@@ -91,7 +91,7 @@ export default async function SuppliersView({
             {suppliers.map((supplier) => (
               <div
                 key={supplier.id}
-                className="grid grid-cols-[1.3fr_1fr_0.8fr_0.4fr_2.5rem] items-center border-t border-line"
+                className="grid grid-cols-[1.3fr_1fr_0.8fr_0.4fr_4.5rem] items-center border-t border-line"
               >
                 <DetailEditModal
                   wrapperClassName="contents"
@@ -208,7 +208,7 @@ export default async function SuppliersView({
                   }
                 />
                 {canManage && (
-                  <div className="py-2 pr-5 pl-3">
+                  <div className="flex items-center justify-end py-2 pr-4">
                     <ConfirmAction
                       action={removeSupplier}
                       hidden={{ id: supplier.id, return_to: basePath }}
