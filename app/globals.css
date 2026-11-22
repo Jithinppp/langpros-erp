@@ -105,6 +105,11 @@ body {
     @apply inline-flex min-h-9 items-center justify-center gap-1.5 rounded-[10px] bg-[rgba(148,151,169,0.11)] px-3 text-[13px] leading-[19.5px] font-medium text-ink transition-colors hover:bg-[rgba(148,151,169,0.18)] disabled:opacity-50;
   }
 
+  /* The primary action at row scale — same size as btn-small, brand colour. */
+  .btn-primary-small {
+    @apply inline-flex min-h-9 items-center justify-center gap-1.5 rounded-[10px] bg-brand px-3 text-[13px] leading-[19.5px] font-medium text-white transition-colors hover:bg-brand-dark disabled:opacity-50;
+  }
+
   .pill {
     @apply inline-flex min-h-8 items-center rounded-[10px] bg-[rgba(148,151,169,0.11)] px-3 text-[13px] font-medium text-ink transition-colors hover:bg-[rgba(148,151,169,0.18)];
   }

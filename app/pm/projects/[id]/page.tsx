@@ -294,7 +294,7 @@ export default async function ProjectDetailPage({
                   </option>
                 ))}
             </select>
-            <button className="btn-small shrink-0">Assign</button>
+            <button className="btn-primary-small shrink-0">Assign</button>
           </form>
         )}
       </section>
