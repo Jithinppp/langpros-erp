@@ -2,6 +2,7 @@ import { createServerClient } from "@/lib/supabase/server";
 import ConfirmAction from "@/components/confirm-action";
 import LineForm from "@/components/line-form";
 import SubRentForm from "@/components/sub-rent-form";
+import GearFilters from "@/components/gear-filters";
 import { removeProjectLine } from "../../actions";
 import { windowsOverlap } from "@/lib/schedule";
 import type { ProjectStatus } from "@/lib/types";
@@ -437,42 +438,16 @@ export default async function GearSection({
         <section className="card">
           <h2 className="card-title mb-3">Add gear</h2>
 
-          <form
-            action={`/pm/projects/${project.id}`}
-            className="flex flex-wrap items-end gap-3"
-          >
-            <label>
-              <span className="label">Category</span>
-              <select name="cat" defaultValue={cat ?? ""} className="input select">
-                <option value="">All categories</option>
-                {(categories ?? []).map((category) => (
-                  <option key={category.id} value={category.id}>
-                    {catLabel(category.id)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span className="label">Type</span>
-              <select name="kind" defaultValue={kindFilter} className="input select">
-                {KINDS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span className="label">Search</span>
-              <input
-                name="lineq"
-                defaultValue={lineq ?? ""}
-                placeholder="Optional text filter"
-                className="input w-44"
-              />
-            </label>
-            <button className="btn-primary shrink-0">Show</button>
-          </form>
+          <GearFilters
+            projectId={project.id}
+            categories={(categories ?? []).map((category) => ({
+              id: category.id,
+              label: catLabel(category.id),
+            }))}
+            cat={cat}
+            kind={kindFilter}
+            lineq={lineq}
+          />
 
           <div className="mt-4 space-y-2">
             {assetHits.length === 0 && modelHits.length === 0 && (
