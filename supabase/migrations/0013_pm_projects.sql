@@ -54,6 +54,11 @@ create policy assignments_pm_all on public.project_assignments
 create policy assignments_read on public.project_assignments
   for select using (auth.role() = 'authenticated');
 
+-- Crew pickers and the calendar show names, so profiles are an internal
+-- staff directory for every signed-in role.
+create policy profiles_read on public.profiles
+  for select using (auth.role() = 'authenticated');
+
 create trigger trg_log_project_assignments
   after insert or update or delete on public.project_assignments
   for each row execute function public.log();

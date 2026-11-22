@@ -8,8 +8,8 @@ import { formatJobNumber } from "@/lib/jobs";
 import { logServerError } from "@/lib/errors";
 import type { ProjectStatus } from "@/lib/types";
 
-function fail(message: string): never {
-  redirect(`/pm/new?error=${encodeURIComponent(message)}`);
+function fail(message: string, path = "/pm/new"): never {
+  redirect(`${path}?error=${encodeURIComponent(message)}`);
 }
 
 function localDay(): string {
@@ -162,4 +162,77 @@ export async function updateProject(formData: FormData) {
   revalidatePath(`/pm/projects/${id}`);
   revalidatePath("/pm");
   redirect(`/pm/projects/${id}`);
+}
+
+export async function assignTech(formData: FormData) {
+  const profile = await getProfile();
+  if (profile?.role !== "PM") {
+    redirect("/no-access");
+  }
+  const supabase = await createServerClient();
+
+  const projectId = text(formData, "project_id", 36);
+  const userId = text(formData, "user_id", 36);
+  const detail = `/pm/projects/${projectId}`;
+  if (!projectId || !userId) fail("Missing project or technician.", detail);
+
+  const { data: project } = await supabase
+    .from("projects")
+    .select("status")
+    .eq("id", projectId)
+    .single();
+  if (!project) fail("That project was not found.", detail);
+  if (project.status === "completed" || project.status === "cancelled") {
+    fail("That project is completed or cancelled.", detail);
+  }
+
+  const { data: tech } = await supabase
+    .from("profiles")
+    .select("id, role")
+    .eq("id", userId)
+    .single();
+  if (!tech || tech.role !== "TECH") fail("Pick a technician account.", detail);
+
+  const { error } = await supabase
+    .from("project_assignments")
+    .insert({ project_id: projectId, user_id: userId });
+  if (error) {
+    logServerError("assignments.create", error);
+    fail(
+      error.code === "23505"
+        ? "That technician is already on the crew."
+        : "Could not assign that technician.",
+      detail,
+    );
+  }
+
+  revalidatePath(`/pm/projects/${projectId}`);
+  redirect(`/pm/projects/${projectId}`);
+}
+
+export async function removeTech(formData: FormData) {
+  const profile = await getProfile();
+  if (profile?.role !== "PM") {
+    redirect("/no-access");
+  }
+  const supabase = await createServerClient();
+
+  const projectId = text(formData, "project_id", 36);
+  const userId = text(formData, "user_id", 36);
+  const detail = `/pm/projects/${projectId}`;
+  if (!projectId || !userId) fail("Missing project or technician.", detail);
+
+  const { error } = await supabase
+    .from("project_assignments")
+    .delete()
+    .eq("project_id", projectId)
+    .eq("user_id", userId);
+
+  if (error) {
+    logServerError("assignments.remove", error);
+    fail("Could not remove that technician.", detail);
+  }
+
+  revalidatePath(`/pm/projects/${projectId}`);
+  redirect(`/pm/projects/${projectId}`);
 }
