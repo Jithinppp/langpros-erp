@@ -37,6 +37,8 @@ export default function DetailEditModal({
   detail,
   edit,
   actions,
+  wrapperClassName,
+  triggerClassName,
 }: {
   trigger: ReactNode;
   title: ReactNode;
@@ -45,6 +47,10 @@ export default function DetailEditModal({
   edit?: ReactNode;
   /** Shown beside the title in detail mode (remove, links…). */
   actions?: ReactNode;
+  /** e.g. "contents" when the row is a grid and the trigger is an item. */
+  wrapperClassName?: string;
+  /** Extra classes for the trigger button (e.g. a col-span). */
+  triggerClassName?: string;
 }) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -66,7 +72,7 @@ export default function DetailEditModal({
 
   return (
     <EntityModalContext.Provider value={{ close, done }}>
-      <div>
+      <div className={wrapperClassName}>
         <button
           type="button"
           onClick={() => {
@@ -74,7 +80,7 @@ export default function DetailEditModal({
             lock();
             dialog.current?.showModal();
           }}
-          className="block w-full text-left"
+          className={`block w-full text-left ${triggerClassName ?? ""}`}
           aria-haspopup="dialog"
         >
           {trigger}
