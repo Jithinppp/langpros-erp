@@ -4,10 +4,13 @@ import { useActionState, useState } from "react";
 import Link from "next/link";
 import { createProject, type FormState } from "@/app/pm/actions";
 import { validateProjectDates, type ProjectDateErrors } from "@/lib/schedule";
+import { useFormValidation } from "@/lib/use-form-validation";
+import { projectFormSchema } from "@/lib/forms";
 import ColorPicker from "@/components/color-picker";
+import FieldError from "@/components/field-error";
 
-// Dates validate as you pick them — the same shared rules the server runs —
-// and a blocked submit keeps the form put instead of jumping to the top.
+// Dates validate as you pick them, text fields as you type — the same
+// shared rules the server runs.
 export default function ProjectForm({
   clients,
   types,
@@ -22,22 +25,36 @@ export default function ProjectForm({
     FormData
   >(createProject, undefined);
 
+  const form = useFormValidation(projectFormSchema, {
+    event_name: "",
+    hall_name: "",
+    address: "",
+    city: "",
+    gmap_url: "",
+    notes: "",
+    color: "",
+  });
+
   const [dates, setDates] = useState({
     event_start_date: "",
     event_end_date: "",
     load_in_date: "",
     load_out_date: "",
   });
-  const liveErrors = validateProjectDates(dates) as ProjectDateErrors;
-
-  const set = (field: keyof typeof dates) => (value: string) =>
+  const dateErrors = validateProjectDates(dates) as ProjectDateErrors;
+  const setDate = (field: keyof typeof dates) => (value: string) =>
     setDates((prev) => ({ ...prev, [field]: value }));
+
+  const invalid =
+    Object.keys(dateErrors).length > 0 ||
+    Object.keys(form.errors).length > 0;
 
   return (
     <form
       action={formAction}
       onSubmit={(event) => {
-        if (Object.keys(liveErrors).length > 0) event.preventDefault();
+        // Live rules first; the server re-runs them anyway.
+        if (!form.valid()) event.preventDefault();
       }}
       className="card form-stack max-w-2xl"
     >
@@ -69,7 +86,12 @@ export default function ProjectForm({
 
       <label>
         <span className="label">Event name</span>
-        <input name="event_name" maxLength={160} className="input" />
+        <input
+          {...form.bind("event_name")}
+          name="event_name"
+          className="input"
+        />
+        <FieldError error={form.errors.event_name} />
       </label>
 
       <div>
@@ -89,17 +111,13 @@ export default function ProjectForm({
             name="event_start_date"
             type="datetime-local"
             value={dates.event_start_date}
-            onChange={(event) => set("event_start_date")(event.target.value)}
+            onChange={(event) => setDate("event_start_date")(event.target.value)}
             className="input"
           />
           <span className="mt-1 block text-xs text-muted">
             The first show day and its start time.
           </span>
-          {liveErrors.event_start_date && (
-            <p className="mt-1 text-xs text-red-700">
-              {liveErrors.event_start_date}
-            </p>
-          )}
+          <FieldError error={dateErrors.event_start_date} />
         </label>
         <label>
           <span className="label">Event end</span>
@@ -107,17 +125,13 @@ export default function ProjectForm({
             name="event_end_date"
             type="datetime-local"
             value={dates.event_end_date}
-            onChange={(event) => set("event_end_date")(event.target.value)}
+            onChange={(event) => setDate("event_end_date")(event.target.value)}
             className="input"
           />
           <span className="mt-1 block text-xs text-muted">
             The last show day and end time — same as start for one-day shows.
           </span>
-          {liveErrors.event_end_date && (
-            <p className="mt-1 text-xs text-red-700">
-              {liveErrors.event_end_date}
-            </p>
-          )}
+          <FieldError error={dateErrors.event_end_date} />
         </label>
       </div>
 
@@ -128,17 +142,13 @@ export default function ProjectForm({
             name="load_in_date"
             type="datetime-local"
             value={dates.load_in_date}
-            onChange={(event) => set("load_in_date")(event.target.value)}
+            onChange={(event) => setDate("load_in_date")(event.target.value)}
             className="input"
           />
           <span className="mt-1 block text-xs text-muted">
             Gear goes into the venue, at this time — before the show.
           </span>
-          {liveErrors.load_in_date && (
-            <p className="mt-1 text-xs text-red-700">
-              {liveErrors.load_in_date}
-            </p>
-          )}
+          <FieldError error={dateErrors.load_in_date} />
         </label>
         <label>
           <span className="label">Load-out</span>
@@ -146,17 +156,13 @@ export default function ProjectForm({
             name="load_out_date"
             type="datetime-local"
             value={dates.load_out_date}
-            onChange={(event) => set("load_out_date")(event.target.value)}
+            onChange={(event) => setDate("load_out_date")(event.target.value)}
             className="input"
           />
           <span className="mt-1 block text-xs text-muted">
             Gear comes out, at this time — after the show.
           </span>
-          {liveErrors.load_out_date && (
-            <p className="mt-1 text-xs text-red-700">
-              {liveErrors.load_out_date}
-            </p>
-          )}
+          <FieldError error={dateErrors.load_out_date} />
         </label>
       </div>
 
@@ -174,38 +180,45 @@ export default function ProjectForm({
         </label>
         <label>
           <span className="label">Hall</span>
-          <input name="hall_name" maxLength={120} className="input" />
+          <input {...form.bind("hall_name")} name="hall_name" className="input" />
+          <FieldError error={form.errors.hall_name} />
         </label>
       </div>
 
       <div className="form-grid">
         <label>
           <span className="label">Address</span>
-          <input name="address" maxLength={240} className="input" />
+          <input {...form.bind("address")} name="address" className="input" />
+          <FieldError error={form.errors.address} />
         </label>
         <label>
           <span className="label">City</span>
-          <input name="city" maxLength={120} className="input" />
+          <input {...form.bind("city")} name="city" className="input" />
+          <FieldError error={form.errors.city} />
         </label>
       </div>
 
       <label>
         <span className="label">Google Maps link</span>
         <input
+          {...form.bind("gmap_url")}
           name="gmap_url"
-          maxLength={500}
           placeholder="https://maps.google.com/… (optional)"
           className="input"
         />
+        <FieldError error={form.errors.gmap_url} />
       </label>
 
       <label>
         <span className="label">Notes</span>
-        <textarea name="notes" rows={2} maxLength={500} className="input" />
+        <textarea {...form.bind("notes")} name="notes" rows={2} className="input" />
+        <FieldError error={form.errors.notes} />
       </label>
 
       {state?.error && !state.field && (
-        <p className="text-sm text-red-700">{state.error}</p>
+        <p className="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {state.error}
+        </p>
       )}
 
       <div className="form-actions">
@@ -213,7 +226,7 @@ export default function ProjectForm({
           Cancel
         </Link>
         <button
-          disabled={pending || Object.keys(liveErrors).length > 0}
+          disabled={pending || invalid}
           className="btn-primary"
         >
           {pending ? "Saving…" : "Create project"}

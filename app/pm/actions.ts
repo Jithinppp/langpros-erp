@@ -7,7 +7,8 @@ import { getProfile } from "@/lib/auth";
 import { formatJobNumber } from "@/lib/jobs";
 import { isProjectColor, rotateColor } from "@/lib/colors";
 import { windowsOverlap, validateProjectDates } from "@/lib/schedule";
-import { logServerError } from "@/lib/errors";
+import { logServerError, friendlyDbError } from "@/lib/errors";
+import { clientFormSchema, firstIssue, lineFormSchema, projectFormSchema } from "@/lib/forms";
 import type { ProjectStatus } from "@/lib/types";
 
 // Inline form state: the error renders next to the field it names.
@@ -50,9 +51,24 @@ export async function createProject(
     load_in_date: loadIn,
     load_out_date: loadOut,
   });
-  const firstError = Object.entries(dateErrors)[0];
-  if (firstError) {
-    return { field: firstError[0], error: firstError[1] };
+  const firstDateError = Object.entries(dateErrors)[0];
+  if (firstDateError) {
+    return { field: firstDateError[0], error: firstDateError[1] };
+  }
+
+  const pickedColor = text(formData, "color", 7);
+  const schemaResult = projectFormSchema.safeParse({
+    event_name: formData.get("event_name")?.toString() ?? "",
+    hall_name: formData.get("hall_name")?.toString() ?? "",
+    address: formData.get("address")?.toString() ?? "",
+    city: formData.get("city")?.toString() ?? "",
+    gmap_url: formData.get("gmap_url")?.toString() ?? "",
+    notes: formData.get("notes")?.toString() ?? "",
+    color: pickedColor ?? "",
+  });
+  const schemaError = firstIssue(schemaResult);
+  if (schemaError) {
+    return { field: schemaError.field, error: schemaError.error };
   }
 
   const { data: n, error: counterError } = await supabase.rpc("next_job_number", {
@@ -65,7 +81,6 @@ export async function createProject(
   const jobId = formatJobNumber(localDay(), n);
   // No colour picked: rotate through the palette by job number so a
   // calendar full of shows reads without anyone choosing swatches.
-  const pickedColor = text(formData, "color", 7);
   const color = isProjectColor(pickedColor) ? pickedColor : rotateColor(n);
 
   const { data, error } = await supabase
@@ -93,7 +108,11 @@ export async function createProject(
 
   if (error || !data) {
     logServerError("projects.create", error);
-    return { error: "Could not save the project." };
+    return {
+      error:
+        friendlyDbError(error) ??
+        "Could not save the project — check the values and try again.",
+    };
   }
 
   revalidatePath("/pm");
@@ -177,9 +196,25 @@ export async function updateProject(
     load_in_date: loadIn,
     load_out_date: loadOut,
   });
-  const firstError = Object.entries(dateErrors)[0];
-  if (firstError) {
-    return { field: firstError[0], error: firstError[1] };
+  const firstDateError = Object.entries(dateErrors)[0];
+  if (firstDateError) {
+    return { field: firstDateError[0], error: firstDateError[1] };
+  }
+
+  const schemaResult = projectFormSchema.safeParse({
+    event_name: formData.get("event_name")?.toString() ?? "",
+    hall_name: formData.get("hall_name")?.toString() ?? "",
+    address: formData.get("address")?.toString() ?? "",
+    city: formData.get("city")?.toString() ?? "",
+    gmap_url: formData.has("gmap_url")
+      ? formData.get("gmap_url")?.toString() ?? ""
+      : "https://placeholder-ok.invalid",
+    notes: formData.get("notes")?.toString() ?? "",
+    color: formData.get("color")?.toString() ?? "#777777",
+  });
+  const schemaError = firstIssue(schemaResult);
+  if (schemaError) {
+    return { field: schemaError.field, error: schemaError.error };
   }
 
   // Only fields the form actually posted are updated; a status-only change
@@ -215,7 +250,11 @@ export async function updateProject(
 
   if (error) {
     logServerError("projects.update", error);
-    return { error: "Could not save the changes." };
+    return {
+      error:
+        friendlyDbError(error) ??
+        "Could not save the changes — check the values and try again.",
+    };
   }
 
   revalidatePath(`/pm/projects/${id}`);
@@ -415,9 +454,13 @@ export async function addProjectLine(
   if (Boolean(assetId) === Boolean(modelId)) {
     return { error: "Pick exactly one asset or model." };
   }
-  if (!Number.isInteger(quantity) || quantity < 1 || quantity > 10000) {
-    return { error: "Quantity must be a whole number from 1 to 10000." };
-  }
+  const lineIssue = firstIssue(
+    lineFormSchema.safeParse({
+      quantity,
+      notes: formData.get("notes")?.toString() ?? "",
+    }),
+  );
+  if (lineIssue) return { error: lineIssue.error };
 
   const { data: project } = await supabase
     .from("projects")
@@ -566,8 +609,14 @@ export async function updateProjectLine(
   if (!id || !projectId) return { error: "Missing gear line." };
 
   const quantity = Number(formData.get("quantity") ?? 1);
-  if (!Number.isInteger(quantity) || quantity < 1 || quantity > 10000) {
-    return { field: "quantity", error: "Quantity must be a whole number from 1 to 10000." };
+  const lineIssue = firstIssue(
+    lineFormSchema.safeParse({
+      quantity,
+      notes: formData.get("notes")?.toString() ?? "",
+    }),
+  );
+  if (lineIssue) {
+    return { field: lineIssue.field || "quantity", error: lineIssue.error };
   }
 
   const { data: line } = await supabase
@@ -695,8 +744,16 @@ export async function createClient(
   }
   const supabase = await createServerClient();
 
-  const name = text(formData, "name", 120);
-  if (!name) return { field: "name", error: "Give the client a name." };
+  const clientValues = {
+    name: formData.get("name")?.toString() ?? "",
+    contact: formData.get("contact")?.toString() ?? "",
+    phones: formData.get("phones")?.toString() ?? "",
+    email: formData.get("email")?.toString() ?? "",
+    website: formData.get("website")?.toString() ?? "",
+    notes: formData.get("notes")?.toString() ?? "",
+  };
+  const clientIssue = firstIssue(clientFormSchema.safeParse(clientValues));
+  if (clientIssue) return { field: clientIssue.field, error: clientIssue.error };
 
   const { error } = await supabase.from("clients").insert({
     name,
@@ -708,7 +765,9 @@ export async function createClient(
   });
   if (error) {
     logServerError("clients.create", error);
-    return { error: "Could not save the client." };
+    return {
+      error: friendlyDbError(error) ?? "Could not save the client.",
+    };
   }
 
   revalidatePath("/pm/clients");
@@ -729,8 +788,16 @@ export async function updateClient(
   const id = text(formData, "id", 36);
   if (!id) return { error: "Missing client id." };
 
-  const name = text(formData, "name", 120);
-  if (!name) return { field: "name", error: "Give the client a name." };
+  const clientValues = {
+    name: formData.get("name")?.toString() ?? "",
+    contact: formData.get("contact")?.toString() ?? "",
+    phones: formData.get("phones")?.toString() ?? "",
+    email: formData.get("email")?.toString() ?? "",
+    website: formData.get("website")?.toString() ?? "",
+    notes: formData.get("notes")?.toString() ?? "",
+  };
+  const clientIssue = firstIssue(clientFormSchema.safeParse(clientValues));
+  if (clientIssue) return { field: clientIssue.field, error: clientIssue.error };
 
   const { error } = await supabase
     .from("clients")
@@ -746,7 +813,9 @@ export async function updateClient(
 
   if (error) {
     logServerError("clients.update", error);
-    return { error: "Could not save the changes." };
+    return {
+      error: friendlyDbError(error) ?? "Could not save the changes.",
+    };
   }
 
   revalidatePath("/pm/clients");

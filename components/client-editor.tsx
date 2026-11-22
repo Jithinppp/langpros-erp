@@ -3,6 +3,9 @@
 import { useActionState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { updateClient, type FormState } from "@/app/pm/actions";
+import { clientFormSchema } from "@/lib/forms";
+import { useFormValidation } from "@/lib/use-form-validation";
+import FieldError from "@/components/field-error";
 import { useModalScrollLock } from "@/components/use-modal-scroll-lock";
 import type { Client } from "@/lib/types";
 
@@ -16,6 +19,14 @@ export default function ClientEditor({ client }: { client: Client }) {
     FormState,
     FormData
   >(updateClient, undefined);
+  const form = useFormValidation(clientFormSchema, {
+    name: client.name,
+    contact: client.contact ?? "",
+    phones: client.phones ?? client.phone ?? "",
+    email: client.email ?? "",
+    website: client.website ?? "",
+    notes: client.notes ?? "",
+  });
 
   useEffect(() => {
     const el = dialog.current;
@@ -66,7 +77,13 @@ export default function ClientEditor({ client }: { client: Client }) {
         }}
         className="m-auto max-h-[85vh] w-[min(40rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain rounded-2xl border border-line bg-white p-0 text-left whitespace-normal text-ink shadow-[0_16px_48px_rgba(16,17,20,0.16)] backdrop:bg-[#101114]/35"
       >
-        <form action={formAction} className="p-5">
+        <form
+          action={formAction}
+          onSubmit={(event) => {
+            if (!form.valid()) event.preventDefault();
+          }}
+          className="p-5"
+        >
           <h2 className="text-[15px] leading-5 font-semibold tracking-[-0.02em]">
             Edit {client.name}
           </h2>
@@ -77,54 +94,58 @@ export default function ClientEditor({ client }: { client: Client }) {
               <label>
                 <span className="label">Name</span>
                 <input
+                  {...form.bind("name")}
                   name="name"
-                  defaultValue={client.name}
-                  required
                   maxLength={120}
                   className="input"
                 />
+                <FieldError error={form.errors.name} />
               </label>
               <label>
                 <span className="label">Contact</span>
                 <input
+                  {...form.bind("contact")}
                   name="contact"
-                  defaultValue={client.contact ?? ""}
                   maxLength={120}
                   className="input"
                 />
+                <FieldError error={form.errors.contact} />
               </label>
             </div>
             <label>
               <span className="label">Phone numbers</span>
               <textarea
+                {...form.bind("phones")}
                 name="phones"
                 rows={2}
                 maxLength={500}
                 placeholder="One per line"
-                defaultValue={client.phones ?? client.phone ?? ""}
                 className="input"
               />
+              <FieldError error={form.errors.phones} />
             </label>
             <div className="form-grid">
               <label>
                 <span className="label">Email</span>
                 <input
+                  {...form.bind("email")}
                   name="email"
                   type="email"
-                  defaultValue={client.email ?? ""}
                   maxLength={160}
                   className="input"
                 />
+                <FieldError error={form.errors.email} />
               </label>
               <label>
                 <span className="label">Website</span>
                 <input
+                  {...form.bind("website")}
                   name="website"
-                  defaultValue={client.website ?? ""}
                   maxLength={240}
                   placeholder="https://…"
                   className="input"
                 />
+                <FieldError error={form.errors.website} />
               </label>
             </div>
             <label>
