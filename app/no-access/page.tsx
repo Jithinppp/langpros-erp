@@ -14,8 +14,7 @@ export default function NoAccessPage() {
             No access
           </h1>
           <p className="muted mt-2">
-            Your account doesn&apos;t have access to this area yet. Project
-            manager and technician modules are coming soon.
+            Your account doesn&apos;t have access to this area.
           </p>
           <Link href="/login" className="btn-primary mt-6">
             Back to sign in

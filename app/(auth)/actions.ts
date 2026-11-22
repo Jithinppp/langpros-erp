@@ -42,7 +42,8 @@ export async function login(
 
   if (role === "INV") redirect("/inv/dashboard");
   if (role === "TECH") redirect("/tech");
-  // The PM module isn't built yet; land on the access page for now.
+  if (role === "PM") redirect("/pm");
+  // Unknown roles land on the access page.
   redirect("/no-access");
 }
 
