@@ -55,7 +55,7 @@ const items = [
     ),
   },
   {
-    href: "/inv/availability",
+    href: "/pm/availability",
     label: "Availability",
     icon: (
       <Icon>
