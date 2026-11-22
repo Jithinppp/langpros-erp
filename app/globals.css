@@ -152,7 +152,7 @@ body {
   }
 
   .form-actions {
-    @apply mt-2 flex items-center justify-between gap-3 pt-6;
+    @apply mt-2 flex items-center justify-between gap-3;
   }
 }
 
