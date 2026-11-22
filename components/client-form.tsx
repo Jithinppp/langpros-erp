@@ -60,36 +60,36 @@ export default function ClientForm() {
           />
           <FieldError error={form.errors.phones} />
         </label>
-        <div className="space-y-4">
-          <label>
-            <span className="label">Email</span>
-            <input
-              {...form.bind("email")}
-              name="email"
-              type="email"
-              maxLength={160}
-              className="input"
-            />
-            <FieldError error={form.errors.email} />
-          </label>
-          <label>
-            <span className="label">Website</span>
-            <input
-              {...form.bind("website")}
-              name="website"
-              maxLength={240}
-              placeholder="https://…"
-              className="input"
-            />
-            <FieldError error={form.errors.website} />
-          </label>
-        </div>
+        <label>
+          <span className="label">Email</span>
+          <input
+            {...form.bind("email")}
+            name="email"
+            type="email"
+            maxLength={160}
+            className="input"
+          />
+          <FieldError error={form.errors.email} />
+        </label>
       </div>
-      <label>
-        <span className="label">Notes</span>
-        <textarea {...form.bind("notes")} name="notes" rows={2} maxLength={500} className="input" />
-      <FieldError error={form.errors.notes} />
-      </label>
+      <div className="form-grid">
+        <label>
+          <span className="label">Website</span>
+          <input
+            {...form.bind("website")}
+            name="website"
+            maxLength={240}
+            placeholder="https://…"
+            className="input"
+          />
+          <FieldError error={form.errors.website} />
+        </label>
+        <label>
+          <span className="label">Notes</span>
+          <textarea {...form.bind("notes")} name="notes" rows={2} maxLength={500} className="input" />
+          <FieldError error={form.errors.notes} />
+        </label>
+      </div>
       <div className="form-actions">
         <button
           disabled={pending || Object.keys(form.errors).length > 0}
