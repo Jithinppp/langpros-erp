@@ -116,11 +116,22 @@ export type ProjectType = {
   created_at: string;
 };
 
+export type Client = {
+  id: string;
+  name: string;
+  contact: string | null;
+  phone: string | null;
+  email: string | null;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
 export type Project = {
   id: string;
   job_id: string;
   project_type_id: string | null;
-  client: string | null;
+  client_id: string | null;
   event_name: string | null;
   load_in_date: string | null;
   load_out_date: string | null;
@@ -141,17 +152,38 @@ export type Project = {
 export type ProjectItem = {
   id: string;
   project_id: string;
-  asset_id: string;
+  asset_id: string | null;
+  model_id: string | null;
   quantity: number;
+  subrent: boolean;
   notes: string | null;
   created_at: string;
 };
 
+export type ProjectAssignment = {
+  project_id: string;
+  user_id: string;
+  created_at: string;
+};
+
+export type UnitCase = {
+  id: string;
+  code: string;
+  name: string;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
 export type Checkout = {
   id: string;
-  asset_id: string;
+  asset_id: string | null;
+  unit_id: string | null;
+  model_id: string | null;
   project_id: string | null;
   user_id: string | null;
+  quantity: number | null;
+  quantity_in: number | null;
   checked_out_at: string | null;
   checked_in_at: string | null;
   condition_out: Condition | null;
@@ -267,9 +299,88 @@ export interface Database {
       >;
       asset_images: Table<AssetImage>;
       project_types: Table<ProjectType>;
-      projects: Table<Project>;
-      project_items: Table<ProjectItem>;
-      checkouts: Table<Checkout>;
+      clients: Table<Client>;
+      projects: Table<
+        Project,
+        [
+          {
+            foreignKeyName: "projects_client_id_fkey";
+            columns: ["client_id"];
+            referencedRelation: "clients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "projects_project_type_id_fkey";
+            columns: ["project_type_id"];
+            referencedRelation: "project_types";
+            referencedColumns: ["id"];
+          },
+        ]
+      >;
+      project_assignments: Table<
+        ProjectAssignment,
+        [
+          {
+            foreignKeyName: "project_assignments_project_id_fkey";
+            columns: ["project_id"];
+            referencedRelation: "projects";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "project_assignments_user_id_fkey";
+            columns: ["user_id"];
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ]
+      >;
+      project_items: Table<
+        ProjectItem,
+        [
+          {
+            foreignKeyName: "project_items_asset_id_fkey";
+            columns: ["asset_id"];
+            referencedRelation: "assets";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "project_items_model_id_fkey";
+            columns: ["model_id"];
+            referencedRelation: "models";
+            referencedColumns: ["id"];
+          },
+        ]
+      >;
+      checkouts: Table<
+        Checkout,
+        [
+          {
+            foreignKeyName: "checkouts_asset_id_fkey";
+            columns: ["asset_id"];
+            referencedRelation: "assets";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "checkouts_project_id_fkey";
+            columns: ["project_id"];
+            referencedRelation: "projects";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "checkouts_unit_id_fkey";
+            columns: ["unit_id"];
+            referencedRelation: "numbered_units";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "checkouts_model_id_fkey";
+            columns: ["model_id"];
+            referencedRelation: "models";
+            referencedColumns: ["id"];
+          },
+        ]
+      >;
+      unit_cases: Table<UnitCase>;
       maintenance_schedules: Table<
         MaintenanceSchedule,
         [
@@ -323,7 +434,12 @@ export interface Database {
         Returns: number[];
       };
       checkout_asset: {
-        Args: { p_asset: string; p_condition: Condition; p_notes: string | null };
+        Args: {
+          p_asset: string;
+          p_condition: Condition;
+          p_notes: string | null;
+          p_project?: string | null;
+        };
         Returns: string;
       };
       checkin_asset: {
@@ -333,6 +449,30 @@ export interface Database {
           p_notes: string | null;
         };
         Returns: string;
+      };
+      checkout_case: {
+        Args: { p_case: string; p_project: string };
+        Returns: number;
+      };
+      checkin_case: {
+        Args: { p_case: string; p_project: string };
+        Returns: number;
+      };
+      confirm_count_out: {
+        Args: { p_project: string; p_model: string; p_qty: number };
+        Returns: string;
+      };
+      confirm_count_in: {
+        Args: { p_checkout: string; p_qty_in: number };
+        Returns: string;
+      };
+      next_job_number: {
+        Args: { p_day: string };
+        Returns: number;
+      };
+      next_case_number: {
+        Args: Record<string, never>;
+        Returns: number;
       };
     };
     Enums: {
