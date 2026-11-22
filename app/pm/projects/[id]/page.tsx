@@ -7,6 +7,7 @@ import DetailGrid from "@/components/detail-grid";
 import ProjectDetailsForm from "@/components/project-details-form";
 import ConfirmAction from "@/components/confirm-action";
 import GearSection from "./gear";
+import DeleteProject from "@/components/delete-project";
 import type { ProjectStatus } from "@/lib/types";
 
 type ProjectRow = {
@@ -313,6 +314,8 @@ export default async function ProjectDetailPage({
         kind={kind}
         lineq={lineq}
       />
+
+      {isPM && <DeleteProject projectId={project.id} jobId={project.job_id} />}
     </div>
   );
 }
