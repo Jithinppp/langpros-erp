@@ -524,6 +524,10 @@ export interface Database {
         Args: { p_project: string; p_confirm: string };
         Returns: undefined;
       };
+      soft_delete_asset: {
+        Args: { p_asset: string };
+        Returns: number;
+      };
     };
     Enums: {
       role: Role;

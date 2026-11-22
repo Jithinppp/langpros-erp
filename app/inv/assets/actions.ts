@@ -258,19 +258,22 @@ export async function deleteAsset(formData: FormData) {
   const id = text(formData, "id");
   if (!id) return;
 
-  // Soft delete: the row and its photos stay in the database, hidden by the
-  // INV policy, and the Log shows who removed it and when.
-  const { error } = await supabase
-    .from("assets")
-    .update({ deleted_at: new Date().toISOString() })
-    .eq("id", id);
+  // Soft delete through the database door: the row and its photos stay,
+  // hidden by the INV policy, and the asset leaves every project gear list.
+  const { data: removed, error } = await supabase.rpc("soft_delete_asset", {
+    p_asset: id,
+  });
 
   if (error) {
     logServerError("assets.delete", error);
     redirect(
-      `/inv/assets?error=${encodeURIComponent("Could not delete the asset.")}`,
+      `/inv/assets/${id}?error=${encodeURIComponent(
+        error.message || "Could not delete the asset.",
+      )}`,
     );
   }
 
-  redirect("/inv/assets");
+  redirect(
+    `/inv/assets?deleted=1${(removed ?? 0) > 0 ? `&lines=${removed}` : ""}`,
+  );
 }

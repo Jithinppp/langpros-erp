@@ -87,6 +87,13 @@ export default async function AssetDetailPage({
     parentKit = data;
   }
 
+  // How many live projects still plan this asset; the delete removes those
+  // lines, so say so before the click.
+  const { count: plannedOn } = await supabase
+    .from("project_items")
+    .select("id", { head: true, count: "exact" })
+    .eq("asset_id", id);
+
   const kitItems: KitItem[] =
     a.kind === "kit"
       ? (((await supabase
@@ -174,7 +181,7 @@ export default async function AssetDetailPage({
               trigger="Delete asset"
               triggerClassName="btn-outline-danger"
               title={`Delete ${a.name ?? a.asset_tag ?? "this asset"}?`}
-              description="Removes the asset from the inventory. Its record and photos stay in the database and the Log, so it can be restored from Supabase if ever needed."
+              description={`Removes the asset from the inventory${plannedOn ? ` and takes it off ${plannedOn} project ${plannedOn === 1 ? "gear list" : "gear lists"}` : ""}. Its record and photos stay in the database and the Log, so it can be restored from Supabase if ever needed.`}
             />
           </div>
         </div>
