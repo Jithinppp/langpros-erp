@@ -87,12 +87,13 @@ export default async function SuppliersView({
                 <th className="px-4 py-2 font-medium">Contacts</th>
                 <th className="px-4 py-2 font-medium">Email</th>
                 <th className="px-4 py-2 font-medium">Website</th>
+                {canManage && <th className="w-10 px-3" />}
               </tr>
             </thead>
             <tbody>
               {suppliers.map((supplier) => (
                 <tr key={supplier.id} className="border-b border-line last:border-0">
-                  <td className="p-0">
+                  <td colSpan={4} className="p-0">
                     <DetailEditModal
                       title={supplier.name}
                       trigger={
