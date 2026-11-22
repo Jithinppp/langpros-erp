@@ -7,6 +7,7 @@ import AssetImages from "./images";
 import AssetLabel from "@/components/asset-label";
 import ScrollReset from "@/components/scroll-reset";
 import AssetEditor from "@/components/asset-editor";
+import DetailGrid from "@/components/detail-grid";
 import { deleteAsset } from "../actions";
 import { updateSchedule } from "@/app/inv/maintenance/actions";
 import { categoryOptions } from "@/lib/categories";
@@ -30,15 +31,6 @@ const FREQUENCIES: Frequency[] = [
   "quarterly",
   "yearly",
 ];
-
-function Row({ label, value }: { label: string; value: string | null }) {
-  return (
-    <div className="flex items-baseline justify-between gap-6 py-2.5">
-      <dt className="shrink-0 text-[13px] text-muted">{label}</dt>
-      <dd className="text-right text-[13px] font-medium text-ink">{value}</dd>
-    </div>
-  );
-}
 
 export default async function AssetDetailPage({
   params,
@@ -139,7 +131,6 @@ export default async function AssetDetailPage({
     { label: "Warranty until", value: a.warranty_until },
     { label: "Notes", value: a.notes },
   ];
-  const filled = rows.filter((row) => row.value);
 
   return (
     <div className="space-y-6">
@@ -202,16 +193,8 @@ export default async function AssetDetailPage({
 
       <section className="card">
         <h2 className="card-title">Details</h2>
-          {filled.length === 0 ? (
-            <p className="muted mt-2">No details recorded yet.</p>
-          ) : (
-            <dl className="mt-1 row-divide">
-              {filled.map((row) => (
-                <Row key={row.label} label={row.label} value={row.value} />
-              ))}
-            </dl>
-          )}
-        </section>
+        <DetailGrid rows={rows} />
+      </section>
 
       {a.kind === "kit" && (
         <section className="card">

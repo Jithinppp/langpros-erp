@@ -1,5 +1,6 @@
 import { getUser, getProfile } from "@/lib/auth";
 import { initials } from "@/lib/initials";
+import DetailGrid from "@/components/detail-grid";
 import type { Role } from "@/lib/types";
 
 const ROLE_LABELS: Record<Role, string> = {
@@ -48,19 +49,9 @@ export default async function ProfilePage() {
           </div>
         </div>
 
-        <dl className="mt-6 row-divide border-t border-line">
-          {rows.map((row) => (
-            <div
-              key={row.label}
-              className="flex items-baseline justify-between gap-6 py-3"
-            >
-              <dt className="text-[13px] text-muted">{row.label}</dt>
-              <dd className="truncate text-[13px] font-medium text-ink">
-                {row.value}
-              </dd>
-            </div>
-          ))}
-        </dl>
+        <div className="mt-6 border-t border-line pt-5">
+          <DetailGrid rows={rows} />
+        </div>
       </div>
 
       <p className="text-[13px] text-muted">

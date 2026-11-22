@@ -4,6 +4,7 @@ import StatusBadge from "@/components/status-badge";
 import ConfirmAction from "@/components/confirm-action";
 import AssetLabel from "@/components/asset-label";
 import { orgName } from "@/lib/org";
+import DetailGrid from "@/components/detail-grid";
 import { updateDevice, setDeviceStatus } from "../actions";
 import type { AssetStatus } from "@/lib/types";
 
@@ -57,7 +58,6 @@ export default async function DeviceDetailPage({
     { label: "Added", value: device.created_at.slice(0, 10) },
     { label: "Notes", value: device.notes },
   ];
-  const filled = rows.filter((row) => row.value);
 
   return (
     <div className="space-y-6">
@@ -108,23 +108,7 @@ export default async function DeviceDetailPage({
 
       <section className="card">
         <h2 className="card-title">Details</h2>
-        {filled.length === 0 ? (
-          <p className="muted mt-2">No details recorded yet.</p>
-        ) : (
-          <dl className="mt-1 row-divide">
-            {filled.map((row) => (
-              <div
-                key={row.label}
-                className="flex items-baseline justify-between gap-6 py-2.5"
-              >
-                <dt className="shrink-0 text-[13px] text-muted">{row.label}</dt>
-                <dd className="text-right text-[13px] font-medium text-ink">
-                  {row.value}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        )}
+        <DetailGrid rows={rows} />
       </section>
 
       <section className="card">

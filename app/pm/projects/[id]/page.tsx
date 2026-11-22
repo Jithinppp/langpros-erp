@@ -3,6 +3,7 @@ import { createServerClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/auth";
 import { updateProject, assignTech, removeTech } from "../../actions";
 import { formatWhen } from "@/lib/when";
+import DetailGrid from "@/components/detail-grid";
 import GearSection from "./gear";
 import type { ProjectStatus } from "@/lib/types";
 
@@ -47,17 +48,6 @@ const STATUSES: ProjectStatus[] = [
   "completed",
   "cancelled",
 ];
-
-function Field({ label, value }: { label: string; value: string | null }) {
-  return (
-    <div>
-      <p className="text-[11px] font-medium uppercase tracking-wide text-muted">
-        {label}
-      </p>
-      <p className="mt-1 text-sm font-medium text-ink">{value}</p>
-    </div>
-  );
-}
 
 export default async function ProjectDetailPage({
   params,
@@ -151,7 +141,6 @@ export default async function ProjectDetailPage({
     { label: "PM in charge", value: pmName },
     { label: "Notes", value: project.notes },
   ];
-  const filled = rows.filter((row) => row.value);
   const mapUrl = project.gmap_url ?? project.venues?.gmap_url ?? null;
 
   return (
@@ -189,15 +178,7 @@ export default async function ProjectDetailPage({
 
       <section className="card">
         <h2 className="card-title">Details</h2>
-        {filled.length === 0 ? (
-          <p className="muted mt-2">No details recorded yet.</p>
-        ) : (
-          <div className="mt-1 grid gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
-            {filled.map((row) => (
-              <Field key={row.label} label={row.label} value={row.value} />
-            ))}
-          </div>
-        )}
+        <DetailGrid rows={rows} />
         {mapUrl && (
           <a
             href={mapUrl}
