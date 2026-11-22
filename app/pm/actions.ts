@@ -34,17 +34,21 @@ export async function createProject(formData: FormData) {
 
   const loadIn = text(formData, "load_in_date", 10);
   const loadOut = text(formData, "load_out_date", 10);
-  const eventDate = text(formData, "event_date", 10);
+  const eventStart = text(formData, "event_start_date", 10);
+  const eventEnd = text(formData, "event_end_date", 10);
   if (loadIn && loadOut && loadOut < loadIn) {
     fail("Load-out can't be before load-in.");
   }
-  // The event sits inside the load window: gear goes in before, comes out
-  // after.
-  if (loadIn && eventDate && loadIn > eventDate) {
-    fail("Load-in can't be after the event date.");
+  // The event sits inside the load window: gear goes in before the show
+  // and comes out after it.
+  if (eventStart && eventEnd && eventEnd < eventStart) {
+    fail("Event end can't be before event start.");
   }
-  if (loadOut && eventDate && loadOut < eventDate) {
-    fail("Load-out can't be before the event date.");
+  if (loadIn && eventStart && loadIn > eventStart) {
+    fail("Load-in can't be after the event starts.");
+  }
+  if (loadOut && eventEnd && loadOut < eventEnd) {
+    fail("Load-out can't be before the event ends.");
   }
 
   const { data: n, error: counterError } = await supabase.rpc("next_job_number", {
@@ -63,7 +67,8 @@ export async function createProject(formData: FormData) {
       project_type_id: text(formData, "project_type_id", 36),
       client_id: text(formData, "client_id", 36),
       event_name: text(formData, "event_name", 160),
-      event_date: eventDate,
+      event_start_date: eventStart,
+      event_end_date: eventEnd,
       load_in_date: loadIn,
       load_out_date: loadOut,
       venue_id: text(formData, "venue_id", 36),
@@ -147,8 +152,11 @@ export async function updateProject(formData: FormData) {
   const loadOut = formData.has("load_out_date")
     ? text(formData, "load_out_date", 10)
     : undefined;
-  const eventDate = formData.has("event_date")
-    ? text(formData, "event_date", 10)
+  const eventStart = formData.has("event_start_date")
+    ? text(formData, "event_start_date", 10)
+    : undefined;
+  const eventEnd = formData.has("event_end_date")
+    ? text(formData, "event_end_date", 10)
     : undefined;
   if (
     (loadIn ?? loadOut) &&
@@ -160,17 +168,27 @@ export async function updateProject(formData: FormData) {
       )}`,
     );
   }
-  if (loadIn && eventDate && loadIn > eventDate) {
+  if (
+    (eventStart ?? eventEnd) &&
+    (eventStart ?? eventEnd)! > (eventEnd ?? eventStart)!
+  ) {
     redirect(
       `/pm/projects/${id}?error=${encodeURIComponent(
-        "Load-in can't be after the event date.",
+        "Event end can't be before event start.",
       )}`,
     );
   }
-  if (loadOut && eventDate && loadOut < eventDate) {
+  if (loadIn && eventStart && loadIn > eventStart) {
     redirect(
       `/pm/projects/${id}?error=${encodeURIComponent(
-        "Load-out can't be before the event date.",
+        "Load-in can't be after the event starts.",
+      )}`,
+    );
+  }
+  if (loadOut && eventEnd && loadOut < eventEnd) {
+    redirect(
+      `/pm/projects/${id}?error=${encodeURIComponent(
+        "Load-out can't be before the event ends.",
       )}`,
     );
   }
@@ -181,7 +199,8 @@ export async function updateProject(formData: FormData) {
   if (status) patch.status = status;
   if (loadIn !== undefined) patch.load_in_date = loadIn;
   if (loadOut !== undefined) patch.load_out_date = loadOut;
-  if (eventDate !== undefined) patch.event_date = eventDate;
+  if (eventStart !== undefined) patch.event_start_date = eventStart;
+  if (eventEnd !== undefined) patch.event_end_date = eventEnd;
   if (formData.has("client_id")) patch.client_id = text(formData, "client_id", 36);
   if (formData.has("venue_id")) patch.venue_id = text(formData, "venue_id", 36);
   if (formData.has("gmap_url")) patch.gmap_url = text(formData, "gmap_url", 500);
@@ -256,7 +275,8 @@ export async function assignTech(formData: FormData) {
   }
 
   revalidatePath(`/pm/projects/${projectId}`);
-  redirect(`/pm/projects/${projectId}`);
+  // Stay at the crew list, not the top of the page.
+  redirect(`/pm/projects/${projectId}#crew`);
 }
 
 export async function removeTech(formData: FormData) {
@@ -293,7 +313,7 @@ export async function removeTech(formData: FormData) {
   }
 
   revalidatePath(`/pm/projects/${projectId}`);
-  redirect(`/pm/projects/${projectId}`);
+  redirect(`/pm/projects/${projectId}#crew`);
 }
 
 type ClashingProject = {

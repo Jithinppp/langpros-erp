@@ -145,7 +145,8 @@ export type Project = {
   project_type_id: string | null;
   client_id: string | null;
   event_name: string | null;
-  event_date: string | null;
+  event_start_date: string | null;
+  event_end_date: string | null;
   load_in_date: string | null;
   load_out_date: string | null;
   gmap_url: string | null;

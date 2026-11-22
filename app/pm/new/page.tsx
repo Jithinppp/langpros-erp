@@ -69,14 +69,25 @@ export default async function NewProjectPage({
           </label>
         </div>
 
+        <label>
+          <span className="label">Event name</span>
+          <input name="event_name" maxLength={160} className="input" />
+        </label>
+
         <div className="form-grid">
           <label>
-            <span className="label">Event name</span>
-            <input name="event_name" maxLength={160} className="input" />
+            <span className="label">Event start date</span>
+            <input name="event_start_date" type="date" className="input" />
+            <span className="mt-1 block text-xs text-muted">
+              The first show day.
+            </span>
           </label>
           <label>
-            <span className="label">Event date</span>
-            <input name="event_date" type="date" className="input" />
+            <span className="label">Event end date</span>
+            <input name="event_end_date" type="date" className="input" />
+            <span className="mt-1 block text-xs text-muted">
+              The last show day — same as start for one-day shows.
+            </span>
           </label>
         </div>
 
@@ -84,10 +95,16 @@ export default async function NewProjectPage({
           <label>
             <span className="label">Load-in date</span>
             <input name="load_in_date" type="date" className="input" />
+            <span className="mt-1 block text-xs text-muted">
+              Gear goes into the venue — before the event.
+            </span>
           </label>
           <label>
             <span className="label">Load-out date</span>
             <input name="load_out_date" type="date" className="input" />
+            <span className="mt-1 block text-xs text-muted">
+              Gear comes out — after the event.
+            </span>
           </label>
         </div>
 

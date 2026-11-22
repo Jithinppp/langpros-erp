@@ -141,10 +141,15 @@ export default async function CalendarPage({
             ))}
           </div>
           <div className="grid grid-cols-7">
-            {weeks.flatMap((week) =>
+            {weeks.flatMap((week, weekIndex) =>
               week.map((day, index) => {
                 if (!day) {
-                  return <div key={`pad-${index}-${day}`} className="min-h-24 border-b border-r border-line/50 bg-page/40" />;
+                  return (
+                    <div
+                      key={`pad-${weekIndex}-${index}`}
+                      className="min-h-24 border-b border-r border-line/50 bg-page/40"
+                    />
+                  );
                 }
                 const entry = days.find((item) => item.date.getTime() === day.getTime());
                 const chips = entry?.chips ?? [];

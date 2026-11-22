@@ -10,7 +10,8 @@ type ProjectRow = {
   job_id: string;
   status: ProjectStatus;
   event_name: string | null;
-  event_date: string | null;
+  event_start_date: string | null;
+  event_end_date: string | null;
   load_in_date: string | null;
   load_out_date: string | null;
   venue: string | null;
@@ -123,7 +124,15 @@ export default async function ProjectDetailPage({
     { label: "Client", value: project.clients?.name ?? null },
     { label: "Type", value: project.project_types?.name ?? null },
     { label: "Event", value: project.event_name },
-    { label: "Event date", value: project.event_date },
+    {
+      label: "Event dates",
+      value:
+        project.event_start_date && project.event_end_date
+          ? project.event_start_date === project.event_end_date
+            ? project.event_start_date
+            : `${project.event_start_date} → ${project.event_end_date}`
+          : project.event_start_date ?? project.event_end_date,
+    },
     { label: "Load in", value: project.load_in_date },
     { label: "Load out", value: project.load_out_date },
     {
@@ -255,34 +264,55 @@ export default async function ProjectDetailPage({
             </div>
             <div className="form-grid">
               <label>
-                <span className="label">Event date</span>
+                <span className="label">Event start date</span>
                 <input
-                  name="event_date"
+                  name="event_start_date"
                   type="date"
-                  defaultValue={project.event_date ?? ""}
+                  defaultValue={project.event_start_date ?? ""}
                   className="input"
                 />
+                <span className="mt-1 block text-xs text-muted">
+                  The first show day.
+                </span>
               </label>
-              <div className="grid grid-cols-2 gap-3">
-                <label>
-                  <span className="label">Load-in date</span>
-                  <input
-                    name="load_in_date"
-                    type="date"
-                    defaultValue={project.load_in_date ?? ""}
-                    className="input"
-                  />
-                </label>
-                <label>
-                  <span className="label">Load-out date</span>
-                  <input
-                    name="load_out_date"
-                    type="date"
-                    defaultValue={project.load_out_date ?? ""}
-                    className="input"
-                  />
-                </label>
-              </div>
+              <label>
+                <span className="label">Event end date</span>
+                <input
+                  name="event_end_date"
+                  type="date"
+                  defaultValue={project.event_end_date ?? ""}
+                  className="input"
+                />
+                <span className="mt-1 block text-xs text-muted">
+                  The last show day — same as start for one-day shows.
+                </span>
+              </label>
+            </div>
+            <div className="form-grid">
+              <label>
+                <span className="label">Load-in date</span>
+                <input
+                  name="load_in_date"
+                  type="date"
+                  defaultValue={project.load_in_date ?? ""}
+                  className="input"
+                />
+                <span className="mt-1 block text-xs text-muted">
+                  Gear goes into the venue — before the event.
+                </span>
+              </label>
+              <label>
+                <span className="label">Load-out date</span>
+                <input
+                  name="load_out_date"
+                  type="date"
+                  defaultValue={project.load_out_date ?? ""}
+                  className="input"
+                />
+                <span className="mt-1 block text-xs text-muted">
+                  Gear comes out — after the event.
+                </span>
+              </label>
             </div>
             <div className="form-grid">
               <label>
@@ -357,7 +387,7 @@ export default async function ProjectDetailPage({
         </section>
       )}
 
-      <section className="card">
+      <section id="crew" className="card">
         <div className="mb-3 flex items-center justify-between gap-3">
           <h2 className="card-title">
             Crew
