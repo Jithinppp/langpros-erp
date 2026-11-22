@@ -121,8 +121,7 @@ create policy projects_read on public.projects
 
 create policy project_types_pm_all on public.project_types
   for all using (public.is_pm()) with check (public.is_pm());
-create policy project_types_read on public.project_types
-  for select using (auth.role() = 'authenticated');
+-- project_types_read already exists from 0001 (authenticated read).
 
 -- ---------------------------------------------------------------------------
 -- Flight cases
@@ -207,6 +206,8 @@ create index checkouts_model_idx on public.checkouts(model_id);
 
 create policy checkouts_pm_read on public.checkouts
   for select using (public.is_pm());
+-- 0012 shipped a narrower tech policy; replace it with the crew-aware one.
+drop policy if exists checkouts_tech_read on public.checkouts;
 -- Techs see their own personal rows and every row of projects they crew.
 create policy checkouts_tech_read on public.checkouts
   for select using (
