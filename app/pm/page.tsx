@@ -174,21 +174,6 @@ export default async function ProjectsPage({
                       {row.job_id}
                     </Link>
                   </td>
-                  <td className="td">
-                    <Link
-                      href={`/pm/projects/${row.id}`}
-                      className="flex items-center gap-1.5 font-mono text-[13px] font-medium text-brand"
-                    >
-                      <span
-                        style={{
-                          backgroundColor:
-                            row.color ?? STATUS_FALLBACK[row.status],
-                        }}
-                        className="h-2 w-2 rounded-full"
-                      />
-                      {row.job_id}
-                    </Link>
-                  </td>
                   <td className="td text-ink">{row.clients?.name ?? "—"}</td>
                   <td className="td">{row.event_name ?? "—"}</td>
                   <td className="td">{formatWhen(row.load_in_date) ?? "—"}</td>
