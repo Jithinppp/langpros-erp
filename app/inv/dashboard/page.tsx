@@ -33,7 +33,7 @@ export default async function DashboardPage() {
             <span className="section-label">{card.label}</span>
             <p
               className={`text-[28px] leading-8 font-semibold tracking-[-0.035em] ${
-                card.warn ? "text-[#d92d20]" : "text-ink"
+                card.warn ? "text-amber-700" : "text-ink"
               }`}
             >
               {card.value}
@@ -94,7 +94,7 @@ export default async function DashboardPage() {
                     {" — "}
                     {schedule.name}
                   </span>
-                  <span className="shrink-0 font-medium text-red-600">
+                  <span className="shrink-0 font-medium text-amber-700">
                     {schedule.next_due_date}
                   </span>
                 </li>
