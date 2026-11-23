@@ -31,7 +31,7 @@ export default async function PmLayout({
 
         <div className="mt-3 pt-3">
           <Link
-            href="/inv/profile"
+            href="/pm/profile"
             className="flex items-center gap-2.5 rounded-md px-2 py-2 transition-colors hover:bg-page"
           >
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[11px] font-semibold text-brand">
