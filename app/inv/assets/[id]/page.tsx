@@ -214,7 +214,7 @@ export default async function AssetDetailPage({
             </h2>
             <Link
               href={`/inv/kits/${a.id}`}
-              className="text-xs font-medium text-muted transition-colors hover:text-brand"
+              className="link-quiet"
             >
               Manage kit
             </Link>
@@ -263,7 +263,7 @@ export default async function AssetDetailPage({
           <h2 className="card-title">Maintenance</h2>
           <Link
             href="/inv/maintenance"
-            className="text-xs font-medium text-muted transition-colors hover:text-brand"
+            className="link-quiet"
           >
             All maintenance
           </Link>
@@ -378,7 +378,7 @@ export default async function AssetDetailPage({
                     </div>
                     <Link
                       href={`/inv/assets/${a.id}?maint=${schedule.id}`}
-                      className="shrink-0 text-xs font-medium text-muted transition-colors hover:text-brand"
+                      className="link-quiet shrink-0"
                     >
                       Edit
                     </Link>

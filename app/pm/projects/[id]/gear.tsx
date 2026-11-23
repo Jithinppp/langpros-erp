@@ -56,7 +56,7 @@ type CheckoutRow = {
 const KINDS = [
   { value: "", label: "Everything" },
   { value: "kit", label: "Kits" },
-  { value: "serialized", label: "Individual items" },
+  { value: "serialized", label: "Serialized items" },
   { value: "bulk", label: "Bulk stock" },
   { value: "units", label: "Numbered units" },
 ];

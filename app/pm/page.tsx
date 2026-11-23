@@ -99,7 +99,10 @@ export default async function ProjectsPage({
         <p className="muted mt-1">
           {total} {total === 1 ? "project" : "projects"}
           {cleanQ ? ` matching “${cleanQ}”` : ""}
-          {" · open the calendar for the month view"}
+          {" · "}
+          <Link href="/pm/calendar" className="link-quiet">
+            open the calendar
+          </Link>
         </p>
       </div>
 
@@ -142,21 +145,21 @@ export default async function ProjectsPage({
       ) : (
         <div className="card overflow-x-auto p-0">
           <table className="w-full min-w-[760px] text-sm">
-            <thead className="border-b border-line bg-page">
+            <thead>
               <tr className="text-left">
-                <th className="px-4 py-2 font-medium">Job</th>
-                <th className="px-4 py-2 font-medium">Client</th>
-                <th className="px-4 py-2 font-medium">Event</th>
-                <th className="px-4 py-2 font-medium">Load in</th>
-                <th className="px-4 py-2 font-medium">Load out</th>
-                <th className="px-4 py-2 font-medium">PM</th>
-                <th className="px-4 py-2 font-medium">Status</th>
+                <th className="th">Job</th>
+                <th className="th">Client</th>
+                <th className="th">Event</th>
+                <th className="th">Load in</th>
+                <th className="th">Load out</th>
+                <th className="th">PM</th>
+                <th className="th">Status</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((row) => (
                 <tr key={row.id} className="border-b border-line last:border-0">
-                  <td className="px-4 py-2">
+                  <td className="td">
                     <Link
                       href={`/pm/projects/${row.id}`}
                       className="flex items-center gap-1.5 font-mono text-[13px] font-medium text-brand"
@@ -171,14 +174,29 @@ export default async function ProjectsPage({
                       {row.job_id}
                     </Link>
                   </td>
-                  <td className="px-4 py-2">{row.clients?.name ?? "—"}</td>
-                  <td className="px-4 py-2 text-muted">{row.event_name ?? "—"}</td>
-                  <td className="px-4 py-2 text-muted">{formatWhen(row.load_in_date) ?? "—"}</td>
-                  <td className="px-4 py-2 text-muted">{formatWhen(row.load_out_date) ?? "—"}</td>
-                  <td className="px-4 py-2 text-muted">
+                  <td className="td">
+                    <Link
+                      href={`/pm/projects/${row.id}`}
+                      className="flex items-center gap-1.5 font-mono text-[13px] font-medium text-brand"
+                    >
+                      <span
+                        style={{
+                          backgroundColor:
+                            row.color ?? STATUS_FALLBACK[row.status],
+                        }}
+                        className="h-2 w-2 rounded-full"
+                      />
+                      {row.job_id}
+                    </Link>
+                  </td>
+                  <td className="td text-ink">{row.clients?.name ?? "—"}</td>
+                  <td className="td">{row.event_name ?? "—"}</td>
+                  <td className="td">{formatWhen(row.load_in_date) ?? "—"}</td>
+                  <td className="td">{formatWhen(row.load_out_date) ?? "—"}</td>
+                  <td className="td">
                     {row.created_by ? names.get(row.created_by) ?? "—" : "—"}
                   </td>
-                  <td className="px-4 py-2">
+                  <td className="td">
                     <span className={`badge ${STATUS_STYLES[row.status]}`}>
                       {row.status.replace("_", " ")}
                     </span>
