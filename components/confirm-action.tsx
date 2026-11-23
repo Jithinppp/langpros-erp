@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { useFormStatus } from "react-dom";
 import { useModalScrollLock } from "@/components/use-modal-scroll-lock";
 
 export default function ConfirmAction({
@@ -59,8 +60,7 @@ export default function ConfirmAction({
         }}
         className="m-auto w-fit min-w-[min(20rem,calc(100vw-2rem))] max-w-[min(26rem,calc(100vw-2rem))] overscroll-contain rounded-2xl border border-line bg-white p-0 text-left whitespace-normal text-ink shadow-[0_16px_48px_rgba(16,17,20,0.16)] backdrop:bg-[#101114]/35"
       >
-        {/* shortcut: closes optimistically; a server error surfaces on the page, not in the dialog. */}
-        <form action={action} onSubmit={close} className="p-5">
+        <form action={action} className="p-5">
           {Object.entries(hidden).map(([name, value]) => (
             <input key={name} type="hidden" name={name} value={value} />
           ))}
@@ -74,22 +74,44 @@ export default function ConfirmAction({
 
           {children ? <div className="mt-3">{children}</div> : null}
 
-          <div className="mt-4 flex items-center justify-between gap-3">
-            <button
-              type="button"
-              onClick={close}
-              className="btn-ghost"
-            >
-              Cancel
-            </button>
-            <button
-              className={danger ? "btn-danger" : "btn-primary"}
-            >
-              {confirmLabel}
-            </button>
-          </div>
+          {/* Stays open until the action's redirect lands: a failure
+              surfaces on the page the server sends us to, never behind
+              an already-dismissed dialog. */}
+          <ConfirmButtons danger={danger} confirmLabel={confirmLabel} close={close} />
         </form>
       </dialog>
     </>
+  );
+}
+
+// Inside the form, useFormStatus sees the action's real pending state —
+// the confirm cannot fire twice, and cancel cannot abandon a running delete.
+function ConfirmButtons({
+  danger,
+  confirmLabel,
+  close,
+}: {
+  danger: boolean;
+  confirmLabel: string;
+  close: () => void;
+}) {
+  const { pending } = useFormStatus();
+  return (
+    <div className="mt-4 flex items-center justify-between gap-3">
+      <button
+        type="button"
+        onClick={close}
+        disabled={pending}
+        className="btn-ghost"
+      >
+        Cancel
+      </button>
+      <button
+        className={danger ? "btn-danger" : "btn-primary"}
+        disabled={pending}
+      >
+        {confirmLabel}
+      </button>
+    </div>
   );
 }

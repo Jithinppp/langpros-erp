@@ -1,9 +1,11 @@
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import Link from "next/link";
 import { getProfile } from "@/lib/auth";
 import { logout } from "@/app/(auth)/actions";
 import { initials } from "@/lib/initials";
 import OrgName from "@/components/org-name";
+import ReceiptBanner from "@/components/receipt";
 import Nav from "./nav";
 
 export default async function PmLayout({
@@ -88,6 +90,9 @@ export default async function PmLayout({
         </header>
 
         <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+          <Suspense fallback={null}>
+            <ReceiptBanner />
+          </Suspense>
           {children}
         </main>
       </div>

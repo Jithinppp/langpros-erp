@@ -10,13 +10,14 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import { useModalScrollLock } from "@/components/use-modal-scroll-lock";
+import { pushReceipt } from "@/components/receipt";
 
 // The house modal pattern for list pages: a row opens as a read-only
 // detail, an Edit button flips the same dialog into its form, and an Add
 // button opens the form empty. Forms close or refresh through
 // useEntityModal() instead of managing their own dialogs.
 
-type ModalApi = { close: () => void; done: () => void };
+type ModalApi = { close: () => void; done: (message?: string) => void };
 const EntityModalContext = createContext<ModalApi | null>(null);
 
 export function useEntityModal(): ModalApi {
@@ -65,7 +66,8 @@ export default function DetailEditModal({
   }, [unlock]);
 
   const close = () => dialog.current?.close();
-  const done = () => {
+  const done = (message?: string) => {
+    if (message) pushReceipt(message);
     close();
     router.refresh();
   };
@@ -152,7 +154,8 @@ export function AddModal({
   }, [unlock]);
 
   const close = () => dialog.current?.close();
-  const done = () => {
+  const done = (message?: string) => {
+    if (message) pushReceipt(message);
     close();
     router.refresh();
   };

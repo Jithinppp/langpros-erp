@@ -28,9 +28,10 @@ export default function VenueFields({ venue }: { venue?: Venue }) {
     notes: venue?.notes ?? "",
   });
 
+  const receipt = `Saved ${form.values.name}`;
   useEffect(() => {
-    if (state && !state.error) done();
-  }, [state, done]);
+    if (state && !state.error) done(receipt);
+  }, [state, done, receipt]);
 
   return (
     <form

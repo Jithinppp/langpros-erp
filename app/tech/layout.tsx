@@ -1,8 +1,10 @@
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import Link from "next/link";
 import { getProfile } from "@/lib/auth";
 import { logout } from "@/app/(auth)/actions";
 import OrgName from "@/components/org-name";
+import ReceiptBanner from "@/components/receipt";
 
 export default async function TechLayout({
   children,
@@ -39,7 +41,12 @@ export default async function TechLayout({
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-4xl px-4 py-8">{children}</main>
+      <main className="mx-auto w-full max-w-4xl px-4 py-8">
+        <Suspense fallback={null}>
+          <ReceiptBanner />
+        </Suspense>
+        {children}
+      </main>
     </div>
   );
 }

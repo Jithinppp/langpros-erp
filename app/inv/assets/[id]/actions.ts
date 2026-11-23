@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { logServerError } from "@/lib/errors";
 
@@ -61,6 +62,7 @@ export async function deleteAssetImage(formData: FormData) {
     if (path) await supabase.storage.from("asset-images").remove([path]);
   }
   revalidatePath(`/inv/assets/${assetId}`);
+  redirect(`/inv/assets/${assetId}?ok=${encodeURIComponent("Photo removed")}`);
 }
 
 export async function setPrimaryImage(formData: FormData) {

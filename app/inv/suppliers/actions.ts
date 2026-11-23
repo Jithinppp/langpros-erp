@@ -109,5 +109,5 @@ export async function removeSupplier(formData: FormData) {
 
   revalidatePath("/inv/suppliers");
   revalidatePath("/pm/suppliers");
-  redirect(back);
+  redirect(`${back}?ok=${encodeURIComponent("Supplier removed")}`);
 }

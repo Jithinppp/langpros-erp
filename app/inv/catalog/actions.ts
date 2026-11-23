@@ -12,29 +12,6 @@ function fail(message: string, path = "/inv/catalog"): never {
   redirect(`${path}?error=${encodeURIComponent(message)}`);
 }
 
-// Model codes are read only by the Devices module (device codes are
-// CATEGORYCODE-MODELCODE-00001); assets keep using category codes.
-function modelCode(formData: FormData): string | null {
-  const raw = text(formData, "code", 10);
-  if (!raw) return null;
-  const code = raw.toUpperCase();
-  if (!/^[A-Z0-9]{1,10}$/.test(code)) {
-    throw new ValidationError(
-      "Model code can only contain letters and numbers (max 10).",
-    );
-  }
-  return code;
-}
-
-function modelSaveError(
-  error: { code?: string; message: string },
-): string {
-  if (error.code === "23505") {
-    return "That model code is already used in this category.";
-  }
-  return "Could not save the model.";
-}
-
 // --- categories ---
 
 export async function createCategory(formData: FormData) {
@@ -70,7 +47,7 @@ export async function deleteCategory(formData: FormData) {
     logServerError("catalog.deleteCategory", error);
     fail("Could not delete the category. Models or assets may still use it.");
   }
-  redirect("/inv/catalog");
+  redirect(`/inv/catalog?ok=${encodeURIComponent("Category removed")}`);
 }
 
 // --- models ---
@@ -84,7 +61,6 @@ export async function createModel(formData: FormData) {
     const { error } = await supabase.from("models").insert({
       category_id: categoryId,
       name,
-      code: modelCode(formData),
       make: text(formData, "make", 80),
       description: text(formData, "description", 500),
       weight_kg: number(formData, "weight_kg", "Weight", {
@@ -99,7 +75,7 @@ export async function createModel(formData: FormData) {
     });
     if (error) {
       logServerError("catalog.createModel", error);
-      fail(modelSaveError(error), `/inv/catalog?category=${categoryId}`);
+      fail("Could not save the model.", `/inv/catalog?category=${categoryId}`);
     }
   } catch (e) {
     if (e instanceof ValidationError) {
@@ -123,7 +99,6 @@ export async function updateModel(
       .from("models")
       .update({
         name,
-        code: modelCode(formData),
         make: text(formData, "make", 80),
         description: text(formData, "description", 500),
         weight_kg: number(formData, "weight_kg", "Weight", {
@@ -139,7 +114,7 @@ export async function updateModel(
       .eq("id", id);
     if (error) {
       logServerError("catalog.updateModel", error);
-      return { error: modelSaveError(error) };
+      return { error: "Could not save the changes." };
     }
   } catch (e) {
     if (e instanceof ValidationError) return { error: e.message };
@@ -162,5 +137,5 @@ export async function deleteModel(formData: FormData) {
       `/inv/catalog?category=${categoryId}`,
     );
   }
-  redirect(`/inv/catalog?category=${categoryId}`);
+  redirect(`/inv/catalog?category=${categoryId}&ok={encodeURIComponent("Model removed")}`);
 }

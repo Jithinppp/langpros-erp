@@ -28,7 +28,7 @@ export function LogMaintenanceFields() {
   >(logRecord, undefined);
 
   useEffect(() => {
-    if (state && !state.error) done();
+    if (state && !state.error) done("Maintenance logged");
   }, [state, done]);
 
   return (
@@ -87,7 +87,7 @@ export function RecurringScheduleFields() {
   >(createSchedule, undefined);
 
   useEffect(() => {
-    if (state && !state.error) done();
+    if (state && !state.error) done("Schedule saved");
   }, [state, done]);
 
   return (

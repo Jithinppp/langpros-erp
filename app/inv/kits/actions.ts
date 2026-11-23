@@ -89,7 +89,7 @@ export async function removeFromKit(formData: FormData) {
     logServerError("kits.removeFromKit", error);
     fail("Could not remove the item from the kit.", `/inv/kits/${kitId}`);
   }
-  redirect(`/inv/kits/${kitId}`);
+  redirect(`/inv/kits/${kitId}?ok=${encodeURIComponent("Removed from the kit")}`);
 }
 
 export async function dismantleKit(formData: FormData) {
@@ -125,5 +125,5 @@ export async function dismantleKit(formData: FormData) {
     logServerError("kits.dismantle.status", statusErr);
     fail("Could not update the kit status.", `/inv/kits/${kitId}`);
   }
-  redirect("/inv/kits");
+  redirect(`/inv/kits?ok={encodeURIComponent("Kit dismantled")}`);
 }

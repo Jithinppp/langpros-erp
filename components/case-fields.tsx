@@ -17,7 +17,7 @@ export default function CaseFields({ unitCase }: { unitCase?: UnitCase }) {
   >(unitCase ? updateCase : createCase, undefined);
 
   useEffect(() => {
-    if (state && !state.error) done();
+    if (state && !state.error) done("Case saved");
   }, [state, done]);
 
   return (

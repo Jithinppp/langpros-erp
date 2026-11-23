@@ -59,5 +59,5 @@ export async function deleteLocation(formData: FormData) {
       "Could not delete the location. Sub-locations or assets may still use it.",
     );
   }
-  redirect("/inv/locations");
+  redirect(`/inv/locations?ok=${encodeURIComponent("Location removed")}`);
 }

@@ -435,7 +435,7 @@ export async function removeTech(formData: FormData) {
   }
 
   revalidatePath(`/pm/projects/${projectId}`);
-  redirect(`/pm/projects/${projectId}#crew`);
+  redirect(`/pm/projects/${projectId}?ok=${encodeURIComponent("Removed from the crew")}#crew`);
 }
 
 type ClashingProject = {
@@ -783,7 +783,7 @@ export async function removeProjectLine(formData: FormData) {
   }
 
   revalidatePath(detail);
-  redirect(detail);
+  redirect(`${detail}?ok=${encodeURIComponent("Gear line removed")}`);
 }
 
 export async function createClient(
@@ -898,7 +898,7 @@ export async function removeClient(formData: FormData) {
 
   revalidatePath("/pm/clients");
   revalidatePath("/pm/new");
-  redirect("/pm/clients");
+  redirect(`/pm/clients?ok=${encodeURIComponent("Client removed")}`);
 }
 
 export async function createVenue(
@@ -967,7 +967,7 @@ export async function removeVenue(formData: FormData) {
   }
 
   revalidatePath("/pm/utils");
-  redirect("/pm/utils");
+  redirect(`/pm/utils?ok=${encodeURIComponent("Venue removed")}`);
 }
 
 // Edit a project type from its modal in Utils.
@@ -1090,5 +1090,5 @@ export async function removeProjectType(formData: FormData) {
 
   revalidatePath("/pm/utils");
   revalidatePath("/pm/new");
-  redirect("/pm/utils");
+  redirect(`/pm/utils?ok=${encodeURIComponent("Project type removed")}`);
 }
