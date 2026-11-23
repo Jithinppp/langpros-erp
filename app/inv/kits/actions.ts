@@ -63,7 +63,7 @@ export async function assembleKit(formData: FormData) {
     logServerError("kits.assemble", error);
     fail("Could not add those items to the kit.", `/inv/kits/${kitId}`);
   }
-  redirect(`/inv/kits/${kitId}`);
+  redirect(`/inv/kits/${kitId}?ok=${encodeURIComponent("Added to the kit")}`);
 }
 
 export async function removeFromKit(formData: FormData) {

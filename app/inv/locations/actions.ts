@@ -26,7 +26,7 @@ export async function createLocation(formData: FormData) {
     logServerError("locations.create", error);
     fail("Could not save the location.");
   }
-  redirect("/inv/locations");
+  redirect(`/inv/locations?ok=${encodeURIComponent("Location saved")}`);
 }
 
 export async function updateLocation(formData: FormData) {
@@ -45,7 +45,7 @@ export async function updateLocation(formData: FormData) {
     logServerError("locations.update", error);
     fail("Could not save the changes.");
   }
-  redirect("/inv/locations");
+  redirect(`/inv/locations?ok=${encodeURIComponent("Location saved")}`);
 }
 
 export async function deleteLocation(formData: FormData) {

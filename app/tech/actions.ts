@@ -52,7 +52,7 @@ export async function checkoutAsset(formData: FormData) {
   }
 
   revalidatePath("/tech");
-  redirect("/tech");
+  redirect(`/tech?ok=${encodeURIComponent("Checked out")}`);
 }
 
 export async function checkinAsset(formData: FormData) {
@@ -80,7 +80,7 @@ export async function checkinAsset(formData: FormData) {
   }
 
   revalidatePath("/tech");
-  redirect("/tech");
+  redirect(`/tech?ok=${encodeURIComponent("Checked in")}`);
 }
 
 // ---- project scanning (the assigned crew) ----
@@ -109,7 +109,7 @@ export async function techCheckoutAsset(formData: FormData) {
   }
 
   revalidatePath(back);
-  redirect(back);
+  redirect(`${back}?ok=${encodeURIComponent("Checked out")}`);
 }
 
 export async function techCheckinAsset(formData: FormData) {
@@ -135,7 +135,7 @@ export async function techCheckinAsset(formData: FormData) {
   }
 
   revalidatePath(back);
-  redirect(back);
+  redirect(`${back}?ok=${encodeURIComponent("Checked in")}`);
 }
 
 export async function techCheckoutCase(formData: FormData) {
@@ -158,7 +158,7 @@ export async function techCheckoutCase(formData: FormData) {
   }
 
   revalidatePath(back);
-  redirect(back);
+  redirect(`${back}?ok=${encodeURIComponent("Case checked out")}`);
 }
 
 export async function techCheckinCase(formData: FormData) {
@@ -181,7 +181,7 @@ export async function techCheckinCase(formData: FormData) {
   }
 
   revalidatePath(back);
-  redirect(back);
+  redirect(`${back}?ok=${encodeURIComponent("Case checked in")}`);
 }
 
 export async function confirmCountOut(formData: FormData) {
@@ -208,7 +208,7 @@ export async function confirmCountOut(formData: FormData) {
   }
 
   revalidatePath(back);
-  redirect(back);
+  redirect(`${back}?ok=${encodeURIComponent("Confirmed ${qty} out")}`);
 }
 
 export async function confirmCountIn(formData: FormData) {
@@ -232,5 +232,5 @@ export async function confirmCountIn(formData: FormData) {
   }
 
   revalidatePath(back);
-  redirect(back);
+  redirect(`${back}?ok=${encodeURIComponent("Confirmed ${qtyIn} in")}`);
 }

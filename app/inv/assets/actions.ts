@@ -208,7 +208,7 @@ export async function createAsset(
     if (e instanceof ValidationError) return { error: e.message };
     throw e;
   }
-  redirect("/inv/assets");
+  redirect(`/inv/assets?ok=${encodeURIComponent("Asset added")}`);
 }
 
 export async function updateAsset(
@@ -250,7 +250,7 @@ export async function updateAsset(
     if (e instanceof ValidationError) return { error: e.message };
     throw e;
   }
-  redirect(`/inv/assets/${id}`);
+  redirect(`/inv/assets/${id}?ok=${encodeURIComponent("Changes saved")}`);
 }
 
 export async function deleteAsset(formData: FormData) {

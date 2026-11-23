@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { pushReceipt } from "@/components/receipt";
 import { addProjectLine, type FormState } from "@/app/pm/actions";
 
 // One Add button per gear-list row. Errors land right under the row, and a
@@ -26,7 +27,10 @@ export default function LineForm({
   >(addProjectLine, undefined);
 
   useEffect(() => {
-    if (state && !state.error) router.refresh();
+    if (state && !state.error) {
+      pushReceipt("Added to the gear list");
+      router.refresh();
+    }
   }, [state, router]);
 
   return (

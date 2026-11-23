@@ -164,7 +164,7 @@ export async function createProjectType(
   }
 
   revalidatePath("/pm/new");
-  redirect("/pm/new");
+  redirect(`/pm/new?ok=${encodeURIComponent("Project type added")}`);
 }
 
 export async function updateProject(
@@ -277,7 +277,7 @@ export async function updateProject(
 
   revalidatePath(`/pm/projects/${id}`);
   revalidatePath("/pm");
-  redirect(`/pm/projects/${id}`);
+  redirect(`/pm/projects/${id}?ok=${encodeURIComponent("Details saved")}`);
 }
 
 // Status-only change, straight from the detail header: a select cannot
@@ -319,7 +319,7 @@ export async function setProjectStatus(formData: FormData) {
 
   revalidatePath(`/pm/projects/${id}`);
   revalidatePath("/pm");
-  redirect(`/pm/projects/${id}`);
+  redirect(`/pm/projects/${id}?ok=${encodeURIComponent("Status: ${status}")}`);
 }
 
 // Delete a project: soft, through the security-definer door — the row is
@@ -351,7 +351,7 @@ export async function deleteProject(
 
   revalidatePath("/pm");
   revalidatePath("/pm/calendar");
-  redirect("/pm");
+  redirect(`/pm?ok=${encodeURIComponent("Deleted ${confirm}")}`);
 }
 
 export async function assignTech(formData: FormData) {
@@ -398,7 +398,7 @@ export async function assignTech(formData: FormData) {
 
   revalidatePath(`/pm/projects/${projectId}`);
   // Stay at the crew list, not the top of the page.
-  redirect(`/pm/projects/${projectId}#crew`);
+  redirect(`/pm/projects/${projectId}?ok=${encodeURIComponent("Added to the crew")}#crew`);
 }
 
 export async function removeTech(formData: FormData) {

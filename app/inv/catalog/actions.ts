@@ -35,7 +35,7 @@ export async function createCategory(formData: FormData) {
     if (e instanceof ValidationError) fail(e.message);
     throw e;
   }
-  redirect("/inv/catalog");
+  redirect(`/inv/catalog?ok=${encodeURIComponent("Category saved")}`);
 }
 
 export async function deleteCategory(formData: FormData) {
@@ -83,7 +83,7 @@ export async function createModel(formData: FormData) {
     }
     throw e;
   }
-  redirect(`/inv/catalog?category=${categoryId}`);
+  redirect(`/inv/catalog?category=${categoryId}&ok=${encodeURIComponent("Model saved")}`);
 }
 
 export async function updateModel(

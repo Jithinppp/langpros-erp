@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { updateProjectLine, type FormState } from "@/app/pm/actions";
 import { useModalScrollLock } from "@/components/use-modal-scroll-lock";
+import { pushReceipt } from "@/components/receipt";
 
 // Edit a count line's quantity and notes (bulk stock, unit models and
 // sub-rented lines). Kits and individual items never get the pencil — the
@@ -36,12 +37,14 @@ export default function LineEditor({
     return () => el.removeEventListener("close", unlock);
   }, [unlock]);
 
+  const receipt = `Updated ${line.label}`;
   useEffect(() => {
     if (state && !state.error) {
+      pushReceipt(receipt);
       close();
       router.refresh();
     }
-  }, [state, router]);
+  }, [state, router, receipt]);
 
   return (
     <>
