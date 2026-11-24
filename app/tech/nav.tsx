@@ -36,6 +36,8 @@ const item = (
 ): NavItem => ({ href, label, icon, isActive });
 
 // The tech's whole day: the jobs they are crewed on, and the month.
+// Gear is read-only — the warehouse belongs to INV; the scan console
+// under each project is where a tech actually moves it.
 const groups: { label: string; items: NavItem[] }[] = [
   {
     label: "Daily",
@@ -57,6 +59,67 @@ const groups: { label: string; items: NavItem[] }[] = [
           <path d="M8 10.5h4M8 14.5h8" />
         </Icon>,
         (pathname) => pathname === "/tech" || pathname.startsWith("/tech/project"),
+      ),
+    ],
+  },
+  {
+    label: "Gear",
+    items: [
+      item(
+        "/tech/assets",
+        "Assets",
+        <Icon>
+          <path d="M12 3.5 20 8v8l-8 4.5L4 16V8l8-4.5Z" />
+          <path d="M4 8l8 4.5L20 8" />
+          <path d="M12 12.5V20.5" />
+        </Icon>,
+      ),
+      item(
+        "/tech/units",
+        "Numbered units",
+        <Icon>
+          <rect x="7" y="3" width="10" height="18" rx="2.5" />
+          <path d="M10.5 7.5h3" />
+          <path d="M11 18h2" />
+        </Icon>,
+      ),
+      item(
+        "/tech/cases",
+        "Flight cases",
+        <Icon>
+          <rect x="3.5" y="7" width="17" height="13.5" rx="2.5" />
+          <path d="M8.5 7V5a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v2" />
+          <path d="M3.5 12.5h17" />
+        </Icon>,
+      ),
+      item(
+        "/tech/kits",
+        "Kits",
+        <Icon>
+          <path d="M12 3.5 20.5 8 12 12.5 3.5 8 12 3.5Z" />
+          <path d="m3.5 12 8.5 4.5 8.5-4.5" />
+          <path d="m3.5 16 8.5 4.5 8.5-4.5" />
+        </Icon>,
+      ),
+    ],
+  },
+  {
+    label: "Schedule",
+    items: [
+      item(
+        "/tech/availability",
+        "Availability",
+        <Icon>
+          <path d="M5 20V10M12 20V4M19 20v-6" />
+        </Icon>,
+      ),
+      item(
+        "/tech/maintenance",
+        "Maintenance",
+        <Icon>
+          <path d="M14.7 6.3a4 4 0 0 0 5 5l-8.4 8.4a2.1 2.1 0 0 1-3-3l8.4-8.4Z" />
+          <path d="m7.5 13.5-3-3a4 4 0 0 1 5-5l2 2" />
+        </Icon>,
       ),
     ],
   },
