@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { createServerClient } from "@/lib/supabase/server";
-import { formatWhen } from "@/lib/when";
+import { companyDay, companyDayPlus, formatWhen } from "@/lib/when";
 import type { ProjectStatus } from "@/lib/types";
 
 type JobRow = {
@@ -64,10 +64,8 @@ export default async function TechDashboardPage() {
     active(job.status),
   );
 
-  const today = new Date().toISOString().slice(0, 10);
-  const soon = new Date();
-  soon.setDate(soon.getDate() + 14);
-  const horizon = soon.toISOString().slice(0, 10);
+  const today = companyDay();
+  const horizon = companyDayPlus(14);
 
   // Live now or loading in within two weeks.
   const upcoming = jobs.filter(

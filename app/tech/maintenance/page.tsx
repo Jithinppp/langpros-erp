@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { createServerClient } from "@/lib/supabase/server";
-import { formatWhen } from "@/lib/when";
+import { companyDay, companyDayPlus, formatWhen } from "@/lib/when";
 
 type ScheduleRow = {
   id: string;
@@ -37,10 +37,8 @@ export default async function TechMaintenancePage() {
 
   const schedules = (scheduleData ?? []) as ScheduleRow[];
   const records = (recordData ?? []) as RecordRow[];
-  const today = new Date().toISOString().slice(0, 10);
-  const inThirty = new Date();
-  inThirty.setDate(inThirty.getDate() + 30);
-  const horizon = inThirty.toISOString().slice(0, 10);
+  const today = companyDay();
+  const horizon = companyDayPlus(30);
 
   const overdue = schedules.filter(
     (row) => row.next_due_date && row.next_due_date.slice(0, 10) < today,

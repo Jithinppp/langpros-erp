@@ -7,6 +7,7 @@ import { getProfile } from "@/lib/auth";
 import { formatJobNumber } from "@/lib/jobs";
 import { isProjectColor, rotateColor } from "@/lib/colors";
 import { windowsOverlap, validateProjectDates } from "@/lib/schedule";
+import { companyDay } from "@/lib/when";
 import { logServerError, friendlyDbError } from "@/lib/errors";
 import {
   clientFormSchema,
@@ -24,12 +25,6 @@ export type FormState = { error?: string; field?: string } | undefined;
 
 function fail(message: string, path = "/pm/new"): never {
   redirect(`${path}?error=${encodeURIComponent(message)}`);
-}
-
-function localDay(): string {
-  const now = new Date();
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
 function text(formData: FormData, key: string, max: number): string | null {
@@ -80,13 +75,13 @@ export async function createProject(
   }
 
   const { data: n, error: counterError } = await supabase.rpc("next_job_number", {
-    p_day: localDay(),
+    p_day: companyDay(),
   });
   if (counterError || !n) {
     logServerError("projects.next_job_number", counterError);
     return { error: "Could not assign a job number. Nothing was saved." };
   }
-  const jobId = formatJobNumber(localDay(), n);
+  const jobId = formatJobNumber(companyDay(), n);
   // No colour picked: rotate through the palette by job number so a
   // calendar full of shows reads without anyone choosing swatches.
   const color = isProjectColor(pickedColor) ? pickedColor : rotateColor(n);

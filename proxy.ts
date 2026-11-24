@@ -32,7 +32,11 @@ export async function proxy(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const path = request.nextUrl.pathname;
-  const isProtected = path.startsWith("/inv");
+  // Every role's home; a logged-out visit belongs on the login page,
+  // not on "no access".
+  const isProtected = ["/inv", "/pm", "/tech", "/projects"].some((prefix) =>
+    path.startsWith(prefix),
+  );
 
   if (isProtected && !user) {
     const url = request.nextUrl.clone();

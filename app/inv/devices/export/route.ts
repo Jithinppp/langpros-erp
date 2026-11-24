@@ -1,5 +1,7 @@
 import { createServerClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
+import { getProfile } from "@/lib/auth";
+import { companyDay } from "@/lib/when";
 import { logServerError } from "@/lib/errors";
 import { toCsv } from "@/lib/csv";
 
@@ -30,6 +32,12 @@ type ExportRow = {
 };
 
 export async function GET() {
+  // Route handlers sit outside the /inv layout's gate.
+  const profile = await getProfile();
+  if (profile?.role !== "INV") {
+    return new Response("Not allowed.", { status: 403 });
+  }
+
   const supabase = await createServerClient();
   const { data, error } = await fetchAllRows<ExportRow>((from, to) =>
     supabase
@@ -57,7 +65,7 @@ export async function GET() {
     unit.created_at.slice(0, 10),
   ]);
 
-  const filename = `numbered-units-${new Date().toISOString().slice(0, 10)}.csv`;
+  const filename = `numbered-units-${companyDay()}.csv`;
   return new Response(toCsv([HEADER, ...rows]), {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",

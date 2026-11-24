@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import DetailGrid from "@/components/detail-grid";
 import StatusBadge from "@/components/status-badge";
-import { formatWhen } from "@/lib/when";
+import { companyDay, formatWhen } from "@/lib/when";
 import type { Asset } from "@/lib/types";
 
 type AssetRow = Asset & {
@@ -79,9 +79,9 @@ export default async function TechAssetPage({
         .order("asset_tag")).data ?? []) as KitChild[])
     : [];
 
+  const today = companyDay();
   const overdue = schedules.data?.some(
-    (row) =>
-      row.next_due_date && row.next_due_date.slice(0, 10) < new Date().toISOString().slice(0, 10),
+    (row) => row.next_due_date && row.next_due_date.slice(0, 10) < today,
   );
 
   return (
@@ -187,8 +187,7 @@ export default async function TechAssetPage({
                 <span className="text-ink">{row.name}</span>
                 <span
                   className={`shrink-0 font-medium ${
-                    row.next_due_date &&
-                    row.next_due_date.slice(0, 10) < new Date().toISOString().slice(0, 10)
+                    row.next_due_date && row.next_due_date.slice(0, 10) < today
                       ? "text-red-600"
                       : "text-amber-700"
                   }`}

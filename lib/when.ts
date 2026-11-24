@@ -3,3 +3,25 @@
 export function formatWhen(value: string | null): string | null {
   return value ? value.slice(0, 16).replace("T", " ") : null;
 }
+
+// The company runs on Dubai time; servers usually run UTC. Every
+// "today / overdue / due soon" question must ask Dubai, not the server.
+const ZONE = "Asia/Dubai";
+
+/** The company's current day as YYYY-MM-DD. */
+export function companyDay(date: Date = new Date()): string {
+  // en-CA is the locale that formats as YYYY-MM-DD.
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
+}
+
+/** The company's day `days` from now — for due-soon horizons. */
+export function companyDayPlus(days: number): string {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  return companyDay(date);
+}

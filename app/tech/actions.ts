@@ -21,6 +21,7 @@ function rpcMessage(error: { message: string }): string {
     "Not your checkout",
     "must be between",
     "not found or already",
+    "already confirmed out",
   ];
   return known.some((part) => error.message.includes(part))
     ? error.message

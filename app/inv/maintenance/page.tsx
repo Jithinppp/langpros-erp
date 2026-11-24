@@ -1,5 +1,5 @@
 import { createServerClient } from "@/lib/supabase/server";
-import { formatDate } from "@/lib/maintenance";
+import { companyDay } from "@/lib/when";
 import { AddModal } from "@/components/entity-modal";
 import {
   LogMaintenanceFields,
@@ -36,7 +36,7 @@ export default async function MaintenancePage({
 }) {
   const { error } = await searchParams;
   const supabase = await createServerClient();
-  const today = formatDate(new Date());
+  const today = companyDay();
 
   const [schedules, records] = await Promise.all([
     supabase

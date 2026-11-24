@@ -1,5 +1,7 @@
 import { createServerClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
+import { getProfile } from "@/lib/auth";
+import { companyDay } from "@/lib/when";
 import { logServerError } from "@/lib/errors";
 import { toCsv, CSV_COLUMNS } from "@/lib/csv";
 
@@ -30,6 +32,13 @@ type ExportRow = {
 };
 
 export async function GET(request: Request) {
+  // Route handlers sit outside the /inv layout's gate; the CSV carries
+  // purchase costs and invoice numbers, so check the role here too.
+  const profile = await getProfile();
+  if (profile?.role !== "INV") {
+    return new Response("Not allowed.", { status: 403 });
+  }
+
   const template = new URL(request.url).searchParams.get("template") === "1";
   const rows: string[][] = [];
 
@@ -81,7 +90,7 @@ export async function GET(request: Request) {
 
   const filename = template
     ? "assets-template.csv"
-    : `assets-${new Date().toISOString().slice(0, 10)}.csv`;
+    : `assets-${companyDay()}.csv`;
 
   return new Response(toCsv([[...CSV_COLUMNS], ...rows]), {
     headers: {

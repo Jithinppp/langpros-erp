@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { nextDueDate, formatDate } from "@/lib/maintenance";
+import { companyDay } from "@/lib/when";
 import { FREQUENCIES, MAINT_TYPES, type Frequency, type MaintType } from "@/lib/types";
 import {
   ValidationError,
@@ -49,7 +50,10 @@ export async function createSchedule(
       number(formData, "interval", "Every (n)", { min: 1, max: 365 }) ?? 1;
     const explicit = date(formData, "next_due_date", "First due");
     const nextDue =
-      explicit ?? formatDate(nextDueDate(new Date(), frequency, interval));
+      explicit ??
+      formatDate(
+        nextDueDate(new Date(`${companyDay()}T00:00:00`), frequency, interval),
+      );
 
     const { error } = await supabase.from("maintenance_schedules").insert({
       asset_id: assetId,
@@ -81,8 +85,7 @@ export async function logRecord(
   try {
     const assetId = requiredText(formData, "asset_id", "Asset");
     const scheduleId = text(formData, "schedule_id");
-    const recordDate =
-      date(formData, "date", "Date") ?? formatDate(new Date());
+    const recordDate = date(formData, "date", "Date") ?? companyDay();
 
     const { error } = await supabase.from("maintenance_records").insert({
       asset_id: assetId,
@@ -148,7 +151,10 @@ export async function updateSchedule(formData: FormData) {
       number(formData, "interval", "Every (n)", { min: 1, max: 365 }) ?? 1;
     const explicit = date(formData, "next_due_date", "Next due");
     const nextDue =
-      explicit ?? formatDate(nextDueDate(new Date(), frequency, interval));
+      explicit ??
+      formatDate(
+        nextDueDate(new Date(`${companyDay()}T00:00:00`), frequency, interval),
+      );
 
     const { error } = await supabase
       .from("maintenance_schedules")
