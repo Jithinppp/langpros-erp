@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import ConfirmAction from "@/components/confirm-action";
@@ -228,6 +229,97 @@ export default async function TechProjectPage({
         {stickered.length === 1 ? "item" : "items"} · counts confirmed{" "}
         {confirmedCounts}/{countLines.length}
       </p>
+
+      <section className="card">
+        <h2 className="card-title mb-3">Gear list</h2>
+        {stickered.length === 0 ? (
+          <p className="muted">No individual items planned on this project.</p>
+        ) : (
+          <ul className="row-divide">
+            {stickered.map((item) => {
+              const open = checkouts.find(
+                (row) =>
+                  row.asset_id === item.asset_id && !row.checked_in_at,
+              );
+              const back =
+                !open &&
+                checkouts.some(
+                  (row) =>
+                    row.asset_id === item.asset_id && row.checked_in_at,
+                );
+              return (
+                <li
+                  key={item.id}
+                  className="flex flex-wrap items-center justify-between gap-3 py-2.5"
+                >
+                  <div className="min-w-0">
+                    <p className="text-sm text-ink">
+                      <Link
+                        href={`/tech/assets/${item.asset_id}`}
+                        className="font-mono text-[13px] font-medium text-brand hover:underline"
+                      >
+                        {item.assets?.asset_tag ?? "—"}
+                      </Link>
+                      <span className="text-muted">
+                        {" "}
+                        {item.assets?.name ?? ""}
+                        {item.assets?.kind === "kit" ? " · kit" : ""}
+                      </span>
+                      {item.subrent && (
+                        <span className="badge ml-2 bg-amber-50 text-amber-700">
+                          subrent
+                        </span>
+                      )}
+                    </p>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-2">
+                    {open && (
+                      <span className="badge bg-brand-soft text-brand">out</span>
+                    )}
+                    {back && (
+                      <span className="badge bg-emerald-50 text-emerald-700">
+                        back
+                      </span>
+                    )}
+
+                    {/* A line can only move in one direction: an open
+                        checkout is the only thing a check-in can close,
+                        and nothing checks out twice — the RPC enforces it
+                        even if this list is stale. */}
+                    {assigned && !frozen && open && (
+                      <form
+                        action={techCheckinAsset}
+                        className="flex items-center gap-2"
+                      >
+                        <input type="hidden" name="project_id" value={project.id} />
+                        <input type="hidden" name="checkout_id" value={open.id} />
+                        <ConditionSelect />
+                        <button className="btn-primary shrink-0">Check in</button>
+                      </form>
+                    )}
+                    {assigned && !frozen && !open && !back && (
+                      <form
+                        action={techCheckoutAsset}
+                        className="flex items-center gap-2"
+                      >
+                        <input type="hidden" name="project_id" value={project.id} />
+                        <input
+                          type="hidden"
+                          name="asset_id"
+                          value={item.asset_id ?? ""}
+                        />
+                        <ConditionSelect />
+                        <button className="btn-primary shrink-0">Check out</button>
+                      </form>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
 
       {(assigned || cleanItemQ) && !frozen && (
         <section className="card">
