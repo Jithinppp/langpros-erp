@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import StatusBadge from "@/components/status-badge";
+import SearchBox from "@/components/search-box";
 import type { Asset, AssetKind } from "@/lib/types";
 
 type AssetRow = Asset & {
@@ -125,28 +126,15 @@ export default async function TechAssetsPage({
             ))}
           </div>
 
-          <form action="/tech/assets" className="relative w-full sm:w-64">
+          <SearchBox
+            action="/tech/assets"
+            placeholder="Search tag, name, serial"
+            label="Search assets"
+            defaultValue={q ?? ""}
+            className="w-full sm:w-64"
+          >
             {kind && <input type="hidden" name="kind" value={kind} />}
-            <input
-              name="q"
-              defaultValue={q ?? ""}
-              placeholder="Search tag, name, serial"
-              aria-label="Search assets"
-              className="w-full rounded-xl border border-line bg-white py-2 pr-3 pl-9 text-sm text-ink placeholder:text-muted focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none"
-            />
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinecap="round"
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted"
-            >
-              <circle cx="11" cy="11" r="6.5" />
-              <path d="m16 16 4 4" />
-            </svg>
-          </form>
+          </SearchBox>
         </div>
 
         {rows.length === 0 ? (

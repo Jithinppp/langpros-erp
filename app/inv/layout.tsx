@@ -6,35 +6,8 @@ import { logout } from "@/app/(auth)/actions";
 import { initials } from "@/lib/initials";
 import OrgName from "@/components/org-name";
 import ReceiptBanner from "@/components/receipt";
+import SearchBox from "@/components/search-box";
 import Nav from "./nav";
-
-// The header's asset search, shared by the desktop bar and the phone's
-// full-width row — a scan-gun tag pasted here jumps straight to the asset.
-function SearchAssets({ className }: { className?: string }) {
-  return (
-    <form action="/inv/assets" className={className}>
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.7"
-        strokeLinecap="round"
-        aria-hidden="true"
-        className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted"
-      >
-        <circle cx="11" cy="11" r="6.5" />
-        <path d="m16 16 4 4" />
-      </svg>
-      <input
-        type="search"
-        name="q"
-        placeholder="Search assets"
-        aria-label="Search assets"
-        className="w-full rounded-xl border border-line bg-white py-2 pr-3 pl-9 text-sm text-ink placeholder:text-muted focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none"
-      />
-    </form>
-  );
-}
 
 export default async function InvLayout({
   children,
@@ -83,7 +56,12 @@ export default async function InvLayout({
               <OrgName />
             </div>
 
-            <SearchAssets className="relative hidden w-full max-w-sm sm:block" />
+            <SearchBox
+              action="/inv/assets"
+              placeholder="Search assets"
+              label="Search assets"
+              className="hidden w-full max-w-sm sm:block"
+            />
 
             <form action={logout}>
               <button
@@ -112,7 +90,12 @@ export default async function InvLayout({
 
           <div className="lg:hidden">
             <div className="px-4 pt-1 pb-2 sm:hidden">
-              <SearchAssets className="relative w-full" />
+              <SearchBox
+                action="/inv/assets"
+                placeholder="Search assets"
+                label="Search assets"
+                className="w-full"
+              />
             </div>
             <Nav variant="mobile" />
           </div>

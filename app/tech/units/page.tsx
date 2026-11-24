@@ -1,4 +1,5 @@
 import { createServerClient } from "@/lib/supabase/server";
+import SearchBox from "@/components/search-box";
 
 type UnitRow = {
   id: string;
@@ -52,27 +53,13 @@ export default async function TechUnitsPage({
 
       <section className="card-flush">
         <div className="flex justify-end p-5 sm:p-6">
-          <form action="/tech/units" className="relative w-full sm:w-64">
-            <input
-              name="q"
-              defaultValue={q ?? ""}
-              placeholder="Search code or model"
-              aria-label="Search units"
-              className="w-full rounded-xl border border-line bg-white py-2 pr-3 pl-9 text-sm text-ink placeholder:text-muted focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none"
-            />
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinecap="round"
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted"
-            >
-              <circle cx="11" cy="11" r="6.5" />
-              <path d="m16 16 4 4" />
-            </svg>
-          </form>
+          <SearchBox
+            action="/tech/units"
+            placeholder="Search code or model"
+            label="Search units"
+            defaultValue={q ?? ""}
+            className="w-full sm:w-64"
+          />
         </div>
 
         {rows.length === 0 ? (

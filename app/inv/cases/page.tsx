@@ -28,22 +28,23 @@ export default async function CasesPage({
   const { error } = await searchParams;
   const supabase = await createServerClient();
 
-  const { data } = await supabase
-    .from("unit_cases")
-    .select("*")
-    .order("code");
+  const [{ data }, { data: unitData }] = await Promise.all([
+    supabase.from("unit_cases").select("*").order("code"),
+    supabase.from("numbered_units").select("case_id").is("deleted_at", null),
+  ]);
   const cases = (data ?? []) as CaseRow[];
 
-  const counts = await Promise.all(
-    cases.map(async (unitCase) => {
-      const { count } = await supabase
-        .from("numbered_units")
-        .select("id", { head: true, count: "exact" })
-        .eq("case_id", unitCase.id)
-        .is("deleted_at", null);
-      return { unitCase, count: count ?? 0 };
-    }),
-  );
+  // One pass over the units, counted in memory — a count query per case
+  // would be one round-trip per row on every page view.
+  const countByCase = new Map<string, number>();
+  for (const unit of (unitData ?? []) as { case_id: string | null }[]) {
+    if (!unit.case_id) continue;
+    countByCase.set(unit.case_id, (countByCase.get(unit.case_id) ?? 0) + 1);
+  }
+  const counts = cases.map((unitCase) => ({
+    unitCase,
+    count: countByCase.get(unitCase.id) ?? 0,
+  }));
 
   return (
     <div className="space-y-6">

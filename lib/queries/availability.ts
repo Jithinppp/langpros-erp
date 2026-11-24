@@ -1,4 +1,5 @@
 import { createServerClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { windowsOverlap } from "@/lib/schedule";
 import type { ProjectStatus } from "@/lib/types";
 
@@ -46,19 +47,30 @@ export async function getAvailability(
   const periodIn = `${from}T00:00`;
   const periodOut = `${to}T23:59`;
 
-  const [{ data: modelData }, { data: assetData }] = await Promise.all([
-    supabase
-      .from("models")
-      .select("id, name, make")
-      .order("name")
-      .limit(200),
-    supabase
-      .from("assets")
-      .select("id, name, quantity, models(make)")
-      .eq("kind", "bulk")
-      .order("name")
-      .limit(200),
-  ]);
+  const [{ data: modelData }, { data: assetData }, unitRows] =
+    await Promise.all([
+      supabase
+        .from("models")
+        .select("id, name, make")
+        .order("name")
+        .limit(200),
+      supabase
+        .from("assets")
+        .select("id, name, quantity, models(make)")
+        .eq("kind", "bulk")
+        .order("name")
+        .limit(200),
+      // Every live unit's model and status in one pass — counting per model
+      // in the database would be two round-trips per model.
+      fetchAllRows<{ model_id: string | null; status: string }>(
+        (rangeFrom, rangeTo) =>
+          supabase
+            .from("numbered_units")
+            .select("model_id, status")
+            .is("deleted_at", null)
+            .range(rangeFrom, rangeTo),
+      ),
+    ]);
 
   const models = (modelData ?? []) as {
     id: string;
@@ -75,28 +87,24 @@ export async function getAvailability(
   const matches = (label: string) =>
     !cleanQ || label.toLowerCase().includes(cleanQ.toLowerCase());
 
-  const unitStats = await Promise.all(
-    models
-      .filter((model) =>
-        matches([model.make, model.name].filter(Boolean).join(" ")),
-      )
-      .map(async (model) => {
-        const [{ count: total }, { count: outNow }] = await Promise.all([
-          supabase
-            .from("numbered_units")
-            .select("id", { head: true, count: "exact" })
-            .eq("model_id", model.id)
-            .is("deleted_at", null),
-          supabase
-            .from("numbered_units")
-            .select("id", { head: true, count: "exact" })
-            .eq("model_id", model.id)
-            .eq("status", "checked_out")
-            .is("deleted_at", null),
-        ]);
-        return { model, total: total ?? 0, outNow: outNow ?? 0 };
-      }),
-  );
+  const totals = new Map<string, { total: number; outNow: number }>();
+  for (const row of unitRows.data) {
+    if (!row.model_id) continue;
+    const stat = totals.get(row.model_id) ?? { total: 0, outNow: 0 };
+    stat.total += 1;
+    if (row.status === "checked_out") stat.outNow += 1;
+    totals.set(row.model_id, stat);
+  }
+
+  const unitStats = models
+    .filter((model) =>
+      matches([model.make, model.name].filter(Boolean).join(" ")),
+    )
+    .map((model) => ({
+      model,
+      total: totals.get(model.id)?.total ?? 0,
+      outNow: totals.get(model.id)?.outNow ?? 0,
+    }));
 
   const modelIds = unitStats.filter((s) => s.total > 0).map((s) => s.model.id);
   const bulkHits = bulks.filter((bulk) =>
