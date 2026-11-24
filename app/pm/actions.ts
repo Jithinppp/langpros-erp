@@ -314,7 +314,7 @@ export async function setProjectStatus(formData: FormData) {
 
   revalidatePath(`/pm/projects/${id}`);
   revalidatePath("/pm");
-  redirect(`/pm/projects/${id}?ok=${encodeURIComponent("Status: ${status}")}`);
+  redirect(`/pm/projects/${id}?ok=${encodeURIComponent(`Status: ${status}`)}`);
 }
 
 // Delete a project: soft, through the security-definer door — the row is
@@ -346,7 +346,7 @@ export async function deleteProject(
 
   revalidatePath("/pm");
   revalidatePath("/pm/calendar");
-  redirect(`/pm?ok=${encodeURIComponent("Deleted ${confirm}")}`);
+  redirect(`/pm?ok=${encodeURIComponent(`Deleted ${confirm}`)}`);
 }
 
 export async function assignTech(formData: FormData) {

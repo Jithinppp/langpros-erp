@@ -163,7 +163,7 @@ export async function setUnitCase(formData: FormData) {
   revalidatePath("/inv/cases");
   redirect(
     caseId
-      ? `/inv/cases/${caseId}?ok=${encodeURIComponent("Moved ${code}")}`
+      ? `/inv/cases/${caseId}?ok=${encodeURIComponent(`Moved ${code}`)}`
       : "/inv/cases",
   );
 }

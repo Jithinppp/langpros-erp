@@ -209,7 +209,7 @@ export async function confirmCountOut(formData: FormData) {
   }
 
   revalidatePath(back);
-  redirect(`${back}?ok=${encodeURIComponent("Confirmed ${qty} out")}`);
+  redirect(`${back}?ok=${encodeURIComponent(`Confirmed ${qty} out`)}`);
 }
 
 export async function confirmCountIn(formData: FormData) {
@@ -233,5 +233,5 @@ export async function confirmCountIn(formData: FormData) {
   }
 
   revalidatePath(back);
-  redirect(`${back}?ok=${encodeURIComponent("Confirmed ${qtyIn} in")}`);
+  redirect(`${back}?ok=${encodeURIComponent(`Confirmed ${qtyIn} in`)}`);
 }
