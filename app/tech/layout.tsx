@@ -108,7 +108,7 @@ export default async function TechLayout({
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-4xl px-4 py-8">
+        <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
           <Suspense fallback={null}>
             <ReceiptBanner />
           </Suspense>

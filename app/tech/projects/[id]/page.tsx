@@ -4,6 +4,7 @@ import { createServerClient } from "@/lib/supabase/server";
 import ConfirmAction from "@/components/confirm-action";
 import { formatWhen } from "@/lib/when";
 import {
+  techScanAsset,
   techCheckoutAsset,
   techCheckinAsset,
   techCheckoutCase,
@@ -11,9 +12,7 @@ import {
   confirmCountOut,
   confirmCountIn,
 } from "../../actions";
-import type { AssetStatus, Condition, ProjectStatus } from "@/lib/types";
-
-const CONDITIONS: Condition[] = ["excellent", "good", "fair", "poor"];
+import type { ProjectStatus } from "@/lib/types";
 
 type ProjectRow = {
   id: string;
@@ -47,16 +46,13 @@ type CheckoutRow = {
   model_id: string | null;
   quantity: number | null;
   quantity_in: number | null;
+  checked_out_at: string | null;
   checked_in_at: string | null;
-};
-
-type AssetHit = {
-  id: string;
-  asset_tag: string | null;
-  name: string | null;
-  kind: string;
-  status: AssetStatus;
+  notes: string | null;
+  user_id: string | null;
+  assets: { asset_tag: string | null; name: string | null } | null;
   models: { name: string | null } | null;
+  numbered_units: { code: string | null } | null;
 };
 
 type CaseHit = {
@@ -66,36 +62,15 @@ type CaseHit = {
   count: number;
 };
 
-function ConditionSelect() {
-  return (
-    <select
-      name="condition"
-      defaultValue="good"
-      aria-label="Condition"
-      className="input select capitalize w-28"
-    >
-      {CONDITIONS.map((condition) => (
-        <option key={condition} value={condition}>
-          {condition}
-        </option>
-      ))}
-    </select>
-  );
-}
-
 export default async function TechProjectPage({
   params,
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{
-    error?: string;
-    itemq?: string;
-    caseq?: string;
-  }>;
+  searchParams: Promise<{ error?: string; caseq?: string }>;
 }) {
   const { id } = await params;
-  const { error, itemq, caseq } = await searchParams;
+  const { error, caseq } = await searchParams;
   const supabase = await createServerClient();
 
   const { data: raw } = await supabase
@@ -118,23 +93,32 @@ export default async function TechProjectPage({
   const frozen =
     project.status === "completed" || project.status === "cancelled";
 
-  const [{ data: itemsData }, { data: checkoutsData }] = await Promise.all([
-    supabase
-      .from("project_items")
-      .select(
-        "id, quantity, subrent, asset_id, model_id, assets(asset_tag, name, kind, models(name, make)), models(name, make)",
-      )
-      .eq("project_id", id)
-      .order("created_at"),
-    supabase
-      .from("checkouts")
-      .select("id, asset_id, unit_id, model_id, quantity, quantity_in, checked_in_at")
-      .eq("project_id", id)
-      .order("checked_out_at", { ascending: false })
-      .limit(500),
-  ]);
+  const [{ data: itemsData }, { data: checkoutsData }, { data: crewData }] =
+    await Promise.all([
+      supabase
+        .from("project_items")
+        .select(
+          "id, quantity, subrent, asset_id, model_id, assets(asset_tag, name, kind, models(name, make)), models(name, make)",
+        )
+        .eq("project_id", id)
+        .order("created_at"),
+      supabase
+        .from("checkouts")
+        .select(
+          "id, asset_id, unit_id, model_id, quantity, quantity_in, checked_out_at, checked_in_at, notes, user_id, assets(asset_tag, name), models(name), numbered_units(code)",
+        )
+        .eq("project_id", id)
+        .order("checked_out_at", { ascending: false })
+        .limit(500),
+      supabase.from("profiles").select("id, full_name"),
+    ]);
   const items = (itemsData ?? []) as unknown as ItemRow[];
   const checkouts = (checkoutsData ?? []) as unknown as CheckoutRow[];
+  const names = new Map(
+    ((crewData ?? []) as { id: string; full_name: string | null }[]).map(
+      (row) => [row.id, row.full_name ?? "someone"],
+    ),
+  );
 
   // The stickered gear is what scanning is for: serialized items and kits.
   const stickered = items.filter(
@@ -143,12 +127,12 @@ export default async function TechProjectPage({
   const stickeredIds = stickered
     .map((item) => item.asset_id)
     .filter(Boolean) as string[];
-  const scannedIds = new Set(
-    checkouts.map((row) => row.asset_id).filter(Boolean) as string[],
+  const openIds = new Set(
+    checkouts
+      .filter((row) => row.asset_id && !row.checked_in_at)
+      .map((row) => row.asset_id) as string[],
   );
-  const scannedOnList = stickeredIds.filter((assetId) =>
-    scannedIds.has(assetId),
-  ).length;
+  const outNow = stickeredIds.filter((assetId) => openIds.has(assetId)).length;
 
   // Count lines: bulk asset lines and model lines.
   const countLines = items.filter(
@@ -162,20 +146,7 @@ export default async function TechProjectPage({
     ),
   ).length;
 
-  const cleanItemQ = itemq?.trim().replace(/[,%()]/g, " ") || "";
   const cleanCaseQ = caseq?.trim().replace(/[,%()]/g, " ") || "";
-
-  let itemHits: AssetHit[] = [];
-  if (cleanItemQ) {
-    const { data } = await supabase
-      .from("assets")
-      .select("id, asset_tag, name, kind, status, models(name)")
-      .or(
-        `asset_tag.ilike.%${cleanItemQ}%,name.ilike.%${cleanItemQ}%,serial_number.ilike.%${cleanItemQ}%`,
-      )
-      .limit(10);
-    itemHits = (data ?? []) as unknown as AssetHit[];
-  }
 
   const caseHits: CaseHit[] = [];
   if (cleanCaseQ) {
@@ -225,10 +196,26 @@ export default async function TechProjectPage({
       )}
 
       <p className="muted text-sm">
-        Scanned {scannedOnList} of {stickered.length} stickered{" "}
-        {stickered.length === 1 ? "item" : "items"} · counts confirmed{" "}
+        {outNow} of {stickered.length}{" "}
+        {stickered.length === 1 ? "item" : "items"} out · counts confirmed{" "}
         {confirmedCounts}/{countLines.length}
       </p>
+
+      {/* The scan gun's one motion: an open checkout on this project checks
+          the item back in, otherwise the plan is the only door out. */}
+      {assigned && !frozen && (
+        <form action={techScanAsset} className="flex gap-2">
+          <input type="hidden" name="project_id" value={project.id} />
+          <input
+            name="tag"
+            autoComplete="off"
+            placeholder="Scan or type an item tag"
+            aria-label="Scan an item tag"
+            className="input"
+          />
+          <button className="btn-primary shrink-0">Scan</button>
+        </form>
+      )}
 
       <section className="card">
         <h2 className="card-title mb-3">Gear list</h2>
@@ -285,8 +272,8 @@ export default async function TechProjectPage({
 
                     {/* A line can only move in one direction: an open
                         checkout is the only thing a check-in can close,
-                        and nothing checks out twice — the RPC enforces it
-                        even if this list is stale. */}
+                        and nothing checks out twice — the RPC refuses it
+                        even when two techs race the same item. */}
                     {assigned && !frozen && open && (
                       <form
                         action={techCheckinAsset}
@@ -294,7 +281,6 @@ export default async function TechProjectPage({
                       >
                         <input type="hidden" name="project_id" value={project.id} />
                         <input type="hidden" name="checkout_id" value={open.id} />
-                        <ConditionSelect />
                         <button className="btn-primary shrink-0">Check in</button>
                       </form>
                     )}
@@ -309,7 +295,13 @@ export default async function TechProjectPage({
                           name="asset_id"
                           value={item.asset_id ?? ""}
                         />
-                        <ConditionSelect />
+                        <input
+                          name="notes"
+                          maxLength={200}
+                          placeholder="Note (optional)"
+                          aria-label="Note"
+                          className="input w-40"
+                        />
                         <button className="btn-primary shrink-0">Check out</button>
                       </form>
                     )}
@@ -320,72 +312,6 @@ export default async function TechProjectPage({
           </ul>
         )}
       </section>
-
-      {(assigned || cleanItemQ) && !frozen && (
-        <section className="card">
-          <h2 className="card-title mb-3">Scan items</h2>
-          <form action={`/tech/projects/${project.id}`} className="flex gap-2">
-            <input
-              name="itemq"
-              defaultValue={itemq ?? ""}
-              placeholder="Scan or type a tag, name or serial"
-              className="input"
-            />
-            <button className="btn-primary shrink-0">Search</button>
-          </form>
-
-          {cleanItemQ && (
-            <div className="mt-3 space-y-2">
-              {itemHits.length === 0 && (
-                <p className="muted">Nothing matches “{cleanItemQ}”.</p>
-              )}
-              {itemHits.map((hit) => {
-                const open = checkouts.find(
-                  (row) => row.asset_id === hit.id && !row.checked_in_at,
-                );
-                return (
-                  <div
-                    key={hit.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-page px-3 py-2"
-                  >
-                    <div className="min-w-0 text-sm">
-                      <span className="font-mono text-[13px] text-ink">
-                        {hit.asset_tag ?? "—"}
-                      </span>{" "}
-                      <span className="text-muted">
-                        {hit.name ?? hit.models?.name ?? ""}
-                        {stickeredIds.includes(hit.id) ? "" : " · not on the list"}
-                      </span>
-                    </div>
-                    {assigned &&
-                      (open ? (
-                        <form
-                          action={techCheckinAsset}
-                          className="flex items-center gap-2"
-                        >
-                          <input type="hidden" name="project_id" value={project.id} />
-                          <input type="hidden" name="checkout_id" value={open.id} />
-                          <ConditionSelect />
-                          <button className="btn-primary shrink-0">Check in</button>
-                        </form>
-                      ) : (
-                        <form
-                          action={techCheckoutAsset}
-                          className="flex items-center gap-2"
-                        >
-                          <input type="hidden" name="project_id" value={project.id} />
-                          <input type="hidden" name="asset_id" value={hit.id} />
-                          <ConditionSelect />
-                          <button className="btn-primary shrink-0">Check out</button>
-                        </form>
-                      ))}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </section>
-      )}
 
       {(assigned || cleanCaseQ) && !frozen && (
         <section className="card">
@@ -546,22 +472,54 @@ export default async function TechProjectPage({
       </section>
 
       <section className="card">
-        <h2 className="card-title mb-3">Scan history</h2>
+        <h2 className="card-title mb-3">Gear history</h2>
         {checkouts.length === 0 ? (
-          <p className="muted">Nothing scanned yet.</p>
+          <p className="muted">Nothing has moved on this project yet.</p>
         ) : (
           <ul className="row-divide">
             {checkouts.slice(0, 25).map((row) => (
-              <li key={row.id} className="flex items-center gap-2 py-2.5 text-sm">
-                <span className="font-mono text-xs text-muted">
-                  {row.asset_id ? "item" : row.unit_id ? "unit" : "count"}
-                </span>
-                <span className="text-muted">
-                  {row.quantity ? `${row.quantity_in ?? ""}${row.checked_in_at ? " back" : " out"}`.trim() : row.checked_in_at ? "returned" : "out"}
-                </span>
-                <span className="ml-auto text-xs text-muted">
-                  {row.checked_in_at ? "in" : "still out"}
-                </span>
+              <li
+                key={row.id}
+                className="flex flex-wrap items-center justify-between gap-3 py-2.5 text-sm"
+              >
+                <div className="min-w-0">
+                  <p className="text-ink">
+                    {row.assets ? (
+                      <Link
+                        href={`/tech/assets/${row.asset_id}`}
+                        className="font-mono text-[13px] font-medium text-brand hover:underline"
+                      >
+                        {row.assets.asset_tag ?? "—"}
+                      </Link>
+                    ) : row.numbered_units ? (
+                      <span className="font-mono text-[13px] font-medium text-ink">
+                        {row.numbered_units.code}
+                      </span>
+                    ) : (
+                      <span className="text-ink">
+                        {row.models?.name ?? "Count"} —{" "}
+                        {row.quantity_in != null
+                          ? `${row.quantity_in} of ${row.quantity}`
+                          : `${row.quantity} out`}
+                      </span>
+                    )}
+                    <span className="text-muted">
+                      {row.assets ? ` ${row.assets.name ?? ""}` : ""}
+                    </span>
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted">
+                    {names.get(row.user_id ?? "") ?? "someone"} · out{" "}
+                    {formatWhen(row.checked_out_at) ?? "—"}
+                    {row.notes ? ` · ${row.notes}` : ""}
+                  </p>
+                </div>
+                {row.checked_in_at ? (
+                  <span className="badge bg-emerald-50 text-emerald-700">
+                    in {formatWhen(row.checked_in_at)}
+                  </span>
+                ) : (
+                  <span className="badge bg-brand-soft text-brand">still out</span>
+                )}
               </li>
             ))}
           </ul>

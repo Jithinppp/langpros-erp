@@ -4,9 +4,6 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { logServerError } from "@/lib/errors";
-import type { Condition } from "@/lib/types";
-
-const CONDITIONS: Condition[] = ["excellent", "good", "fair", "poor"];
 
 // The database functions raise readable errors; anything unexpected gets a
 // generic banner while the raw message lands in the server log.
@@ -28,62 +25,6 @@ function rpcMessage(error: { message: string }): string {
     : "That did not work — try again.";
 }
 
-export async function checkoutAsset(formData: FormData) {
-  const supabase = await createServerClient();
-  const assetId = formData.get("asset_id")?.toString().trim();
-  const condition = formData.get("condition")?.toString() as Condition;
-  const notes = formData.get("notes")?.toString().trim() || null;
-
-  if (!assetId || !CONDITIONS.includes(condition)) {
-    redirect(`/tech?error=${encodeURIComponent("Pick a condition first.")}`);
-  }
-
-  const { error } = await supabase.rpc("checkout_asset", {
-    p_asset: assetId,
-    p_condition: condition,
-    p_notes: notes,
-  });
-  if (error) {
-    logServerError("tech.checkout", error);
-    redirect(
-      `/tech?error=${encodeURIComponent(
-        "That asset is not available to check out.",
-      )}`,
-    );
-  }
-
-  revalidatePath("/tech");
-  redirect(`/tech?ok=${encodeURIComponent("Checked out")}`);
-}
-
-export async function checkinAsset(formData: FormData) {
-  const supabase = await createServerClient();
-  const checkoutId = formData.get("checkout_id")?.toString().trim();
-  const condition = formData.get("condition")?.toString() as Condition;
-  const notes = formData.get("notes")?.toString().trim() || null;
-
-  if (!checkoutId || !CONDITIONS.includes(condition)) {
-    redirect(`/tech?error=${encodeURIComponent("Pick a condition first.")}`);
-  }
-
-  const { error } = await supabase.rpc("checkin_asset", {
-    p_checkout: checkoutId,
-    p_condition: condition,
-    p_notes: notes,
-  });
-  if (error) {
-    logServerError("tech.checkin", error);
-    redirect(
-      `/tech?error=${encodeURIComponent(
-        "Could not check that asset back in — it may already be in.",
-      )}`,
-    );
-  }
-
-  revalidatePath("/tech");
-  redirect(`/tech?ok=${encodeURIComponent("Checked in")}`);
-}
-
 // ---- project scanning (the assigned crew) ----
 
 export async function techCheckoutAsset(formData: FormData) {
@@ -92,15 +33,16 @@ export async function techCheckoutAsset(formData: FormData) {
   const back = `/tech/projects/${projectId}`;
 
   const assetId = formData.get("asset_id")?.toString().trim();
-  const condition = formData.get("condition")?.toString() as Condition;
   const notes = formData.get("notes")?.toString().trim() || null;
-  if (!assetId || !CONDITIONS.includes(condition)) {
-    redirect(`${back}?error=${encodeURIComponent("Pick a condition first.")}`);
+  if (!assetId) {
+    redirect(`${back}?error=${encodeURIComponent("Missing item.")}`);
   }
 
+  // Condition is not asked of the tech; the database records 'good' unless
+  // INV grades it during maintenance.
   const { error } = await supabase.rpc("checkout_asset", {
     p_asset: assetId,
-    p_condition: condition,
+    p_condition: "good",
     p_notes: notes,
     p_project: projectId,
   });
@@ -119,15 +61,14 @@ export async function techCheckinAsset(formData: FormData) {
   const back = `/tech/projects/${projectId}`;
 
   const checkoutId = formData.get("checkout_id")?.toString().trim();
-  const condition = formData.get("condition")?.toString() as Condition;
   const notes = formData.get("notes")?.toString().trim() || null;
-  if (!checkoutId || !CONDITIONS.includes(condition)) {
-    redirect(`${back}?error=${encodeURIComponent("Pick a condition first.")}`);
+  if (!checkoutId) {
+    redirect(`${back}?error=${encodeURIComponent("Missing checkout.")}`);
   }
 
   const { error } = await supabase.rpc("checkin_asset", {
     p_checkout: checkoutId,
-    p_condition: condition,
+    p_condition: "good",
     p_notes: notes,
   });
   if (error) {
@@ -137,6 +78,85 @@ export async function techCheckinAsset(formData: FormData) {
 
   revalidatePath(back);
   redirect(`${back}?ok=${encodeURIComponent("Checked in")}`);
+}
+
+// The scan bar: one tag, one button, the right direction. An open checkout
+// on this project checks the item back in; otherwise the item must be on
+// the project's gear list to check out — the plan is the only door.
+export async function techScanAsset(formData: FormData) {
+  const supabase = await createServerClient();
+  const projectId = formData.get("project_id")?.toString().trim() ?? "";
+  const back = `/tech/projects/${projectId}`;
+  const rawTag = formData.get("tag")?.toString().trim() ?? "";
+  const tag = rawTag.replace(/%/g, "");
+  if (!tag) {
+    redirect(`${back}?error=${encodeURIComponent("Scan or type an item tag.")}`);
+  }
+
+  const { data: asset } = await supabase
+    .from("assets")
+    .select("id, asset_tag")
+    .ilike("asset_tag", tag)
+    .is("deleted_at", null)
+    .maybeSingle();
+  if (!asset) {
+    redirect(
+      `${back}?error=${encodeURIComponent(`No item with the tag ${tag}.`)}`,
+    );
+  }
+
+  const { data: open } = await supabase
+    .from("checkouts")
+    .select("id")
+    .eq("project_id", projectId)
+    .eq("asset_id", asset.id)
+    .is("checked_in_at", null)
+    .maybeSingle();
+  if (open) {
+    const { error } = await supabase.rpc("checkin_asset", {
+      p_checkout: open.id,
+      p_condition: "good",
+      p_notes: null,
+    });
+    if (error) {
+      logServerError("tech.scanCheckin", error);
+      redirect(`${back}?error=${encodeURIComponent(rpcMessage(error))}`);
+    }
+    revalidatePath(back);
+    redirect(
+      `${back}?ok=${encodeURIComponent(`Checked in ${asset.asset_tag}`)}`,
+    );
+  }
+
+  const { data: planned } = await supabase
+    .from("project_items")
+    .select("id")
+    .eq("project_id", projectId)
+    .eq("asset_id", asset.id)
+    .maybeSingle();
+  if (!planned) {
+    redirect(
+      `${back}?error=${encodeURIComponent(
+        `${asset.asset_tag} is not on this project's gear list.`,
+      )}`,
+    );
+  }
+
+  const { error } = await supabase.rpc("checkout_asset", {
+    p_asset: asset.id,
+    p_condition: "good",
+    p_notes: null,
+    p_project: projectId,
+  });
+  if (error) {
+    logServerError("tech.scanCheckout", error);
+    redirect(`${back}?error=${encodeURIComponent(rpcMessage(error))}`);
+  }
+
+  revalidatePath(back);
+  redirect(
+    `${back}?ok=${encodeURIComponent(`Checked out ${asset.asset_tag}`)}`,
+  );
 }
 
 export async function techCheckoutCase(formData: FormData) {
