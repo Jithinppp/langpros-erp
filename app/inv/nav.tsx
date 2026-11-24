@@ -34,19 +34,11 @@ const item = (href: string, label: string, icon: ReactNode): NavItem => ({
 });
 
 // The manager's mental map: the day's work first, the gear group second,
-// setup last. Calendar stays the first item — it is the daily glance.
+// setup last. Dashboard leads — the day opens on the numbers.
 const groups: { label: string; items: NavItem[] }[] = [
   {
     label: "Daily",
     items: [
-      item(
-        "/inv/calendar",
-        "Calendar",
-        <Icon>
-          <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
-          <path d="M3.5 9.5h17M8 3.5v3M16 3.5v3" />
-        </Icon>,
-      ),
       item(
         "/inv/dashboard",
         "Dashboard",
@@ -55,6 +47,14 @@ const groups: { label: string; items: NavItem[] }[] = [
           <rect x="13.5" y="3.5" width="7" height="7" rx="2" />
           <rect x="3.5" y="13.5" width="7" height="7" rx="2" />
           <rect x="13.5" y="13.5" width="7" height="7" rx="2" />
+        </Icon>,
+      ),
+      item(
+        "/inv/calendar",
+        "Calendar",
+        <Icon>
+          <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
+          <path d="M3.5 9.5h17M8 3.5v3M16 3.5v3" />
         </Icon>,
       ),
       item(
