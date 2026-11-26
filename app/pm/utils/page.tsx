@@ -188,17 +188,6 @@ export default async function UtilsPage({
                       <div className="py-2.5 transition-colors hover:bg-soft/70">
                         <p className="text-sm text-ink">
                           {venue.name}
-                          {venue.gmap_url && (
-                            <a
-                              href={venue.gmap_url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              onClick={(event) => event.stopPropagation()}
-                              className="ml-2 text-xs font-medium text-brand hover:underline"
-                            >
-                              map
-                            </a>
-                          )}
                         </p>
                         <p className="mt-0.5 truncate text-xs text-muted">
                           {[
