@@ -46,8 +46,8 @@ export default async function DashboardPage() {
         <section className="card">
           <div className="mb-2 flex items-center justify-between gap-3">
             <h2 className="card-title">Low stock</h2>
-            <Link href="/inv/assets?kind=bulk" className="link-quiet">
-              View bulk items
+            <Link href="/inv/assets?low=1" className="link-quiet">
+              View low stock
             </Link>
           </div>
 

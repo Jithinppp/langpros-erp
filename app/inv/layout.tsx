@@ -6,7 +6,7 @@ import { logout } from "@/app/(auth)/actions";
 import { initials } from "@/lib/initials";
 import OrgName from "@/components/org-name";
 import ReceiptBanner from "@/components/receipt";
-import SearchBox from "@/components/search-box";
+import ShellSearch from "@/components/shell-search";
 import Nav from "./nav";
 
 export default async function InvLayout({
@@ -56,14 +56,9 @@ export default async function InvLayout({
               <OrgName />
             </div>
 
-            <SearchBox
-              action="/inv/assets"
-              placeholder="Search assets"
-              label="Search assets"
-              className="hidden w-full max-w-sm sm:block"
-            />
+            <ShellSearch className="hidden w-full max-w-sm sm:block" />
 
-            <form action={logout}>
+            <form action={logout} className="ml-auto">
               <button
                 className="btn-small"
                 aria-label="Sign out"
@@ -89,14 +84,10 @@ export default async function InvLayout({
           </div>
 
           <div className="lg:hidden">
-            <div className="px-4 pt-1 pb-2 sm:hidden">
-              <SearchBox
-                action="/inv/assets"
-                placeholder="Search assets"
-                label="Search assets"
-                className="w-full"
-              />
-            </div>
+            <ShellSearch
+              className="w-full"
+              wrapperClassName="px-4 pt-1 pb-2 sm:hidden"
+            />
             <Nav variant="mobile" />
           </div>
         </header>

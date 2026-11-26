@@ -4,7 +4,16 @@ import { createServerClient } from "@/lib/supabase/server";
 import StatusBadge from "@/components/status-badge";
 import AssetCsv from "@/components/asset-csv";
 import SearchBox from "@/components/search-box";
-import type { Asset, AssetKind } from "@/lib/types";
+import AssetLocationFilter from "@/components/asset-location-filter";
+import { locationFilter } from "@/lib/locations";
+import { isLowStock } from "@/lib/stock";
+import {
+  ASSET_KINDS,
+  ASSET_STATUSES,
+  type Asset,
+  type AssetKind,
+  type AssetStatus,
+} from "@/lib/types";
 
 // The CSV import walks rows one at a time; give hosted runners the headroom
 // to finish a full file (the import is resumable, but one pass is nicer).
@@ -37,19 +46,75 @@ const KINDS: { value: AssetKind | ""; label: string }[] = [
   { value: "kit", label: "Kits" },
 ];
 
+const STATUSES: { value: AssetStatus | ""; label: string }[] = [
+  { value: "", label: "All" },
+  { value: "available", label: "Available" },
+  { value: "checked_out", label: "Checked out" },
+  { value: "in_repair", label: "In repair" },
+  { value: "retired", label: "Retired" },
+];
+
 export default async function AssetsPage({
   searchParams,
 }: {
   searchParams: Promise<{
     kind?: string;
+    status?: string;
+    low?: string;
+    location?: string;
     q?: string;
     error?: string;
     deleted?: string;
     lines?: string;
   }>;
 }) {
-  const { kind, q, error, deleted, lines } = await searchParams;
+  const {
+    kind: kindParam,
+    status: statusParam,
+    low: lowParam,
+    location: locationParam,
+    q,
+    error,
+    deleted,
+    lines,
+  } = await searchParams;
   const supabase = await createServerClient();
+
+  const low = lowParam === "1";
+  const kind = ASSET_KINDS.includes(kindParam as AssetKind)
+    ? (kindParam as AssetKind)
+    : undefined;
+  const status = ASSET_STATUSES.includes(statusParam as AssetStatus)
+    ? (statusParam as AssetStatus)
+    : undefined;
+  // Low stock is a bulk-only view; a type filter would only empty it.
+  const activeKind = low ? undefined : kind;
+
+  const { data: locationData } = await supabase
+    .from("locations")
+    .select("id, name, parent_id");
+  const locations = locationFilter(locationData ?? []);
+  const location =
+    locationParam === "none" ||
+    locations.options.some((option) => option.id === locationParam)
+      ? locationParam
+      : undefined;
+
+  const filter = { kind, status, low, location, q };
+  const filterHref = (next: Partial<typeof filter>) => {
+    const merged = { ...filter, ...next };
+    const params = new URLSearchParams();
+    if (merged.q) params.set("q", merged.q);
+    if (merged.kind) params.set("kind", merged.kind);
+    if (merged.status) params.set("status", merged.status);
+    if (merged.low) params.set("low", "1");
+    if (merged.location) params.set("location", merged.location);
+    const query = params.toString();
+    return `/inv/assets${query ? `?${query}` : ""}`;
+  };
+  const hasFilters = Boolean(
+    q?.trim() || kind || status || low || location,
+  );
 
   let query = supabase
     .from("assets")
@@ -69,7 +134,12 @@ export default async function AssetsPage({
     if (hit) redirect(`/inv/assets/${hit.id}`);
   }
 
-  if (kind) query = query.eq("kind", kind as AssetKind);
+  if (low) query = query.eq("kind", "bulk");
+  else if (kind) query = query.eq("kind", kind);
+  if (status) query = query.eq("status", status);
+  if (location === "none") query = query.is("location_id", null);
+  else if (location) query = query.in("location_id", locations.ids(location));
+
   if (cleanQ) {
     // Model names are matched via their ids; PostgREST won't filter parents on a
     // joined column.
@@ -95,17 +165,18 @@ export default async function AssetsPage({
   }
 
   const { data } = await query;
-  const matched = (data as unknown as AssetRow[]) ?? [];
+  let rows = (data as unknown as AssetRow[]) ?? [];
+  if (low) rows = rows.filter(isLowStock);
 
   // A hit inside a kit is shown as its kit, not as a loose item.
   const matchedIn = new Map<string, string>();
-  for (const row of matched) {
+  for (const row of rows) {
     if (row.parent_kit_id && !matchedIn.has(row.parent_kit_id)) {
       matchedIn.set(row.parent_kit_id, row.asset_tag ?? row.name ?? "item");
     }
   }
 
-  const parentIds = kind ? [] : [...matchedIn.keys()];
+  const parentIds = activeKind ? [] : [...matchedIn.keys()];
   const parentKits =
     parentIds.length > 0
       ? (((await supabase.from("assets").select(SELECT).in("id", parentIds))
@@ -113,14 +184,13 @@ export default async function AssetsPage({
       : [];
   const parentIdsFound = new Set(parentKits.map((kit) => kit.id));
 
-  let rows = matched;
   if (parentKits.length > 0) {
     rows = [
-      ...matched.filter(
+      ...rows.filter(
         (row) => !row.parent_kit_id || !parentIdsFound.has(row.parent_kit_id),
       ),
       ...parentKits.filter(
-        (kit) => !matched.some((row) => row.id === kit.id),
+        (kit) => !rows.some((row) => row.id === kit.id),
       ),
     ];
   }
@@ -149,7 +219,8 @@ export default async function AssetsPage({
         <p className="section-label">Inventory</p>
         <h1 className="page-title mt-1">Assets</h1>
         <p className="muted mt-1">
-          {rows.length} {rows.length === 1 ? "item" : "items"}
+          {rows.length} {low ? "low-stock " : ""}
+          {rows.length === 1 ? "item" : "items"}
           {q ? ` matching “${q}”` : ""}
         </p>
       </div>
@@ -187,30 +258,97 @@ export default async function AssetsPage({
       )}
 
       <section className="card-flush">
-        <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-          <div className="flex flex-wrap gap-1.5">
-            {KINDS.map((option) => (
-              <Link
-                key={option.value}
-                href={`/inv/assets${option.value ? `?kind=${option.value}` : ""}`}
-                className={
-                  (kind ?? "") === option.value ? "pill-active" : "pill"
-                }
-              >
-                {option.label}
-              </Link>
-            ))}
+        <div className="flex flex-col gap-3 p-5 sm:p-6">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div
+              role="group"
+              aria-label="Status"
+              className="flex flex-wrap items-center gap-1.5"
+            >
+              <span className="section-label mr-1">Status</span>
+              {STATUSES.map((option) => {
+                const active = (status ?? "") === option.value;
+                return (
+                  <Link
+                    key={option.value || "all"}
+                    href={filterHref({ status: option.value || undefined })}
+                    aria-current={active ? "true" : undefined}
+                    className={active ? "pill-active" : "pill"}
+                  >
+                    {option.label}
+                  </Link>
+                );
+              })}
+            </div>
+
+            <SearchBox
+              action="/inv/assets"
+              placeholder="Search tag, name, serial"
+              label="Search assets"
+              defaultValue={q ?? ""}
+              className="w-full sm:w-64"
+            >
+              {kind && <input type="hidden" name="kind" value={kind} />}
+              {status && <input type="hidden" name="status" value={status} />}
+              {low && <input type="hidden" name="low" value="1" />}
+              {location && (
+                <input type="hidden" name="location" value={location} />
+              )}
+            </SearchBox>
           </div>
 
-          <SearchBox
-            action="/inv/assets"
-            placeholder="Search tag, name, serial"
-            label="Search assets"
-            defaultValue={q ?? ""}
-            className="w-full sm:w-64"
-          >
-            {kind && <input type="hidden" name="kind" value={kind} />}
-          </SearchBox>
+          <div className="flex flex-wrap items-center gap-3">
+            <div
+              role="group"
+              aria-label="Type"
+              className="flex flex-wrap items-center gap-1.5"
+            >
+              <span className="section-label mr-1">Type</span>
+              {KINDS.map((option) => {
+                const active = !low && (kind ?? "") === option.value;
+                return (
+                  <Link
+                    key={option.value || "all"}
+                    href={filterHref({
+                      kind: option.value || undefined,
+                      low: false,
+                    })}
+                    aria-current={active ? "true" : undefined}
+                    className={active ? "pill-active" : "pill"}
+                  >
+                    {option.label}
+                  </Link>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+              <AssetLocationFilter
+                value={location ?? ""}
+                options={locations.options}
+                q={q}
+                kind={kind}
+                status={status}
+                low={low ? "1" : ""}
+              />
+              <Link
+                href={filterHref(
+                  low
+                    ? { low: false, kind: undefined }
+                    : { low: true, kind: undefined },
+                )}
+                aria-current={low ? "true" : undefined}
+                className={low ? "pill-active" : "pill"}
+              >
+                Low stock
+              </Link>
+              {hasFilters && (
+                <Link href="/inv/assets" className="link-quiet">
+                  Clear
+                </Link>
+              )}
+            </div>
+          </div>
         </div>
 
         <div className="overflow-x-auto">
@@ -274,14 +412,25 @@ export default async function AssetsPage({
                 <tr>
                   <td colSpan={7} className="px-4 py-10 text-center">
                     <p className="text-sm font-medium text-ink">
-                      No assets found
+                      {hasFilters ? "Nothing matches these filters" : "No assets yet"}
                     </p>
                     <p className="muted mt-1">
-                      Try a different filter or{" "}
-                      <Link href="/inv/assets/new" className="text-brand">
-                        add an asset
-                      </Link>
-                      .
+                      {hasFilters ? (
+                        <>
+                          Try a different search or{" "}
+                          <Link href="/inv/assets" className="text-brand">
+                            clear the filters
+                          </Link>
+                          .
+                        </>
+                      ) : (
+                        <>
+                          <Link href="/inv/assets/new" className="text-brand">
+                            Add an asset
+                          </Link>{" "}
+                          to get started.
+                        </>
+                      )}
                     </p>
                   </td>
                 </tr>

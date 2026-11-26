@@ -1,5 +1,6 @@
 import { createServerClient } from "@/lib/supabase/server";
 import { companyDay } from "@/lib/when";
+import { isLowStock } from "@/lib/stock";
 import type { Asset, AssetKind, MaintenanceSchedule } from "@/lib/types";
 
 export type DueMaintenance = MaintenanceSchedule & {
@@ -43,9 +44,7 @@ export async function getDashboardData(): Promise<DashboardData> {
     ]);
 
   const allBulk = bulkItems.data ?? [];
-  const lowStockList = allBulk.filter(
-    (a) => a.min_stock > 0 && a.quantity <= a.min_stock,
-  );
+  const lowStockList = allBulk.filter(isLowStock);
   const dueList =
     (dueMaintenanceItems.data as unknown as DueMaintenance[]) ?? [];
 
