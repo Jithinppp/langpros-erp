@@ -545,6 +545,7 @@ export default async function GearSection({
                         hidden={{ id: line.id, project_id: project.id }}
                         trigger="Remove"
                         triggerClassName="btn-small"
+                        toast="gear-removed"
                         title="Remove this gear line?"
                         description="The line comes off the gear list. Scans already recorded stay in the project's history."
                       />

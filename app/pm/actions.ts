@@ -351,7 +351,10 @@ export async function deleteProject(
   redirect(`/pm?ok=${encodeURIComponent(`Deleted ${confirm}`)}`);
 }
 
-export async function assignTech(formData: FormData) {
+export async function assignTech(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
   const profile = await getProfile();
   if (profile?.role !== "PM") {
     redirect("/no-access");
@@ -360,17 +363,16 @@ export async function assignTech(formData: FormData) {
 
   const projectId = text(formData, "project_id", 36);
   const userId = text(formData, "user_id", 36);
-  const detail = `/pm/projects/${projectId}`;
-  if (!projectId || !userId) fail("Missing project or technician.", detail);
+  if (!projectId || !userId) return { error: "Missing project or technician." };
 
   const { data: project } = await supabase
     .from("projects")
     .select("status")
     .eq("id", projectId)
     .single();
-  if (!project) fail("That project was not found.", detail);
+  if (!project) return { error: "That project was not found." };
   if (project.status === "completed" || project.status === "cancelled") {
-    fail("That project is completed or cancelled.", detail);
+    return { error: "That project is completed or cancelled." };
   }
 
   const { data: tech } = await supabase
@@ -378,29 +380,26 @@ export async function assignTech(formData: FormData) {
     .select("id, role, full_name")
     .eq("id", userId)
     .single();
-  if (!tech || tech.role !== "TECH") fail("Pick a technician account.", detail);
+  if (!tech || tech.role !== "TECH") return { error: "Pick a technician account." };
 
   const { error } = await supabase
     .from("project_assignments")
     .insert({ project_id: projectId, user_id: userId });
   if (error) {
     logServerError("assignments.create", error);
-    fail(
-      error.code === "23505"
-        ? "That technician is already on the crew."
-        : "Could not assign that technician.",
-      detail,
-    );
+    return {
+      error:
+        error.code === "23505"
+          ? "That technician is already on the crew."
+          : "Could not assign that technician.",
+    };
   }
 
   revalidatePath(`/pm/projects/${projectId}`);
-  // Stay at the crew list, not the top of the page.
-  redirect(
-    `/pm/projects/${projectId}?tech_added=${encodeURIComponent(tech.full_name ?? "Technician")}#crew`,
-  );
+  return { receipt: tech.full_name ?? "Technician" };
 }
 
-export async function removeTech(formData: FormData) {
+export async function removeTech(formData: FormData): Promise<FormState> {
   const profile = await getProfile();
   if (profile?.role !== "PM") {
     redirect("/no-access");
@@ -409,17 +408,16 @@ export async function removeTech(formData: FormData) {
 
   const projectId = text(formData, "project_id", 36);
   const userId = text(formData, "user_id", 36);
-  const detail = `/pm/projects/${projectId}`;
-  if (!projectId || !userId) fail("Missing project or technician.", detail);
+  if (!projectId || !userId) return { error: "Missing project or technician." };
 
   const { data: project } = await supabase
     .from("projects")
     .select("status")
     .eq("id", projectId)
     .single();
-  if (!project) fail("That project was not found.", detail);
+  if (!project) return { error: "That project was not found." };
   if (project.status === "completed" || project.status === "cancelled") {
-    fail("That project is completed or cancelled.", detail);
+    return { error: "That project is completed or cancelled." };
   }
 
   const { data: member } = await supabase
@@ -436,13 +434,11 @@ export async function removeTech(formData: FormData) {
 
   if (error) {
     logServerError("assignments.remove", error);
-    fail("Could not remove that technician.", detail);
+    return { error: "Could not remove that technician." };
   }
 
   revalidatePath(`/pm/projects/${projectId}`);
-  redirect(
-    `/pm/projects/${projectId}?tech_removed=${encodeURIComponent(member?.full_name ?? "Technician")}#crew`,
-  );
+  return { receipt: member?.full_name ?? "Technician" };
 }
 
 type ClashingProject = {
@@ -786,7 +782,7 @@ export async function updateProjectLine(
   return {};
 }
 
-export async function removeProjectLine(formData: FormData) {
+export async function removeProjectLine(formData: FormData): Promise<FormState> {
   const profile = await getProfile();
   if (profile?.role !== "PM") {
     redirect("/no-access");
@@ -795,8 +791,7 @@ export async function removeProjectLine(formData: FormData) {
 
   const id = text(formData, "id", 36);
   const projectId = text(formData, "project_id", 36);
-  const detail = `/pm/projects/${projectId ?? ""}`;
-  if (!id || !projectId) fail("Missing gear line.", detail);
+  if (!id || !projectId) return { error: "Missing gear line." };
 
   const { data: line } = await supabase
     .from("project_items")
@@ -821,11 +816,11 @@ export async function removeProjectLine(formData: FormData) {
 
   if (error) {
     logServerError("projectItems.remove", error);
-    fail(friendlyDbError(error) ?? "Could not remove that line.", detail);
+    return { error: friendlyDbError(error) ?? "Could not remove that line." };
   }
 
-  revalidatePath(detail);
-  redirect(`${detail}?gear_removed=${encodeURIComponent(item)}`);
+  revalidatePath(`/pm/projects/${projectId}`);
+  return { receipt: item };
 }
 
 export async function createClient(

@@ -46,6 +46,15 @@ export function pushGearReceipt(item: string) {
   push("gear", item);
 }
 
+// Confirm dialogs call this after a server action that did not navigate.
+export function pushNamedReceipt(tone: "gear-removed" | "tech-removed", message: string) {
+  push(tone, message);
+}
+
+export function pushTechReceipt(name: string) {
+  push("tech", name);
+}
+
 export default function ReceiptBanner() {
   const params = useSearchParams();
   const pathname = usePathname();

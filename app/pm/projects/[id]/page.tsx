@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/auth";
-import { setProjectStatus, assignTech, removeTech } from "../../actions";
+import { setProjectStatus, removeTech } from "../../actions";
+import AssignTechForm from "@/components/assign-tech-form";
 import { formatWhen } from "@/lib/when";
 import DetailGrid from "@/components/detail-grid";
 import ProjectDetailsForm from "@/components/project-details-form";
@@ -344,6 +345,7 @@ export default async function ProjectDetailPage({
                     hidden={{ project_id: project.id, user_id: member.id }}
                     trigger="Remove"
                     triggerClassName="btn-small"
+                    toast="tech-removed"
                     title={`Remove ${member.name ?? "this technician"}?`}
                     description="They can no longer scan for this project. Their recorded scans stay."
                     confirmLabel="Remove technician"
@@ -355,20 +357,15 @@ export default async function ProjectDetailPage({
         )}
 
         {isPM && !frozen && (
-          <form action={assignTech} className="mt-4 flex gap-2">
-            <input type="hidden" name="project_id" value={project.id} />
-            <select name="user_id" required className="input select">
-              <option value="">— pick a technician —</option>
-              {(techs ?? [])
-                .filter((tech) => !crewIds.includes(tech.id))
-                .map((tech) => (
-                  <option key={tech.id} value={tech.id}>
-                    {tech.full_name ?? tech.id.slice(0, 8)}
-                  </option>
-                ))}
-            </select>
-            <button className="btn-primary shrink-0">Assign</button>
-          </form>
+          <AssignTechForm
+            projectId={project.id}
+            techs={(techs ?? [])
+              .filter((tech) => !crewIds.includes(tech.id))
+              .map((tech) => ({
+                id: tech.id,
+                label: tech.full_name ?? tech.id.slice(0, 8),
+              }))}
+          />
         )}
       </section>
 
