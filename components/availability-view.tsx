@@ -1,5 +1,6 @@
 import { getAvailability } from "@/lib/queries/availability";
 import { formatWhen } from "@/lib/when";
+import DateInput from "@/components/date-input";
 
 const addDays = (date: Date, days: number) => {
   const next = new Date(date);
@@ -46,18 +47,16 @@ export default async function AvailabilityView({
       <form action={area} className="flex flex-wrap items-end gap-3">
         <label>
           <span className="label">From</span>
-          <input
+          <DateInput
             name="from"
-            type="date"
             defaultValue={periodFrom}
             className="input"
           />
         </label>
         <label>
           <span className="label">To</span>
-          <input
+          <DateInput
             name="to"
-            type="date"
             defaultValue={periodTo}
             className="input"
           />

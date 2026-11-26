@@ -7,6 +7,7 @@ import { validateProjectDates, type ProjectDateErrors } from "@/lib/schedule";
 import { useFormValidation } from "@/lib/use-form-validation";
 import { projectFormSchema } from "@/lib/forms";
 import ColorPicker from "@/components/color-picker";
+import DateInput from "@/components/date-input";
 import FieldError from "@/components/field-error";
 
 // Dates validate as you pick them, text fields as you type — the same
@@ -113,11 +114,10 @@ export default function ProjectForm({
       <div className="form-grid">
         <label>
           <span className="label">Event start</span>
-          <input
+          <DateInput
             name="event_start_date"
             type="datetime-local"
-            value={dates.event_start_date}
-            onChange={(event) => setDate("event_start_date")(event.target.value)}
+            onChange={(iso) => setDate("event_start_date")(iso)}
             className="input"
           />
           <span className="mt-1 block text-xs text-muted">
@@ -127,11 +127,10 @@ export default function ProjectForm({
         </label>
         <label>
           <span className="label">Event end</span>
-          <input
+          <DateInput
             name="event_end_date"
             type="datetime-local"
-            value={dates.event_end_date}
-            onChange={(event) => setDate("event_end_date")(event.target.value)}
+            onChange={(iso) => setDate("event_end_date")(iso)}
             className="input"
           />
           <span className="mt-1 block text-xs text-muted">
@@ -144,11 +143,10 @@ export default function ProjectForm({
       <div className="form-grid">
         <label>
           <span className="label">Load-in</span>
-          <input
+          <DateInput
             name="load_in_date"
             type="datetime-local"
-            value={dates.load_in_date}
-            onChange={(event) => setDate("load_in_date")(event.target.value)}
+            onChange={(iso) => setDate("load_in_date")(iso)}
             className="input"
           />
           <span className="mt-1 block text-xs text-muted">
@@ -158,11 +156,10 @@ export default function ProjectForm({
         </label>
         <label>
           <span className="label">Load-out</span>
-          <input
+          <DateInput
             name="load_out_date"
             type="datetime-local"
-            value={dates.load_out_date}
-            onChange={(event) => setDate("load_out_date")(event.target.value)}
+            onChange={(iso) => setDate("load_out_date")(iso)}
             className="input"
           />
           <span className="mt-1 block text-xs text-muted">
