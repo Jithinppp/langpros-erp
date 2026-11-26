@@ -118,7 +118,7 @@ export default function ReceiptBanner() {
   return (
     <div
       role={isError ? "alert" : "status"}
-      className="fixed top-4 right-4 z-50 flex w-[min(24rem,calc(100vw-2rem))] items-start gap-3 overflow-hidden rounded-2xl border border-line bg-white p-4 shadow-[0_8px_28px_rgba(16,17,20,0.12)] sm:right-6"
+      className="fixed top-4 right-4 z-50 flex w-[min(24rem,calc(100vw-2rem))] items-center gap-3 overflow-hidden rounded-2xl border border-line bg-white p-4 shadow-[0_8px_28px_rgba(16,17,20,0.12)] sm:right-6"
     >
       <div
         aria-hidden="true"
@@ -144,7 +144,7 @@ export default function ReceiptBanner() {
           </svg>
         )}
       </span>
-      <div className="relative min-w-0 flex-1 pt-0.5">
+      <div className="relative min-w-0 flex-1">
         <p className="text-sm leading-5 font-semibold text-ink">{title}</p>
         <p className={`mt-1 text-[13px] leading-5 ${bodyColor}`}>
           {visible.message}
