@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
 import {
   createSupplier,
   updateSupplier,
@@ -10,12 +10,12 @@ import { supplierFormSchema } from "@/lib/suppliers";
 import { useFormValidation } from "@/lib/use-form-validation";
 import ContactRows from "@/components/contact-rows";
 import FieldError from "@/components/field-error";
-import { useEntityModal } from "@/components/entity-modal";
+import { useCloseOnSaved, useEntityModal } from "@/components/entity-modal";
 import type { Supplier } from "@/lib/types";
 
 // Supplier form for both the Add modal and the detail modal's edit mode.
 export default function SupplierFields({ supplier }: { supplier?: Supplier }) {
-  const { close, done } = useEntityModal();
+  const { close } = useEntityModal();
   const [state, formAction, pending] = useActionState<
     SupplierFormState,
     FormData
@@ -37,9 +37,7 @@ export default function SupplierFields({ supplier }: { supplier?: Supplier }) {
   );
 
   const receipt = `Saved ${form.values.name}`;
-  useEffect(() => {
-    if (state && !state.error) done(receipt);
-  }, [state, done, receipt]);
+  useCloseOnSaved(state, receipt);
 
   return (
     <form

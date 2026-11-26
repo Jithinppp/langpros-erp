@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
 import {
   createClient,
   updateClient,
@@ -10,12 +10,12 @@ import { clientFormSchema } from "@/lib/forms";
 import { useFormValidation } from "@/lib/use-form-validation";
 import ContactRows from "@/components/contact-rows";
 import FieldError from "@/components/field-error";
-import { useEntityModal } from "@/components/entity-modal";
+import { useCloseOnSaved, useEntityModal } from "@/components/entity-modal";
 import type { Client } from "@/lib/types";
 
 // Client form for both the Add modal and the detail modal's edit mode.
 export default function ClientFields({ client }: { client?: Client }) {
-  const { close, done } = useEntityModal();
+  const { close } = useEntityModal();
   const [state, formAction, pending] = useActionState<
     FormState,
     FormData
@@ -34,9 +34,7 @@ export default function ClientFields({ client }: { client?: Client }) {
   );
 
   const receipt = `Saved ${form.values.name}`;
-  useEffect(() => {
-    if (state && !state.error) done(receipt);
-  }, [state, done, receipt]);
+  useCloseOnSaved(state, receipt);
 
   return (
     <form

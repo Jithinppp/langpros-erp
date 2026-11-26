@@ -2,6 +2,7 @@
 
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useRef,
@@ -26,6 +27,24 @@ export function useEntityModal(): ModalApi {
     throw new Error("useEntityModal must be used inside an entity modal");
   }
   return ctx;
+}
+
+// A modal form stays mounted after its dialog closes and keeps its action
+// state, so close on a successful save exactly once per submitted state.
+// Without the ref, any re-render would call done() again — and done()
+// refreshes the router, which re-renders the modal, forever.
+export function useCloseOnSaved(
+  state: { error?: string } | undefined,
+  message: string,
+) {
+  const { done } = useEntityModal();
+  const handled = useRef<typeof state>(undefined);
+  useEffect(() => {
+    if (state && !state.error && handled.current !== state) {
+      handled.current = state;
+      done(message);
+    }
+  }, [state, done, message]);
 }
 
 const DIALOG_CLASS =
@@ -65,12 +84,15 @@ export default function DetailEditModal({
     return () => el.removeEventListener("close", unlock);
   }, [unlock]);
 
-  const close = () => dialog.current?.close();
-  const done = (message?: string) => {
-    if (message) pushReceipt(message);
-    close();
-    router.refresh();
-  };
+  const close = useCallback(() => dialog.current?.close(), []);
+  const done = useCallback(
+    (message?: string) => {
+      if (message) pushReceipt(message);
+      close();
+      router.refresh();
+    },
+    [close, router],
+  );
 
   return (
     <EntityModalContext.Provider value={{ close, done }}>
@@ -153,12 +175,15 @@ export function AddModal({
     return () => el.removeEventListener("close", unlock);
   }, [unlock]);
 
-  const close = () => dialog.current?.close();
-  const done = (message?: string) => {
-    if (message) pushReceipt(message);
-    close();
-    router.refresh();
-  };
+  const close = useCallback(() => dialog.current?.close(), []);
+  const done = useCallback(
+    (message?: string) => {
+      if (message) pushReceipt(message);
+      close();
+      router.refresh();
+    },
+    [close, router],
+  );
 
   return (
     <EntityModalContext.Provider value={{ close, done }}>

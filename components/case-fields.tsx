@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState } from "react";
 import { createCase, updateCase } from "@/app/inv/cases/actions";
-import { useEntityModal } from "@/components/entity-modal";
+import { useCloseOnSaved, useEntityModal } from "@/components/entity-modal";
 import type { UnitCase } from "@/lib/types";
 
 type CaseFormState = { error?: string; field?: string } | undefined;
@@ -10,15 +10,13 @@ type CaseFormState = { error?: string; field?: string } | undefined;
 // Flight case form for both the Add modal and the detail modal's edit mode.
 // Creating redirects to the case page so the fill-by-model flow is next.
 export default function CaseFields({ unitCase }: { unitCase?: UnitCase }) {
-  const { close, done } = useEntityModal();
+  const { close } = useEntityModal();
   const [state, formAction, pending] = useActionState<
     CaseFormState,
     FormData
   >(unitCase ? updateCase : createCase, undefined);
 
-  useEffect(() => {
-    if (state && !state.error) done("Case saved");
-  }, [state, done]);
+  useCloseOnSaved(state, "Case saved");
 
   return (
     <form

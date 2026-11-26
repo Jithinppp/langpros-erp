@@ -1,13 +1,13 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState } from "react";
 import {
   createSchedule,
   logRecord,
   type MaintenanceFormState,
 } from "@/app/inv/maintenance/actions";
 import AssetPicker from "@/components/asset-picker";
-import { useEntityModal } from "@/components/entity-modal";
+import { useCloseOnSaved, useEntityModal } from "@/components/entity-modal";
 
 const TYPES = ["repair", "service", "inspection", "safety_test"] as const;
 const FREQUENCIES = [
@@ -21,15 +21,13 @@ const FREQUENCIES = [
 // The two maintenance buttons: log a one-off record, or set up the
 // recurring schedule that advances itself as records land.
 export function LogMaintenanceFields() {
-  const { close, done } = useEntityModal();
+  const { close } = useEntityModal();
   const [state, formAction, pending] = useActionState<
     MaintenanceFormState,
     FormData
   >(logRecord, undefined);
 
-  useEffect(() => {
-    if (state && !state.error) done("Maintenance logged");
-  }, [state, done]);
+  useCloseOnSaved(state, "Maintenance logged");
 
   return (
     <form action={formAction} className="form-stack">
@@ -80,15 +78,13 @@ export function LogMaintenanceFields() {
 }
 
 export function RecurringScheduleFields() {
-  const { close, done } = useEntityModal();
+  const { close } = useEntityModal();
   const [state, formAction, pending] = useActionState<
     MaintenanceFormState,
     FormData
   >(createSchedule, undefined);
 
-  useEffect(() => {
-    if (state && !state.error) done("Schedule saved");
-  }, [state, done]);
+  useCloseOnSaved(state, "Schedule saved");
 
   return (
     <form action={formAction} className="form-stack">

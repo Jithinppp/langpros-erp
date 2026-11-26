@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState } from "react";
 import {
   createVenue,
   updateVenue,
@@ -9,12 +9,12 @@ import {
 import { venueFormSchema } from "@/lib/forms";
 import { useFormValidation } from "@/lib/use-form-validation";
 import FieldError from "@/components/field-error";
-import { useEntityModal } from "@/components/entity-modal";
+import { useCloseOnSaved, useEntityModal } from "@/components/entity-modal";
 import type { Venue } from "@/lib/types";
 
 // Venue form for both the Add modal and the detail modal's edit mode.
 export default function VenueFields({ venue }: { venue?: Venue }) {
-  const { close, done } = useEntityModal();
+  const { close } = useEntityModal();
   const [state, formAction, pending] = useActionState<
     FormState,
     FormData
@@ -29,9 +29,7 @@ export default function VenueFields({ venue }: { venue?: Venue }) {
   });
 
   const receipt = `Saved ${form.values.name}`;
-  useEffect(() => {
-    if (state && !state.error) done(receipt);
-  }, [state, done, receipt]);
+  useCloseOnSaved(state, receipt);
 
   return (
     <form
