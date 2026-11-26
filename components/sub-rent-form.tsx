@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { pushReceipt } from "@/components/receipt";
+import { pushGearReceipt } from "@/components/receipt";
 import { addProjectLine, type FormState } from "@/app/pm/actions";
 
 // The separate sub-rented section: no stock limits, no clash checks — just
@@ -25,7 +25,7 @@ export default function SubRentForm({
 
   useEffect(() => {
     if (state && !state.error) {
-      pushReceipt("Sub-rent line added");
+      pushGearReceipt(state.receipt ?? "Gear item");
       router.refresh();
     }
   }, [state, router]);

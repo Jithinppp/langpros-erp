@@ -21,7 +21,9 @@ import {
 import type { ProjectStatus } from "@/lib/types";
 
 // Inline form state: the error renders next to the field it names.
-export type FormState = { error?: string; field?: string } | undefined;
+export type FormState =
+  | { error?: string; field?: string; receipt?: string }
+  | undefined;
 
 function fail(message: string, path = "/pm/new"): never {
   redirect(`${path}?error=${encodeURIComponent(message)}`);
@@ -635,8 +637,28 @@ export async function addProjectLine(
     return { error: friendlyDbError(error) ?? "Could not add that line." };
   }
 
+  let item = "Gear item";
+  if (assetId) {
+    const { data: asset } = await supabase
+      .from("assets")
+      .select("name, asset_tag, models(name)")
+      .eq("id", assetId)
+      .single();
+    item =
+      [asset?.asset_tag, asset?.name ?? asset?.models?.name]
+        .filter(Boolean)
+        .join(" · ") || item;
+  } else if (modelId) {
+    const { data: model } = await supabase
+      .from("models")
+      .select("name, make")
+      .eq("id", modelId)
+      .single();
+    item = [model?.make, model?.name].filter(Boolean).join(" ") || item;
+  }
+
   revalidatePath(`/pm/projects/${projectId}`);
-  return {};
+  return { receipt: item };
 }
 
 // Edit an existing gear line: quantity and notes. Serialized items and

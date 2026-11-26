@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 
 // The one notification channel: redirect-based actions carry ?ok= or ?error=,
-// modal saves push an event. role=status/alert announces without stealing focus.
+// in-page saves push an event. role=status/alert announces without stealing
+// focus. Gear adds name the item and swap the check for a cog.
 
 const RECEIPT_EVENT = "app:receipt";
 
@@ -12,11 +13,21 @@ const RECEIPT_EVENT = "app:receipt";
 // revisit never replay a stale notification.
 const TRANSIENT = ["ok", "error", "deleted", "added", "lines"];
 
-type Tone = "success" | "error";
+type Tone = "success" | "error" | "gear";
 type Toast = { tone: Tone; message: string };
 
+function push(tone: Tone, message: string) {
+  window.dispatchEvent(
+    new CustomEvent<Toast>(RECEIPT_EVENT, { detail: { tone, message } }),
+  );
+}
+
 export function pushReceipt(message: string) {
-  window.dispatchEvent(new CustomEvent(RECEIPT_EVENT, { detail: message }));
+  push("success", message);
+}
+
+export function pushGearReceipt(item: string) {
+  push("gear", item);
 }
 
 export default function ReceiptBanner() {
@@ -60,13 +71,10 @@ export default function ReceiptBanner() {
     }
   }, [params, pathname]);
 
-  // Modal saves do not navigate; their notification arrives as an event.
+  // Saves that stay on the page deliver their notification as an event.
   useEffect(() => {
     const onReceipt = (event: Event) =>
-      setEventToast({
-        tone: "success",
-        message: (event as CustomEvent<string>).detail,
-      });
+      setEventToast((event as CustomEvent<Toast>).detail);
     window.addEventListener(RECEIPT_EVENT, onReceipt);
     return () => window.removeEventListener(RECEIPT_EVENT, onReceipt);
   }, []);
@@ -84,10 +92,28 @@ export default function ReceiptBanner() {
   if (!visible) return null;
 
   const isError = visible.tone === "error";
+  const isGear = visible.tone === "gear";
   const dismiss = () => {
     setEventToast(null);
     setDismissedAt(params);
   };
+
+  const tint = isError
+    ? "#fff1f0_0%,#fff8f7_18%,#fff_40%"
+    : isGear
+      ? "#efe9ff_0%,#f8f5ff_18%,#fff_40%"
+      : "#e9f8f0_0%,#f7fcfa_18%,#fff_40%";
+  const iconFill = isError ? "bg-[#D92D20]" : isGear ? "bg-brand" : "bg-[#149E61]";
+  const title = isError
+    ? "Something went wrong"
+    : isGear
+      ? "Added to gear list"
+      : "Saved successfully";
+  const bodyColor = isError
+    ? "text-[#9A3D37]"
+    : isGear
+      ? "text-[#52308F]"
+      : "text-[#3F6653]";
 
   return (
     <div
@@ -96,15 +122,19 @@ export default function ReceiptBanner() {
     >
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,${isError ? "#fff1f0_0%,#fff8f7_18%,#fff_40%" : "#e9f8f0_0%,#f7fcfa_18%,#fff_40%"})]`}
+        className={`pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,${tint})]`}
       />
       <span
         aria-hidden="true"
-        className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white ${
-          isError ? "bg-[#D92D20]" : "bg-[#149E61]"
-        }`}
+        className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white ${iconFill}`}
       >
-        {isError ? (
+        {isGear ? (
+          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="12" cy="12" r="6.5" />
+            <circle cx="12" cy="12" r="2" />
+            <path d="M12 5.5V3.5M12 20.5v-2M5.5 12h-2M20.5 12h-2M7.2 7.2 5.8 5.8M18.2 18.2l-1.4-1.4M7.2 16.8l-1.4 1.4M18.2 5.8l-1.4 1.4" />
+          </svg>
+        ) : isError ? (
           <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
             <path d="m7 7 10 10M17 7 7 17" />
           </svg>
@@ -115,12 +145,8 @@ export default function ReceiptBanner() {
         )}
       </span>
       <div className="relative min-w-0 flex-1 pt-0.5">
-        <p className="text-sm leading-5 font-semibold text-ink">
-          {isError ? "Something went wrong" : "Saved successfully"}
-        </p>
-        <p
-          className={`mt-1 text-[13px] leading-5 ${isError ? "text-[#9A3D37]" : "text-[#3F6653]"}`}
-        >
+        <p className="text-sm leading-5 font-semibold text-ink">{title}</p>
+        <p className={`mt-1 text-[13px] leading-5 ${bodyColor}`}>
           {visible.message}
         </p>
       </div>
