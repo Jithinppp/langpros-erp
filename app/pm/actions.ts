@@ -375,7 +375,7 @@ export async function assignTech(formData: FormData) {
 
   const { data: tech } = await supabase
     .from("profiles")
-    .select("id, role")
+    .select("id, role, full_name")
     .eq("id", userId)
     .single();
   if (!tech || tech.role !== "TECH") fail("Pick a technician account.", detail);
@@ -395,7 +395,9 @@ export async function assignTech(formData: FormData) {
 
   revalidatePath(`/pm/projects/${projectId}`);
   // Stay at the crew list, not the top of the page.
-  redirect(`/pm/projects/${projectId}?ok=${encodeURIComponent("Added to the crew")}#crew`);
+  redirect(
+    `/pm/projects/${projectId}?tech_added=${encodeURIComponent(tech.full_name ?? "Technician")}#crew`,
+  );
 }
 
 export async function removeTech(formData: FormData) {
@@ -420,6 +422,12 @@ export async function removeTech(formData: FormData) {
     fail("That project is completed or cancelled.", detail);
   }
 
+  const { data: member } = await supabase
+    .from("profiles")
+    .select("full_name")
+    .eq("id", userId)
+    .maybeSingle();
+
   const { error } = await supabase
     .from("project_assignments")
     .delete()
@@ -432,7 +440,9 @@ export async function removeTech(formData: FormData) {
   }
 
   revalidatePath(`/pm/projects/${projectId}`);
-  redirect(`/pm/projects/${projectId}?ok=${encodeURIComponent("Removed from the crew")}#crew`);
+  redirect(
+    `/pm/projects/${projectId}?tech_removed=${encodeURIComponent(member?.full_name ?? "Technician")}#crew`,
+  );
 }
 
 type ClashingProject = {
@@ -788,6 +798,21 @@ export async function removeProjectLine(formData: FormData) {
   const detail = `/pm/projects/${projectId ?? ""}`;
   if (!id || !projectId) fail("Missing gear line.", detail);
 
+  const { data: line } = await supabase
+    .from("project_items")
+    .select("assets(name, asset_tag, models(name)), models(name, make)")
+    .eq("id", id)
+    .eq("project_id", projectId)
+    .maybeSingle();
+  const asset = line?.assets;
+  const model = line?.models;
+  const item =
+    [asset?.asset_tag, asset?.name ?? asset?.models?.name]
+      .filter(Boolean)
+      .join(" · ") ||
+    [model?.make, model?.name].filter(Boolean).join(" ") ||
+    "Gear item";
+
   const { error } = await supabase
     .from("project_items")
     .delete()
@@ -800,7 +825,7 @@ export async function removeProjectLine(formData: FormData) {
   }
 
   revalidatePath(detail);
-  redirect(`${detail}?ok=${encodeURIComponent("Gear line removed")}`);
+  redirect(`${detail}?gear_removed=${encodeURIComponent(item)}`);
 }
 
 export async function createClient(

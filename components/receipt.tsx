@@ -3,18 +3,34 @@
 import { useEffect, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 
-// The one notification channel: redirect-based actions carry ?ok= or ?error=,
-// in-page saves push an event. role=status/alert announces without stealing
-// focus. Gear adds name the item and swap the check for a cog.
+// The one notification channel: redirect-based actions carry ?ok=, ?error= or
+// a named item param, in-page saves push an event. role=status/alert announces
+// without stealing focus. The icon says what moved, the colour says add/remove.
 
 const RECEIPT_EVENT = "app:receipt";
 
 // Transient params: shown once, then wiped from the URL so refresh and
 // revisit never replay a stale notification.
-const TRANSIENT = ["ok", "error", "deleted", "added", "lines"];
+const TRANSIENT = [
+  "ok",
+  "error",
+  "deleted",
+  "added",
+  "lines",
+  "gear_removed",
+  "tech_added",
+  "tech_removed",
+];
 
-type Tone = "success" | "error" | "gear";
+type Tone =
+  | "success"
+  | "error"
+  | "gear"
+  | "gear-removed"
+  | "tech"
+  | "tech-removed";
 type Toast = { tone: Tone; message: string };
+type Icon = "check" | "cross" | "gear" | "hat";
 
 function push(tone: Tone, message: string) {
   window.dispatchEvent(
@@ -39,13 +55,20 @@ export default function ReceiptBanner() {
   const [dismissedAt, setDismissedAt] = useState<object | null>(null);
   const [eventToast, setEventToast] = useState<Toast | null>(null);
 
-  const urlError = params.get("error");
-  const urlOk = params.get("ok");
-  const urlToast: Toast | null = urlError
-    ? { tone: "error", message: urlError }
-    : urlOk
-      ? { tone: "success", message: urlOk }
-      : null;
+  const urlToast: Toast | null = (() => {
+    const named: [string, Tone][] = [
+      ["error", "error"],
+      ["gear_removed", "gear-removed"],
+      ["tech_removed", "tech-removed"],
+      ["tech_added", "tech"],
+    ];
+    for (const [param, tone] of named) {
+      const value = params.get(param);
+      if (value) return { tone, message: value };
+    }
+    const ok = params.get("ok");
+    return ok ? { tone: "success", message: ok } : null;
+  })();
   const visible =
     eventToast ?? (urlToast && params !== dismissedAt ? urlToast : null);
 
@@ -91,33 +114,39 @@ export default function ReceiptBanner() {
 
   if (!visible) return null;
 
-  const isError = visible.tone === "error";
-  const isGear = visible.tone === "gear";
+  const tone = visible.tone;
+  const danger = tone === "error" || tone.endsWith("-removed");
+  const icon: Icon = tone.startsWith("gear")
+    ? "gear"
+    : tone.startsWith("tech")
+      ? "hat"
+      : tone === "error"
+        ? "cross"
+        : "check";
+  const title =
+    tone === "gear"
+      ? "Added to gear list"
+      : tone === "gear-removed"
+        ? "Removed from gear list"
+        : tone === "tech"
+          ? "Added to crew"
+          : tone === "tech-removed"
+            ? "Removed from crew"
+            : tone === "error"
+              ? "Something went wrong"
+              : "Saved successfully";
+  const tint = danger
+    ? "#fff1f0_0%,#fff8f7_18%,#fff_40%"
+    : "#e9f8f0_0%,#f7fcfa_18%,#fff_40%";
+  const bodyColor = danger ? "text-[#9A3D37]" : "text-[#3F6653]";
   const dismiss = () => {
     setEventToast(null);
     setDismissedAt(params);
   };
 
-  const tint = isError
-    ? "#fff1f0_0%,#fff8f7_18%,#fff_40%"
-    : isGear
-      ? "#efe9ff_0%,#f8f5ff_18%,#fff_40%"
-      : "#e9f8f0_0%,#f7fcfa_18%,#fff_40%";
-  const iconFill = isError ? "bg-[#D92D20]" : isGear ? "bg-brand" : "bg-[#149E61]";
-  const title = isError
-    ? "Something went wrong"
-    : isGear
-      ? "Added to gear list"
-      : "Saved successfully";
-  const bodyColor = isError
-    ? "text-[#9A3D37]"
-    : isGear
-      ? "text-[#52308F]"
-      : "text-[#3F6653]";
-
   return (
     <div
-      role={isError ? "alert" : "status"}
+      role={danger ? "alert" : "status"}
       className="fixed top-4 right-4 z-50 flex w-[min(24rem,calc(100vw-2rem))] items-center gap-3 overflow-hidden rounded-2xl border border-line bg-white p-4 shadow-[0_8px_28px_rgba(16,17,20,0.12)] sm:right-6"
     >
       <div
@@ -126,15 +155,21 @@ export default function ReceiptBanner() {
       />
       <span
         aria-hidden="true"
-        className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white ${iconFill}`}
+        className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white ${danger ? "bg-[#D92D20]" : "bg-[#149E61]"}`}
       >
-        {isGear ? (
+        {icon === "gear" ? (
           <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
             <circle cx="12" cy="12" r="6.5" />
             <circle cx="12" cy="12" r="2" />
             <path d="M12 5.5V3.5M12 20.5v-2M5.5 12h-2M20.5 12h-2M7.2 7.2 5.8 5.8M18.2 18.2l-1.4-1.4M7.2 16.8l-1.4 1.4M18.2 5.8l-1.4 1.4" />
           </svg>
-        ) : isError ? (
+        ) : icon === "hat" ? (
+          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 5.5a7.5 7.5 0 0 0-7.5 7.5v1h15v-1A7.5 7.5 0 0 0 12 5.5Z" />
+            <path d="M3 17h18" />
+            <path d="M12 5.5v-2" />
+          </svg>
+        ) : icon === "cross" ? (
           <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
             <path d="m7 7 10 10M17 7 7 17" />
           </svg>
