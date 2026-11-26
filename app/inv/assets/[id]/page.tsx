@@ -37,10 +37,10 @@ export default async function AssetDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ edit?: string; maint?: string; error?: string }>;
+  searchParams: Promise<{ edit?: string; maint?: string }>;
 }) {
   const { id } = await params;
-  const { maint, error } = await searchParams;
+  const { maint } = await searchParams;
   const supabase = await createServerClient();
 
   const [asset, categories, locations, suppliers, images, schedules, records] =
@@ -250,12 +250,6 @@ export default async function AssetDetailPage({
             </ul>
           )}
         </section>
-      )}
-
-      {error && (
-        <p className="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </p>
       )}
 
       <section className="card">

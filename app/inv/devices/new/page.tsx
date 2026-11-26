@@ -9,12 +9,7 @@ type ModelOption = {
   categories: { id: string; name: string; code: string | null } | null;
 };
 
-export default async function NewDevicesPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ error?: string }>;
-}) {
-  const { error } = await searchParams;
+export default async function NewDevicesPage() {
   const supabase = await createServerClient();
 
   const [{ data: models }, { data: locations }] = await Promise.all([
@@ -53,12 +48,6 @@ export default async function NewDevicesPage({
           the category code, e.g. REC-00001.
         </p>
       </div>
-
-      {error && (
-        <p className="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </p>
-      )}
 
       {options.length === 0 ? (
         <div className="card space-y-3">

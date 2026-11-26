@@ -29,12 +29,7 @@ function assetLabel(asset: {
   return `${name} (${tag})`;
 }
 
-export default async function MaintenancePage({
-  searchParams,
-}: {
-  searchParams: Promise<{ error?: string }>;
-}) {
-  const { error } = await searchParams;
+export default async function MaintenancePage() {
   const supabase = await createServerClient();
   const today = companyDay();
 
@@ -65,12 +60,6 @@ export default async function MaintenancePage({
           Recurring schedules and one-off service records.
         </p>
       </div>
-
-      {error && (
-        <p className="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </p>
-      )}
 
       <div className="grid gap-4 lg:grid-cols-[1.15fr_1fr]">
         <div className="space-y-4">

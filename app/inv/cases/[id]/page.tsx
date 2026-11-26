@@ -21,13 +21,10 @@ type UnitRow = {
 
 export default async function CaseDetailPage({
   params,
-  searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string }>;
 }) {
   const { id } = await params;
-  const { error } = await searchParams;
   const supabase = await createServerClient();
 
   const { data: raw } = await supabase
@@ -101,12 +98,6 @@ export default async function CaseDetailPage({
           </div>
         </div>
       </div>
-
-      {error && (
-        <p className="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </p>
-      )}
 
       <section className="card">
         <h2 className="card-title mb-3">Units in this case</h2>

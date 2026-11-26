@@ -14,10 +14,10 @@ export default async function KitDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ q?: string; error?: string }>;
+  searchParams: Promise<{ q?: string }>;
 }) {
   const { id } = await params;
-  const { q, error } = await searchParams;
+  const { q } = await searchParams;
   const cleanQ = q?.trim().replace(/[,%()]/g, " ") || "";
   const supabase = await createServerClient();
 
@@ -96,12 +96,6 @@ export default async function KitDetailPage({
           </div>
         </div>
       </div>
-
-      {error && (
-        <p className="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </p>
-      )}
 
       <section className="card">
         <div className="mb-3 flex items-center justify-between">

@@ -48,7 +48,6 @@ export default async function AssetsPage({
     low?: string;
     location?: string;
     q?: string;
-    error?: string;
     deleted?: string;
     lines?: string;
   }>;
@@ -59,7 +58,6 @@ export default async function AssetsPage({
     low: lowParam,
     location: locationParam,
     q,
-    error,
     deleted,
     lines,
   } = await searchParams;
@@ -222,12 +220,6 @@ export default async function AssetsPage({
         <p className="rounded-lg border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
           Deleted the asset.
           {lines ? ` It came off ${lines} project ${Number(lines) === 1 ? "gear list" : "gear lists"}.` : ""}
-        </p>
-      )}
-
-      {error && (
-        <p className="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
         </p>
       )}
 

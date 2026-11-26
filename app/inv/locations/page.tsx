@@ -74,9 +74,9 @@ function LocTree({
 export default async function LocationsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ edit?: string; parent?: string; error?: string }>;
+  searchParams: Promise<{ edit?: string; parent?: string }>;
 }) {
-  const { edit, parent, error } = await searchParams;
+  const { edit, parent } = await searchParams;
   const supabase = await createServerClient();
 
   const { data: locations } = await supabase
@@ -104,12 +104,6 @@ export default async function LocationsPage({
           Warehouses, racks and cabins — nested however you store gear.
         </p>
       </div>
-
-      {error && (
-        <p className="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </p>
-      )}
 
       <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
         <section className="card">

@@ -21,13 +21,10 @@ type Device = {
 
 export default async function DeviceDetailPage({
   params,
-  searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string }>;
 }) {
   const { id } = await params;
-  const { error } = await searchParams;
   const supabase = await createServerClient();
 
   const [{ data: raw }, { data: locations }] = await Promise.all([
@@ -89,12 +86,6 @@ export default async function DeviceDetailPage({
           />
         </div>
       </div>
-
-      {error && (
-        <p className="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </p>
-      )}
 
       <AssetLabel
         assetTag={device.code}

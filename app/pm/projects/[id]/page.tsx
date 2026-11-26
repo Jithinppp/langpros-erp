@@ -60,14 +60,13 @@ export default async function ProjectDetailPage({
 }: {
   params: Promise<{ id: string }>;
   searchParams: Promise<{
-    error?: string;
     lineq?: string;
     cat?: string;
     kind?: string;
   }>;
 }) {
   const { id } = await params;
-  const { error, lineq, cat, kind } = await searchParams;
+  const { lineq, cat, kind } = await searchParams;
   const supabase = await createServerClient();
   const profile = await getProfile();
   const isPM = profile?.role === "PM";
@@ -233,12 +232,6 @@ export default async function ProjectDetailPage({
           </div>
         </div>
       </div>
-
-      {error && (
-        <p className="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </p>
-      )}
 
       {nudgeOnSite && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-100 bg-amber-50 px-4 py-3 text-sm text-amber-800">

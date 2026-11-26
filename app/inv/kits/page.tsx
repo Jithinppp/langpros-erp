@@ -2,12 +2,7 @@ import Link from "next/link";
 import { createServerClient } from "@/lib/supabase/server";
 import StatusBadge from "@/components/status-badge";
 
-export default async function KitsPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ error?: string }>;
-}) {
-  const { error } = await searchParams;
+export default async function KitsPage() {
   const supabase = await createServerClient();
   const [{ data: kits }, { data: children }] = await Promise.all([
     supabase.from("assets").select("*").eq("kind", "kit").order("asset_tag"),
@@ -41,12 +36,6 @@ export default async function KitsPage({
           New kit
         </Link>
       </div>
-
-      {error && (
-        <p className="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </p>
-      )}
 
       <section className="card-flush">
         <div className="overflow-x-auto">

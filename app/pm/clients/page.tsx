@@ -5,12 +5,7 @@ import ClientFields from "@/components/client-fields";
 import { removeClient } from "../actions";
 import type { Client } from "@/lib/types";
 
-export default async function ClientsPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ error?: string }>;
-}) {
-  const { error } = await searchParams;
+export default async function ClientsPage() {
   const supabase = await createServerClient();
 
   const { data } = await supabase.from("clients").select("*").order("name");
@@ -25,12 +20,6 @@ export default async function ClientsPage({
           {clients.length} {clients.length === 1 ? "client" : "clients"}
         </p>
       </div>
-
-      {error && (
-        <p className="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </p>
-      )}
 
       <div className="flex justify-end">
         <AddModal

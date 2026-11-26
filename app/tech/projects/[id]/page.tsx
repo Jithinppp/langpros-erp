@@ -67,10 +67,10 @@ export default async function TechProjectPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string; caseq?: string }>;
+  searchParams: Promise<{ caseq?: string }>;
 }) {
   const { id } = await params;
-  const { error, caseq } = await searchParams;
+  const { caseq } = await searchParams;
   const supabase = await createServerClient();
 
   const { data: raw } = await supabase
@@ -188,12 +188,6 @@ export default async function TechProjectPage({
           </span>
         </div>
       </div>
-
-      {error && (
-        <p className="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </p>
-      )}
 
       <p className="muted text-sm">
         {outNow} of {stickered.length}{" "}

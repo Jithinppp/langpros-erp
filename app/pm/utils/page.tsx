@@ -24,12 +24,7 @@ const PLUS = (
   </svg>
 );
 
-export default async function UtilsPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ error?: string }>;
-}) {
-  const { error } = await searchParams;
+export default async function UtilsPage() {
   const supabase = await createServerClient();
   const profile = await getProfile();
   const isPM = profile?.role === "PM";
@@ -50,12 +45,6 @@ export default async function UtilsPage({
         <p className="section-label">Projects</p>
         <h1 className="page-title mt-1">Utils</h1>
       </div>
-
-      {error && (
-        <p className="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </p>
-      )}
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
         {/* Project types ------------------------------------------------ */}

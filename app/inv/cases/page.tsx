@@ -20,12 +20,7 @@ const PLUS = (
   </svg>
 );
 
-export default async function CasesPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ error?: string }>;
-}) {
-  const { error } = await searchParams;
+export default async function CasesPage() {
   const supabase = await createServerClient();
 
   const [{ data }, { data: unitData }] = await Promise.all([
@@ -56,12 +51,6 @@ export default async function CasesPage({
           checks its whole contents in and out
         </p>
       </div>
-
-      {error && (
-        <p className="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </p>
-      )}
 
       <div className="flex justify-end">
         <AddModal
