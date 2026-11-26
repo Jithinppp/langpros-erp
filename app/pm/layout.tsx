@@ -6,6 +6,7 @@ import { logout } from "@/app/(auth)/actions";
 import { initials } from "@/lib/initials";
 import OrgName from "@/components/org-name";
 import ReceiptBanner from "@/components/receipt";
+import SearchBox from "@/components/search-box";
 import Nav from "./nav";
 
 export default async function PmLayout({
@@ -55,9 +56,12 @@ export default async function PmLayout({
             <div className="lg:hidden">
               <OrgName />
             </div>
-            <span className="hidden text-sm font-medium text-muted lg:block">
-              Projects
-            </span>
+            <SearchBox
+              action="/pm/assets"
+              placeholder="Search assets"
+              label="Search assets"
+              className="hidden w-full max-w-sm sm:block"
+            />
 
             <form action={logout}>
               <button
@@ -85,6 +89,14 @@ export default async function PmLayout({
           </div>
 
           <div className="lg:hidden">
+            <div className="px-4 pt-1 pb-2 sm:hidden">
+              <SearchBox
+                action="/pm/assets"
+                placeholder="Search assets"
+                label="Search assets"
+                className="w-full"
+              />
+            </div>
             <Nav variant="mobile" />
           </div>
         </header>

@@ -43,6 +43,16 @@ const groups: { label: string; items: NavItem[] }[] = [
     label: "Daily",
     items: [
       item(
+        "/pm/dashboard",
+        "Dashboard",
+        <Icon>
+          <rect x="3.5" y="3.5" width="7" height="7" rx="2" />
+          <rect x="13.5" y="3.5" width="7" height="7" rx="2" />
+          <rect x="3.5" y="13.5" width="7" height="7" rx="2" />
+          <rect x="13.5" y="13.5" width="7" height="7" rx="2" />
+        </Icon>,
+      ),
+      item(
         "/pm/calendar",
         "Calendar",
         <Icon>
@@ -65,6 +75,20 @@ const groups: { label: string; items: NavItem[] }[] = [
         "Availability",
         <Icon>
           <path d="M5 20V10M12 20V4M19 20v-6" />
+        </Icon>,
+      ),
+    ],
+  },
+  {
+    label: "Gear",
+    items: [
+      item(
+        "/pm/assets",
+        "Assets",
+        <Icon>
+          <path d="M12 3.5 20 8v8l-8 4.5L4 16V8l8-4.5Z" />
+          <path d="M4 8l8 4.5L20 8" />
+          <path d="M12 12.5V20.5" />
         </Icon>,
       ),
     ],
