@@ -167,12 +167,19 @@ export function AddModal({
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const { lock, unlock } = useModalScrollLock();
+  // The form mounts per open, so every add starts blank instead of holding
+  // the previous entry after its dialog closed.
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     const el = dialog.current;
     if (!el) return;
-    el.addEventListener("close", unlock);
-    return () => el.removeEventListener("close", unlock);
+    const onClose = () => {
+      setOpen(false);
+      unlock();
+    };
+    el.addEventListener("close", onClose);
+    return () => el.removeEventListener("close", onClose);
   }, [unlock]);
 
   const close = useCallback(() => dialog.current?.close(), []);
@@ -192,6 +199,7 @@ export function AddModal({
           type="button"
           onClick={() => {
             lock();
+            setOpen(true);
             dialog.current?.showModal();
           }}
           aria-haspopup="dialog"
@@ -207,7 +215,9 @@ export function AddModal({
           }}
           className={DIALOG_CLASS}
         >
-          <FormModalWrapper title={title}>{children}</FormModalWrapper>
+          {open && (
+            <FormModalWrapper title={title}>{children}</FormModalWrapper>
+          )}
         </dialog>
       </div>
     </EntityModalContext.Provider>
