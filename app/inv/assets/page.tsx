@@ -5,6 +5,7 @@ import StatusBadge from "@/components/status-badge";
 import AssetCsv from "@/components/asset-csv";
 import SearchBox from "@/components/search-box";
 import AssetLocationFilter from "@/components/asset-location-filter";
+import { assetFiltersHref } from "@/lib/asset-filters";
 import { locationFilter } from "@/lib/locations";
 import { isLowStock } from "@/lib/stock";
 import {
@@ -101,17 +102,8 @@ export default async function AssetsPage({
       : undefined;
 
   const filter = { kind, status, low, location, q };
-  const filterHref = (next: Partial<typeof filter>) => {
-    const merged = { ...filter, ...next };
-    const params = new URLSearchParams();
-    if (merged.q) params.set("q", merged.q);
-    if (merged.kind) params.set("kind", merged.kind);
-    if (merged.status) params.set("status", merged.status);
-    if (merged.low) params.set("low", "1");
-    if (merged.location) params.set("location", merged.location);
-    const query = params.toString();
-    return `/inv/assets${query ? `?${query}` : ""}`;
-  };
+  const filterHref = (next: Partial<typeof filter>) =>
+    assetFiltersHref({ ...filter, ...next });
   const hasFilters = Boolean(
     q?.trim() || kind || status || low || location,
   );
