@@ -49,6 +49,7 @@ export default function LineForm({
             min={1}
             max={maxQty}
             defaultValue={1}
+            placeholder="e.g. 1"
             required
             aria-label="Quantity"
             className="input w-20"

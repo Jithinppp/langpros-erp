@@ -53,7 +53,7 @@ export default function SupplierFields({ supplier }: { supplier?: Supplier }) {
       <div className="form-grid">
         <label>
           <span className="label">Name</span>
-          <input {...form.bind("name")} name="name" maxLength={120} className="input" />
+          <input {...form.bind("name")} name="name" maxLength={120} placeholder="e.g. GSL Rentals" className="input" />
           <FieldError error={form.errors.name} />
         </label>
         <label>
@@ -63,6 +63,7 @@ export default function SupplierFields({ supplier }: { supplier?: Supplier }) {
             name="email"
             type="email"
             maxLength={160}
+            placeholder="name@supplier.com"
             className="input"
           />
           <FieldError error={form.errors.email} />
@@ -85,7 +86,7 @@ export default function SupplierFields({ supplier }: { supplier?: Supplier }) {
 
       <label>
         <span className="label">Notes</span>
-        <textarea {...form.bind("notes")} name="notes" rows={2} maxLength={500} className="input" />
+        <textarea {...form.bind("notes")} name="notes" rows={2} maxLength={500} placeholder="Payment terms, delivery days…" className="input" />
         <FieldError error={form.errors.notes} />
       </label>
 

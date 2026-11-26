@@ -50,7 +50,7 @@ export default function ClientFields({ client }: { client?: Client }) {
       <div className="form-grid">
         <label>
           <span className="label">Name</span>
-          <input {...form.bind("name")} name="name" maxLength={120} className="input" />
+          <input {...form.bind("name")} name="name" maxLength={120} placeholder="e.g. Emirates Live" className="input" />
           <FieldError error={form.errors.name} />
         </label>
         <label>
@@ -60,6 +60,7 @@ export default function ClientFields({ client }: { client?: Client }) {
             name="email"
             type="email"
             maxLength={160}
+            placeholder="name@client.com"
             className="input"
           />
           <FieldError error={form.errors.email} />
@@ -82,7 +83,7 @@ export default function ClientFields({ client }: { client?: Client }) {
 
       <label>
         <span className="label">Notes</span>
-        <textarea {...form.bind("notes")} name="notes" rows={2} maxLength={500} className="input" />
+        <textarea {...form.bind("notes")} name="notes" rows={2} maxLength={500} placeholder="Billing contact, payment terms…" className="input" />
         <FieldError error={form.errors.notes} />
       </label>
 

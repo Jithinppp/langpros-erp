@@ -100,6 +100,7 @@ export default async function NewDevicesPage({
                 min={1}
                 max={5000}
                 defaultValue={1}
+                placeholder="e.g. 1"
                 required
                 className="input"
               />

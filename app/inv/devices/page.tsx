@@ -190,6 +190,7 @@ export default async function DevicesPage({
                   <input
                     name="from"
                     defaultValue={firstCode}
+                    placeholder="e.g. REC-00001"
                     required
                     maxLength={26}
                     className="input font-mono"
@@ -200,6 +201,7 @@ export default async function DevicesPage({
                   <input
                     name="to"
                     defaultValue={lastCode}
+                    placeholder="e.g. REC-00100"
                     required
                     maxLength={26}
                     className="input font-mono"

@@ -44,12 +44,12 @@ export default function VenueFields({ venue }: { venue?: Venue }) {
       <div className="form-grid">
         <label>
           <span className="label">Name</span>
-          <input {...form.bind("name")} name="name" maxLength={120} className="input" />
+          <input {...form.bind("name")} name="name" maxLength={120} placeholder="e.g. Coca-Cola Arena" className="input" />
           <FieldError error={form.errors.name} />
         </label>
         <label>
           <span className="label">Address</span>
-          <input {...form.bind("address")} name="address" maxLength={240} className="input" />
+          <input {...form.bind("address")} name="address" maxLength={240} placeholder="e.g. Sheikh Zayed Rd, Dubai" className="input" />
           <FieldError error={form.errors.address} />
         </label>
       </div>
@@ -69,12 +69,12 @@ export default function VenueFields({ venue }: { venue?: Venue }) {
       <div className="form-grid">
         <label>
           <span className="label">Venue contact</span>
-          <input {...form.bind("contact")} name="contact" maxLength={120} className="input" />
+          <input {...form.bind("contact")} name="contact" maxLength={120} placeholder="e.g. Ahmed Khan" className="input" />
           <FieldError error={form.errors.contact} />
         </label>
         <label>
           <span className="label">Phone</span>
-          <input {...form.bind("phone")} name="phone" maxLength={60} className="input" />
+          <input {...form.bind("phone")} name="phone" maxLength={60} placeholder="e.g. +971 50 123 4567" className="input" />
           <FieldError error={form.errors.phone} />
         </label>
       </div>

@@ -180,6 +180,7 @@ export default async function CaseDetailPage({
               min={1}
               max={5000}
               defaultValue={100}
+              placeholder="e.g. 100"
               required
               className="input w-24"
             />
@@ -202,6 +203,7 @@ export default async function CaseDetailPage({
               <input
                 name="name"
                 defaultValue={unitCase.name}
+                placeholder="e.g. Rack 1"
                 required
                 maxLength={120}
                 className="input"
@@ -212,6 +214,7 @@ export default async function CaseDetailPage({
               <input
                 name="notes"
                 defaultValue={unitCase.notes ?? ""}
+                placeholder="Lock number, wheels, anything odd"
                 maxLength={240}
                 className="input"
               />

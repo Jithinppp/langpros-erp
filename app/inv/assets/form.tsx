@@ -114,6 +114,7 @@ export default function AssetForm({
               <input
                 name="serial_number"
                 defaultValue={initial?.serial_number ?? ""}
+                placeholder="e.g. SN-123456"
                 maxLength={80}
                 className="input"
               />
@@ -130,6 +131,7 @@ export default function AssetForm({
                   min={0}
                   max={100000}
                   defaultValue={initial?.quantity ?? 0}
+                  placeholder="e.g. 20"
                   className="input"
                 />
               </label>
@@ -141,6 +143,7 @@ export default function AssetForm({
                   min={0}
                   max={100000}
                   defaultValue={initial?.min_stock ?? 0}
+                  placeholder="e.g. 10"
                   className="input"
                 />
               </label>
@@ -239,6 +242,7 @@ export default function AssetForm({
             <input
               name="invoice_no"
               defaultValue={initial?.invoice_no ?? ""}
+              placeholder="e.g. INV-2026-041"
               maxLength={60}
               className="input"
             />
@@ -249,6 +253,7 @@ export default function AssetForm({
             <input
               name="case_number"
               defaultValue={initial?.case_number ?? ""}
+              placeholder="e.g. FLC-00042"
               maxLength={60}
               className="input"
             />
@@ -272,6 +277,7 @@ export default function AssetForm({
               step="0.01"
               min={0}
               defaultValue={initial?.purchase_cost ?? ""}
+              placeholder="0.00"
               className="input"
             />
           </label>
@@ -296,6 +302,7 @@ export default function AssetForm({
             rows={3}
             maxLength={2000}
             defaultValue={initial?.notes ?? ""}
+            placeholder="Faults, accessories, anything the next person should know"
             className="input"
           />
         </label>

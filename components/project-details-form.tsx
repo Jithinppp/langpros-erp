@@ -53,6 +53,7 @@ export default function ProjectDetailsForm({
             name="event_name"
             defaultValue={project.event_name ?? ""}
             maxLength={160}
+            placeholder="e.g. Annual Gala 2026"
             className="input"
           />
         </label>
@@ -164,6 +165,7 @@ export default function ProjectDetailsForm({
             name="hall_name"
             defaultValue={project.hall_name ?? ""}
             maxLength={120}
+            placeholder="e.g. Sheikh Rashid Hall"
             className="input"
           />
         </label>
@@ -175,6 +177,7 @@ export default function ProjectDetailsForm({
             name="address"
             defaultValue={project.address ?? ""}
             maxLength={240}
+            placeholder="e.g. Sheikh Zayed Rd, Dubai"
             className="input"
           />
         </label>
@@ -184,6 +187,7 @@ export default function ProjectDetailsForm({
             name="city"
             defaultValue={project.city ?? ""}
             maxLength={120}
+            placeholder="e.g. Dubai"
             className="input"
           />
         </label>
@@ -216,6 +220,7 @@ export default function ProjectDetailsForm({
           rows={2}
           maxLength={500}
           defaultValue={project.notes ?? ""}
+          placeholder="Anything the crew should know"
           className="input"
         />
       </label>

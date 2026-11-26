@@ -51,16 +51,16 @@ export function LogMaintenanceFields() {
       <div className="form-grid">
         <label>
           <span className="label">Cost</span>
-          <input name="cost" type="number" min={0} className="input" />
+          <input name="cost" type="number" min={0} placeholder="0.00" className="input" />
         </label>
         <label>
           <span className="label">Performed by</span>
-          <input name="performed_by" maxLength={120} className="input" />
+          <input name="performed_by" maxLength={120} placeholder="Who did it" className="input" />
         </label>
       </div>
       <label>
         <span className="label">Description</span>
-        <textarea name="description" rows={2} maxLength={1000} className="input" />
+        <textarea name="description" rows={2} maxLength={1000} placeholder="What was done" className="input" />
       </label>
 
       {state?.error && <p className="text-sm text-red-700">{state.error}</p>}
@@ -124,7 +124,7 @@ export function RecurringScheduleFields() {
       <div className="form-grid">
         <label>
           <span className="label">Every (n)</span>
-          <input name="interval" type="number" min={1} max={365} defaultValue={1} className="input" />
+          <input name="interval" type="number" min={1} max={365} defaultValue={1} placeholder="e.g. 1" className="input" />
         </label>
         <label>
           <span className="label">First due</span>
@@ -133,7 +133,7 @@ export function RecurringScheduleFields() {
       </div>
       <label>
         <span className="label">Notes</span>
-        <textarea name="notes" rows={2} maxLength={1000} className="input" />
+        <textarea name="notes" rows={2} maxLength={1000} placeholder="Parts used, follow-ups…" className="input" />
       </label>
 
       {state?.error && <p className="text-sm text-red-700">{state.error}</p>}

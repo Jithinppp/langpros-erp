@@ -80,6 +80,7 @@ export default function SubRentForm({
             min={1}
             max={10000}
             defaultValue={1}
+            placeholder="e.g. 1"
             required
             className="input"
           />

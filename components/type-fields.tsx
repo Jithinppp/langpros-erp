@@ -41,7 +41,7 @@ export default function TypeFields({ type }: { type?: ProjectType }) {
       <div className="form-grid">
         <label>
           <span className="label">Name</span>
-          <input {...form.bind("name")} name="name" maxLength={80} className="input" />
+          <input {...form.bind("name")} name="name" maxLength={80} placeholder="e.g. Conference" className="input" />
           <FieldError error={form.errors.name} />
         </label>
         <label>
@@ -51,6 +51,7 @@ export default function TypeFields({ type }: { type?: ProjectType }) {
             name="code"
             maxLength={12}
             pattern="[A-Za-z0-9_-]*"
+            placeholder="e.g. CONF"
             className="input font-mono"
           />
           <FieldError error={form.errors.code} />

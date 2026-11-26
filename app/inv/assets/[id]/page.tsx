@@ -292,6 +292,7 @@ export default async function AssetDetailPage({
                         <input
                           name="name"
                           defaultValue={schedule.name}
+                          placeholder="e.g. Battery check"
                           required
                           maxLength={120}
                           className="input"
@@ -333,6 +334,7 @@ export default async function AssetDetailPage({
                           min={1}
                           max={365}
                           defaultValue={schedule.interval}
+                          placeholder="e.g. 7"
                           className="input"
                         />
                       </label>
@@ -352,6 +354,7 @@ export default async function AssetDetailPage({
                         name="notes"
                         rows={2}
                         defaultValue={schedule.notes ?? ""}
+                        placeholder="Parts used, follow-ups…"
                         className="input"
                       />
                     </label>

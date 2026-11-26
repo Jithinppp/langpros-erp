@@ -121,6 +121,7 @@ export default async function DeviceDetailPage({
               <input
                 name="serial_number"
                 defaultValue={device.serial_number ?? ""}
+                placeholder="e.g. SN-123456"
                 maxLength={120}
                 className="input"
               />
@@ -148,6 +149,7 @@ export default async function DeviceDetailPage({
               rows={2}
               maxLength={500}
               defaultValue={device.notes ?? ""}
+              placeholder="Anything worth flagging"
               className="input"
             />
           </label>

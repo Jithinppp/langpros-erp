@@ -437,6 +437,7 @@ export default async function TechProjectPage({
                         min={1}
                         max={10000}
                         defaultValue={line.quantity}
+                        placeholder="e.g. 1"
                         required
                         aria-label="Quantity out"
                         className="input w-24"
@@ -457,6 +458,7 @@ export default async function TechProjectPage({
                         min={1}
                         max={openCount.quantity ?? 1}
                         defaultValue={openCount.quantity ?? 1}
+                        placeholder="e.g. 1"
                         required
                         aria-label="Quantity back"
                         className="input w-24"

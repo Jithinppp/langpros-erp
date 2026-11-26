@@ -96,6 +96,7 @@ export default function LineEditor({
                 min={1}
                 max={10000}
                 defaultValue={line.quantity}
+                placeholder="e.g. 1"
                 required
                 className="input w-32"
               />
@@ -115,6 +116,7 @@ export default function LineEditor({
                 rows={2}
                 maxLength={200}
                 defaultValue={line.notes ?? ""}
+                placeholder="Anything about this line"
                 className="input"
               />
             </label>

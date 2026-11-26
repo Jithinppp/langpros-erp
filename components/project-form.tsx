@@ -94,6 +94,7 @@ export default function ProjectForm({
         <input
           {...form.bind("event_name")}
           name="event_name"
+          placeholder="e.g. Annual Gala 2026"
           className="input"
         />
         <FieldError error={form.errors.event_name} />
@@ -199,7 +200,7 @@ export default function ProjectForm({
         </label>
         <label>
           <span className="label">Hall</span>
-          <input {...form.bind("hall_name")} name="hall_name" className="input" />
+          <input {...form.bind("hall_name")} name="hall_name" placeholder="e.g. Sheikh Rashid Hall" className="input" />
           <FieldError error={form.errors.hall_name} />
         </label>
       </div>
@@ -207,12 +208,12 @@ export default function ProjectForm({
       <div className="form-grid">
         <label>
           <span className="label">Address</span>
-          <input {...form.bind("address")} name="address" className="input" />
+          <input {...form.bind("address")} name="address" placeholder="e.g. Sheikh Zayed Rd, Dubai" className="input" />
           <FieldError error={form.errors.address} />
         </label>
         <label>
           <span className="label">City</span>
-          <input {...form.bind("city")} name="city" className="input" />
+          <input {...form.bind("city")} name="city" placeholder="e.g. Dubai" className="input" />
           <FieldError error={form.errors.city} />
         </label>
       </div>
@@ -230,7 +231,7 @@ export default function ProjectForm({
 
       <label>
         <span className="label">Notes</span>
-        <textarea {...form.bind("notes")} name="notes" rows={2} className="input" />
+        <textarea {...form.bind("notes")} name="notes" rows={2} placeholder="Anything the crew should know" className="input" />
         <FieldError error={form.errors.notes} />
       </label>
 

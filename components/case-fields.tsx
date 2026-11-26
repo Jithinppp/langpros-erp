@@ -32,6 +32,7 @@ export default function CaseFields({ unitCase }: { unitCase?: UnitCase }) {
           defaultValue={unitCase?.name ?? ""}
           required
           maxLength={120}
+          placeholder="e.g. Rack 1"
           className="input"
         />
         {state?.error && !state.field && (
@@ -45,6 +46,7 @@ export default function CaseFields({ unitCase }: { unitCase?: UnitCase }) {
           name="notes"
           defaultValue={unitCase?.notes ?? ""}
           maxLength={240}
+          placeholder="Lock number, wheels, anything odd"
           className="input"
         />
       </label>
