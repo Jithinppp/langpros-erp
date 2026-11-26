@@ -3,8 +3,11 @@
 import { useActionState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { updateProjectLine, type FormState } from "@/app/pm/actions";
+import { lineFormSchema } from "@/lib/forms";
+import { useFormValidation } from "@/lib/use-form-validation";
 import { useModalScrollLock } from "@/components/use-modal-scroll-lock";
 import { pushReceipt } from "@/components/receipt";
+import FieldError from "@/components/field-error";
 
 // Edit a count line's quantity and notes (bulk stock, unit models and
 // sub-rented lines). Kits and individual items never get the pencil — the
@@ -29,6 +32,11 @@ export default function LineEditor({
     FormState,
     FormData
   >(updateProjectLine, undefined);
+
+  const form = useFormValidation(lineFormSchema, {
+    quantity: String(line.quantity),
+    notes: line.notes ?? "",
+  });
 
   useEffect(() => {
     const el = dialog.current;
@@ -80,7 +88,13 @@ export default function LineEditor({
         }}
         className="m-auto max-h-[85vh] w-[min(40rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain rounded-2xl border border-line bg-white p-0 text-left whitespace-normal text-ink shadow-[0_16px_48px_rgba(16,17,20,0.16)] backdrop:bg-[#101114]/35"
       >
-        <form action={formAction} className="p-5">
+        <form
+          action={formAction}
+          onSubmit={(event) => {
+            if (!form.valid()) event.preventDefault();
+          }}
+          className="p-5"
+        >
           <h2 className="text-[15px] leading-5 font-semibold tracking-[-0.02em]">
             Edit {line.label}
           </h2>
@@ -91,18 +105,16 @@ export default function LineEditor({
             <label>
               <span className="label">Quantity</span>
               <input
+                {...form.bind("quantity")}
                 name="quantity"
                 type="number"
                 min={1}
                 max={10000}
-                defaultValue={line.quantity}
                 placeholder="e.g. 1"
                 required
                 className="input w-32"
               />
-              {state?.field === "quantity" && (
-                <p className="mt-1 text-xs text-red-700">{state.error}</p>
-              )}
+              <FieldError error={form.errors.quantity} />
               {line.subrent && (
                 <span className="mt-1 block text-xs text-muted">
                   Sub-rented lines have no stock limit.
@@ -112,13 +124,14 @@ export default function LineEditor({
             <label>
               <span className="label">Notes</span>
               <textarea
+                {...form.bind("notes")}
                 name="notes"
                 rows={2}
                 maxLength={200}
-                defaultValue={line.notes ?? ""}
                 placeholder="Anything about this line"
                 className="input"
               />
+              <FieldError error={form.errors.notes} />
             </label>
           </div>
 
@@ -128,12 +141,17 @@ export default function LineEditor({
             </p>
           )}
 
-          <div className="form-actions">
-            <button type="button" onClick={close} className="btn-ghost">
+          <div className="mt-4 flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={close}
+              disabled={pending}
+              className="btn-ghost"
+            >
               Cancel
             </button>
             <button disabled={pending} className="btn-primary">
-              {pending ? "Saving…" : "Save line"}
+              Save
             </button>
           </div>
         </form>
