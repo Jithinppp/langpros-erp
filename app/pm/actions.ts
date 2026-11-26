@@ -121,7 +121,7 @@ export async function createProject(
   }
 
   revalidatePath("/pm");
-  redirect(`/pm/projects/${data.id}`);
+  redirect(`/pm/projects/${data.id}#top`);
 }
 
 export async function createProjectType(

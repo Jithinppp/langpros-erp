@@ -586,6 +586,9 @@ export default async function GearSection({
               .filter((hit) => hit.kind !== "bulk" || (bulkFree.get(hit.id) ?? 0) > 0)
               .map((hit) => {
               const clash = clashByCandidate.get(hit.id) ?? null;
+              const modelLabel = hit.models
+                ? [hit.models.make, hit.models.name].filter(Boolean).join(" ")
+                : null;
               return (
                 <div
                   key={hit.id}
@@ -600,6 +603,9 @@ export default async function GearSection({
                       {hit.kind === "kit" ? " (kit)" : ""}
                       {hit.kind === "bulk" ? ` · ${bulkFree.get(hit.id) ?? 0} free` : ""}
                     </span>
+                    {modelLabel && (
+                      <span className="block text-[11px] text-muted">{modelLabel}</span>
+                    )}
                   </div>
                   {clash ? (
                     <span className="badge bg-red-50 text-red-700">
