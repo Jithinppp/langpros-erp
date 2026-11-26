@@ -92,7 +92,7 @@ export default function ReceiptBanner() {
   return (
     <div
       role={isError ? "alert" : "status"}
-      className="relative mb-4 flex items-start gap-3 overflow-hidden rounded-2xl border border-line bg-white p-4 shadow-[0_4px_24px_rgba(0,0,0,0.024)]"
+      className="fixed top-4 right-4 z-50 flex w-[min(24rem,calc(100vw-2rem))] items-start gap-3 overflow-hidden rounded-2xl border border-line bg-white p-4 shadow-[0_8px_28px_rgba(16,17,20,0.12)] sm:right-6"
     >
       <div
         aria-hidden="true"
