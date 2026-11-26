@@ -3,8 +3,7 @@ import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import StatusBadge from "@/components/status-badge";
 import AssetCsv from "@/components/asset-csv";
-import SearchBox from "@/components/search-box";
-import AssetLocationFilter from "@/components/asset-location-filter";
+import AssetFilterBar from "@/components/asset-filter-bar";
 import { assetFiltersHref } from "@/lib/asset-filters";
 import { locationFilter } from "@/lib/locations";
 import { isLowStock } from "@/lib/stock";
@@ -39,21 +38,6 @@ function contentsLabel(kids: KitChild[]): string {
   const names = kids.slice(0, 3).map((kid) => kid.name ?? kid.asset_tag ?? "Item");
   return `${names.join(", ")}${kids.length > 3 ? ` +${kids.length - 3}` : ""}`;
 }
-
-const KINDS: { value: AssetKind | ""; label: string }[] = [
-  { value: "", label: "All" },
-  { value: "serialized", label: "Serialized" },
-  { value: "bulk", label: "Bulk" },
-  { value: "kit", label: "Kits" },
-];
-
-const STATUSES: { value: AssetStatus | ""; label: string }[] = [
-  { value: "", label: "All" },
-  { value: "available", label: "Available" },
-  { value: "checked_out", label: "Checked out" },
-  { value: "in_repair", label: "In repair" },
-  { value: "retired", label: "Retired" },
-];
 
 export default async function AssetsPage({
   searchParams,
@@ -102,8 +86,6 @@ export default async function AssetsPage({
       : undefined;
 
   const filter = { kind, status, low, location, q };
-  const filterHref = (next: Partial<typeof filter>) =>
-    assetFiltersHref({ ...filter, ...next });
   const hasFilters = Boolean(
     q?.trim() || kind || status || low || location,
   );
@@ -250,97 +232,12 @@ export default async function AssetsPage({
       )}
 
       <section className="card-flush">
-        <div className="flex flex-col gap-3 p-5 sm:p-6">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div
-              role="group"
-              aria-label="Status"
-              className="flex flex-wrap items-center gap-1.5"
-            >
-              <span className="section-label mr-1">Status</span>
-              {STATUSES.map((option) => {
-                const active = (status ?? "") === option.value;
-                return (
-                  <Link
-                    key={option.value || "all"}
-                    href={filterHref({ status: option.value || undefined })}
-                    aria-current={active ? "true" : undefined}
-                    className={active ? "pill-active" : "pill"}
-                  >
-                    {option.label}
-                  </Link>
-                );
-              })}
-            </div>
-
-            <SearchBox
-              action="/inv/assets"
-              placeholder="Search tag, name, serial"
-              label="Search assets"
-              defaultValue={q ?? ""}
-              className="w-full sm:w-64"
-            >
-              {kind && <input type="hidden" name="kind" value={kind} />}
-              {status && <input type="hidden" name="status" value={status} />}
-              {low && <input type="hidden" name="low" value="1" />}
-              {location && (
-                <input type="hidden" name="location" value={location} />
-              )}
-            </SearchBox>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <div
-              role="group"
-              aria-label="Type"
-              className="flex flex-wrap items-center gap-1.5"
-            >
-              <span className="section-label mr-1">Type</span>
-              {KINDS.map((option) => {
-                const active = !low && (kind ?? "") === option.value;
-                return (
-                  <Link
-                    key={option.value || "all"}
-                    href={filterHref({
-                      kind: option.value || undefined,
-                      low: false,
-                    })}
-                    aria-current={active ? "true" : undefined}
-                    className={active ? "pill-active" : "pill"}
-                  >
-                    {option.label}
-                  </Link>
-                );
-              })}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
-              <AssetLocationFilter
-                value={location ?? ""}
-                options={locations.options}
-                q={q}
-                kind={kind}
-                status={status}
-                low={low ? "1" : ""}
-              />
-              <Link
-                href={filterHref(
-                  low
-                    ? { low: false, kind: undefined }
-                    : { low: true, kind: undefined },
-                )}
-                aria-current={low ? "true" : undefined}
-                className={low ? "pill-active" : "pill"}
-              >
-                Low stock
-              </Link>
-              {hasFilters && (
-                <Link href="/inv/assets" className="link-quiet">
-                  Clear
-                </Link>
-              )}
-            </div>
-          </div>
+        <div className="p-5 sm:p-6">
+          <AssetFilterBar
+            key={assetFiltersHref(filter)}
+            initial={filter}
+            locations={locations.options}
+          />
         </div>
 
         <div className="overflow-x-auto">

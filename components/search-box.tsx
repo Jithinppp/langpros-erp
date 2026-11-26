@@ -8,6 +8,7 @@ export default function SearchBox({
   label,
   defaultValue,
   className = "",
+  inputClassName = "",
   children,
 }: {
   action: string;
@@ -15,6 +16,8 @@ export default function SearchBox({
   label: string;
   defaultValue?: string;
   className?: string;
+  /** Extra classes on the field, e.g. to match taller neighbours. */
+  inputClassName?: string;
   /** Hidden inputs that ride along, e.g. filters to preserve. */
   children?: ReactNode;
 }) {
@@ -27,7 +30,7 @@ export default function SearchBox({
         defaultValue={defaultValue}
         placeholder={placeholder}
         aria-label={label}
-        className="w-full rounded-xl border border-line bg-white py-2 pr-3 pl-9 text-sm text-ink placeholder:text-muted focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none"
+        className={`w-full rounded-xl border border-line bg-white py-2 pr-3 pl-9 text-sm text-ink placeholder:text-muted focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none ${inputClassName}`.trim()}
       />
       <svg
         viewBox="0 0 24 24"

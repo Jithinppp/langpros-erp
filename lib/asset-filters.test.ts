@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { assetFiltersHref } from "./asset-filters";
+import { applyAssetFilter, assetFiltersHref } from "./asset-filters";
 
 const all = {
   q: "xlr",
@@ -24,5 +24,29 @@ describe("assetFiltersHref", () => {
     expect(assetFiltersHref({ q: "a b", low: true })).toBe(
       "/inv/assets?q=a+b&low=1",
     );
+  });
+});
+
+describe("applyAssetFilter", () => {
+  it("a picked type leaves the low-stock view", () => {
+    expect(applyAssetFilter({ low: true }, { kind: "bulk" })).toEqual({
+      low: false,
+      kind: "bulk",
+    });
+  });
+
+  it("low stock drops the type, which would empty the view", () => {
+    expect(
+      applyAssetFilter({ low: false, kind: "kit", status: "available" }, { low: true }),
+    ).toEqual({ low: true, kind: undefined, status: "available" });
+  });
+
+  it("status and location keep the rest", () => {
+    expect(
+      applyAssetFilter(
+        { low: true, status: "checked_out" },
+        { location: "warehouse" },
+      ),
+    ).toEqual({ low: true, status: "checked_out", location: "warehouse" });
   });
 });
