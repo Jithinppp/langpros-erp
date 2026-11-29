@@ -61,14 +61,14 @@ const groups: { label: string; items: NavItem[] }[] = [
         </Icon>,
       ),
       item(
-        "/tech",
+        "/tech/projects",
         "Projects",
         <Icon>
           <rect x="3.5" y="4.5" width="17" height="16" rx="2.5" />
           <path d="M8 4.5v-1a1.5 1.5 0 0 1 1.5-1.5h5A1.5 1.5 0 0 1 16 3.5v1" />
           <path d="M8 10.5h4M8 14.5h8" />
         </Icon>,
-        (pathname) => pathname === "/tech" || pathname.startsWith("/tech/project"),
+        (pathname) => pathname === "/tech/projects" || pathname.startsWith("/tech/projects/"),
       ),
     ],
   },

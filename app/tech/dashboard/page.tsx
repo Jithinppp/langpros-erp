@@ -112,7 +112,7 @@ export default async function TechDashboardPage() {
       <section className="card">
         <div className="mb-2 flex items-center justify-between gap-3">
           <h2 className="card-title">Live and upcoming</h2>
-          <Link href="/tech" className="link-quiet">
+          <Link href="/tech/projects" className="link-quiet">
             All my projects
           </Link>
         </div>
