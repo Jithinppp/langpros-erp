@@ -32,52 +32,61 @@ function LocTree({
 }) {
   return (
     <ul
-      className={depth > 0 ? "ml-3 border-l border-line pl-2" : "space-y-1"}
+      className={depth > 0 ? "ml-4 border-l border-line pl-3 space-y-1" : "space-y-1"}
     >
       {nodes.map((node) => (
-        <li key={node.id}>
-          <div className="flex items-center gap-1">
-            <span className="flex-1 rounded-lg px-3 py-2 text-sm text-ink">
+        <li key={node.id} className="group">
+          <div className="flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-soft">
+            <span className="shrink-0 w-4 text-muted text-xs">
+              {node.children.length > 0 ? "▾" : "•"}
+            </span>
+            <span className="flex-1 min-w-0 truncate text-sm text-ink">
               {node.name}
             </span>
-            <a
-              href={`/inv/locations?edit=${node.id}&parent=${node.parent_id ?? ""}`}
-              className="rounded-lg px-2 py-1 text-xs text-muted transition-colors hover:bg-soft hover:text-ink"
-            >
-              rename
-            </a>
-            <a
-              href={`/inv/locations?parent=${node.id}`}
-              className="rounded-lg px-2 py-1 text-xs text-muted transition-colors hover:bg-soft hover:text-ink"
-            >
-              +child
-            </a>
-            <ConfirmAction
-              action={deleteLocation}
-              hidden={{ id: node.id }}
-              trigger={
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.7"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                  className="h-4 w-4"
-                >
-                  <path d="M3 6h18" />
-                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
-                  <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                  <path d="M10 11v6" />
-                  <path d="M14 11v6" />
-                </svg>
-              }
-              triggerClassName="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-red-50 hover:text-red-600"
-              triggerLabel="Delete location"
-              title={`Delete ${node.name}?`}
-              description="Removes the location. Sub-locations and assets must be moved or deleted first."
-            />
+            <div className="flex items-center gap-1 opacity-70 group-hover:opacity-100">
+              <a
+                href={`/inv/locations?edit=${node.id}&parent=${node.parent_id ?? ""}`}
+                className="rounded-md p-1 text-xs text-muted transition-colors hover:bg-soft hover:text-ink"
+                title="Rename location"
+                aria-label={`Rename ${node.name}`}
+              >
+                ✎
+              </a>
+              <a
+                href={`/inv/locations?parent=${node.id}`}
+                className="rounded-md p-1 text-xs text-muted transition-colors hover:bg-soft hover:text-ink"
+                title="Add child location"
+                aria-label={`Add child under ${node.name}`}
+              >
+                +
+              </a>
+              <ConfirmAction
+                action={deleteLocation}
+                hidden={{ id: node.id }}
+                trigger={
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                    className="h-3 w-3"
+                  >
+                    <path d="M3 6h18" />
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+                    <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                    <path d="M10 11v6" />
+                    <path d="M14 11v6" />
+                  </svg>
+                }
+                triggerClassName="rounded-md p-1 text-muted transition-colors hover:bg-red-50 hover:text-red-600"
+                triggerLabel={`Delete ${node.name}`}
+                title={`Delete ${node.name}?`}
+                description="Removes the location. Sub-locations and assets must be moved or deleted first."
+              />
+            </div>
           </div>
           {node.children.length > 0 && (
             <LocTree nodes={node.children} depth={depth + 1} />
