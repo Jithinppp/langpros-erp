@@ -6,6 +6,7 @@ import { logout } from "@/app/(auth)/actions";
 import { initials } from "@/lib/initials";
 import OrgName from "@/components/org-name";
 import ReceiptBanner from "@/components/receipt";
+import ScrollPreserve from "@/components/scroll-preserve";
 import SearchBox from "@/components/search-box";
 import Nav from "./nav";
 
@@ -111,6 +112,7 @@ export default async function TechLayout({
         <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
           <Suspense fallback={null}>
             <ReceiptBanner />
+            <ScrollPreserve />
           </Suspense>
           {children}
         </main>
