@@ -186,8 +186,16 @@ export default async function AssetDetailPage({
             <ConfirmAction
               action={deleteAsset}
               hidden={{ id: a.id }}
-              trigger="Delete asset"
-              triggerClassName="btn-outline-danger"
+              trigger={
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4">
+                  <path d="M3 6h18" />
+                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+                  <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                  <path d="M10 11v6" />
+                  <path d="M14 11v6" />
+                </svg>
+              }
+              triggerClassName="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted transition-colors hover:bg-red-50 hover:text-red-600"
               title={`Delete ${a.name ?? a.asset_tag ?? "this asset"}?`}
               description={`Removes the asset from the inventory${plannedOn ? ` and takes it off ${plannedOn} project ${plannedOn === 1 ? "gear list" : "gear lists"}` : ""}. Its record and photos stay in the database and the Log, so it can be restored from Supabase if ever needed.`}
             />
