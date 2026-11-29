@@ -382,32 +382,6 @@ export default async function ProjectDetailPage({
             Crew
             <span className="badge ml-2 bg-page text-muted">{crew.length}</span>
           </h2>
-          {isPM && !frozen && availableTechs.length > 0 && (
-            <AddModal
-              title="Add crew"
-              trigger={
-                <span className="btn-primary">
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    aria-hidden="true"
-                    className="h-4 w-4"
-                  >
-                    <path d="M12 5v14M5 12h14" />
-                  </svg>
-                  Add crew
-                </span>
-              }
-            >
-              <AssignTechForm
-                projectId={project.id}
-                techs={availableTechs}
-              />
-            </AddModal>
-          )}
         </div>
 
         {crew.length === 0 ? (
@@ -435,6 +409,35 @@ export default async function ProjectDetailPage({
               </li>
             ))}
           </ul>
+        )}
+
+        {isPM && !frozen && availableTechs.length > 0 && (
+          <div className="mt-4 flex justify-end">
+            <AddModal
+              title="Add crew"
+              trigger={
+                <span className="btn-primary">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    aria-hidden="true"
+                    className="h-4 w-4"
+                  >
+                    <path d="M12 5v14M5 12h14" />
+                  </svg>
+                  Add crew
+                </span>
+              }
+            >
+              <AssignTechForm
+                projectId={project.id}
+                techs={availableTechs}
+              />
+            </AddModal>
+          </div>
         )}
       </section>
 
