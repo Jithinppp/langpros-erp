@@ -50,11 +50,20 @@ Fill in:
 NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon key>
 NEXT_PUBLIC_ORG_NAME=LangPros
+NEXT_PUBLIC_CURRENCY=USD
+NEXT_PUBLIC_TIMEZONE=Asia/Dubai
 ```
 
 `NEXT_PUBLIC_ORG_NAME` is the white-label name shown in the sidebar, auth
 screens and page title. Set it per deployment; if it is missing the app falls
 back to “Inventory”.
+
+`NEXT_PUBLIC_CURRENCY` is the ISO 4217 code used to format every money value
+(e.g. `USD`, `AED`, `EUR`, `INR`). Defaults to `USD`.
+
+`NEXT_PUBLIC_TIMEZONE` is the IANA zone used for “today / overdue / due soon”
+logic (e.g. `Asia/Dubai`, `America/New_York`, `Europe/London`). Defaults to
+`Asia/Dubai`. Change both when shipping to another region.
 
 ### 5. Run
 

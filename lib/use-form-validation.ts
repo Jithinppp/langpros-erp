@@ -14,7 +14,9 @@ export function useFormValidation(
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const checkField = (field: string, value: string, force: boolean) => {
-    const shape = schema.shape[field];
+    // A stale client bundle can hand us an undefined schema; skip live
+    // validation instead of crashing — the server action still validates.
+    const shape = schema?.shape?.[field];
     if (!shape) return;
     const result = shape.safeParse(value);
     setErrors((prev) => {
@@ -46,6 +48,7 @@ export function useFormValidation(
     setErrors((prev) => ({ ...prev, [field]: message }));
 
   const valid = () => {
+    if (!schema) return true;
     const result = schema.safeParse(values);
     if (result.success) return true;
     const next: Record<string, string> = {};

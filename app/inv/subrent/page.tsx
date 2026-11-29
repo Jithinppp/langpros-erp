@@ -3,6 +3,7 @@ import ConfirmAction from "@/components/confirm-action";
 import DetailEditModal, { AddModal } from "@/components/entity-modal";
 import SubrentFields from "@/components/subrent-fields";
 import { deleteSubrentItem } from "@/app/inv/subrent/actions";
+import { formatMoney } from "@/lib/locale";
 
 type SubrentRow = {
   id: string;
@@ -17,7 +18,7 @@ type SubrentRow = {
 };
 
 function money(value: number | null) {
-  return value != null ? `$${value.toFixed(2)}` : "—";
+  return formatMoney(value);
 }
 
 export default async function SubRentPage({

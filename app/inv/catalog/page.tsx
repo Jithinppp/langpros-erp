@@ -6,6 +6,7 @@ import {
   deleteModel,
 } from "./actions";
 import type { Category, Model } from "@/lib/types";
+import { formatMoney } from "@/lib/locale";
 import ConfirmAction from "@/components/confirm-action";
 import ModelEditor from "@/components/model-editor";
 import ModelFields from "@/components/model-fields";
@@ -228,9 +229,7 @@ export default async function CatalogPage({
                       </td>
                       <td className="td">{model.dimensions ?? "—"}</td>
                       <td className="td">
-                        {model.replacement_cost != null
-                          ? `$${model.replacement_cost}`
-                          : "—"}
+                        {formatMoney(model.replacement_cost)}
                       </td>
                       <td className="td text-right whitespace-nowrap">
                         <ModelEditor model={model} categoryId={category} />

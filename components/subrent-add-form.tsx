@@ -4,6 +4,7 @@ import { useActionState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { pushGearReceipt } from "@/components/receipt";
 import { addProjectLine, type FormState } from "@/app/pm/actions";
+import { formatMoney } from "@/lib/locale";
 
 type SubrentItem = {
   id: string;
@@ -18,7 +19,7 @@ type SubrentItem = {
 };
 
 function money(value: number | null) {
-  return value != null ? `$${value.toFixed(2)}` : "—";
+  return formatMoney(value);
 }
 
 export default function SubrentAddForm({

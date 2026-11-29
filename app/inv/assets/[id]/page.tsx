@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
+import { formatMoney } from "@/lib/locale";
 import StatusBadge from "@/components/status-badge";
 import ConfirmAction from "@/components/confirm-action";
 import AssetImages from "./images";
@@ -134,7 +135,7 @@ export default async function AssetDetailPage({
     { label: "Purchase date", value: a.purchase_date },
     {
       label: "Purchase cost",
-      value: a.purchase_cost != null ? `$${a.purchase_cost}` : null,
+      value: a.purchase_cost != null ? formatMoney(a.purchase_cost) : null,
     },
     { label: "Warranty until", value: a.warranty_until },
     { label: "Notes", value: a.notes },
@@ -413,7 +414,7 @@ export default async function AssetDetailPage({
                       <span className="mt-0.5 block text-xs text-muted">
                         {[
                           record.performed_by,
-                          record.cost != null ? `$${record.cost}` : null,
+                          record.cost != null ? formatMoney(record.cost) : null,
                         ]
                           .filter(Boolean)
                           .join(" · ")}
