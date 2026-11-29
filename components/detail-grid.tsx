@@ -20,11 +20,11 @@ export default function DetailGrid({
         <div key={row.label}>
           <div className="flex items-center gap-2">
             {row.icon && <span className="shrink-0 text-muted">{row.icon}</span>}
-            <p className="text-[11px] font-medium tracking-wide text-muted">
+            <p className="text-xs font-medium tracking-wide text-muted">
               {row.label}
             </p>
           </div>
-          <div className="mt-1 text-sm font-medium text-ink">{row.value}</div>
+          <div className="mt-1 text-base font-medium text-ink">{row.value}</div>
         </div>
       ))}
     </div>
