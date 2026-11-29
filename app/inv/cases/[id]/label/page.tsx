@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { orgName } from "@/lib/org";
 import { barcodeSvg, qrSvg } from "@/lib/labels";
+import LabelButtons from "@/components/label-buttons";
 
 export default async function CaseLabelPage({
   params,
@@ -64,24 +65,8 @@ export default async function CaseLabelPage({
             Sticker prints at ~2×1 inch. Scanning it checks the whole case —
             every unit recorded inside goes out or in together.
           </p>
-          <div className="flex items-center gap-3">
-            <button type="button" id="label-print" className="btn-primary">
-              Print label
-            </button>
-            <button type="button" id="label-close" className="btn-ghost">
-              Close
-            </button>
-          </div>
+          <LabelButtons autoPrint={autoPrint} />
         </div>
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              document.getElementById("label-print")?.addEventListener("click", () => window.print());
-              document.getElementById("label-close")?.addEventListener("click", () => window.close());
-              ${autoPrint ? "window.print();" : ""}
-            `,
-          }}
-        />
       </body>
     </html>
   );
