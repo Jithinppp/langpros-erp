@@ -19,8 +19,10 @@ type DeviceRow = {
   serial_number: string | null;
   status: AssetStatus;
   created_at: string;
+  case_id: string | null;
   models: { name: string | null; make: string | null } | null;
   locations: { name: string | null } | null;
+  unit_cases: { code: string | null; locations: { name: string | null } | null } | null;
 };
 
 const PAGE = 50;
@@ -79,7 +81,7 @@ export default async function DevicesPage({
     let query = supabase
       .from("numbered_units")
       .select(
-        "id, code, serial_number, status, created_at, models(name, make), locations(name)",
+        "id, code, serial_number, status, created_at, case_id, models(name, make), locations(name), unit_cases(code, locations(name))",
         { count: "exact" },
       )
       .is("deleted_at", null);
@@ -285,7 +287,14 @@ export default async function DevicesPage({
                         {row.serial_number ?? "—"}
                       </td>
                       <td className="px-4 py-2 text-muted">
-                        {row.locations?.name ?? "—"}
+                        {row.unit_cases?.locations?.name ??
+                          row.locations?.name ??
+                          "—"}
+                        {row.unit_cases?.code && (
+                          <span className="ml-1 text-xs text-muted">
+                            (via {row.unit_cases.code})
+                          </span>
+                        )}
                       </td>
                       <td className="px-4 py-2">
                         <StatusBadge status={row.status} />

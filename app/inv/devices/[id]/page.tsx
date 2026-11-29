@@ -16,6 +16,7 @@ type Device = {
   status: AssetStatus;
   notes: string | null;
   location_id: string | null;
+  case_id: string | null;
   created_at: string;
   models: { name: string | null; make: string | null } | null;
 };
@@ -32,7 +33,7 @@ export default async function DeviceDetailPage({
     supabase
       .from("numbered_units")
       .select(
-        "id, code, serial_number, status, notes, location_id, created_at, models(name, make)",
+        "id, code, serial_number, status, notes, location_id, case_id, created_at, models(name, make)",
       )
       .eq("id", id)
       .is("deleted_at", null)
@@ -42,11 +43,25 @@ export default async function DeviceDetailPage({
 
   if (!raw) notFound();
   const device = raw as unknown as Device;
+
+  // Effective location: the case's location wins when the unit lives in a case.
+  let caseRow: { code: string; location_id: string | null } | null = null;
+  if (device.case_id) {
+    const { data } = await supabase
+      .from("unit_cases")
+      .select("code, location_id")
+      .eq("id", device.case_id)
+      .single();
+    caseRow = data as { code: string; location_id: string | null } | null;
+  }
+  const effectiveLocationId = caseRow?.location_id ?? device.location_id;
+  const locationName =
+    locations?.find((location) => location.id === effectiveLocationId)?.name ??
+    null;
+  const locationViaCase = caseRow && caseRow.location_id ? caseRow.code : null;
+
   const modelName =
     [device.models?.make, device.models?.name].filter(Boolean).join(" ") || null;
-  const locationName =
-    locations?.find((location) => location.id === device.location_id)?.name ??
-    null;
   const retired = device.status === "retired";
 
   const I = (d: string) => (
@@ -55,7 +70,7 @@ export default async function DeviceDetailPage({
   const rows: { label: string; value: string | null; icon?: ReactNode }[] = [
     { label: "Model", value: modelName, icon: I("M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z") },
     { label: "Serial number", value: device.serial_number, icon: I("M7 20l4-16M17 20l-4-16M2 12h20") },
-    { label: "Location", value: locationName, icon: I("M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0zM12 10m-3 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0") },
+    { label: "Location", value: locationName ? `${locationName}${locationViaCase ? ` (via ${locationViaCase})` : ""}` : null, icon: I("M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0zM12 10m-3 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0") },
     { label: "Added", value: device.created_at.slice(0, 10), icon: I("M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z") },
     { label: "Notes", value: device.notes, icon: I("M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8") },
   ];
