@@ -369,11 +369,22 @@ export default async function ProjectDetailPage({
       )}
 
       <section id="crew" className="card">
-        <div className="mb-3 flex items-center justify-between gap-3">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <h2 className="card-title">
             Crew
             <span className="badge ml-2 bg-page text-muted">{crew.length}</span>
           </h2>
+          {isPM && !frozen && (
+            <AssignTechForm
+              projectId={project.id}
+              techs={(techs ?? [])
+                .filter((tech) => !crewIds.includes(tech.id))
+                .map((tech) => ({
+                  id: tech.id,
+                  label: tech.full_name ?? tech.id.slice(0, 8),
+                }))}
+            />
+          )}
         </div>
 
         {crew.length === 0 ? (
@@ -401,18 +412,6 @@ export default async function ProjectDetailPage({
               </li>
             ))}
           </ul>
-        )}
-
-        {isPM && !frozen && (
-          <AssignTechForm
-            projectId={project.id}
-            techs={(techs ?? [])
-              .filter((tech) => !crewIds.includes(tech.id))
-              .map((tech) => ({
-                id: tech.id,
-                label: tech.full_name ?? tech.id.slice(0, 8),
-              }))}
-          />
         )}
       </section>
 

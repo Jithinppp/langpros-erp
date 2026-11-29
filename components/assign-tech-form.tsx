@@ -29,10 +29,21 @@ export default function AssignTechForm({
     }
   }, [state, router]);
 
+  if (techs.length === 0) return null;
+
   return (
-    <form ref={form} action={formAction} className="mt-4 flex flex-wrap gap-2">
+    <form
+      ref={form}
+      action={formAction}
+      className="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto"
+    >
       <input type="hidden" name="project_id" value={projectId} />
-      <select name="user_id" required defaultValue="" className="input select">
+      <select
+        name="user_id"
+        required
+        defaultValue=""
+        className="input select w-full sm:w-56"
+      >
         <option value="">— pick a technician —</option>
         {techs.map((tech) => (
           <option key={tech.id} value={tech.id}>
