@@ -8,6 +8,7 @@ import AssetFilterBar from "@/components/asset-filter-bar";
 import { assetFiltersHref } from "@/lib/asset-filters";
 import { locationFilter } from "@/lib/locations";
 import { isLowStock } from "@/lib/stock";
+import { PlusIcon } from "@/components/icons";
 import {
   ASSET_KINDS,
   ASSET_STATUSES,
@@ -200,17 +201,7 @@ export default async function AssetsPage({
       <AssetCsv
         action={
           <Link href="/inv/assets/new" className="btn-primary">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              aria-hidden="true"
-              className="h-4 w-4"
-            >
-              <path d="M12 5v14M5 12h14" />
-            </svg>
+            <PlusIcon />
             New asset
           </Link>
         }

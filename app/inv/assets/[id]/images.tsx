@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef } from "react";
 import type { AssetImage } from "@/lib/types";
 import ConfirmAction from "@/components/confirm-action";
 import { useModalScrollLock } from "@/components/use-modal-scroll-lock";
+import { TrashIcon } from "@/components/icons";
 import {
   uploadAssetImage,
   deleteAssetImage,
@@ -107,13 +108,7 @@ export default function AssetImages({
                   storage_path: img.storage_path,
                 }}
                 trigger={
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4">
-                    <path d="M3 6h18" />
-                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
-                    <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                    <path d="M10 11v6" />
-                    <path d="M14 11v6" />
-                  </svg>
+                  <TrashIcon />
                 }
                 triggerClassName="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#d92d20] transition-colors hover:bg-red-50 hover:text-[#b42318]"
                 title="Delete this photo?"

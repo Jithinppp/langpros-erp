@@ -9,20 +9,7 @@ import {
   removeVenue,
 } from "../actions";
 import type { ProjectType, Venue } from "@/lib/types";
-
-const PLUS = (
-  <svg
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    aria-hidden="true"
-    className="h-4 w-4"
-  >
-    <path d="M12 5v14M5 12h14" />
-  </svg>
-);
+import { TrashIcon, PlusIcon } from "@/components/icons";
 
 export default async function UtilsPage() {
   const supabase = await createServerClient();
@@ -61,7 +48,7 @@ export default async function UtilsPage() {
                 title="Add project type"
                 trigger={
                   <span className="btn-ghost">
-                    {PLUS} Add type
+                    <PlusIcon /> Add type
                   </span>
                 }
               >
@@ -128,13 +115,7 @@ export default async function UtilsPage() {
                           action={removeProjectType}
                           hidden={{ id: type.id }}
                           trigger={
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4">
-                              <path d="M3 6h18" />
-                              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
-                              <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                              <path d="M10 11v6" />
-                              <path d="M14 11v6" />
-                            </svg>
+                            <TrashIcon />
                           }
                           triggerClassName="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-red-50 hover:text-red-600"
                           triggerLabel={`Remove ${type.name}`}
@@ -164,7 +145,7 @@ export default async function UtilsPage() {
                 title="Add venue"
                 trigger={
                   <span className="btn-ghost">
-                    {PLUS} Add venue
+                    <PlusIcon /> Add venue
                   </span>
                 }
               >
@@ -291,13 +272,7 @@ export default async function UtilsPage() {
                           action={removeVenue}
                           hidden={{ id: venue.id }}
                           trigger={
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4">
-                              <path d="M3 6h18" />
-                              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
-                              <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                              <path d="M10 11v6" />
-                              <path d="M14 11v6" />
-                            </svg>
+                            <TrashIcon />
                           }
                           triggerClassName="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-red-50 hover:text-red-600"
                           triggerLabel={`Remove ${venue.name}`}

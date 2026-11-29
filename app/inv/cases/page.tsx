@@ -5,38 +5,10 @@ import CaseFields from "@/components/case-fields";
 import ConfirmAction from "@/components/confirm-action";
 import { deleteCase } from "./actions";
 import type { UnitCase } from "@/lib/types";
-
-const PLUS = (
-  <svg
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    aria-hidden="true"
-    className="h-4 w-4"
-  >
-    <path d="M12 5v14M5 12h14" />
-  </svg>
-);
+import { TrashIcon, PlusIcon } from "@/components/icons";
 
 const TRASH = (
-  <svg
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.7"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-    className="h-4 w-4"
-  >
-    <path d="M3 6h18" />
-    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
-    <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-    <path d="M10 11v6" />
-    <path d="M14 11v6" />
-  </svg>
+  <TrashIcon />
 );
 
 export default async function CasesPage() {
@@ -68,7 +40,7 @@ export default async function CasesPage() {
       <div>
         <AddModal
           title="Add flight case"
-          trigger={<span className="btn-primary">{PLUS} Add case</span>}
+          trigger={<span className="btn-primary"><PlusIcon /> Add case</span>}
         >
           <CaseFields />
         </AddModal>

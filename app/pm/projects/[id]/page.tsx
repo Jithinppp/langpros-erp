@@ -13,6 +13,7 @@ import GearSection from "./gear";
 import DeleteProject from "@/components/delete-project";
 import type { ProjectStatus } from "@/lib/types";
 import type { ReactNode } from "react";
+import { PlusIcon } from "@/components/icons";
 
 type ProjectRow = {
   id: string;
@@ -447,17 +448,7 @@ export default async function ProjectDetailPage({
               title="Add crew"
               trigger={
                 <span className="btn-primary">
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    aria-hidden="true"
-                    className="h-4 w-4"
-                  >
-                    <path d="M12 5v14M5 12h14" />
-                  </svg>
+                  <PlusIcon />
                   Add crew
                 </span>
               }

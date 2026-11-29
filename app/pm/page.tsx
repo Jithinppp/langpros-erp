@@ -3,6 +3,7 @@ import { createServerClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/auth";
 import { formatWhen } from "@/lib/when";
 import type { ProjectStatus } from "@/lib/types";
+import { PlusIcon } from "@/components/icons";
 
 type ProjectRow = {
   id: string;
@@ -118,17 +119,7 @@ export default async function ProjectsPage({
         </form>
         {isPM && (
           <Link href="/pm/new" className="btn-primary">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              aria-hidden="true"
-              className="h-4 w-4"
-            >
-              <path d="M12 5v14M5 12h14" />
-            </svg>
+            <PlusIcon />
             New project
           </Link>
         )}

@@ -5,6 +5,7 @@ import SubrentFields from "@/components/subrent-fields";
 import { deleteSubrentItem } from "@/app/inv/subrent/actions";
 import { formatMoney } from "@/lib/locale";
 import DetailGrid from "@/components/detail-grid";
+import { TrashIcon, PlusIcon } from "@/components/icons";
 
 type SubrentRow = {
   id: string;
@@ -81,17 +82,7 @@ export default async function SubrentPage({
           title="Add sub-rented item"
           trigger={
             <span className="btn-primary">
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                aria-hidden="true"
-                className="h-4 w-4"
-              >
-                <path d="M12 5v14M5 12h14" />
-              </svg>
+              <PlusIcon />
               Add item
             </span>
           }
@@ -209,21 +200,7 @@ export default async function SubrentPage({
                         action={deleteSubrentItem}
                         hidden={{ id: item.id }}
                         trigger={
-                          <svg
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="1.7"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            aria-hidden="true"
-                            className="h-4 w-4"
-                          >
-                            <path d="M3 6h18" />
-                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
-                            <path d="M10 11v6" />
-                            <path d="M14 11v6" />
-                          </svg>
+                          <TrashIcon />
                         }
                         triggerClassName="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-red-50 hover:text-red-600"
                         triggerLabel={`Delete ${modelName}`}
