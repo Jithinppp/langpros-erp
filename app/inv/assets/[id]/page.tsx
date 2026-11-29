@@ -2,7 +2,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import StatusBadge from "@/components/status-badge";
-import DateInput from "@/components/date-input";
 import ConfirmAction from "@/components/confirm-action";
 import AssetImages from "./images";
 import AssetLabel from "@/components/asset-label";
@@ -335,8 +334,9 @@ export default async function AssetDetailPage({
                       </label>
                       <label>
                         <span className="label">Next due</span>
-                        <DateInput
+                        <input
                           name="next_due_date"
+                          type="date"
                           defaultValue={schedule.next_due_date ?? ""}
                           className="input"
                         />

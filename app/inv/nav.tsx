@@ -104,6 +104,15 @@ const groups: { label: string; items: NavItem[] }[] = [
           <path d="M11 18h2" />
         </Icon>,
       ),
+      item(
+        "/inv/subrent",
+        "Sub-rented",
+        <Icon>
+          <path d="M3 3v18h18V3H3Z" />
+          <path d="M3 9h18" />
+          <path d="M9 3v18" />
+        </Icon>,
+      ),
     ],
   },
   {

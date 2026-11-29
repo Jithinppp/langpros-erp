@@ -1,8 +1,6 @@
 import { getUser, getProfile } from "@/lib/auth";
 import { initials } from "@/lib/initials";
 import DetailGrid from "@/components/detail-grid";
-import ConfirmAction from "@/components/confirm-action";
-import { signOutEverywhere } from "@/app/(auth)/actions";
 import type { Role } from "@/lib/types";
 
 const ROLE_LABELS: Record<Role, string> = {
@@ -62,27 +60,6 @@ export default async function ProfileView() {
         Name and role are managed in the database. Ask an administrator to
         change them.
       </p>
-
-      <div className="card">
-        <h2 className="card-title mb-2">Sessions</h2>
-        <p className="text-[13px] text-muted">
-          You can be signed in on several machines at once — the office
-          laptop, a phone at the shelf, the tablet in the van. If one is
-          lost or borrowed, end every session; each machine can sign
-          straight back in.
-        </p>
-        <div className="mt-4">
-          <ConfirmAction
-            action={signOutEverywhere}
-            hidden={{}}
-            trigger="Sign out everywhere"
-            triggerClassName="btn-outline-danger"
-            title="Sign out on every machine?"
-            description="Every session ends immediately — this one included. You can sign back in on any machine."
-            confirmLabel="Sign out everywhere"
-          />
-        </div>
-      </div>
     </div>
   );
 }

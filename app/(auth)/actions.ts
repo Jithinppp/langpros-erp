@@ -52,11 +52,3 @@ export async function logout() {
   await supabase.auth.signOut();
   redirect("/login");
 }
-
-// The industry default: several machines may hold a session at once;
-// this ends all of them in one go, for a lost or shared machine.
-export async function signOutEverywhere() {
-  const supabase = await createServerClient();
-  await supabase.auth.signOut({ scope: "global" });
-  redirect("/login");
-}

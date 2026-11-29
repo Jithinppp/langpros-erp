@@ -137,5 +137,5 @@ export async function deleteModel(formData: FormData) {
       `/inv/catalog?category=${categoryId}`,
     );
   }
-  redirect(`/inv/catalog?category=${categoryId}&ok={encodeURIComponent("Model removed")}`);
+  redirect(`/inv/catalog?category=${categoryId}&ok=${encodeURIComponent("Model removed")}`);
 }

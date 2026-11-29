@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { wouldCreateCycle } from "./kits";
+import { kitFamily, wouldCreateCycle } from "./kits";
 
 function mapOf(entries: [string, string | null][]) {
   return new Map<string, string | null>(entries);
@@ -36,5 +36,34 @@ describe("wouldCreateCycle", () => {
       ["kit1", null],
     ]);
     expect(wouldCreateCycle("kit3", "kit1", parentOf)).toBe(true);
+  });
+});
+
+describe("kitFamily", () => {
+  const rows = [
+    { id: "outer", parent_kit_id: null },
+    { id: "inner", parent_kit_id: "outer" },
+    { id: "mic", parent_kit_id: "inner" },
+    { id: "loose", parent_kit_id: null },
+  ];
+
+  it("walks every ancestor and descendant, not just one level", () => {
+    expect([...kitFamily("inner", rows)].sort()).toEqual([
+      "inner",
+      "mic",
+      "outer",
+    ]);
+  });
+
+  it("includes nested children when booking the top kit", () => {
+    expect([...kitFamily("outer", rows)].sort()).toEqual([
+      "inner",
+      "mic",
+      "outer",
+    ]);
+  });
+
+  it("leaves unrelated stock out", () => {
+    expect(kitFamily("loose", rows)).toEqual(new Set(["loose"]));
   });
 });

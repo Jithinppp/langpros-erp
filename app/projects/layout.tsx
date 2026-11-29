@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import ProjectScrollTop from "@/components/project-scroll-top";
 import { getProfile } from "@/lib/auth";
 import { logout } from "@/app/(auth)/actions";
 import OrgName from "@/components/org-name";
@@ -51,10 +50,7 @@ export default async function ProjectLayout({
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-6xl px-4 py-8">
-        <ProjectScrollTop />
-        {children}
-      </main>
+      <main className="mx-auto w-full max-w-6xl px-4 py-8">{children}</main>
     </div>
   );
 }

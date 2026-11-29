@@ -43,13 +43,15 @@ insert into public.locations (name) values ('Truck 1');
 -- Assets
 -- ---------------------------------------------------------------------------
 -- Serialized asset (handheld mic)
-insert into public.assets (model_id, kind, name, asset_tag, serial_number, status, condition, ownership, location_id, invoice_no, case_number, purchase_date, purchase_cost, vendor, warranty_until)
+-- `vendor` became `supplier_id` in 0025; seed only the columns 0001 defines so
+-- this file runs on a fresh schema as well as a migrated one.
+insert into public.assets (model_id, kind, name, asset_tag, serial_number, status, condition, ownership, location_id, invoice_no, case_number, purchase_date, purchase_cost, warranty_until)
 values (
   (select id from public.models where name = 'ULXD2 Handheld Transmitter'),
   'serialized', 'ULXD2 #1', 'AUD-00001', 'ULXD2-ABC123',
   'available', 'good', 'owned',
   (select id from public.locations where name = 'Cabin 2'),
-  'INV-2024-001', 'CASE-114', '2024-03-15', 549.00, 'AV Supplier Ltd', '2027-03-15'
+  'INV-2024-001', 'CASE-114', '2024-03-15', 549.00, '2027-03-15'
 );
 
 -- Bulk asset (XLR cables)

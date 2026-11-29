@@ -28,7 +28,7 @@ export async function assembleKit(formData: FormData) {
     supabase.from("assets").select("id, parent_kit_id, kind").eq("kind", "kit"),
     supabase
       .from("assets")
-      .select("id, parent_kit_id, kind")
+      .select("id, parent_kit_id, kind, status")
       .in("id", childIds),
   ]);
 
@@ -52,6 +52,9 @@ export async function assembleKit(formData: FormData) {
     const child = (children ?? []).find((a) => a.id === childId);
     if (child && child.kind === "bulk") {
       fail("Bulk items cannot go inside a kit.", `/inv/kits/${kitId}`);
+    }
+    if (child && child.status !== "available") {
+      fail("Only available items can go into a kit.", `/inv/kits/${kitId}`);
     }
   }
 
@@ -99,12 +102,15 @@ export async function dismantleKit(formData: FormData) {
 
   const { data: kit } = await supabase
     .from("assets")
-    .select("location_id")
+    .select("location_id, status")
     .eq("id", kitId)
     .single();
+  if (kit?.status === "checked_out") {
+    fail("Check the kit back in before dismantling it.", `/inv/kits/${kitId}`);
+  }
 
-  // Children go back to standalone at the kit's location; the empty kit stays
-  // available for refilling.
+  // Children go back to standalone at the kit's location. The kit keeps its
+  // own status: an empty kit is not magically available again.
   const { error: unpackErr } = await supabase
     .from("assets")
     .update({
@@ -116,14 +122,5 @@ export async function dismantleKit(formData: FormData) {
     logServerError("kits.dismantle.unpack", unpackErr);
     fail("Could not dismantle the kit.", `/inv/kits/${kitId}`);
   }
-
-  const { error: statusErr } = await supabase
-    .from("assets")
-    .update({ status: "available" })
-    .eq("id", kitId);
-  if (statusErr) {
-    logServerError("kits.dismantle.status", statusErr);
-    fail("Could not update the kit status.", `/inv/kits/${kitId}`);
-  }
-  redirect(`/inv/kits?ok={encodeURIComponent("Kit dismantled")}`);
+  redirect(`/inv/kits?ok=${encodeURIComponent("Kit dismantled")}`);
 }

@@ -252,7 +252,7 @@ export function encodeQrMatrix(input: string): boolean[][] {
   return matrix;
 }
 
-// --- SVG renderers (shared by the asset and device sticker pages) ---
+// --- SVG renderers (shared by the asset, case and unit sticker pages) ---
 
 export function qrSvg(text: string): string {
   const matrix = encodeQrMatrix(text);

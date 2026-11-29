@@ -19,6 +19,8 @@ function rpcMessage(error: { message: string }): string {
     "must be between",
     "not found or already",
     "already confirmed out",
+    "gear list",
+    "exceeds the",
   ];
   return known.some((part) => error.message.includes(part))
     ? error.message

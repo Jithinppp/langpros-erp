@@ -10,7 +10,6 @@ import type {
   Ownership,
 } from "@/lib/types";
 import ModelPicker from "@/components/model-picker";
-import DateInput from "@/components/date-input";
 import type { AssetFormState } from "./actions";
 
 const KINDS: AssetKind[] = ["serialized", "bulk", "kit"];
@@ -193,11 +192,13 @@ export default function AssetForm({
               defaultValue={initial?.ownership ?? "owned"}
               className="input select capitalize"
             >
-              {OWNERSHIPS.map((ownership) => (
-                <option key={ownership} value={ownership}>
-                  {ownership}
-                </option>
-              ))}
+              {OWNERSHIPS.filter((o) => o !== "subrental").map(
+                (ownership) => (
+                  <option key={ownership} value={ownership}>
+                    {ownership}
+                  </option>
+                ),
+              )}
             </select>
           </label>
 
@@ -262,8 +263,9 @@ export default function AssetForm({
 
           <label>
             <span className="label">Purchase date</span>
-            <DateInput
+            <input
               name="purchase_date"
+              type="date"
               defaultValue={initial?.purchase_date ?? ""}
               className="input"
             />
@@ -284,8 +286,9 @@ export default function AssetForm({
 
           <label>
             <span className="label">Warranty until</span>
-            <DateInput
+            <input
               name="warranty_until"
+              type="date"
               defaultValue={initial?.warranty_until ?? ""}
               className="input"
             />

@@ -7,7 +7,6 @@ import {
   type MaintenanceFormState,
 } from "@/app/inv/maintenance/actions";
 import AssetPicker from "@/components/asset-picker";
-import DateInput from "@/components/date-input";
 import { useCloseOnSaved, useEntityModal } from "@/components/entity-modal";
 
 const TYPES = ["repair", "service", "inspection", "safety_test"] as const;
@@ -46,7 +45,7 @@ export function LogMaintenanceFields() {
         </label>
         <label>
           <span className="label">Date</span>
-          <DateInput name="date" className="input" />
+          <input name="date" type="date" className="input" />
         </label>
       </div>
       <div className="form-grid">
@@ -129,7 +128,7 @@ export function RecurringScheduleFields() {
         </label>
         <label>
           <span className="label">First due</span>
-          <DateInput name="next_due_date" className="input" />
+          <input name="next_due_date" type="date" className="input" />
         </label>
       </div>
       <label>

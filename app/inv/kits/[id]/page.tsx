@@ -25,6 +25,7 @@ export default async function KitDetailPage({
     .from("assets")
     .select("*, models(name)")
     .neq("kind", "bulk")
+    .eq("status", "available")
     .is("parent_kit_id", null)
     .neq("id", id)
     .order("asset_tag")

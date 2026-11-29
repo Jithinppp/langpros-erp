@@ -20,12 +20,8 @@ PM (projects) and TECH (checkout + mobile) come later on the same schema.
 
 Open the **SQL Editor** in the Supabase dashboard and run, in order:
 
-1. `supabase/migrations/0001_schema.sql`
-2. `supabase/migrations/0002_auto_profile.sql`
-3. `supabase/migrations/0003_next_asset_tag.sql`
-4. `supabase/migrations/0004_storage.sql`
-5. `supabase/migrations/0005_kit_cycle_trigger.sql`
-6. `supabase/seed.sql` (optional sample data)
+1. Every file in `supabase/migrations/`, in numeric order (`0001_…` first).
+2. `supabase/seed.sql` (optional sample data)
 
 The seed bumps the asset-tag sequence past its sample tags, so generated tags
 won't collide.

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import StatusBadge from "@/components/status-badge";
 import AssetCsv from "@/components/asset-csv";
 import AssetFilterBar from "@/components/asset-filter-bar";
@@ -91,7 +92,8 @@ export default async function AssetsPage({
   let query = supabase
     .from("assets")
     .select(SELECT)
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .order("id");
 
   const cleanQ = q?.trim().replace(/[,%()]/g, " ") || "";
 
@@ -136,8 +138,10 @@ export default async function AssetsPage({
     query = query.is("parent_kit_id", null);
   }
 
-  const { data } = await query;
-  let rows = (data as unknown as AssetRow[]) ?? [];
+  const { data } = await fetchAllRows<AssetRow>((from, to) =>
+    query.range(from, to),
+  );
+  let rows = data;
   if (low) rows = rows.filter(isLowStock);
 
   // A hit inside a kit is shown as its kit, not as a loose item.

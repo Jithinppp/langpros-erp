@@ -123,6 +123,18 @@ export type Supplier = {
   updated_at: string;
 };
 
+export type SubrentInventory = {
+  id: string;
+  model_id: string;
+  quantity: number;
+  rental_rate: number | null;
+  supplier_id: string | null;
+  industry_details: string | null;
+  status: string;
+  created_at: string;
+  updated_at: string;
+};
+
 export type AssetImage = {
   id: string;
   asset_id: string;
@@ -459,6 +471,7 @@ export interface Database {
       unit_cases: Table<UnitCase>;
       venues: Table<Venue>;
       suppliers: Table<Supplier>;
+      subrent_inventory: Table<SubrentInventory>;
       maintenance_schedules: Table<
         MaintenanceSchedule,
         [

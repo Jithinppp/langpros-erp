@@ -30,6 +30,7 @@ type ItemRow = {
   subrent: boolean;
   asset_id: string | null;
   model_id: string | null;
+  suppliers: { name: string | null } | null;
   assets: {
     asset_tag: string | null;
     name: string | null;
@@ -98,7 +99,7 @@ export default async function TechProjectPage({
       supabase
         .from("project_items")
         .select(
-          "id, quantity, subrent, asset_id, model_id, assets(asset_tag, name, kind, models(name, make)), models(name, make)",
+          "id, quantity, subrent, asset_id, model_id, suppliers(name), assets(asset_tag, name, kind, models(name, make)), models(name, make)",
         )
         .eq("project_id", id)
         .order("created_at"),
@@ -251,6 +252,11 @@ export default async function TechProjectPage({
                           subrent
                         </span>
                       )}
+                      {item.subrent && item.suppliers?.name && (
+                        <span className="badge ml-2 bg-page text-muted">
+                          {item.suppliers.name}
+                        </span>
+                      )}
                     </p>
                   </div>
 
@@ -401,6 +407,11 @@ export default async function TechProjectPage({
                       {line.subrent && (
                         <span className="badge ml-2 bg-amber-50 text-amber-700">
                           subrent
+                        </span>
+                      )}
+                      {line.subrent && line.suppliers?.name && (
+                        <span className="badge ml-2 bg-page text-muted">
+                          {line.suppliers.name}
                         </span>
                       )}
                     </p>

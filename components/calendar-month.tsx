@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { createServerClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { getProfile } from "@/lib/auth";
+import { companyDay, formatWhen } from "@/lib/when";
 import { monthGrid, coversDay } from "@/lib/calendar";
-import { formatWhen } from "@/lib/when";
 import type { ProjectStatus } from "@/lib/types";
 
 type ProjectRow = {
@@ -134,19 +135,24 @@ export default async function CalendarMonth({
         ? "/pm/calendar"
         : "/tech/calendar";
 
-  const now = new Date();
+  // Default to the company's current month, not the server's.
+  const today = companyDay();
   const parsed = /^(\d{4})-(\d{2})$/.exec(month ?? "");
-  const year = parsed ? Number(parsed[1]) : now.getFullYear();
-  const monthIndex = parsed ? Number(parsed[2]) - 1 : now.getMonth();
+  const year = parsed ? Number(parsed[1]) : Number(today.slice(0, 4));
+  const monthIndex = parsed ? Number(parsed[2]) - 1 : Number(today.slice(5, 7)) - 1;
 
-  const { data } = await supabase
-    .from("projects")
-    .select(
-      "id, job_id, status, color, event_name, event_start_date, event_end_date, load_in_date, load_out_date, hall_name, created_by, clients(name), venues(name)",
-    )
-    .neq("status", "cancelled")
-    .order("load_in_date", { ascending: true, nullsFirst: false });
-  const projects = (data ?? []) as unknown as ProjectRow[];
+  const { data } = await fetchAllRows<ProjectRow>((from, to) =>
+    supabase
+      .from("projects")
+      .select(
+        "id, job_id, status, color, event_name, event_start_date, event_end_date, load_in_date, load_out_date, hall_name, created_by, clients(name), venues(name)",
+      )
+      .neq("status", "cancelled")
+      .order("load_in_date", { ascending: true, nullsFirst: false })
+      .order("id")
+      .range(from, to),
+  );
+  const projects = data;
 
   // Crew names for the chips' tooltips.
   const { data: assignments } = await supabase
@@ -236,7 +242,9 @@ export default async function CalendarMonth({
                 }
                 const entry = days.find((item) => item.date.getTime() === day.getTime());
                 const chips = entry?.chips ?? [];
-                const isToday = day.toDateString() === now.toDateString();
+                const isToday =
+                  `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}` ===
+                  today;
                 return (
                   <div
                     key={day.toISOString()}

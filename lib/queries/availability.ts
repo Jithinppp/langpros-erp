@@ -47,42 +47,44 @@ export async function getAvailability(
   const periodIn = `${from}T00:00`;
   const periodOut = `${to}T23:59`;
 
-  const [{ data: modelData }, { data: assetData }, unitRows] =
-    await Promise.all([
-      supabase
-        .from("models")
-        .select("id, name, make")
-        .order("name")
-        .limit(200),
+  const [models, bulks, unitRows] = await Promise.all([
+    fetchAllRows<{ id: string; name: string; make: string | null }>(
+      (rangeFrom, rangeTo) =>
+        supabase
+          .from("models")
+          .select("id, name, make")
+          .order("name")
+          .order("id")
+          .range(rangeFrom, rangeTo),
+    ),
+    fetchAllRows<{
+      id: string;
+      name: string | null;
+      quantity: number | null;
+      models: { make: string | null } | null;
+    }>((rangeFrom, rangeTo) =>
       supabase
         .from("assets")
         .select("id, name, quantity, models(make)")
         .eq("kind", "bulk")
         .order("name")
-        .limit(200),
-      // Every live unit's model and status in one pass — counting per model
-      // in the database would be two round-trips per model.
-      fetchAllRows<{ model_id: string | null; status: string }>(
-        (rangeFrom, rangeTo) =>
-          supabase
-            .from("numbered_units")
-            .select("model_id, status")
-            .is("deleted_at", null)
-            .range(rangeFrom, rangeTo),
-      ),
-    ]);
+        .order("id")
+        .range(rangeFrom, rangeTo),
+    ),
+    // Every live unit's model and status in one pass — counting per model
+    // in the database would be two round-trips per model.
+    fetchAllRows<{ model_id: string | null; status: string }>(
+      (rangeFrom, rangeTo) =>
+        supabase
+          .from("numbered_units")
+          .select("model_id, status")
+          .is("deleted_at", null)
+          .range(rangeFrom, rangeTo),
+    ),
+  ]);
 
-  const models = (modelData ?? []) as {
-    id: string;
-    name: string;
-    make: string | null;
-  }[];
-  const bulks = (assetData ?? []) as unknown as {
-    id: string;
-    name: string | null;
-    quantity: number | null;
-    models: { make: string | null } | null;
-  }[];
+  const modelRows = models.data;
+  const bulkRows = bulks.data;
 
   const matches = (label: string) =>
     !cleanQ || label.toLowerCase().includes(cleanQ.toLowerCase());
@@ -96,7 +98,7 @@ export async function getAvailability(
     totals.set(row.model_id, stat);
   }
 
-  const unitStats = models
+  const unitStats = modelRows
     .filter((model) =>
       matches([model.make, model.name].filter(Boolean).join(" ")),
     )
@@ -107,30 +109,38 @@ export async function getAvailability(
     }));
 
   const modelIds = unitStats.filter((s) => s.total > 0).map((s) => s.model.id);
-  const bulkHits = bulks.filter((bulk) =>
+  const bulkHits = bulkRows.filter((bulk) =>
     matches([bulk.name, bulk.models?.make].filter(Boolean).join(" ")),
   );
   const bulkIds = bulkHits.map((bulk) => bulk.id);
 
   const [modelClaims, bulkClaims] = await Promise.all([
     modelIds.length > 0
-      ? supabase
-          .from("project_items")
-          .select(
-            "model_id, quantity, projects(job_id, status, load_in_date, load_out_date)",
-          )
-          .eq("subrent", false)
-          .in("model_id", modelIds)
-      : Promise.resolve({ data: null }),
+      ? fetchAllRows<ClaimRow & { model_id: string | null }>((from, to) =>
+          supabase
+            .from("project_items")
+            .select(
+              "model_id, quantity, projects(job_id, status, load_in_date, load_out_date)",
+            )
+            .eq("subrent", false)
+            .in("model_id", modelIds)
+            .order("id")
+            .range(from, to),
+        )
+      : Promise.resolve({ data: [] as ClaimRow[] }),
     bulkIds.length > 0
-      ? supabase
-          .from("project_items")
-          .select(
-            "asset_id, quantity, projects(job_id, status, load_in_date, load_out_date)",
-          )
-          .eq("subrent", false)
-          .in("asset_id", bulkIds)
-      : Promise.resolve({ data: null }),
+      ? fetchAllRows<ClaimRow & { asset_id: string | null }>((from, to) =>
+          supabase
+            .from("project_items")
+            .select(
+              "asset_id, quantity, projects(job_id, status, load_in_date, load_out_date)",
+            )
+            .eq("subrent", false)
+            .in("asset_id", bulkIds)
+            .order("id")
+            .range(from, to),
+        )
+      : Promise.resolve({ data: [] as ClaimRow[] }),
   ]);
 
   // Rows come from either the model or the asset claims query; the id

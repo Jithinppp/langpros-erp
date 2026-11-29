@@ -3,7 +3,6 @@
 import { useActionState, useState } from "react";
 import { updateProject, type FormState } from "@/app/pm/actions";
 import ColorPicker from "@/components/color-picker";
-import DateInput from "@/components/date-input";
 
 function FieldError({ state, field }: { state: FormState; field: string }) {
   if (state?.field !== field) return null;
@@ -77,7 +76,7 @@ export default function ProjectDetailsForm({
       <div className="form-grid">
         <label>
           <span className="label">Event start</span>
-          <DateInput
+          <input
             name="event_start_date"
             type="datetime-local"
             defaultValue={project.event_start_date?.slice(0, 16) ?? ""}
@@ -90,7 +89,7 @@ export default function ProjectDetailsForm({
         </label>
         <label>
           <span className="label">Event end</span>
-          <DateInput
+          <input
             name="event_end_date"
             type="datetime-local"
             defaultValue={project.event_end_date?.slice(0, 16) ?? ""}
@@ -105,7 +104,7 @@ export default function ProjectDetailsForm({
       <div className="form-grid">
         <label>
           <span className="label">Load-in</span>
-          <DateInput
+          <input
             name="load_in_date"
             type="datetime-local"
             defaultValue={project.load_in_date?.slice(0, 16) ?? ""}
@@ -118,7 +117,7 @@ export default function ProjectDetailsForm({
         </label>
         <label>
           <span className="label">Load-out</span>
-          <DateInput
+          <input
             name="load_out_date"
             type="datetime-local"
             defaultValue={project.load_out_date?.slice(0, 16) ?? ""}

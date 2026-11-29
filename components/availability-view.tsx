@@ -1,17 +1,5 @@
 import { getAvailability } from "@/lib/queries/availability";
-import { formatWhen } from "@/lib/when";
-import DateInput from "@/components/date-input";
-
-const addDays = (date: Date, days: number) => {
-  const next = new Date(date);
-  next.setDate(next.getDate() + days);
-  return next;
-};
-
-const iso = (date: Date) =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(
-    date.getDate(),
-  ).padStart(2, "0")}`;
+import { companyDay, companyDayPlus, formatWhen } from "@/lib/when";
 
 // Rentman-style availability: pick a period, see per item what you own,
 // which jobs already claimed from it, and what is still free.
@@ -27,13 +15,12 @@ export default async function AvailabilityView({
   /** For the period form's action: /inv/availability or /pm/availability. */
   area: string;
 }) {
-  const today = new Date();
   const periodFrom = /^\d{4}-\d{2}-\d{2}$/.test(from ?? "")
     ? (from as string)
-    : iso(today);
+    : companyDay();
   const periodTo = /^\d{4}-\d{2}-\d{2}$/.test(to ?? "")
     ? (to as string)
-    : iso(addDays(today, 30));
+    : companyDayPlus(30);
 
   const rows = await getAvailability(periodFrom, periodTo, q);
 
@@ -47,16 +34,18 @@ export default async function AvailabilityView({
       <form action={area} className="flex flex-wrap items-end gap-3">
         <label>
           <span className="label">From</span>
-          <DateInput
+          <input
             name="from"
+            type="date"
             defaultValue={periodFrom}
             className="input"
           />
         </label>
         <label>
           <span className="label">To</span>
-          <DateInput
+          <input
             name="to"
+            type="date"
             defaultValue={periodTo}
             className="input"
           />

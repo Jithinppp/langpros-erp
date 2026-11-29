@@ -8,87 +8,71 @@ web
 
 ## Users
 
-One INV (inventory manager) at LangPros, an AV production company — currently
-the only user, and the only role with a UI. They are replacing spreadsheets
-kept by hand. Later roles, schema-ready but not built: PM (project managers who
-assign gear to jobs) and TECH (technicians on site who check gear out and in),
-the latter eventually through a React Native app on the same backend.
+**INV — inventory manager (only role shipped).** One person, or a small handful, responsible for an AV company's gear: what it owns, where it physically sits, what it costs, and whether it is safe and serviced. Works from a desk on a laptop, and from a phone while standing at a shelf or loading a van.
+
+**PM — project manager (schema-ready, no UI).** Assigns gear to projects and must not double-book it. *(Inferred from the approved spec, not confirmed with the user.)*
+
+**TECH — technician (schema-ready, no UI; React Native app planned).** Sees the project, checks gear out and back in, records condition at both ends. *(Inferred from the approved spec, not confirmed with the user.)*
 
 ## Product Purpose
 
-Track what AV gear the company owns, where it is, and whether it is maintained,
-in one authoritative system instead of spreadsheets. Success: the inventory
-manager can find any unit's location, status, and maintenance state on the
-warehouse floor quickly enough that nobody has to ask, and the records stop
-drifting from reality.
+A single system for an AV company to track what gear it owns, where it is, and whether it is maintained — replacing the spread of spreadsheets, chat threads, and paper sign-out sheets that usually holds this together. Success means the inventory manager trusts the numbers enough to stop keeping a parallel copy.
+
+Shipped INV-first, on one schema designed up front so PM and TECH do not require re-keying later.
 
 ## Positioning
 
-An internal tool built around AV rental reality rather than generic asset
-tracking: shared model metadata with per-unit records, kits that are themselves
-assets, globally unique printable asset tags, sub-rental and client-owned gear,
-and an audit trail. One schema already spans inventory today and projects,
-double-booking, and technician checkout later, so those phases extend it instead
-of re-keying it.
+One schema, three roles. Inventory, projects, and checkout are the same records — an asset assigned to a project *is* the asset, and the check-out log *is* the audit trail. A neighboring rental tool can copy the feature list but not the model: gear stays individually identified and visible while inside a kit, kits nest for free, and every mutation is written to an audit ledger by the database itself rather than by application code that can forget.
+
+*(Inferred from the approved design spec, not confirmed with the user.)*
 
 ## Operating Context
 
-- Used in a warehouse: gear lives in cases, racks, and shelves; locations are
-  nested (warehouse → rack → shelf).
-- Asset tags are printed as QR labels and read at the shelf.
-- Kits are assembled for jobs and dismantled afterward; children stay
-  individually tracked.
-- Some gear is sub-rented from other suppliers or belongs to clients and is in
-  LangPros' care.
-- Maintenance includes recurring schedules and electrical safety tests.
-- Inventory is the first phase; project assignment and technician checkout come
-  later on the same data.
+- **Gear types:** serialized units, bulk consumables counted as one line, and kits that contain other assets. Ownership states: owned, sub-rental (borrowed in), client-owned gear in our care.
+- **Physical reality:** nested locations — warehouse → rack → shelf; gear also moves to venues, halls, and vans for events. Cases and case numbers matter.
+- **Maintenance:** recurring schedules (electrical safety tests, servicing) advance their own next-due date when a record is logged, alongside ad-hoc repairs.
+- **Projects (PM, later):** a job has a type (SI, RSI, dry hire, AV), a client, an event, load-in and load-out dates, a venue and address. Double-booking is checked against that load-in → load-out window.
+- **Asset tags:** auto-generated `{CATEGORY_CODE}-{NNNNN}`, globally unique, printable as QR labels stuck on the gear itself.
+- **Vocabulary in use:** asset, model, category/subcategory, kit, bulk, serialized, min stock, low stock, maintenance schedule, sub-rental, load-in/load-out, check-out/check-in, audit log.
 
 ## Capabilities and Constraints
 
-Built: INV login and dashboard (counts, low stock, due maintenance), equipment
-CRUD for serialized, bulk, and kit assets, catalog (categories → subcategories
-→ models), nested locations, maintenance schedules and ad-hoc records, multiple
-images per asset via Supabase Storage, audit trail written by DB triggers,
-role-based access via Supabase RLS.
+**Built:** INV login and dashboard (counts, low stock, due maintenance); equipment CRUD for serialized, bulk, and kits; catalog of categories → subcategories → models; nested locations; recurring and ad-hoc maintenance; multiple images per asset (Supabase Storage); kit assemble and dismantle; audit log viewer; role-based access via Supabase RLS.
 
-Constraints: Next.js App Router + TypeScript + Tailwind v4, Supabase Postgres/
-Auth/Storage/RLS; schema versioned with Supabase migrations; React Native later
-reuses the same backend and RLS rules; must-have fields are typed columns, ad-hoc
-fields go in `custom_fields jsonb`; project types are a table, not an enum.
+**Deliberately not built:** PM project UI, TECH checkout UI, mobile app, standard-kit templates, reports UI, stocktake, quarantine statuses.
 
-Undecided / out of scope now: PM project-creation UI, TECH checkout UI, mobile
-app, reusable standard-kit templates, reports UI (utilization, overdue
-returns). Bulk stock is one total per item — no per-location counts.
+**Constraints:**
+- Next.js App Router + TypeScript + Tailwind CSS v4 + Supabase (Postgres, Auth, Storage, RLS).
+- The schema is full and versioned in migrations; anti-goal is re-keying it later. Ad-hoc or future fields go in `custom_fields jsonb`, not into new columns on impulse.
+- React Native reuses the same backend and RLS rules.
+- One total per bulk item — not per location.
+- Project types are a table, not an enum, because PM adds them at runtime.
+
+**Undecided:** the real operating scale (one manager or a team), whether PM/TECH are near-term or speculative, what tool this actually replaces, and whether reports are needed at all. *(Inferred: the build targets an AV company with a real warehouse and real jobs; not confirmed with the user.)*
 
 ## Brand Commitments
 
-Organisation name is white-label: read from `NEXT_PUBLIC_ORG_NAME` and shown in
-the sidebar, auth screens and page title. There is no logo mark.
-Existing interface and tokens in `app/globals.css` are the incumbent visual
-authority; `DESIGN.md` is a reference note, not a mandate to restyle.
+- Name: **LangPros** (the product ships as "LangPros ERP").
+- Logo: four overlapping circles mark in `components/logo.tsx`.
+- No confirmed brand voice, palette authority, or marketing claims — the current visual world is implementation choice, not a binding constraint.
 
 ## Evidence on Hand
 
-`supabase/seed.sql` holds sample data only — not real inventory, never quote it
-as fact. There are no customers, testimonials, case studies, benchmarks, or
-pricing evidence for this product, and none may be invented.
+- Approved product and schema spec: `docs/superpowers/specs/2026-11-14-inventory-design.md`.
+- Build plan: `docs/superpowers/plans/2026-11-14-inventory-foundation.md`.
+- Real schema and migrations: `supabase/migrations/`, sample data in `supabase/seed.sql`.
+- Setup and behavior documentation: `README.md`.
+
+**Absences future work must not invent:** no customer logos, testimonials, case studies, pricing, certifications, or usage metrics exist. Do not fabricate them.
 
 ## Product Principles
 
-1. INV first: ship the inventory manager's whole workflow before widening to
-   other roles, and extend the schema rather than re-keying it.
-2. Warehouse speed wins: a lookup has to be faster than asking a colleague,
-   under gloves and bright light.
-3. Every unit keeps its identity: asset tags are globally unique and printable;
-   kits and kits' children, bulk and serialized items are all findable.
-4. Nothing changes silently: every create, update, and delete stays in the audit
-   trail.
-5. Parity before features: match what the spreadsheet actually did before
-   adding capabilities it never needed.
+1. **One record, one truth.** An asset is the same row whether the inventory manager is looking at it or a technician is checking it out. No parallel copies.
+2. **The database enforces what must never break.** Uniqueness, kit cycles, and the audit trail live in SQL and RLS, not in UI code that a second client can skip.
+3. **Model the gear as it actually is.** Serialized, bulk, and kits are different things; kits contain real gear that stays individually visible.
+4. **Designed once, shipped in slices.** INV first, but the schema must absorb PM and TECH without a migration rewrite.
+5. **Operational honesty over polish.** Low stock, overdue maintenance, and who changed what must be visible and true; decoration never displaces them.
 
 ## Accessibility & Inclusion
 
-The inventory manager works on their feet in a bright warehouse, often with
-gloves: large touch targets, high contrast, and legible labels are real needs
-rather than polish.
+No product-specific standard established beyond standard web expectations. Keyboard reachability, visible focus, and legible contrast are baseline, not an optional pass.

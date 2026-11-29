@@ -1,8 +1,9 @@
 import { createServerClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import ConfirmAction from "@/components/confirm-action";
 import LineEditor from "@/components/line-editor";
 import LineForm from "@/components/line-form";
-import SubRentForm from "@/components/sub-rent-form";
+import SubrentAddForm from "@/components/subrent-add-form";
 import GearFilters from "@/components/gear-filters";
 import { removeProjectLine } from "../../actions";
 import { windowsOverlap } from "@/lib/schedule";
@@ -53,6 +54,18 @@ type CheckoutRow = {
   checked_in_at: string | null;
 };
 
+type SubrentInventoryItem = {
+  id: string;
+  model_id: string;
+  quantity: number;
+  rental_rate: number | null;
+  supplier_id: string | null;
+  industry_details: string | null;
+  status: string;
+  models: { name: string | null; make: string | null } | null;
+  suppliers: { name: string | null } | null;
+};
+
 const KINDS = [
   { value: "", label: "Everything" },
   { value: "kit", label: "Kits" },
@@ -95,7 +108,7 @@ export default async function GearSection({
     ? (kind ?? "")
     : "";
 
-  const [{ data: items }, { data: checkoutData }, { data: categories }, { data: suppliers }] =
+  const [{ data: items }, { data: checkoutData }, { data: categories }, { data: suppliers }, { data: subrentData }] =
     await Promise.all([
       supabase
         .from("project_items")
@@ -115,9 +128,17 @@ export default async function GearSection({
         .select("id, name, parent_id")
         .order("name"),
       supabase.from("suppliers").select("id, name").order("name"),
+      supabase
+        .from("subrent_inventory")
+        .select(
+          "*, models(name, make), suppliers(name)",
+        )
+        .eq("status", "active"),
     ]);
   const lines = (items ?? []) as unknown as LineRow[];
   const checkouts = (checkoutData ?? []) as CheckoutRow[];
+  const subrentInventory =
+    ((subrentData ?? []) as unknown as SubrentInventoryItem[]) ?? [];
 
   // Flat "Parent · Child" names for the category filter.
   const catById = new Map(
@@ -131,62 +152,83 @@ export default async function GearSection({
   };
 
   // How much own stock each count line can still draw on, for the
-  // "not enough" badge.
+  // "not enough" badge. One query per kind, not one per line.
   const lineFree = new Map<string, number>();
-  if (isPM || true) {
-    const bulkLineIds = lines
-      .filter((l) => l.assets?.kind === "bulk" && l.asset_id && !l.subrent)
-      .map((l) => l.asset_id!) as string[];
-    if (bulkLineIds.length > 0) {
-      const { data: committed } = await supabase
-        .from("project_items")
-        .select("asset_id, quantity, projects(status, load_in_date, load_out_date)")
-        .neq("project_id", project.id)
-        .eq("subrent", false)
-        .in("asset_id", bulkLineIds);
-      for (const line of lines) {
-        if (line.assets?.kind !== "bulk" || !line.asset_id || line.subrent) continue;
-        const used = ((committed ?? []) as {
-          asset_id: string;
-          quantity: number;
-          projects: ClashingProject | null;
-        }[]).filter(
-          (row) =>
-            row.asset_id === line.asset_id &&
-            row.projects &&
-            active(row.projects.status) &&
-            windowsOverlap(
-              project.load_in_date,
-              project.load_out_date,
-              row.projects.load_in_date,
-              row.projects.load_out_date,
-            ),
-        );
-        lineFree.set(
-          line.id,
-          Math.max(0, (line.assets.quantity ?? 0) - used.reduce((s, r) => s + r.quantity, 0)),
-        );
-      }
-    }
+  const bulkLineIds = [
+    ...new Set(
+      lines
+        .filter((l) => l.assets?.kind === "bulk" && l.asset_id && !l.subrent)
+        .map((l) => l.asset_id!),
+    ),
+  ];
+  const modelLineIds = [
+    ...new Set(
+      lines.filter((l) => l.model_id && !l.subrent).map((l) => l.model_id!),
+    ),
+  ];
 
-    for (const line of lines) {
-      if (!line.model_id || line.subrent) continue;
-      const { count } = await supabase
-        .from("numbered_units")
-        .select("id", { head: true, count: "exact" })
-        .eq("model_id", line.model_id)
-        .is("deleted_at", null);
-      const { data: committed } = await supabase
-        .from("project_items")
-        .select("model_id, quantity, projects(status, load_in_date, load_out_date)")
-        .neq("project_id", project.id)
-        .eq("subrent", false)
-        .eq("model_id", line.model_id);
-      const used = ((committed ?? []) as {
-        quantity: number;
-        projects: ClashingProject | null;
-      }[]).filter(
+  type CommittedRow = {
+    asset_id?: string | null;
+    model_id?: string | null;
+    quantity: number;
+    projects: ClashingProject | null;
+  };
+
+  const [bulkCommitted, modelCommitted, unitRows] = await Promise.all([
+    bulkLineIds.length > 0
+      ? fetchAllRows<CommittedRow>((from, to) =>
+          supabase
+            .from("project_items")
+            .select("asset_id, quantity, projects(status, load_in_date, load_out_date)")
+            .neq("project_id", project.id)
+            .eq("subrent", false)
+            .in("asset_id", bulkLineIds)
+            .order("id")
+            .range(from, to),
+        )
+      : Promise.resolve({ data: [] as CommittedRow[] }),
+    modelLineIds.length > 0
+      ? fetchAllRows<CommittedRow>((from, to) =>
+          supabase
+            .from("project_items")
+            .select("model_id, quantity, projects(status, load_in_date, load_out_date)")
+            .neq("project_id", project.id)
+            .eq("subrent", false)
+            .in("model_id", modelLineIds)
+            .order("id")
+            .range(from, to),
+        )
+      : Promise.resolve({ data: [] as CommittedRow[] }),
+    modelLineIds.length > 0
+      ? fetchAllRows<{ model_id: string }>((from, to) =>
+          supabase
+            .from("numbered_units")
+            .select("model_id")
+            .in("model_id", modelLineIds)
+            .is("deleted_at", null)
+            .order("id")
+            .range(from, to),
+        )
+      : Promise.resolve({ data: [] as { model_id: string }[] }),
+  ]);
+
+  const unitsPerModel = new Map<string, number>();
+  for (const unit of unitRows.data) {
+    unitsPerModel.set(
+      unit.model_id,
+      (unitsPerModel.get(unit.model_id) ?? 0) + 1,
+    );
+  }
+
+  const committedFor = (
+    rows: CommittedRow[],
+    key: "asset_id" | "model_id",
+    id: string,
+  ) =>
+    rows
+      .filter(
         (row) =>
+          row[key] === id &&
           row.projects &&
           active(row.projects.status) &&
           windowsOverlap(
@@ -195,10 +237,28 @@ export default async function GearSection({
             row.projects.load_in_date,
             row.projects.load_out_date,
           ),
-      );
+      )
+      .reduce((sum, row) => sum + row.quantity, 0);
+
+  for (const line of lines) {
+    if (line.subrent) continue;
+    if (line.assets?.kind === "bulk" && line.asset_id) {
       lineFree.set(
         line.id,
-        Math.max(0, (count ?? 0) - used.reduce((s, r) => s + r.quantity, 0)),
+        Math.max(
+          0,
+          (line.assets.quantity ?? 0) -
+            committedFor(bulkCommitted.data, "asset_id", line.asset_id),
+        ),
+      );
+    } else if (line.model_id) {
+      lineFree.set(
+        line.id,
+        Math.max(
+          0,
+          (unitsPerModel.get(line.model_id) ?? 0) -
+            committedFor(modelCommitted.data, "model_id", line.model_id),
+        ),
       );
     }
   }
@@ -426,23 +486,6 @@ export default async function GearSection({
     }
   }
 
-  // Sub-rent options cover every bulk item and every unit model, whatever
-  // the browse filters are showing — rented-in stock has no limits.
-  const subRentOptions = [
-    ...((assetData ?? []) as unknown as AssetHit[])
-      .filter((hit) => hit.kind === "bulk")
-      .map((hit) => ({
-        id: hit.id,
-        kind: "asset" as const,
-        label: `${hit.name ?? hit.models?.name ?? "Bulk"} — bulk stock`,
-      })),
-    ...((modelData ?? []) as unknown as ModelHit[]).map((model) => ({
-      id: model.id,
-      kind: "model" as const,
-      label: `${[model.make, model.name].filter(Boolean).join(" ")} — units`,
-    })),
-  ];
-
   return (
     <>
       <section className="card">
@@ -657,18 +700,14 @@ export default async function GearSection({
         </section>
       )}
 
-      {isPM && !frozen && (
+      {isPM && !frozen && subrentInventory.length > 0 && (
         <section className="card">
-          <h2 className="card-title mb-1">Sub-rented gear</h2>
+          <h2 className="card-title mb-1">Add sub-rented gear</h2>
           <p className="muted mb-3 text-[12.5px]">
-            Running short? Add the overflow here with its details — no stock
-            limits, no clash checks.
+            Add overflow gear rented in from suppliers. Pick a sub-rented
+            item from the inventory — no stock limits, no clash checks.
           </p>
-          <SubRentForm
-            projectId={project.id}
-            options={subRentOptions}
-            suppliers={(suppliers ?? []) as { id: string; name: string }[]}
-          />
+          <SubrentAddForm projectId={project.id} items={subrentInventory} />
         </section>
       )}
     </>
