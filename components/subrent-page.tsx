@@ -4,6 +4,7 @@ import DetailEditModal, { AddModal } from "@/components/entity-modal";
 import SubrentFields from "@/components/subrent-fields";
 import { deleteSubrentItem } from "@/app/inv/subrent/actions";
 import { formatMoney } from "@/lib/locale";
+import DetailGrid from "@/components/detail-grid";
 
 type SubrentRow = {
   id: string;
@@ -166,62 +167,24 @@ export default async function SubrentPage({
                       </div>
                     }
                     detail={
-                      <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
-                        <div>
-                          <p className="text-[11px] font-medium uppercase tracking-wide text-muted">
-                            Model
-                          </p>
-                          <p className="mt-1 text-sm">
-                            {[item.models?.make, item.models?.name]
-                              .filter(Boolean)
-                              .join(" ") || "—"}
-                          </p>
-                        </div>
-                        <div>
-                          <p className="text-[11px] font-medium uppercase tracking-wide text-muted">
-                            Category
-                          </p>
-                          <p className="mt-1 text-sm">{category}</p>
-                        </div>
-                        <div>
-                          <p className="text-[11px] font-medium uppercase tracking-wide text-muted">
-                            Quantity
-                          </p>
-                          <p className="mt-1 text-sm">{item.quantity}</p>
-                        </div>
-                        <div>
-                          <p className="text-[11px] font-medium uppercase tracking-wide text-muted">
-                            Rental rate
-                          </p>
-                          <p className="mt-1 text-sm">
-                            {formatMoney(item.rental_rate)}
-                          </p>
-                        </div>
-                        <div>
-                          <p className="text-[11px] font-medium uppercase tracking-wide text-muted">
-                            Rented from
-                          </p>
-                          <p className="mt-1 text-sm">{supplierName}</p>
-                        </div>
-                        <div>
-                          <p className="text-[11px] font-medium uppercase tracking-wide text-muted">
-                            Status
-                          </p>
-                          <p className="mt-1">
-                            <span className={`badge ${statusStyle}`}>
-                              {item.status}
-                            </span>
-                          </p>
-                        </div>
-                        <div className="sm:col-span-2">
-                          <p className="text-[11px] font-medium uppercase tracking-wide text-muted">
-                            Industry details
-                          </p>
-                          <p className="mt-1 text-sm italic text-muted">
-                            {item.industry_details ?? "—"}
-                          </p>
-                        </div>
-                      </div>
+                      <DetailGrid
+                        rows={[
+                          {
+                            label: "Model",
+                            value:
+                              [item.models?.make, item.models?.name]
+                                .filter(Boolean)
+                                .join(" ") || "—",
+                            icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" /></svg>,
+                          },
+                          { label: "Category", value: category, icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82zM7 7h.01" /></svg> },
+                          { label: "Quantity", value: item.quantity, icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d="M4 4h16v16H4zM4 9h16M9 4v16" /></svg> },
+                          { label: "Rental rate", value: formatMoney(item.rental_rate), icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" /></svg> },
+                          { label: "Rented from", value: supplierName, icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4M9 9h1M9 13h1M9 17h1" /></svg> },
+                          { label: "Status", value: <span className={`badge ${statusStyle}`}>{item.status}</span>, icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14M22 4L12 14.01l-3-3" /></svg> },
+                          { label: "Industry details", value: item.industry_details ?? "—", icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8" /></svg> },
+                        ]}
+                      />
                     }
                     edit={
                       <SubrentFields
