@@ -565,6 +565,10 @@ export interface Database {
         Args: { p_asset: string };
         Returns: number;
       };
+      mark_checkout_missing: {
+        Args: { p_checkout: string; p_notes?: string | null };
+        Returns: string;
+      };
     };
     Enums: {
       role: Role;

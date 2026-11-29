@@ -3,10 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { getProfile } from "@/lib/auth";
 import { formatJobNumber } from "@/lib/jobs";
 import { isProjectColor, rotateColor } from "@/lib/colors";
 import { windowsOverlap, validateProjectDates } from "@/lib/schedule";
+import { kitFamily } from "@/lib/kits";
 import { companyDay } from "@/lib/when";
 import { logServerError, friendlyDbError } from "@/lib/errors";
 import {
@@ -309,14 +311,48 @@ export async function setProjectStatus(formData: FormData) {
     .eq("id", id);
   if (error) {
     logServerError("projects.setStatus", error);
+    const message =
+      error.message.includes("Cannot complete project") || error.message.includes("item(s) are still out")
+        ? error.message
+        : "Could not change the status.";
     redirect(
-      `/pm/projects/${id}?error=${encodeURIComponent("Could not change the status.")}`,
+      `/pm/projects/${id}?error=${encodeURIComponent(message)}`,
     );
   }
 
   revalidatePath(`/pm/projects/${id}`);
   revalidatePath("/pm");
   redirect(`/pm/projects/${id}?ok=${encodeURIComponent(`Status: ${status}`)}`);
+}
+
+// Mark a still-out checkout as missing so the project can complete.
+// Only PMs assigned to the project and INV managers can do this.
+export async function markCheckoutMissing(formData: FormData) {
+  const supabase = await createServerClient();
+
+  const checkoutId = text(formData, "checkout_id", 36);
+  const projectId = text(formData, "project_id", 36);
+  const notes = text(formData, "notes", 500);
+  const back = projectId ? `/pm/projects/${projectId}` : "/pm";
+
+  if (!checkoutId) {
+    redirect(`${back}?error=${encodeURIComponent("Missing checkout ID.")}`);
+  }
+
+  const { error } = await supabase.rpc("mark_checkout_missing", {
+    p_checkout: checkoutId,
+    p_notes: notes ?? null,
+  });
+
+  if (error) {
+    logServerError("projects.markCheckoutMissing", error);
+    redirect(
+      `${back}?error=${encodeURIComponent(error.message || "Could not mark item as missing.")}`,
+    );
+  }
+
+  revalidatePath(back);
+  redirect(`${back}?ok=${encodeURIComponent("Item marked as missing.")}`);
 }
 
 // Delete a project: soft, through the security-definer door — the row is
@@ -462,15 +498,23 @@ async function committedOnWindowFor(
   column: "asset" | "model",
   id: string,
 ) {
-  const query = supabase
-    .from("project_items")
-    .select("quantity, projects(id, job_id, status, load_in_date, load_out_date)")
-    .neq("project_id", projectId)
-    .eq("subrent", false);
-  const { data: rows } = await (column === "asset"
-    ? query.eq("asset_id", id)
-    : query.eq("model_id", id));
-  return (rows ?? []).filter(
+  const { data: rows } = await fetchAllRows<{
+    quantity: number;
+    projects: ClashingProject | null;
+  }>((from, to) => {
+    const query = supabase
+      .from("project_items")
+      .select("quantity, projects(id, job_id, status, load_in_date, load_out_date)")
+      .neq("project_id", projectId)
+      .eq("subrent", false);
+    return (column === "asset"
+      ? query.eq("asset_id", id)
+      : query.eq("model_id", id)
+    )
+      .order("id")
+      .range(from, to);
+  });
+  return rows.filter(
     (row: { projects: ClashingProject | null; quantity: number }) =>
       row.projects &&
       active(row.projects) &&
@@ -568,18 +612,14 @@ export async function addProjectLine(
     if (!asset) return { error: "That asset was not found." };
 
     if (asset.kind === "serialized" || asset.kind === "kit") {
-      // The clash check sees through kit membership both ways: a kit's child
-      // is blocked when the kit (or the child) is booked, and booking a kit
-      // is blocked when any of its children is already loose on a clash.
-      const clashIds = new Set<string>([asset.id]);
-      if (asset.parent_kit_id) clashIds.add(asset.parent_kit_id);
-      if (asset.kind === "kit") {
-        const { data: children } = await supabase
-          .from("assets")
-          .select("id")
-          .eq("parent_kit_id", assetId);
-        for (const child of children ?? []) clashIds.add(child.id);
-      }
+      // The clash check sees through the whole kit tree both ways: booking a
+      // kit checks every nested child, and booking a child checks every
+      // ancestor kit, however deep the nesting goes.
+      const { data: allAssets } = await supabase
+        .from("assets")
+        .select("id, parent_kit_id");
+      const clashIds = kitFamily(asset.id, allAssets ?? []);
+
       const { data: clashes } = await supabase
         .from("project_items")
         .select("projects(id, job_id, status, load_in_date, load_out_date)")
@@ -845,7 +885,7 @@ export async function createClient(
   if (!contacts.ok) return { error: contacts.error };
 
   const { error } = await supabase.from("clients").insert({
-    name,
+    name: text(formData, "name", 120),
     contacts: contacts.contacts,
     website: text(formData, "website", 240),
     email: text(formData, "email", 160),
@@ -890,7 +930,7 @@ export async function updateClient(
   const { error } = await supabase
     .from("clients")
     .update({
-      name,
+      name: text(formData, "name", 120),
       contacts: contacts.contacts,
       website: text(formData, "website", 240),
       email: text(formData, "email", 160),

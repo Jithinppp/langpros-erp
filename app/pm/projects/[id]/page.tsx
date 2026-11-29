@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/auth";
-import { setProjectStatus, removeTech } from "../../actions";
+import { setProjectStatus, markCheckoutMissing, removeTech } from "../../actions";
 import AssignTechForm from "@/components/assign-tech-form";
 import { formatWhen } from "@/lib/when";
 import DetailGrid from "@/components/detail-grid";
@@ -101,7 +101,7 @@ export default async function ProjectDetailPage({
       supabase
           .from("checkouts")
           .select(
-            "id, asset_id, unit_id, model_id, quantity, quantity_in, checked_in_at, assets(name, asset_tag), numbered_units(code), models(name)",
+            "id, asset_id, unit_id, model_id, quantity, quantity_in, checked_in_at, missing_at, assets(name, asset_tag), numbered_units(code), models(name)",
           )
           .eq("project_id", id)
           .order("checked_out_at", { ascending: false })
@@ -143,6 +143,7 @@ export default async function ProjectDetailPage({
     quantity: number | null;
     quantity_in: number | null;
     checked_in_at: string | null;
+    missing_at: string | null;
     assets: { name: string | null; asset_tag: string | null } | null;
     numbered_units: { code: string | null } | null;
     models: { name: string | null } | null;
@@ -152,6 +153,7 @@ export default async function ProjectDetailPage({
   const openAssets = open.filter((row) => row.asset_id);
   const openUnits = open.filter((row) => row.unit_id);
   const openCounts = open.filter((row) => row.model_id);
+  const openUnresolved = open.filter((row) => !row.missing_at);
   const shortfalls = returns.filter(
     (row) =>
       row.checked_in_at &&
@@ -161,7 +163,7 @@ export default async function ProjectDetailPage({
   );
   const everythingBack =
     returns.length > 0 &&
-    open.length === 0 &&
+    openUnresolved.length === 0 &&
     shortfalls.length === 0;
   const allScannedOut = returns.length > 0 && open.length === 0;
 
@@ -254,6 +256,51 @@ export default async function ProjectDetailPage({
             <button className="btn-primary">Mark completed</button>
           </form>
         </div>
+      )}
+
+      {openUnresolved.length > 0 && (
+        <section className="card">
+          <h2 className="card-title mb-3">
+            Outstanding &amp; Missing Gear
+          </h2>
+          <p className="muted mb-3">
+            These items are still out. Check them in from Tech, or mark them
+            missing so this project can complete.
+          </p>
+          <ul className="row-divide mb-3">
+            {openUnresolved.map((row) => {
+              const label =
+                row.assets?.asset_tag ??
+                row.numbered_units?.code ??
+                row.models?.name ??
+                "Item";
+              return (
+                <li key={row.id} className="flex items-center justify-between gap-3 py-2">
+                  <div className="min-w-0">
+                    <p className="text-sm text-ink">{label}</p>
+                  </div>
+                  <form
+                    action={markCheckoutMissing}
+                    className="flex items-center gap-2"
+                  >
+                    <input type="hidden" name="checkout_id" value={row.id} />
+                    <input type="hidden" name="project_id" value={project.id} />
+                    <input
+                      name="notes"
+                      placeholder="Notes (optional)"
+                      className="input w-40"
+                    />
+                    <button className="btn-primary btn-sm">Mark missing</button>
+                  </form>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="muted">
+            PMs assigned to this project and inventory managers can mark items
+            missing.
+          </p>
+        </section>
       )}
 
       <section className="card">
