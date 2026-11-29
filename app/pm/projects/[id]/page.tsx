@@ -330,7 +330,7 @@ export default async function ProjectDetailPage({
       )}
 
       <section className="card">
-        <h2 className="card-title">Details</h2>
+        <h2 className="card-title mb-3">Details</h2>
         <DetailGrid rows={rows} />
         {mapUrl && (
           <a
