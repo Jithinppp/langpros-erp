@@ -97,6 +97,13 @@ export async function removeSupplier(formData: FormData) {
 
   if (!id) fail("Missing supplier id.");
 
+  const { data: existing } = await supabase
+    .from("suppliers")
+    .select("name")
+    .eq("id", id)
+    .single();
+  const supplierName = existing?.name ?? "supplier";
+
   const { error } = await supabase.from("suppliers").delete().eq("id", id);
   if (error) {
     logServerError("suppliers.remove", error);
@@ -109,5 +116,5 @@ export async function removeSupplier(formData: FormData) {
 
   revalidatePath("/inv/suppliers");
   revalidatePath("/pm/suppliers");
-  redirect(`${back}?ok=${encodeURIComponent("Supplier removed")}`);
+  redirect(`${back}?ok=${encodeURIComponent(`Supplier removed · ${supplierName}`)}`);
 }

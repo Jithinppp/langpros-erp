@@ -35,19 +35,25 @@ export async function createCategory(formData: FormData) {
     if (e instanceof ValidationError) fail(e.message);
     throw e;
   }
-  redirect(`/inv/catalog?ok=${encodeURIComponent("Category saved")}`);
+  redirect(`/inv/catalog?ok=${encodeURIComponent(`Category saved · ${name}`)}`);
 }
 
 export async function deleteCategory(formData: FormData) {
   const supabase = await createServerClient();
   const id = text(formData, "id");
   if (!id) return;
+  const { data: existing } = await supabase
+    .from("categories")
+    .select("name")
+    .eq("id", id)
+    .single();
+  const catName = existing?.name ?? "category";
   const { error } = await supabase.from("categories").delete().eq("id", id);
   if (error) {
     logServerError("catalog.deleteCategory", error);
     fail("Could not delete the category. Models or assets may still use it.");
   }
-  redirect(`/inv/catalog?ok=${encodeURIComponent("Category removed")}`);
+  redirect(`/inv/catalog?ok=${encodeURIComponent(`Category removed · ${catName}`)}`);
 }
 
 // --- models ---
@@ -83,7 +89,7 @@ export async function createModel(formData: FormData) {
     }
     throw e;
   }
-  redirect(`/inv/catalog?category=${categoryId}&ok=${encodeURIComponent("Model saved")}`);
+  redirect(`/inv/catalog?category=${categoryId}&ok=${encodeURIComponent(`Model saved · ${name}`)}`);
 }
 
 export async function updateModel(
@@ -129,6 +135,12 @@ export async function deleteModel(formData: FormData) {
   const id = text(formData, "id");
   const categoryId = text(formData, "category_id");
   if (!id) return;
+  const { data: existing } = await supabase
+    .from("models")
+    .select("name")
+    .eq("id", id)
+    .single();
+  const modelName = existing?.name ?? "model";
   const { error } = await supabase.from("models").delete().eq("id", id);
   if (error) {
     logServerError("catalog.deleteModel", error);
@@ -137,5 +149,5 @@ export async function deleteModel(formData: FormData) {
       `/inv/catalog?category=${categoryId}`,
     );
   }
-  redirect(`/inv/catalog?category=${categoryId}&ok=${encodeURIComponent("Model removed")}`);
+  redirect(`/inv/catalog?category=${categoryId}&ok=${encodeURIComponent(`Model removed · ${modelName}`)}`);
 }

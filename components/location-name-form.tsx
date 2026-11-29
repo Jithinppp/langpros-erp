@@ -19,7 +19,7 @@ export default function LocationNameForm({
     LocationFormState,
     FormData
   >(updateLocation, undefined);
-  useCloseOnSaved(state, "Location saved");
+  useCloseOnSaved(state, "Location renamed");
 
   return (
     <form action={formAction} className="form-stack">

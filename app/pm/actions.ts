@@ -276,7 +276,12 @@ export async function updateProject(
 
   revalidatePath(`/pm/projects/${id}`);
   revalidatePath("/pm");
-  redirect(`/pm/projects/${id}?ok=${encodeURIComponent("Details saved")}`);
+  const savedName = text(formData, "event_name", 160);
+  redirect(
+    `/pm/projects/${id}?ok=${encodeURIComponent(
+      savedName ? `Details saved · ${savedName}` : "Details saved",
+    )}`,
+  );
 }
 
 // Status-only change, straight from the detail header: a select cannot
@@ -977,6 +982,13 @@ export async function removeClient(formData: FormData) {
     redirect(`/pm/clients?error=${encodeURIComponent("Missing client id.")}`);
   }
 
+  const { data: existing } = await supabase
+    .from("clients")
+    .select("name")
+    .eq("id", id)
+    .single();
+  const name = existing?.name ?? "client";
+
   const { error } = await supabase.from("clients").delete().eq("id", id);
   if (error) {
     logServerError("clients.remove", error);
@@ -989,7 +1001,7 @@ export async function removeClient(formData: FormData) {
 
   revalidatePath("/pm/clients");
   revalidatePath("/pm/new");
-  redirect(`/pm/clients?ok=${encodeURIComponent("Client removed")}`);
+  redirect(`/pm/clients?ok=${encodeURIComponent(`Client removed · ${name}`)}`);
 }
 
 export async function createVenue(
@@ -1046,6 +1058,13 @@ export async function removeVenue(formData: FormData) {
   const id = text(formData, "id", 36);
   if (!id) fail("Missing venue id.", "/pm/utils");
 
+  const { data: existing } = await supabase
+    .from("venues")
+    .select("name")
+    .eq("id", id)
+    .single();
+  const venueName = existing?.name ?? "venue";
+
   const { error } = await supabase.from("venues").delete().eq("id", id);
   if (error) {
     logServerError("venues.remove", error);
@@ -1058,7 +1077,7 @@ export async function removeVenue(formData: FormData) {
   }
 
   revalidatePath("/pm/utils");
-  redirect(`/pm/utils?ok=${encodeURIComponent("Venue removed")}`);
+  redirect(`/pm/utils?ok=${encodeURIComponent(`Venue removed · ${venueName}`)}`);
 }
 
 // Edit a project type from its modal in Utils.
@@ -1168,6 +1187,13 @@ export async function removeProjectType(formData: FormData) {
   const id = text(formData, "id", 36);
   if (!id) fail("Missing type id.", "/pm/utils");
 
+  const { data: existing } = await supabase
+    .from("project_types")
+    .select("name")
+    .eq("id", id)
+    .single();
+  const typeName = existing?.name ?? "type";
+
   const { error } = await supabase.from("project_types").delete().eq("id", id);
   if (error) {
     logServerError("projectTypes.remove", error);
@@ -1181,5 +1207,5 @@ export async function removeProjectType(formData: FormData) {
 
   revalidatePath("/pm/utils");
   revalidatePath("/pm/new");
-  redirect(`/pm/utils?ok=${encodeURIComponent("Project type removed")}`);
+  redirect(`/pm/utils?ok=${encodeURIComponent(`Project type removed · ${typeName}`)}`);
 }

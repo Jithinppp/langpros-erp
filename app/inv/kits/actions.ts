@@ -66,7 +66,11 @@ export async function assembleKit(formData: FormData) {
     logServerError("kits.assemble", error);
     fail("Could not add those items to the kit.", `/inv/kits/${kitId}`);
   }
-  redirect(`/inv/kits/${kitId}?ok=${encodeURIComponent("Added to the kit")}`);
+  redirect(
+    `/inv/kits/${kitId}?ok=${encodeURIComponent(
+      `Added ${childIds.length} ${childIds.length === 1 ? "item" : "items"} to the kit`,
+    )}`,
+  );
 }
 
 export async function removeFromKit(formData: FormData) {
@@ -92,7 +96,9 @@ export async function removeFromKit(formData: FormData) {
     logServerError("kits.removeFromKit", error);
     fail("Could not remove the item from the kit.", `/inv/kits/${kitId}`);
   }
-  redirect(`/inv/kits/${kitId}?ok=${encodeURIComponent("Removed from the kit")}`);
+  redirect(
+    `/inv/kits/${kitId}?ok=${encodeURIComponent("Removed from the kit")}`,
+  );
 }
 
 export async function dismantleKit(formData: FormData) {

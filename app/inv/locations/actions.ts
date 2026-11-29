@@ -29,7 +29,7 @@ export async function createLocation(formData: FormData) {
     logServerError("locations.create", error);
     fail("Could not save the location.");
   }
-  redirect(`/inv/locations?ok=${encodeURIComponent("Location saved")}`);
+  redirect(`/inv/locations?ok=${encodeURIComponent(`Location saved · ${name}`)}`);
 }
 
 export async function updateLocation(
@@ -59,6 +59,12 @@ export async function deleteLocation(formData: FormData) {
   const supabase = await createServerClient();
   const id = text(formData, "id");
   if (!id) return;
+  const { data: existing } = await supabase
+    .from("locations")
+    .select("name")
+    .eq("id", id)
+    .single();
+  const locName = existing?.name ?? "location";
   const { error } = await supabase.from("locations").delete().eq("id", id);
   if (error) {
     logServerError("locations.delete", error);
@@ -66,5 +72,5 @@ export async function deleteLocation(formData: FormData) {
       "Could not delete the location. Sub-locations or assets may still use it.",
     );
   }
-  redirect(`/inv/locations?ok=${encodeURIComponent("Location removed")}`);
+  redirect(`/inv/locations?ok=${encodeURIComponent(`Location removed · ${locName}`)}`);
 }

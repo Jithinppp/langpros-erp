@@ -52,7 +52,12 @@ export async function updateCaseForm(formData: FormData) {
   const id = formData.get("id")?.toString().trim();
   revalidatePath(`/inv/cases/${id ?? ""}`);
   revalidatePath("/inv/cases");
-  redirect(`/inv/cases/${id ?? ""}?ok=${encodeURIComponent("Case saved")}`);
+  const caseName = formData.get("name")?.toString().trim();
+  redirect(
+    `/inv/cases/${id ?? ""}?ok=${encodeURIComponent(
+      caseName ? `Case saved · ${caseName}` : "Case saved",
+    )}`,
+  );
 }
 
 export async function updateCase(
@@ -128,7 +133,11 @@ export async function addUnitsToCase(formData: FormData) {
 
   revalidatePath(`/inv/cases/${caseId}`);
   revalidatePath("/inv/cases");
-  redirect(`/inv/cases/${caseId}?ok=${encodeURIComponent("Units added to the case")}`);
+  redirect(
+    `/inv/cases/${caseId}?ok=${encodeURIComponent(
+      `Added ${quantity} ${quantity === 1 ? "unit" : "units"} to the case`,
+    )}`,
+  );
 }
 
 // Move one unit into a case by its typed code; an empty case field removes

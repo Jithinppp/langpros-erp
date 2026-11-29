@@ -161,6 +161,8 @@ export async function createAsset(
   _prev: AssetFormState,
   formData: FormData,
 ): Promise<AssetFormState> {
+  let assetTag: string | null = null;
+  let assetName: string | null = null;
   try {
     const supabase = await createServerClient();
     const kind = oneOf<AssetKind>(
@@ -170,8 +172,8 @@ export async function createAsset(
       ASSET_KINDS,
     );
     const fields = editableFields(formData, kind);
-
-    let assetTag: string | null = null;
+    assetName = fields.name;
+    assetTag = null;
     if (kind !== "bulk") {
       const code = await tagPrefixFor(supabase, kind, fields.model_id);
       if (!code) {
@@ -208,7 +210,8 @@ export async function createAsset(
     if (e instanceof ValidationError) return { error: e.message };
     throw e;
   }
-  redirect(`/inv/assets?ok=${encodeURIComponent("Asset added")}`);
+  const label = assetTag ?? assetName ?? "asset";
+  redirect(`/inv/assets?ok=${encodeURIComponent(`Asset added · ${label}`)}`);
 }
 
 export async function updateAsset(
@@ -250,7 +253,12 @@ export async function updateAsset(
     if (e instanceof ValidationError) return { error: e.message };
     throw e;
   }
-  redirect(`/inv/assets/${id}?ok=${encodeURIComponent("Changes saved")}`);
+  const savedName = text(formData, "name", 120);
+  redirect(
+    `/inv/assets/${id}?ok=${encodeURIComponent(
+      savedName ? `Changes saved · ${savedName}` : "Changes saved",
+    )}`,
+  );
 }
 
 export async function deleteAsset(formData: FormData) {

@@ -8,11 +8,9 @@ import type { Supplier } from "@/lib/types";
 // The suppliers list, shared by the INV page (manage) and the PM tab
 // (read-only: no add, no edit, no remove — the RLS allows INV writes only).
 export default async function SuppliersView({
-  error,
   canManage,
   basePath = "/inv/suppliers",
 }: {
-  error?: string;
   canManage: boolean;
   /** Where the remove action returns to. */
   basePath?: string;
@@ -37,12 +35,6 @@ export default async function SuppliersView({
             : " · who you buy and sub-rent from"}
         </p>
       </div>
-
-      {error && (
-        <p className="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </p>
-      )}
 
       {canManage && (
         <div className="flex justify-end">
