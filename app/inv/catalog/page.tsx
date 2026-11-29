@@ -28,6 +28,12 @@ function buildTree(cats: Category[]): CatNode[] {
   return roots;
 }
 
+function containsSelected(node: CatNode, selected?: string): boolean {
+  if (!selected) return false;
+  if (node.id === selected) return true;
+  return node.children.some((child) => containsSelected(child, selected));
+}
+
 function CatTree({
   nodes,
   selected,
@@ -39,52 +45,109 @@ function CatTree({
 }) {
   return (
     <ul className={depth > 0 ? "ml-3 border-l border-line pl-2" : "space-y-1"}>
-      {nodes.map((node) => (
-        <li key={node.id}>
-          <div className="flex items-center gap-1">
-            <a
-              href={`/inv/catalog?category=${node.id}`}
-              className={`flex flex-1 items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm transition-colors ${
-                selected === node.id
-                  ? "bg-brand-soft font-medium text-brand"
-                  : "text-ink hover:bg-soft"
-              }`}
-            >
-              <span>{node.name}</span>
-              {node.code && (
-                <span
-                  className={`font-mono text-xs ${
-                    selected === node.id ? "text-brand/70" : "text-muted"
+      {nodes.map((node) => {
+        const hasChildren = node.children.length > 0;
+        const isOpen = hasChildren && containsSelected(node, selected);
+        return (
+          <li key={node.id}>
+            {hasChildren ? (
+              <details open={isOpen} className="group">
+                <summary className="flex cursor-pointer list-none items-center gap-1 rounded-lg px-2 py-1.5 transition-colors hover:bg-soft [&::-webkit-details-marker]:hidden">
+                  <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center text-muted transition-transform group-open:rotate-90">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                      className="h-3.5 w-3.5"
+                    >
+                      <path d="M9 6l6 6-6 6" />
+                    </svg>
+                  </span>
+                  <a
+                    href={`/inv/catalog?category=${node.id}`}
+                    className={`flex flex-1 items-center justify-between gap-2 rounded-lg px-2 py-1 text-sm transition-colors ${
+                      selected === node.id
+                        ? "bg-brand-soft font-medium text-brand"
+                        : "text-ink hover:bg-soft"
+                    }`}
+                  >
+                    <span>{node.name}</span>
+                    {node.code && (
+                      <span
+                        className={`font-mono text-xs ${
+                          selected === node.id ? "text-brand/70" : "text-muted"
+                        }`}
+                      >
+                        {node.code}
+                      </span>
+                    )}
+                  </a>
+                  <a
+                    href={`/inv/catalog?parent=${node.id}`}
+                    title="Add subcategory"
+                    className="rounded-lg px-2 py-1 text-sm text-muted transition-colors hover:bg-soft hover:text-ink"
+                  >
+                    +
+                  </a>
+                  <ConfirmAction
+                    action={deleteCategory}
+                    hidden={{ id: node.id }}
+                    trigger={<TrashIcon />}
+                    triggerClassName="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-red-50 hover:text-red-600"
+                    triggerLabel="Delete category"
+                    title={`Delete ${node.name}?`}
+                    description="Removes the category and its subcategories. Models or assets still using it must be moved or deleted first."
+                  />
+                </summary>
+                <CatTree nodes={node.children} selected={selected} depth={depth + 1} />
+              </details>
+            ) : (
+              <div className="flex items-center gap-1">
+                <span className="inline-flex h-4 w-4 shrink-0" />
+                <a
+                  href={`/inv/catalog?category=${node.id}`}
+                  className={`flex flex-1 items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm transition-colors ${
+                    selected === node.id
+                      ? "bg-brand-soft font-medium text-brand"
+                      : "text-ink hover:bg-soft"
                   }`}
                 >
-                  {node.code}
-                </span>
-              )}
-            </a>
-            <a
-              href={`/inv/catalog?parent=${node.id}`}
-              title="Add subcategory"
-              className="rounded-lg px-2 py-1 text-sm text-muted transition-colors hover:bg-soft hover:text-ink"
-            >
-              +
-            </a>
-            <ConfirmAction
-              action={deleteCategory}
-              hidden={{ id: node.id }}
-              trigger={
-                <TrashIcon />
-              }
-              triggerClassName="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-red-50 hover:text-red-600"
-              triggerLabel="Delete category"
-              title={`Delete ${node.name}?`}
-              description="Removes the category and its subcategories. Models or assets still using it must be moved or deleted first."
-            />
-          </div>
-          {node.children.length > 0 && (
-            <CatTree nodes={node.children} selected={selected} depth={depth + 1} />
-          )}
-        </li>
-      ))}
+                  <span>{node.name}</span>
+                  {node.code && (
+                    <span
+                      className={`font-mono text-xs ${
+                        selected === node.id ? "text-brand/70" : "text-muted"
+                      }`}
+                    >
+                      {node.code}
+                    </span>
+                  )}
+                </a>
+                <a
+                  href={`/inv/catalog?parent=${node.id}`}
+                  title="Add subcategory"
+                  className="rounded-lg px-2 py-1 text-sm text-muted transition-colors hover:bg-soft hover:text-ink"
+                >
+                  +
+                </a>
+                <ConfirmAction
+                  action={deleteCategory}
+                  hidden={{ id: node.id }}
+                  trigger={<TrashIcon />}
+                  triggerClassName="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-red-50 hover:text-red-600"
+                  triggerLabel="Delete category"
+                  title={`Delete ${node.name}?`}
+                  description="Removes the category and its subcategories. Models or assets still using it must be moved or deleted first."
+                />
+              </div>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }
