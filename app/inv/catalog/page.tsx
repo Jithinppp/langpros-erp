@@ -52,7 +52,7 @@ function CatTree({
           <li key={node.id}>
             {hasChildren ? (
               <details open={isOpen} className="group">
-                <summary className="flex cursor-pointer list-none items-center gap-1 rounded-lg px-2 py-1.5 transition-colors hover:bg-soft [&::-webkit-details-marker]:hidden">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-soft [&::-webkit-details-marker]:hidden">
                   <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center text-muted transition-transform group-open:rotate-90">
                     <svg
                       viewBox="0 0 24 24"
@@ -97,7 +97,7 @@ function CatTree({
                     action={deleteCategory}
                     hidden={{ id: node.id }}
                     trigger={<TrashIcon />}
-                    triggerClassName="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-red-50 hover:text-red-600"
+                    triggerClassName="ml-auto inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-red-50 hover:text-red-600"
                     triggerLabel="Delete category"
                     title={`Delete ${node.name}?`}
                     description="Removes the category and its subcategories. Models or assets still using it must be moved or deleted first."
@@ -138,7 +138,7 @@ function CatTree({
                   action={deleteCategory}
                   hidden={{ id: node.id }}
                   trigger={<TrashIcon />}
-                  triggerClassName="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-red-50 hover:text-red-600"
+                  triggerClassName="ml-auto inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-red-50 hover:text-red-600"
                   triggerLabel="Delete category"
                   title={`Delete ${node.name}?`}
                   description="Removes the category and its subcategories. Models or assets still using it must be moved or deleted first."
