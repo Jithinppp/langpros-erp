@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { generateAssetTag } from "@/lib/assets";
 import { logServerError, friendlyDbError } from "@/lib/errors";
+import { text } from "@/lib/validate";
 
 function fail(message: string, caseId?: string): never {
   const path = caseId ? `/inv/cases/${caseId}` : "/inv/cases";
@@ -174,5 +175,35 @@ export async function setUnitCase(formData: FormData) {
     caseId
       ? `/inv/cases/${caseId}?ok=${encodeURIComponent(`Moved ${code}`)}`
       : "/inv/cases",
+  );
+}
+
+export async function deleteCase(formData: FormData) {
+  const supabase = await createServerClient();
+  const id = text(formData, "id");
+  if (!id) return;
+
+  const { data: existing } = await supabase
+    .from("unit_cases")
+    .select("name, code")
+    .eq("id", id)
+    .single();
+  const caseName = existing?.name ?? "case";
+  const caseCode = existing?.code ?? "";
+
+  // Units that lived in this case are released back to the pool
+  // (case_id is on delete set null in the database), so deleting a
+  // case never deletes gear.
+  const { error } = await supabase.from("unit_cases").delete().eq("id", id);
+  if (error) {
+    logServerError("cases.delete", error);
+    fail("Could not delete the case. Units may still reference it.");
+  }
+
+  revalidatePath("/inv/cases");
+  redirect(
+    `/inv/cases?ok=${encodeURIComponent(
+      `Case removed · ${caseCode ? `${caseCode} ` : ""}${caseName}`.trim(),
+    )}`,
   );
 }
