@@ -99,7 +99,7 @@ export default async function CaseDetailPage({
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <div className="rounded-lg border border-line bg-page/40 p-4">
+        <div className="card">
           <p className="text-sm font-medium text-ink">Add by asset ID</p>
           <p className="mt-0.5 text-xs text-muted">
             Type a single unit code to move it into this case.
@@ -115,7 +115,7 @@ export default async function CaseDetailPage({
           </form>
         </div>
 
-        <div className="rounded-lg border border-line bg-page/40 p-4">
+        <div className="card">
           <p className="text-sm font-medium text-ink">Add by units &amp; quantity</p>
           <p className="mt-0.5 text-xs text-muted">
             Pull the next free units of a model into this case.
