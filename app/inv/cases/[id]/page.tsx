@@ -98,6 +98,99 @@ export default async function CaseDetailPage({
         </div>
       </div>
 
+      <div className="grid gap-4 md:grid-cols-2">
+        <div className="rounded-lg border border-line bg-page/40 p-4">
+          <p className="text-sm font-medium text-ink">Add by asset ID</p>
+          <p className="mt-0.5 text-xs text-muted">
+            Type a single unit code to move it into this case.
+          </p>
+          <form action={setUnitCase} className="mt-3 flex gap-2">
+            <input type="hidden" name="case_id" value={unitCase.id} />
+            <input
+              name="unit_code"
+              placeholder="e.g. REC-00042"
+              className="input font-mono"
+            />
+            <button className="btn-primary shrink-0">Add unit</button>
+          </form>
+        </div>
+
+        <div className="rounded-lg border border-line bg-page/40 p-4">
+          <p className="text-sm font-medium text-ink">Add by units &amp; quantity</p>
+          <p className="mt-0.5 text-xs text-muted">
+            Pull the next free units of a model into this case.
+          </p>
+          <form
+            action={addUnitsToCase}
+            className="mt-3 flex flex-wrap items-end gap-3"
+          >
+            <input type="hidden" name="case_id" value={unitCase.id} />
+            <label className="flex-1 min-w-[12rem]">
+              <span className="label">Model</span>
+              <select name="model_id" required className="input select">
+                <option value="">— pick a model —</option>
+                {(models ?? []).map((model) => (
+                  <option key={model.id} value={model.id}>
+                    {[model.make, model.name].filter(Boolean).join(" ")}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <span className="label">Quantity</span>
+              <input
+                name="quantity"
+                type="number"
+                min={1}
+                max={5000}
+                defaultValue={100}
+                placeholder="e.g. 100"
+                required
+                className="input w-24"
+              />
+            </label>
+            <button className="btn-primary shrink-0">Add units</button>
+          </form>
+          <p className="mt-2 text-xs text-muted">
+            Takes the next free units of that model — available, not deleted,
+            not already in another case.
+          </p>
+        </div>
+      </div>
+
+      <section className="card">
+        <h2 className="card-title mb-3">Edit case</h2>
+        <form action={updateCaseForm} className="form-stack">
+          <input type="hidden" name="id" value={unitCase.id} />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block">
+              <span className="label">Name</span>
+              <input
+                name="name"
+                defaultValue={unitCase.name}
+                placeholder="e.g. Rack 1"
+                required
+                maxLength={120}
+                className="input w-full"
+              />
+            </label>
+            <label className="block">
+              <span className="label">Notes</span>
+              <input
+                name="notes"
+                defaultValue={unitCase.notes ?? ""}
+                placeholder="Lock number, wheels, anything odd"
+                maxLength={240}
+                className="input w-full"
+              />
+            </label>
+          </div>
+          <div className="flex justify-end">
+            <button className="btn-primary">Save case</button>
+          </div>
+        </form>
+      </section>
+
       <section className="card">
         <h2 className="card-title mb-3">Units in this case</h2>
 
@@ -135,99 +228,6 @@ export default async function CaseDetailPage({
             ))}
           </ul>
         )}
-
-        <div className="mt-4 grid gap-4 md:grid-cols-2">
-          <div className="rounded-lg border border-line bg-page/40 p-4">
-            <p className="text-sm font-medium text-ink">Add by asset ID</p>
-            <p className="mt-0.5 text-xs text-muted">
-              Type a single unit code to move it into this case.
-            </p>
-            <form action={setUnitCase} className="mt-3 flex gap-2">
-              <input type="hidden" name="case_id" value={unitCase.id} />
-              <input
-                name="unit_code"
-                placeholder="e.g. REC-00042"
-                className="input font-mono"
-              />
-              <button className="btn-primary shrink-0">Add unit</button>
-            </form>
-          </div>
-
-          <div className="rounded-lg border border-line bg-page/40 p-4">
-            <p className="text-sm font-medium text-ink">Add by units &amp; quantity</p>
-            <p className="mt-0.5 text-xs text-muted">
-              Pull the next free units of a model into this case.
-            </p>
-            <form
-              action={addUnitsToCase}
-              className="mt-3 flex flex-wrap items-end gap-3"
-            >
-              <input type="hidden" name="case_id" value={unitCase.id} />
-              <label className="flex-1 min-w-[12rem]">
-                <span className="label">Model</span>
-                <select name="model_id" required className="input select">
-                  <option value="">— pick a model —</option>
-                  {(models ?? []).map((model) => (
-                    <option key={model.id} value={model.id}>
-                      {[model.make, model.name].filter(Boolean).join(" ")}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                <span className="label">Quantity</span>
-                <input
-                  name="quantity"
-                  type="number"
-                  min={1}
-                  max={5000}
-                  defaultValue={100}
-                  placeholder="e.g. 100"
-                  required
-                  className="input w-24"
-                />
-              </label>
-              <button className="btn-primary shrink-0">Add units</button>
-            </form>
-            <p className="mt-2 text-xs text-muted">
-              Takes the next free units of that model — available, not deleted,
-              not already in another case.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <section className="card">
-        <h2 className="card-title mb-3">Edit case</h2>
-        <form action={updateCaseForm} className="form-stack">
-          <input type="hidden" name="id" value={unitCase.id} />
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block">
-              <span className="label">Name</span>
-              <input
-                name="name"
-                defaultValue={unitCase.name}
-                placeholder="e.g. Rack 1"
-                required
-                maxLength={120}
-                className="input w-full"
-              />
-            </label>
-            <label className="block">
-              <span className="label">Notes</span>
-              <input
-                name="notes"
-                defaultValue={unitCase.notes ?? ""}
-                placeholder="Lock number, wheels, anything odd"
-                maxLength={240}
-                className="input w-full"
-              />
-            </label>
-          </div>
-          <div className="flex justify-end">
-            <button className="btn-primary">Save case</button>
-          </div>
-        </form>
       </section>
 
       <div className="flex justify-center pt-2">
