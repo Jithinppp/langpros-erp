@@ -86,8 +86,8 @@ def parse_make(desc):
 # ---- taxonomy mapping ----
 # top-level taxonomy (industry standard)
 TOP_LEVELS = [
-    "Interpretation", "Audio", "Video", "Lighting", "IT", "Electrical",
-    "Staging & Rigging", "Consumables", "Apparel & PPE", "Health & Safety",
+    "Interpretation", "Audio", "Video", "IT", "Electrical", "Consumables",
+    "Lighting", "Staging & Rigging", "Apparel & PPE", "Health & Safety",
 ]
 # map XLSX category -> top-level
 CAT_MAP = {
