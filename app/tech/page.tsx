@@ -9,21 +9,39 @@ export default async function TechPage() {
 
   const { data: me } = await supabase.auth.getUser();
   const myId = me.user?.id ?? "";
-  const [{ data: activeProjects }, { data: myAssignments }] = await Promise.all([
+  const [{ data: allProjects }, { data: myAssignments }] = await Promise.all([
     supabase
       .from("projects")
       .select(
         "id, job_id, status, event_name, load_in_date, load_out_date, clients(name)",
       )
-      .not("status", "in", '("completed","cancelled")')
       .order("load_in_date", { ascending: true, nullsFirst: false })
-      .limit(25),
+      .limit(50),
     supabase
       .from("project_assignments")
       .select("project_id")
       .eq("user_id", myId),
   ]);
   const assignedIds = new Set((myAssignments ?? []).map((row) => row.project_id));
+
+  type ProjectListRow = {
+    id: string;
+    job_id: string;
+    status: string;
+    event_name: string | null;
+    load_in_date: string | null;
+    load_out_date: string | null;
+    clients: { name: string | null } | null;
+  };
+
+  const active = (status: string) =>
+    status !== "completed" && status !== "cancelled";
+  const activeProjects = ((allProjects ?? []) as ProjectListRow[]).filter(
+    (row) => active(row.status),
+  );
+  const doneProjects = ((allProjects ?? []) as ProjectListRow[]).filter(
+    (row) => !active(row.status),
+  );
 
   return (
     <div className="space-y-6">
@@ -37,11 +55,11 @@ export default async function TechPage() {
 
       <section className="card">
         <h2 className="card-title mb-3">Active projects</h2>
-        {(activeProjects ?? []).length === 0 ? (
+        {activeProjects.length === 0 ? (
           <p className="muted">No active projects right now.</p>
         ) : (
           <ul className="row-divide">
-            {(activeProjects ?? []).map((row) => (
+            {activeProjects.map((row) => (
               <li
                 key={row.id}
                 className="flex flex-wrap items-center justify-between gap-3 py-2.5"
@@ -74,6 +92,39 @@ export default async function TechPage() {
           </ul>
         )}
       </section>
+
+      {doneProjects.length > 0 && (
+        <section className="card">
+          <h2 className="card-title mb-3">Past projects</h2>
+          <ul className="row-divide">
+            {doneProjects.map((row) => (
+              <li
+                key={row.id}
+                className="flex flex-wrap items-center justify-between gap-3 py-2.5 opacity-75"
+              >
+                <div className="min-w-0">
+                  <Link
+                    href={`/tech/projects/${row.id}`}
+                    className="font-mono text-[13px] font-medium text-muted hover:underline"
+                  >
+                    {row.job_id}
+                  </Link>
+                  <span className="ml-2 text-sm text-muted">
+                    {[row.clients?.name, row.event_name]
+                      .filter(Boolean)
+                      .join(" · ") || "—"}
+                  </span>
+                  <p className="mt-0.5 text-xs text-muted">
+                    {formatWhen(row.load_in_date) ?? "?"} →{" "}
+                    {formatWhen(row.load_out_date) ?? "?"} ·{" "}
+                    {row.status.replace("_", " ")}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }
