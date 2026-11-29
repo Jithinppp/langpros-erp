@@ -106,17 +106,18 @@ export default async function AssetReadOnlyDetail({
         <h2 className="card-title mb-3">Details</h2>
         <DetailGrid
           rows={[
-            { label: "Kind", value: <span className="capitalize">{a.kind}</span> },
+            { label: "Kind", value: <span className="capitalize">{a.kind}</span>, icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" /></svg> },
             {
               label: "Serial / Qty",
               value:
                 a.kind === "bulk"
                   ? `${a.quantity ?? "—"} units`
                   : (a.serial_number ?? "—"),
+              icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d="M7 20l4-16M17 20l-4-16M2 12h20" /></svg>,
             },
-            { label: "Model", value: a.models?.name ?? "—" },
-            { label: "Location", value: a.locations?.name ?? "—" },
-            { label: "Supplier", value: a.suppliers?.name ?? "—" },
+            { label: "Model", value: a.models?.name ?? "—", icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" /></svg> },
+            { label: "Location", value: a.locations?.name ?? "—", icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0zM12 10m-3 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0" /></svg> },
+            { label: "Supplier", value: a.suppliers?.name ?? "—", icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></svg> },
             {
               label: "In kit",
               value: parentKit ? (
@@ -129,6 +130,7 @@ export default async function AssetReadOnlyDetail({
               ) : (
                 "—"
               ),
+              icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16zM3.27 6.96L12 12.01l8.73-5.05M12 22.08V12" /></svg>,
             },
           ]}
         />

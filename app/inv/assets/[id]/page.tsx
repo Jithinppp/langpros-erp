@@ -14,6 +14,7 @@ import { updateSchedule } from "@/app/inv/maintenance/actions";
 import { categoryOptions } from "@/lib/categories";
 import { orgName } from "@/lib/org";
 import type { Asset, Frequency, MaintType } from "@/lib/types";
+import type { ReactNode } from "react";
 
 type KitItem = Pick<Asset, "id" | "asset_tag" | "name" | "kind"> & {
   models: { name: string | null } | null;
@@ -118,27 +119,32 @@ export default async function AssetDetailPage({
   const locationName =
     locations.data?.find((l) => l.id === a.location_id)?.name ?? null;
 
-  const rows: { label: string; value: string | null }[] = [
-    { label: "Model", value: modelName },
+  const I = (d: string) => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d={d} /></svg>
+  );
+  const rows: { label: string; value: string | null; icon?: ReactNode }[] = [
+    { label: "Model", value: modelName, icon: I("M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z") },
     a.kind === "bulk"
       ? {
           label: "Stock",
           value: `${a.quantity} on hand (min ${a.min_stock})`,
+          icon: I("M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"),
         }
-      : { label: "Serial number", value: a.serial_number },
-    { label: "Condition", value: a.condition },
-    { label: "Ownership", value: a.ownership },
-    { label: "Location", value: locationName },
-    { label: "Supplier", value: a.suppliers?.name ?? null },
-    { label: "Invoice no", value: a.invoice_no },
-    { label: "Case number", value: a.case_number },
-    { label: "Purchase date", value: a.purchase_date },
+      : { label: "Serial number", value: a.serial_number, icon: I("M7 20l4-16M17 20l-4-16M2 12h20") },
+    { label: "Condition", value: a.condition, icon: I("M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z") },
+    { label: "Ownership", value: a.ownership, icon: I("M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z") },
+    { label: "Location", value: locationName, icon: I("M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0zM12 10m-3 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0") },
+    { label: "Supplier", value: a.suppliers?.name ?? null, icon: I("M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75") },
+    { label: "Invoice no", value: a.invoice_no, icon: I("M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8") },
+    { label: "Case number", value: a.case_number, icon: I("M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16zM3.27 6.96L12 12.01l8.73-5.05M12 22.08V12") },
+    { label: "Purchase date", value: a.purchase_date, icon: I("M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z") },
     {
       label: "Purchase cost",
       value: a.purchase_cost != null ? formatMoney(a.purchase_cost) : null,
+      icon: I("M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"),
     },
-    { label: "Warranty until", value: a.warranty_until },
-    { label: "Notes", value: a.notes },
+    { label: "Warranty until", value: a.warranty_until, icon: I("M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z") },
+    { label: "Notes", value: a.notes, icon: I("M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8") },
   ];
 
   return (
@@ -202,7 +208,7 @@ export default async function AssetDetailPage({
       )}
 
       <section className="card">
-        <h2 className="card-title">Details</h2>
+        <h2 className="card-title mb-3">Details</h2>
         <DetailGrid rows={rows} />
       </section>
 

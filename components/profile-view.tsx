@@ -14,9 +14,12 @@ const ROLE_LABELS: Record<Role, string> = {
 export default async function ProfileView() {
   const [profile, user] = await Promise.all([getProfile(), getUser()]);
 
+    const I = (d: string) => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d={d} /></svg>
+  );
   const rows = [
-    { label: "Email", value: user?.email ?? "—" },
-    { label: "Role", value: profile ? ROLE_LABELS[profile.role] : "—" },
+    { label: "Email", value: user?.email ?? "—", icon: I("M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2zM22 6l-10 7L2 6") },
+    { label: "Role", value: profile ? ROLE_LABELS[profile.role] : "—", icon: I("M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z") },
     {
       label: "Member since",
       value: profile
@@ -26,6 +29,7 @@ export default async function ProfileView() {
             year: "numeric",
           })
         : "—",
+      icon: I("M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"),
     },
   ];
 

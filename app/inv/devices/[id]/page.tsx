@@ -7,6 +7,7 @@ import { orgName } from "@/lib/org";
 import DetailGrid from "@/components/detail-grid";
 import { updateDevice, setDeviceStatus } from "../actions";
 import type { AssetStatus } from "@/lib/types";
+import type { ReactNode } from "react";
 
 type Device = {
   id: string;
@@ -48,12 +49,15 @@ export default async function DeviceDetailPage({
     null;
   const retired = device.status === "retired";
 
-  const rows: { label: string; value: string | null }[] = [
-    { label: "Model", value: modelName },
-    { label: "Serial number", value: device.serial_number },
-    { label: "Location", value: locationName },
-    { label: "Added", value: device.created_at.slice(0, 10) },
-    { label: "Notes", value: device.notes },
+  const I = (d: string) => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d={d} /></svg>
+  );
+  const rows: { label: string; value: string | null; icon?: ReactNode }[] = [
+    { label: "Model", value: modelName, icon: I("M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z") },
+    { label: "Serial number", value: device.serial_number, icon: I("M7 20l4-16M17 20l-4-16M2 12h20") },
+    { label: "Location", value: locationName, icon: I("M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0zM12 10m-3 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0") },
+    { label: "Added", value: device.created_at.slice(0, 10), icon: I("M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z") },
+    { label: "Notes", value: device.notes, icon: I("M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8") },
   ];
 
   return (
@@ -98,7 +102,7 @@ export default async function DeviceDetailPage({
       />
 
       <section className="card">
-        <h2 className="card-title">Details</h2>
+        <h2 className="card-title mb-3">Details</h2>
         <DetailGrid rows={rows} />
       </section>
 
