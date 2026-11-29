@@ -140,6 +140,8 @@ export default async function TechProjectPage({
   const stickered = items.filter(
     (item) => item.assets && item.assets.kind !== "bulk",
   );
+  const ownedStickered = stickered.filter((item) => !item.subrent);
+  const subrentedStickered = stickered.filter((item) => item.subrent);
   const stickeredIds = stickered
     .map((item) => item.asset_id)
     .filter(Boolean) as string[];
@@ -154,6 +156,8 @@ export default async function TechProjectPage({
   const countLines = items.filter(
     (item) => (item.assets && item.assets.kind === "bulk") || item.model_id,
   );
+  const ownedCountLines = countLines.filter((line) => !line.subrent);
+  const subrentedCountLines = countLines.filter((line) => line.subrent);
   const confirmedCounts = countLines.filter((line) =>
     checkouts.some(
       (row) =>
@@ -268,11 +272,11 @@ export default async function TechProjectPage({
 
       <section className="card">
         <h2 className="card-title mb-3">Gear list</h2>
-        {stickered.length === 0 ? (
+        {ownedStickered.length === 0 ? (
           <p className="muted">No individual items planned on this project.</p>
         ) : (
           <ul className="row-divide">
-            {stickered.map((item) => {
+            {ownedStickered.map((item) => {
               const open = checkouts.find(
                 (row) =>
                   row.asset_id === item.asset_id && !row.checked_in_at,
@@ -366,6 +370,95 @@ export default async function TechProjectPage({
           </ul>
         )}
       </section>
+      {subrentedStickered.length > 0 && (
+        <section className="card">
+          <h2 className="card-title mb-3">Subrented gear</h2>
+          <ul className="row-divide">
+            {subrentedStickered.map((item) => {
+              const open = checkouts.find(
+                (row) =>
+                  row.asset_id === item.asset_id && !row.checked_in_at,
+              );
+              const back =
+                !open &&
+                checkouts.some(
+                  (row) =>
+                    row.asset_id === item.asset_id && row.checked_in_at,
+                );
+              return (
+                <li
+                  key={item.id}
+                  className="flex flex-wrap items-center justify-between gap-3 py-2.5"
+                >
+                  <div className="min-w-0">
+                    <p className="text-sm text-ink">
+                      <Link
+                        href={`/tech/assets/${item.asset_id}`}
+                        className="font-mono text-[13px] font-medium text-brand hover:underline"
+                      >
+                        {item.assets?.asset_tag ?? "—"}
+                      </Link>
+                      <span className="text-muted">
+                        {" "}
+                        {item.assets?.name ?? ""}
+                        {item.assets?.kind === "kit" ? " · kit" : ""}
+                      </span>
+                      {item.suppliers?.name && (
+                        <span className="badge ml-2 bg-page text-muted">
+                          {item.suppliers.name}
+                        </span>
+                      )}
+                    </p>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-2">
+                    {open && (
+                      <span className="badge bg-brand-soft text-brand">out</span>
+                    )}
+                    {back && (
+                      <span className="badge bg-emerald-50 text-emerald-700">
+                        back
+                      </span>
+                    )}
+
+                    {assigned && !frozen && open && (
+                      <form
+                        action={techCheckinAsset}
+                        className="flex items-center gap-2"
+                      >
+                        <input type="hidden" name="project_id" value={project.id} />
+                        <input type="hidden" name="checkout_id" value={open.id} />
+                        <button className="btn-primary shrink-0">Check in</button>
+                      </form>
+                    )}
+                    {assigned && !frozen && !open && !back && (
+                      <form
+                        action={techCheckoutAsset}
+                        className="flex items-center gap-2"
+                      >
+                        <input type="hidden" name="project_id" value={project.id} />
+                        <input
+                          type="hidden"
+                          name="asset_id"
+                          value={item.asset_id ?? ""}
+                        />
+                        <input
+                          name="notes"
+                          maxLength={200}
+                          placeholder="Note (optional)"
+                          aria-label="Note"
+                          className="input w-40"
+                        />
+                        <button className="btn-primary shrink-0">Check out</button>
+                      </form>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+      </section>
+      )}
 
       {(assigned || cleanCaseQ) && !frozen && (
         <section className="card">
@@ -431,11 +524,11 @@ export default async function TechProjectPage({
 
       <section className="card">
         <h2 className="card-title mb-3">Counts</h2>
-        {countLines.length === 0 ? (
+        {ownedCountLines.length === 0 ? (
           <p className="muted">No count lines on this project.</p>
         ) : (
           <ul className="row-divide">
-            {countLines.map((line) => {
+            {ownedCountLines.map((line) => {
               const openCount = checkouts.find(
                 (row) =>
                   !row.checked_in_at &&
@@ -531,6 +624,112 @@ export default async function TechProjectPage({
           </ul>
         )}
       </section>
+
+      {subrentedCountLines.length > 0 && (
+      
+            <section className="card">
+              <h2 className="card-title mb-3">Subrented counts</h2>
+              {subrentedCountLines.length === 0 ? (
+                <p className="muted">No count lines on this project.</p>
+              ) : (
+                <ul className="row-divide">
+                  {subrentedCountLines.map((line) => {
+                    const openCount = checkouts.find(
+                      (row) =>
+                        !row.checked_in_at &&
+                        ((row.model_id && row.model_id === line.model_id) ||
+                          (row.asset_id &&
+                            row.asset_id === line.asset_id &&
+                            row.quantity)),
+                    );
+                    return (
+                      <li
+                        key={line.id}
+                        className="flex flex-wrap items-center justify-between gap-3 py-2.5"
+                      >
+                        <div className="min-w-0">
+                          <p className="text-sm text-ink">
+                            {line.assets
+                              ? [line.assets.asset_tag, line.assets.name]
+                                  .filter(Boolean)
+                                  .join(" · ")
+                              : [line.models?.make, line.models?.name]
+                                  .filter(Boolean)
+                                  .join(" ")}
+                            {line.subrent && (
+                              <span className="badge ml-2 bg-amber-50 text-amber-700">
+                                subrent
+                              </span>
+                            )}
+                            {line.subrent && line.suppliers?.name && (
+                              <span className="badge ml-2 bg-page text-muted">
+                                {line.suppliers.name}
+                              </span>
+                            )}
+                          </p>
+                          <p className="mt-0.5 text-xs text-muted">
+                            {openCount
+                              ? openCount.checked_in_at
+                                ? `returned${openCount.quantity_in != null ? ` ${openCount.quantity_in}` : ""} of ${openCount.quantity}`
+                                : `${openCount.quantity} out`
+                              : `planned ${line.quantity}`}
+                          </p>
+                        </div>
+      
+                        {assigned && !frozen && !openCount && (
+                          <form
+                            action={confirmCountOut}
+                            className="flex items-center gap-2"
+                          >
+                            <input type="hidden" name="project_id" value={project.id} />
+                            {line.model_id && (
+                              <input type="hidden" name="model_id" value={line.model_id} />
+                            )}
+                            {line.asset_id && (
+                              <input type="hidden" name="asset_id" value={line.asset_id} />
+                            )}
+                            <input
+                              name="qty"
+                              type="number"
+                              min={1}
+                              max={10000}
+                              defaultValue={line.quantity}
+                              placeholder="e.g. 1"
+                              required
+                              aria-label="Quantity out"
+                              className="input w-24"
+                            />
+                            <button className="btn-primary shrink-0">Confirm out</button>
+                          </form>
+                        )}
+                        {assigned && !frozen && openCount && !openCount.checked_in_at && (
+                          <form
+                            action={confirmCountIn}
+                            className="flex items-center gap-2"
+                          >
+                            <input type="hidden" name="project_id" value={project.id} />
+                            <input type="hidden" name="checkout_id" value={openCount.id} />
+                            <input
+                              name="qty_in"
+                              type="number"
+                              min={1}
+                              max={openCount.quantity ?? 1}
+                              defaultValue={openCount.quantity ?? 1}
+                              placeholder="e.g. 1"
+                              required
+                              aria-label="Quantity back"
+                              className="input w-24"
+                            />
+                            <button className="btn-primary shrink-0">Confirm in</button>
+                          </form>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+      )}
 
       <section className="card">
         <h2 className="card-title mb-3">Gear history</h2>
