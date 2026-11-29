@@ -168,14 +168,14 @@ out1.append("-- Suppliers")
 for s, sid in sup_ids.items():
     out1.append(f"insert into public.suppliers (id, name) values ('{sid}', '{esc(s)}') on conflict (id) do nothing;")
 out1.append("")
-out1.append("-- Top-level categories")
-for t in TOP_LEVELS:
-    out1.append(f"insert into public.categories (id, name) values ('{top_ids[t]}', '{t}') on conflict (id) do nothing;")
+out1.append("-- Top-level categories (sort_order = priority, expensive first)")
+for i, t in enumerate(TOP_LEVELS):
+    out1.append(f"insert into public.categories (id, name, sort_order) values ('{top_ids[t]}', '{t}', {i}) on conflict (id) do nothing;")
 out1.append("")
-out1.append("-- Subcategories")
+out1.append("-- Subcategories (inherit parent sort_order)")
 for (top, sn), sid in sub_ids.items():
     tid = top_ids[top]
-    out1.append(f"insert into public.categories (id, name, parent_id) values ('{sid}', '{esc(sn)}', '{tid}') on conflict (id) do nothing;")
+    out1.append(f"insert into public.categories (id, name, parent_id, sort_order) values ('{sid}', '{esc(sn)}', '{tid}', (select sort_order from public.categories where id = '{tid}')) on conflict (id) do nothing;")
 out1.append("")
 out1.append("-- Models")
 for desc, mid in models_map.items():

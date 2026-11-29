@@ -51,6 +51,7 @@ export type Category = {
   parent_id: string | null;
   name: string;
   code: string | null;
+  sort_order: number;
   created_at: string;
   updated_at: string;
 };

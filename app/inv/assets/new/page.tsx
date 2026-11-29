@@ -14,7 +14,7 @@ export default async function NewAssetPage({
     kind === "kit" ? "kit" : "serialized";
   const supabase = await createServerClient();
   const [categories, locations, suppliers] = await Promise.all([
-    supabase.from("categories").select("*").order("name"),
+    supabase.from("categories").select("*").order("sort_order").order("name"),
     supabase.from("locations").select("id, name").order("name"),
     supabase.from("suppliers").select("id, name").order("name"),
   ]);

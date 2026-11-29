@@ -103,6 +103,7 @@ export default async function CatalogPage({
   const { data: categories } = await supabase
     .from("categories")
     .select("*")
+    .order("sort_order")
     .order("name");
   const tree = buildTree(categories ?? []);
   const categoryName =

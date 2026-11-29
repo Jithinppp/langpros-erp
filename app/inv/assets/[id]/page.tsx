@@ -53,7 +53,7 @@ export default async function AssetDetailPage({
         .select("*, models(id, name), locations(id, name), suppliers(name)")
         .eq("id", id)
         .single(),
-      supabase.from("categories").select("*").order("name"),
+      supabase.from("categories").select("*").order("sort_order").order("name"),
       supabase.from("locations").select("id, name").order("name"),
       supabase.from("suppliers").select("id, name").order("name"),
       supabase

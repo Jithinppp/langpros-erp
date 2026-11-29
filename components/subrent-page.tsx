@@ -41,7 +41,7 @@ export default async function SubrentPage({
   const supabase = await createServerClient();
   const [{ data: categories }, { data: suppliers }, { data: rows }] =
     await Promise.all([
-      supabase.from("categories").select("id, parent_id, name").order("name"),
+      supabase.from("categories").select("id, parent_id, name, sort_order").order("sort_order").order("name"),
       supabase.from("suppliers").select("id, name").order("name"),
       supabase
         .from("subrent_inventory")
