@@ -27,12 +27,20 @@ BEGIN
     RAISE EXCEPTION 'Checkout not found, already checked in, or already marked missing';
   END IF;
 
-  -- PMs assigned to the project and INV managers can mark items missing.
+  -- INV managers can mark anything missing; PMs assigned to the project or
+  -- who created it can mark items missing on their own projects.
   IF NOT (
     coalesce(public.is_inv(), false)
-    OR (v_row.project_id IS NOT NULL AND public.is_assigned(v_row.project_id))
+    OR public.is_assigned(v_row.project_id)
+    OR (
+      public.is_pm()
+      AND EXISTS (
+        select 1 from public.projects
+         where id = v_row.project_id and created_by = auth.uid()
+      )
+    )
   ) THEN
-    RAISE EXCEPTION 'Only assigned project managers or inventory managers can mark items missing';
+    RAISE EXCEPTION 'Only project managers, inventory managers, or assigned crew can mark items missing';
   END IF;
 
   -- Remove the item from available stock by marking it missing.
