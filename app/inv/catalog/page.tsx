@@ -110,7 +110,7 @@ function CatTree({
                 <span className="inline-flex h-4 w-4 shrink-0" />
                 <a
                   href={`/inv/catalog?category=${node.id}`}
-                  className={`flex flex-1 items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm transition-colors ${
+                  className={`flex flex-1 items-center justify-between gap-2 rounded-lg px-2 py-1 text-sm transition-colors ${
                     selected === node.id
                       ? "bg-brand-soft font-medium text-brand"
                       : "text-ink hover:bg-soft"
