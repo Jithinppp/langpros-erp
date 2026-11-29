@@ -1,12 +1,12 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { useActionState, useEffect } from "react";
 import { pushTechReceipt } from "@/components/receipt";
 import { assignTech, type FormState } from "@/app/pm/actions";
+import { useEntityModal } from "@/components/entity-modal";
 
-// Crew assignment stays on the page: refresh in place, announce the name,
-// and keep the scroll where the PM left it.
+// Crew assignment runs inside the Crew card's Add modal: the dialog closes on
+// success and the page refreshes in place, announcing the technician's name.
 export default function AssignTechForm({
   projectId,
   techs,
@@ -14,49 +14,42 @@ export default function AssignTechForm({
   projectId: string;
   techs: { id: string; label: string }[];
 }) {
-  const router = useRouter();
+  const { close, done } = useEntityModal();
   const [state, formAction, pending] = useActionState<FormState, FormData>(
     assignTech,
     undefined,
   );
-  const form = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     if (state && !state.error) {
       pushTechReceipt(state.receipt ?? "Technician");
-      form.current?.reset();
-      router.refresh();
+      done();
     }
-  }, [state, router]);
-
-  if (techs.length === 0) return null;
+  }, [state, done]);
 
   return (
-    <form
-      ref={form}
-      action={formAction}
-      className="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto"
-    >
+    <form action={formAction} className="form-stack">
       <input type="hidden" name="project_id" value={projectId} />
-      <select
-        name="user_id"
-        required
-        defaultValue=""
-        className="input select w-full sm:w-56"
-      >
-        <option value="">— pick a technician —</option>
-        {techs.map((tech) => (
-          <option key={tech.id} value={tech.id}>
-            {tech.label}
-          </option>
-        ))}
-      </select>
-      <button disabled={pending} className="btn-primary shrink-0">
-        {pending ? "Assigning…" : "Assign"}
-      </button>
-      {state?.error && (
-        <p className="w-full text-[13px] text-red-600">{state.error}</p>
-      )}
+      <label>
+        <span className="label">Technician</span>
+        <select name="user_id" required defaultValue="" className="input select">
+          <option value="">— pick a technician —</option>
+          {techs.map((tech) => (
+            <option key={tech.id} value={tech.id}>
+              {tech.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      {state?.error && <p className="text-sm text-red-700">{state.error}</p>}
+      <div className="form-actions">
+        <button type="button" onClick={close} className="btn-ghost">
+          Cancel
+        </button>
+        <button disabled={pending} className="btn-primary">
+          {pending ? "Assigning…" : "Assign"}
+        </button>
+      </div>
     </form>
   );
 }

@@ -8,6 +8,7 @@ import { formatWhen } from "@/lib/when";
 import DetailGrid from "@/components/detail-grid";
 import ProjectDetailsForm from "@/components/project-details-form";
 import ConfirmAction from "@/components/confirm-action";
+import { AddModal } from "@/components/entity-modal";
 import GearSection from "./gear";
 import DeleteProject from "@/components/delete-project";
 import type { ProjectStatus } from "@/lib/types";
@@ -133,6 +134,13 @@ export default async function ProjectDetailPage({
 
   const frozen =
     project.status === "completed" || project.status === "cancelled";
+
+  const availableTechs = (techs ?? [])
+    .filter((tech) => !crewIds.includes(tech.id))
+    .map((tech) => ({
+      id: tech.id,
+      label: tech.full_name ?? tech.id.slice(0, 8),
+    }));
 
   // ---- the wrap-up: what is still out, what came back short ----
   type ReturnRow = {
@@ -369,21 +377,36 @@ export default async function ProjectDetailPage({
       )}
 
       <section id="crew" className="card">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="mb-3 flex items-center justify-between gap-3">
           <h2 className="card-title">
             Crew
             <span className="badge ml-2 bg-page text-muted">{crew.length}</span>
           </h2>
-          {isPM && !frozen && (
-            <AssignTechForm
-              projectId={project.id}
-              techs={(techs ?? [])
-                .filter((tech) => !crewIds.includes(tech.id))
-                .map((tech) => ({
-                  id: tech.id,
-                  label: tech.full_name ?? tech.id.slice(0, 8),
-                }))}
-            />
+          {isPM && !frozen && availableTechs.length > 0 && (
+            <AddModal
+              title="Add crew"
+              trigger={
+                <span className="btn-primary">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    aria-hidden="true"
+                    className="h-4 w-4"
+                  >
+                    <path d="M12 5v14M5 12h14" />
+                  </svg>
+                  Add crew
+                </span>
+              }
+            >
+              <AssignTechForm
+                projectId={project.id}
+                techs={availableTechs}
+              />
+            </AddModal>
           )}
         </div>
 
