@@ -27,9 +27,9 @@ function money(value: number | null) {
 export default async function SubRentPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; ok?: string }>;
+  searchParams: Promise<{ error?: string }>;
 }) {
-  const { error, ok } = await searchParams;
+  const { error } = await searchParams;
   const supabase = await createServerClient();
   const [{ data: categories }, { data: suppliers }, { data: rows }] =
     await Promise.all([
@@ -70,11 +70,6 @@ export default async function SubRentPage({
       {error && (
         <p className="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}
-        </p>
-      )}
-      {ok && (
-        <p className="rounded-lg border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
-          {ok}
         </p>
       )}
 
