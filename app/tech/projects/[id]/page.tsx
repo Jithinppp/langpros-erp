@@ -2,7 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import ConfirmAction from "@/components/confirm-action";
+import DetailGrid from "@/components/detail-grid";
 import { formatWhen } from "@/lib/when";
+import type { ReactNode } from "react";
 import {
   techScanAsset,
   techCheckoutAsset,
@@ -19,8 +21,19 @@ type ProjectRow = {
   job_id: string;
   status: ProjectStatus;
   event_name: string | null;
+  event_start_date: string | null;
+  event_end_date: string | null;
   load_in_date: string | null;
   load_out_date: string | null;
+  venue: string | null;
+  venue_id: string | null;
+  hall_name: string | null;
+  address: string | null;
+  city: string | null;
+  notes: string | null;
+  gmap_url: string | null;
+  project_types: { name: string | null } | null;
+  venues: { name: string | null; gmap_url: string | null } | null;
   clients: { name: string | null } | null;
 };
 
@@ -76,7 +89,9 @@ export default async function TechProjectPage({
 
   const { data: raw } = await supabase
     .from("projects")
-    .select("id, job_id, status, event_name, load_in_date, load_out_date, clients(name)")
+    .select(
+      "id, job_id, status, event_name, event_start_date, event_end_date, load_in_date, load_out_date, venue, venue_id, hall_name, address, city, notes, gmap_url, clients(name), project_types(name), venues(name, gmap_url)",
+    )
     .eq("id", id)
     .single();
   if (!raw) notFound();
@@ -149,6 +164,40 @@ export default async function TechProjectPage({
 
   const cleanCaseQ = caseq?.trim().replace(/[,%()]/g, " ") || "";
 
+  const I = (d: string) => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d={d} /></svg>
+  );
+  const rows: { label: string; value: string | null; icon?: ReactNode }[] = [
+    { label: "Client", value: project.clients?.name ?? null, icon: I("M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z") },
+    { label: "Type", value: project.project_types?.name ?? null, icon: I("M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82zM7 7h.01") },
+    { label: "Event", value: project.event_name, icon: I("M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z") },
+    {
+      label: "Show times",
+      value:
+        project.event_start_date && project.event_end_date
+          ? project.event_start_date.slice(0, 10) === project.event_end_date.slice(0, 10)
+            ? formatWhen(project.event_start_date)
+            : `${formatWhen(project.event_start_date)} → ${formatWhen(project.event_end_date)}`
+          : formatWhen(project.event_start_date ?? project.event_end_date),
+      icon: I("M12 6v6l4 2M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z"),
+    },
+    { label: "Load in", value: formatWhen(project.load_in_date), icon: I("M12 5v14M19 12l-7 7-7-7") },
+    { label: "Load out", value: formatWhen(project.load_out_date), icon: I("M12 19V5M5 12l7-7 7 7") },
+    {
+      label: "Venue",
+      value:
+        [project.venues?.name, project.hall_name].filter(Boolean).join(" · ") ||
+        project.venue,
+      icon: I("M3 21h18M5 21V7l8-4v18M19 21V11l-6-4M9 9h1M9 13h1M9 17h1"),
+    },
+    {
+      label: "Address",
+      value: [project.address, project.city].filter(Boolean).join(", ") || null,
+      icon: I("M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0zM12 10m-3 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0"),
+    },
+    { label: "Notes", value: project.notes, icon: I("M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8") },
+  ];
+
   const caseHits: CaseHit[] = [];
   if (cleanCaseQ) {
     const { data } = await supabase
@@ -189,6 +238,11 @@ export default async function TechProjectPage({
           </span>
         </div>
       </div>
+
+      <section className="card">
+        <h2 className="card-title mb-3">Details</h2>
+        <DetailGrid rows={rows} />
+      </section>
 
       <p className="muted text-sm">
         {outNow} of {stickered.length}{" "}
