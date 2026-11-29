@@ -542,11 +542,25 @@ export async function addProjectLine(
 
   const projectId = text(formData, "project_id", 36);
   const assetId = text(formData, "asset_id", 36);
-  const modelId = text(formData, "model_id", 36);
+  let modelId = text(formData, "model_id", 36);
   const quantity = Number(formData.get("quantity") ?? 1);
   const subrent = formData.get("subrent") === "on";
   const notes = text(formData, "notes", 200);
-  const supplierId = text(formData, "supplier_id", 36);
+  let supplierId = text(formData, "supplier_id", 36);
+
+  // A sub-rented line is picked from the sub-rent inventory by its row id;
+  // the model and supplier come from that row so the two can never drift.
+  const subrentItemId = text(formData, "subrent_item_id", 36);
+  if (subrent && subrentItemId) {
+    const { data: subrentItem } = await supabase
+      .from("subrent_inventory")
+      .select("model_id, supplier_id")
+      .eq("id", subrentItemId)
+      .maybeSingle();
+    if (!subrentItem) return { error: "That sub-rented item was not found." };
+    modelId = subrentItem.model_id;
+    supplierId = subrentItem.supplier_id;
+  }
 
   if (!projectId) return { error: "Missing project." };
   if (Boolean(assetId) === Boolean(modelId)) {

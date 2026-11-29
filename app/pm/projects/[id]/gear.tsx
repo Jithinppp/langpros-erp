@@ -565,6 +565,11 @@ export default async function GearSection({
                         sub-rented
                       </span>
                     )}
+                    {line.subrent && line.suppliers?.name && (
+                      <span className="badge bg-page text-muted">
+                        from {line.suppliers.name}
+                      </span>
+                    )}
                     {/* Only count lines are editable: kits and individual
                         items are one line each, forever. */}
                     {(line.assets?.kind === "bulk" || Boolean(line.model_id)) &&

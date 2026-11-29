@@ -56,6 +56,7 @@ export async function createSubrentItem(
   }
 
   revalidatePath("/inv/subrent");
+  revalidatePath("/pm/subrent");
   return {};
 }
 
@@ -111,6 +112,7 @@ export async function updateSubrentItem(
   }
 
   revalidatePath("/inv/subrent");
+  revalidatePath("/pm/subrent");
   return {};
 }
 

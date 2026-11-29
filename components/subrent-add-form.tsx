@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { pushGearReceipt } from "@/components/receipt";
 import { addProjectLine, type FormState } from "@/app/pm/actions";
@@ -22,6 +22,10 @@ function money(value: number | null) {
   return formatMoney(value);
 }
 
+// The sub-rented items are shown in full — supplier, rate, quantity and
+// industry notes — so the planner knows where the gear comes from and what
+// it costs before adding it. The chosen row's id lets the server resolve the
+// model and supplier, so the form needs no client state.
 export default function SubrentAddForm({
   projectId,
   items,
@@ -30,14 +34,16 @@ export default function SubrentAddForm({
   items: SubrentItem[];
 }) {
   const router = useRouter();
-  const [state, formAction, pending] = useActionState<
-    FormState,
-    FormData
-  >(addProjectLine, undefined);
+  const formRef = useRef<HTMLFormElement>(null);
+  const [state, formAction, pending] = useActionState<FormState, FormData>(
+    addProjectLine,
+    undefined,
+  );
 
   useEffect(() => {
     if (state && !state.error) {
       pushGearReceipt(state.receipt ?? "Gear item");
+      formRef.current?.reset();
       router.refresh();
     }
   }, [state, router]);
@@ -45,39 +51,52 @@ export default function SubrentAddForm({
   if (items.length === 0) return null;
 
   return (
-    <form action={formAction} className="form-stack">
+    <form ref={formRef} action={formAction} className="form-stack">
       <input type="hidden" name="project_id" value={projectId} />
       <input type="hidden" name="subrent" value="on" />
 
+      <fieldset>
+        <legend className="label mb-2">Sub-rented item</legend>
+        <div className="space-y-2">
+          {items.map((item) => {
+            const modelLabel =
+              [item.models?.make, item.models?.name]
+                .filter(Boolean)
+                .join(" ") || "—";
+            const supplierLabel = item.suppliers?.name ?? "No supplier";
+            return (
+              <label
+                key={item.id}
+                className="flex cursor-pointer items-start gap-3 rounded-lg border border-line bg-page px-3 py-2 transition-colors hover:bg-soft/70 has-[:checked]:border-brand has-[:checked]:bg-brand-soft"
+              >
+                <input
+                  type="radio"
+                  name="subrent_item_id"
+                  value={item.id}
+                  required
+                  className="mt-1 accent-brand"
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-medium text-ink">
+                    {modelLabel}
+                  </span>
+                  <span className="mt-0.5 block text-xs text-muted">
+                    From {supplierLabel} · {money(item.rental_rate)} · qty{" "}
+                    {item.quantity}
+                  </span>
+                  {item.industry_details && (
+                    <span className="mt-0.5 block text-xs italic text-muted">
+                      {item.industry_details}
+                    </span>
+                  )}
+                </span>
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
+
       <div className="form-grid">
-        <label>
-          <span className="label">Sub-rented item</span>
-          <select
-            name="model_id"
-            required
-            className="input select"
-          >
-            <option value="">— pick a sub-rented item —</option>
-            {items.map((item) => {
-              const modelLabel =
-                [item.models?.make, item.models?.name]
-                  .filter(Boolean)
-                  .join(" ") || "—";
-              const supplierLabel = item.suppliers?.name ?? "—";
-              return (
-                <option
-                  key={item.id}
-                  value={item.model_id}
-                  data-supplier-id={item.supplier_id ?? ""}
-                >
-                  {modelLabel} — {supplierLabel} · {money(
-                    item.rental_rate,
-                  )} · qty {item.quantity}
-                </option>
-              );
-            })}
-          </select>
-        </label>
         <label>
           <span className="label">Quantity</span>
           <input
@@ -90,8 +109,6 @@ export default function SubrentAddForm({
             className="input"
           />
         </label>
-      </div>
-      <div className="form-grid">
         <label>
           <span className="label">Notes</span>
           <input
@@ -102,6 +119,7 @@ export default function SubrentAddForm({
           />
         </label>
       </div>
+
       <div className="form-actions justify-end">
         <button type="submit" disabled={pending} className="btn-primary">
           {pending ? "Adding…" : "Add sub-rented item"}
