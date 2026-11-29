@@ -189,7 +189,12 @@ for desc, mid in models_map.items():
     make = parse_make(desc)
     make_sql = f"'{make}'" if make else "null"
     weight = rep["weight"] or None
-    weight_sql = weight if weight else "null"
+    # weight must be numeric; sizes like "XXL" go to null
+    try:
+        float(weight) if weight else None
+        weight_sql = weight if weight else "null"
+    except (ValueError, TypeError):
+        weight_sql = "null"
     dims = rep["dims"] or None
     dims_sql = f"'{esc(dims)}'" if dims else "null"
     out1.append(f"insert into public.models (id, name, make, category_id, weight_kg, dimensions) values ('{mid}', '{esc(desc)}', {make_sql}, '{cid}', {weight_sql}, {dims_sql}) on conflict (id) do nothing;")
