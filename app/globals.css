@@ -10,7 +10,7 @@
   --color-soft: #ececf2;
   --color-muted: #686b82;
 
-  --font-sans: var(--font-space), "Space Grotesk", ui-sans-serif, system-ui,
+  --font-sans: var(--font-google-sans), "Google Sans", ui-sans-serif, system-ui,
     -apple-system, "Segoe UI", sans-serif;
 }
 

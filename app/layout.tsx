@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import { Space_Grotesk } from "next/font/google";
+import { Google_Sans } from "next/font/google";
 import { orgName } from "@/lib/org";
 import "./globals.css";
 
-const spaceGrotesk = Space_Grotesk({
+const googleSans = Google_Sans({
   subsets: ["latin"],
-  variable: "--font-space",
+  variable: "--font-google-sans",
+  adjustFontFallback: false,
 });
 
 export const metadata: Metadata = {
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${spaceGrotesk.variable} h-full antialiased`}>
+    <html lang="en" className={`${googleSans.variable} h-full antialiased`}>
       <body className="min-h-full font-sans">{children}</body>
     </html>
   );
