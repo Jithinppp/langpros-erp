@@ -6,7 +6,7 @@ import StatusBadge from "@/components/status-badge";
 import ConfirmAction from "@/components/confirm-action";
 import AssetImages from "./images";
 import AssetLabel from "@/components/asset-label";
-import ScrollReset from "@/components/scroll-reset";
+
 import AssetEditor from "@/components/asset-editor";
 import DetailGrid from "@/components/detail-grid";
 import { deleteAsset } from "../actions";
@@ -149,7 +149,6 @@ export default async function AssetDetailPage({
 
   return (
     <div className="space-y-6">
-      <ScrollReset />
       <div>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
