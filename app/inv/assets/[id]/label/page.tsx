@@ -54,25 +54,21 @@ export default async function LabelPage({
         <div className="no-print px-4 py-4 space-y-4">
           <p className="muted">Sticker prints at ~2×1 inch on your label printer. Use the QR mode for small gear and phone cameras; barcode mode for 1D laser scanner guns.</p>
           <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="btn-primary"
-            >
+            <button type="button" id="label-print" className="btn-primary">
               Print label
             </button>
-            <button
-              type="button"
-              onClick={() => window.close()}
-              className="btn-ghost"
-            >
+            <button type="button" id="label-close" className="btn-ghost">
               Close
             </button>
           </div>
         </div>
         <script
           dangerouslySetInnerHTML={{
-            __html: `${autoPrint ? "window.print();" : ""}`,
+            __html: `
+              document.getElementById("label-print")?.addEventListener("click", () => window.print());
+              document.getElementById("label-close")?.addEventListener("click", () => window.close());
+              ${autoPrint ? "window.print();" : ""}
+            `,
           }}
         />
       </body>

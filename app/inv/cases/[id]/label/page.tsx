@@ -65,25 +65,21 @@ export default async function CaseLabelPage({
             every unit recorded inside goes out or in together.
           </p>
           <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="btn-primary"
-            >
+            <button type="button" id="label-print" className="btn-primary">
               Print label
             </button>
-            <button
-              type="button"
-              onClick={() => window.close()}
-              className="btn-ghost"
-            >
+            <button type="button" id="label-close" className="btn-ghost">
               Close
             </button>
           </div>
         </div>
         <script
           dangerouslySetInnerHTML={{
-            __html: `${autoPrint ? "window.print();" : ""}`,
+            __html: `
+              document.getElementById("label-print")?.addEventListener("click", () => window.print());
+              document.getElementById("label-close")?.addEventListener("click", () => window.close());
+              ${autoPrint ? "window.print();" : ""}
+            `,
           }}
         />
       </body>

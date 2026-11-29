@@ -18,6 +18,7 @@ const STATUSES: AssetStatus[] = [
   "checked_out",
   "in_repair",
   "retired",
+  "missing",
 ];
 const CONDITIONS: Condition[] = ["excellent", "good", "fair", "poor"];
 const OWNERSHIPS: Ownership[] = ["owned", "subrental", "client"];
