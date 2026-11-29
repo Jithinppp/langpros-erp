@@ -64,7 +64,12 @@ type CheckoutRow = {
   checked_in_at: string | null;
   notes: string | null;
   user_id: string | null;
-  assets: { asset_tag: string | null; name: string | null } | null;
+  assets: {
+    asset_tag: string | null;
+    name: string | null;
+    ownership: string | null;
+    suppliers: { name: string | null } | null;
+  } | null;
   models: { name: string | null } | null;
   numbered_units: { code: string | null } | null;
 };
@@ -121,7 +126,7 @@ export default async function TechProjectPage({
       supabase
         .from("checkouts")
         .select(
-          "id, asset_id, unit_id, model_id, quantity, quantity_in, checked_out_at, checked_in_at, notes, user_id, assets(asset_tag, name), models(name), numbered_units(code)",
+          "id, asset_id, unit_id, model_id, quantity, quantity_in, checked_out_at, checked_in_at, notes, user_id, assets(asset_tag, name, ownership, suppliers(name)), models(name), numbered_units(code)",
         )
         .eq("project_id", id)
         .order("checked_out_at", { ascending: false })
@@ -570,18 +575,6 @@ export default async function TechProjectPage({
                           {line.suppliers.name}
                         </span>
                       )}
-                      {checkouts.some(
-                        (row) =>
-                          row.checked_in_at &&
-                          ((row.model_id && row.model_id === line.model_id) ||
-                            (row.asset_id &&
-                              row.asset_id === line.asset_id &&
-                              row.quantity)),
-                      ) && (
-                        <span className="badge ml-2 bg-emerald-50 text-emerald-700">
-                          back
-                        </span>
-                      )}
                     </p>
                     <p className="mt-0.5 text-xs text-muted">
                       {openCount
@@ -592,6 +585,16 @@ export default async function TechProjectPage({
                     </p>
                   </div>
 
+                  {checkouts.some(
+                    (row) =>
+                      row.checked_in_at &&
+                      ((row.model_id && row.model_id === line.model_id) ||
+                        (row.asset_id &&
+                          row.asset_id === line.asset_id &&
+                          row.quantity)),
+                  ) && (
+                    <span className="badge bg-emerald-50 text-emerald-700">back</span>
+                  )}
                   {assigned && !frozen && !openCount && !everCheckedOut && (
                     <form
                       action={confirmCountOut}
@@ -716,7 +719,17 @@ export default async function TechProjectPage({
                           </p>
                         </div>
       
-                        {assigned && !frozen && !openCount && !everCheckedOut && (
+                        {checkouts.some(
+                     (row) =>
+                       row.checked_in_at &&
+                       ((row.model_id && row.model_id === line.model_id) ||
+                         (row.asset_id &&
+                           row.asset_id === line.asset_id &&
+                           row.quantity)),
+                   ) && (
+                     <span className="badge bg-emerald-50 text-emerald-700">back</span>
+                   )}
+                   {assigned && !frozen && !openCount && !everCheckedOut && (
                           <form
                             action={confirmCountOut}
                             className="flex items-center gap-2"
@@ -806,6 +819,14 @@ export default async function TechProjectPage({
                     <span className="text-muted">
                       {row.assets ? ` ${row.assets.name ?? ""}` : ""}
                     </span>
+                    {row.assets?.ownership === "subrental" && (
+                      <span className="badge ml-2 bg-amber-50 text-amber-700">
+                        subrent
+                        {row.assets.suppliers?.name
+                          ? ` · ${row.assets.suppliers.name}`
+                          : ""}
+                      </span>
+                    )}
                   </p>
                   <p className="mt-0.5 text-xs text-muted">
                     {names.get(row.user_id ?? "") ?? "someone"} · out{" "}

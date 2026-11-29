@@ -104,7 +104,7 @@ export default async function ProjectDetailPage({
       supabase
           .from("checkouts")
           .select(
-            "id, asset_id, unit_id, model_id, quantity, quantity_in, checked_in_at, missing_at, assets(name, asset_tag), numbered_units(code), models(name)",
+            "id, asset_id, unit_id, model_id, quantity, quantity_in, checked_out_at, checked_in_at, missing_at, user_id, assets(name, asset_tag, ownership, suppliers(name)), numbered_units(code), models(name)",
           )
           .eq("project_id", id)
           .order("checked_out_at", { ascending: false })
@@ -123,6 +123,7 @@ export default async function ProjectDetailPage({
       name: row.full_name,
     }));
   }
+  const names = new Map(crew.map((c) => [c.id, c.name ?? "someone"]));
 
   const pmName = project.created_by
     ? (
@@ -152,9 +153,11 @@ export default async function ProjectDetailPage({
     model_id: string | null;
     quantity: number | null;
     quantity_in: number | null;
+    checked_out_at: string | null;
     checked_in_at: string | null;
     missing_at: string | null;
-    assets: { name: string | null; asset_tag: string | null } | null;
+    user_id: string | null;
+    assets: { name: string | null; asset_tag: string | null; ownership: string | null; suppliers: { name: string | null } | null } | null;
     numbered_units: { code: string | null } | null;
     models: { name: string | null } | null;
   };
@@ -565,6 +568,71 @@ export default async function ProjectDetailPage({
           )}
         </section>
       )}
+
+      <section className="card">
+        <h2 className="card-title mb-3">Gear history</h2>
+        {(returnRows ?? []).length === 0 ? (
+          <p className="muted">Nothing has moved on this project yet.</p>
+        ) : (
+          <ul className="row-divide">
+            {(returnRows ?? []).slice(0, 25).map((row) => (
+              <li
+                key={row.id}
+                className="flex flex-wrap items-center justify-between gap-3 py-2.5 text-sm"
+              >
+                <div className="min-w-0">
+                  <p className="text-ink">
+                    {row.assets ? (
+                      <Link
+                        href={`/inv/assets/${row.asset_id}`}
+                        className="font-mono text-[13px] font-medium text-brand"
+                      >
+                        {row.assets?.asset_tag ?? "—"}
+                      </Link>
+                    ) : row.numbered_units ? (
+                      <span className="font-mono text-[13px] font-medium text-ink">
+                        {row.numbered_units.code}
+                      </span>
+                    ) : (
+                      <span className="text-ink">
+                        {row.models?.name ?? "Count"} —{" "}
+                        {row.quantity_in != null
+                          ? `${row.quantity_in} of ${row.quantity}`
+                          : `${row.quantity} out`}
+                      </span>
+                    )}
+                    <span className="text-muted">
+                      {row.assets ? ` ${row.assets?.name ?? ""}` : ""}
+                    </span>
+                    {row.assets?.ownership === "subrental" && (
+                      <span className="badge ml-2 bg-amber-50 text-amber-700">
+                        subrent
+                        {row.assets.suppliers?.name
+                          ? ` · ${row.assets.suppliers.name}`
+                          : ""}
+                      </span>
+                    )}
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted">
+                    {names.get(row.user_id ?? "") ?? "someone"} · out{" "}
+                    {formatWhen(row.checked_out_at) ?? "—"}
+                    {row.missing_at ? " · marked missing" : ""}
+                  </p>
+                </div>
+                {row.checked_in_at ? (
+                  <span className="badge bg-emerald-50 text-emerald-700">
+                    in {formatWhen(row.checked_in_at)}
+                  </span>
+                ) : row.missing_at ? (
+                  <span className="badge bg-amber-50 text-amber-700">missing</span>
+                ) : (
+                  <span className="badge bg-brand-soft text-brand">still out</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       {isPM && <DeleteProject projectId={project.id} jobId={project.job_id} />}
     </div>

@@ -249,6 +249,7 @@ export type Checkout = {
   quantity_in: number | null;
   checked_out_at: string | null;
   checked_in_at: string | null;
+  missing_at: string | null;
   condition_out: Condition | null;
   condition_in: Condition | null;
   notes: string | null;

@@ -16,15 +16,15 @@ export default async function TechLayout({
   children: React.ReactNode;
 }) {
   const profile = await getProfile();
-  // The tech's own area; everyone else is sent back to theirs.
-  if (profile?.role !== "TECH") {
-    redirect(
-      profile?.role === "INV"
-        ? "/inv/dashboard"
-        : profile?.role === "PM"
-          ? "/pm"
-          : "/no-access",
-    );
+  // Tech's own area. PMs and INV managers are allowed through read-only so
+  // they can inspect a project's gear history; scan actions are gated by
+  // assignment, so they cannot move gear.
+  if (
+    profile?.role !== "TECH" &&
+    profile?.role !== "PM" &&
+    profile?.role !== "INV"
+  ) {
+    redirect("/no-access");
   }
 
   return (
