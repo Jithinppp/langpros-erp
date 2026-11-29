@@ -537,6 +537,15 @@ export default async function TechProjectPage({
                       row.asset_id === line.asset_id &&
                       row.quantity)),
               );
+              // Has this line ever been checked out (and returned)? If so,
+              // it's a completed one-shot leg and cannot be re-opened.
+              const everCheckedOut = checkouts.some(
+                (row) =>
+                  (row.model_id && row.model_id === line.model_id) ||
+                  (row.asset_id &&
+                    row.asset_id === line.asset_id &&
+                    row.quantity),
+              );
               return (
                 <li
                   key={line.id}
@@ -571,7 +580,7 @@ export default async function TechProjectPage({
                     </p>
                   </div>
 
-                  {assigned && !frozen && !openCount && (
+                  {assigned && !frozen && !openCount && !everCheckedOut && (
                     <form
                       action={confirmCountOut}
                       className="flex items-center gap-2"
@@ -642,6 +651,13 @@ export default async function TechProjectPage({
                             row.asset_id === line.asset_id &&
                             row.quantity)),
                     );
+                    const everCheckedOut = checkouts.some(
+                      (row) =>
+                        (row.model_id && row.model_id === line.model_id) ||
+                        (row.asset_id &&
+                          row.asset_id === line.asset_id &&
+                          row.quantity),
+                    );
                     return (
                       <li
                         key={line.id}
@@ -676,7 +692,7 @@ export default async function TechProjectPage({
                           </p>
                         </div>
       
-                        {assigned && !frozen && !openCount && (
+                        {assigned && !frozen && !openCount && !everCheckedOut && (
                           <form
                             action={confirmCountOut}
                             className="flex items-center gap-2"
