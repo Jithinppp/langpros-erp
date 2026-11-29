@@ -69,60 +69,32 @@ export default async function CaseDetailPage({
   return (
     <div className="space-y-6">
       <div>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="page-title">{unitCase.name}</h1>
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              <span className="badge bg-page font-mono text-muted">
-                {unitCase.code}
-              </span>
-              <span className="badge bg-page text-muted">
-                {members.length} {members.length === 1 ? "unit" : "units"}
-              </span>
-            </div>
+        <div>
+          <h1 className="page-title">{unitCase.name}</h1>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <span className="badge bg-page font-mono text-muted">
+              {unitCase.code}
+            </span>
+            <span className="badge bg-page text-muted">
+              {members.length} {members.length === 1 ? "unit" : "units"}
+            </span>
           </div>
-          <div className="flex items-center gap-3">
-            <Link
-              href={`/inv/cases/${unitCase.id}/label?format=qr`}
-              target="_blank"
-              className="btn-ghost"
-            >
-              QR label
-            </Link>
-            <Link
-              href={`/inv/cases/${unitCase.id}/label?format=barcode`}
-              target="_blank"
-              className="btn-ghost"
-            >
-              Barcode label
-            </Link>
-            <ConfirmAction
-              action={deleteCase}
-              hidden={{ id: unitCase.id }}
-              trigger={
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.7"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                  className="h-4 w-4"
-                >
-                  <path d="M3 6h18" />
-                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
-                  <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                  <path d="M10 11v6" />
-                  <path d="M14 11v6" />
-                </svg>
-              }
-              triggerClassName="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted transition-colors hover:bg-red-50 hover:text-red-600"
-              triggerLabel={`Delete ${unitCase.name}`}
-              title={`Delete ${unitCase.name}?`}
-              description={`Removes the case (${unitCase.code}). The ${members.length} unit${members.length === 1 ? "" : "s"} inside are released back to the pool — gear is never deleted.`}
-            />
-          </div>
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <Link
+            href={`/inv/cases/${unitCase.id}/label?format=qr`}
+            target="_blank"
+            className="btn-ghost"
+          >
+            QR label
+          </Link>
+          <Link
+            href={`/inv/cases/${unitCase.id}/label?format=barcode`}
+            target="_blank"
+            className="btn-ghost"
+          >
+            Barcode label
+          </Link>
         </div>
       </div>
 
@@ -164,59 +136,73 @@ export default async function CaseDetailPage({
           </ul>
         )}
 
-        <form action={setUnitCase} className="mt-2 flex gap-2">
-          <input type="hidden" name="case_id" value={unitCase.id} />
-          <input
-            name="unit_code"
-            placeholder="Add one unit by code (REC-00042)"
-            className="input font-mono"
-          />
-          <button className="btn-primary shrink-0">Add unit</button>
-        </form>
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
+          <div className="rounded-lg border border-line bg-page/40 p-4">
+            <p className="text-sm font-medium text-ink">Add by asset ID</p>
+            <p className="mt-0.5 text-xs text-muted">
+              Type a single unit code to move it into this case.
+            </p>
+            <form action={setUnitCase} className="mt-3 flex gap-2">
+              <input type="hidden" name="case_id" value={unitCase.id} />
+              <input
+                name="unit_code"
+                placeholder="e.g. REC-00042"
+                className="input font-mono"
+              />
+              <button className="btn-primary shrink-0">Add unit</button>
+            </form>
+          </div>
 
-        <form
-          action={addUnitsToCase}
-          className="mt-4 flex flex-wrap items-end gap-3"
-        >
-          <input type="hidden" name="case_id" value={unitCase.id} />
-          <label>
-            <span className="label">Fill with units</span>
-            <select name="model_id" required className="input select">
-              <option value="">— pick a model —</option>
-              {(models ?? []).map((model) => (
-                <option key={model.id} value={model.id}>
-                  {[model.make, model.name].filter(Boolean).join(" ")}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span className="label">Quantity</span>
-            <input
-              name="quantity"
-              type="number"
-              min={1}
-              max={5000}
-              defaultValue={100}
-              placeholder="e.g. 100"
-              required
-              className="input w-24"
-            />
-          </label>
-          <button className="btn-primary shrink-0">Add units</button>
-          <p className="w-full text-xs text-muted">
-            Takes the next free units of that model — available, not deleted,
-            not already in another case.
-          </p>
-        </form>
+          <div className="rounded-lg border border-line bg-page/40 p-4">
+            <p className="text-sm font-medium text-ink">Add by units &amp; quantity</p>
+            <p className="mt-0.5 text-xs text-muted">
+              Pull the next free units of a model into this case.
+            </p>
+            <form
+              action={addUnitsToCase}
+              className="mt-3 flex flex-wrap items-end gap-3"
+            >
+              <input type="hidden" name="case_id" value={unitCase.id} />
+              <label className="flex-1 min-w-[12rem]">
+                <span className="label">Model</span>
+                <select name="model_id" required className="input select">
+                  <option value="">— pick a model —</option>
+                  {(models ?? []).map((model) => (
+                    <option key={model.id} value={model.id}>
+                      {[model.make, model.name].filter(Boolean).join(" ")}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                <span className="label">Quantity</span>
+                <input
+                  name="quantity"
+                  type="number"
+                  min={1}
+                  max={5000}
+                  defaultValue={100}
+                  placeholder="e.g. 100"
+                  required
+                  className="input w-24"
+                />
+              </label>
+              <button className="btn-primary shrink-0">Add units</button>
+            </form>
+            <p className="mt-2 text-xs text-muted">
+              Takes the next free units of that model — available, not deleted,
+              not already in another case.
+            </p>
+          </div>
+        </div>
       </section>
 
       <section className="card">
         <h2 className="card-title mb-3">Edit case</h2>
-        <form action={updateCaseForm} className="form-stack max-w-xl">
+        <form action={updateCaseForm} className="form-stack">
           <input type="hidden" name="id" value={unitCase.id} />
-          <div className="form-grid">
-            <label>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block">
               <span className="label">Name</span>
               <input
                 name="name"
@@ -224,25 +210,37 @@ export default async function CaseDetailPage({
                 placeholder="e.g. Rack 1"
                 required
                 maxLength={120}
-                className="input"
+                className="input w-full"
               />
             </label>
-            <label>
+            <label className="block">
               <span className="label">Notes</span>
               <input
                 name="notes"
                 defaultValue={unitCase.notes ?? ""}
                 placeholder="Lock number, wheels, anything odd"
                 maxLength={240}
-                className="input"
+                className="input w-full"
               />
             </label>
           </div>
-          <div className="form-actions justify-end">
+          <div className="flex justify-end">
             <button className="btn-primary">Save case</button>
           </div>
         </form>
       </section>
+
+      <div className="flex justify-center pt-2">
+        <ConfirmAction
+          action={deleteCase}
+          hidden={{ id: unitCase.id }}
+          trigger="Delete case"
+          triggerClassName="btn-outline-danger"
+          title={`Delete ${unitCase.name}?`}
+          description={`Removes the case (${unitCase.code}). The ${members.length} unit${members.length === 1 ? "" : "s"} inside are released back to the pool — gear is never deleted.`}
+          confirmLabel="Delete case"
+        />
+      </div>
     </div>
   );
 }
