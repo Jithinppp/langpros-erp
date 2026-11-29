@@ -56,7 +56,7 @@ export async function createSubrentItem(
   }
 
   revalidatePath("/inv/subrent");
-  return undefined;
+  return {};
 }
 
 export async function updateSubrentItem(
@@ -111,7 +111,7 @@ export async function updateSubrentItem(
   }
 
   revalidatePath("/inv/subrent");
-  return undefined;
+  return {};
 }
 
 export async function deleteSubrentItem(formData: FormData) {

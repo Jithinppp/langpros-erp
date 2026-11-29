@@ -22,6 +22,7 @@ export default function SubrentFields({
   item?: {
     id: string;
     model_id: string;
+    category_id: string | null;
     quantity: number;
     rental_rate: number | null;
     supplier_id: string | null;
@@ -62,6 +63,7 @@ export default function SubrentFields({
         label="Model (catalog)"
         categories={categories}
         defaultValue={item?.model_id ?? null}
+        defaultCategoryId={item?.category_id ?? null}
       />
       <p className="mt-1 text-xs text-muted">
         Pick a category above, then choose the catalog model.

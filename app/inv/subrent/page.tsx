@@ -213,6 +213,7 @@ export default async function SubRentPage({
                         item={{
                           id: item.id,
                           model_id: item.model_id,
+                          category_id: item.models?.category_id ?? null,
                           quantity: item.quantity,
                           rental_rate: item.rental_rate,
                           supplier_id: item.supplier_id,
