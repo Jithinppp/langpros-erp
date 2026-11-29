@@ -1,19 +1,12 @@
-"use client";
-
 import Link from "next/link";
-import { useActionState, useState } from "react";
-import { useRouter } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import ConfirmAction from "@/components/confirm-action";
 import ModelPicker from "@/components/model-picker";
 import {
   createSubrentItem,
   deleteSubrentItem,
-  type SubrentFormState,
   updateSubrentItem,
 } from "@/app/inv/subrent/actions";
-
-type SupplierOption = { id: string; name: string };
 
 type SubrentRow = {
   id: string;
@@ -37,8 +30,6 @@ export default async function SubRentPage({
   searchParams: Promise<{ error?: string; ok?: string }>;
 }) {
   const { error, ok } = await searchParams;
-  const router = useRouter();
-
   const supabase = await createServerClient();
   const [{ data: categories }, { data: suppliers }, { data: rows }] =
     await Promise.all([
@@ -64,15 +55,6 @@ export default async function SubRentPage({
   };
 
   const items = (rows ?? []) as unknown as SubrentRow[];
-
-  const [createState, createAction, createPending] = useActionState<
-    SubrentFormState,
-    FormData
-  >(createSubrentItem, undefined);
-  const [editState, editAction, editPending] = useActionState<
-    SubrentFormState,
-    FormData
-  >(updateSubrentItem, undefined);
 
   return (
     <div className="space-y-6">
@@ -100,7 +82,7 @@ export default async function SubRentPage({
         {/* New sub-rented item form */}
         <section className="card lg:col-span-2">
           <h2 className="card-title mb-3">Add sub-rented item</h2>
-          <form action={createAction} className="form-stack" id="subrent-form">
+          <form action={createSubrentItem} className="form-stack">
             <p className="section-label">Basics</p>
             <input
               type="hidden"
@@ -181,19 +163,10 @@ export default async function SubRentPage({
               <Link href="/inv/subrent" className="btn-ghost">
                 Cancel
               </Link>
-              <button
-                type="submit"
-                disabled={createPending}
-                className="btn-primary"
-              >
-                {createPending ? "Adding…" : "Add sub-rented item"}
+              <button type="submit" className="btn-primary">
+                Add sub-rented item
               </button>
             </div>
-            {createState?.error && (
-              <p className="text-right text-xs text-red-700">
-                {createState.error}
-              </p>
-            )}
           </form>
         </section>
 
@@ -245,7 +218,7 @@ export default async function SubRentPage({
                       </p>
                     )}
                     <form
-                      action={editAction}
+                      action={updateSubrentItem}
                       className="flex flex-wrap gap-2"
                     >
                       <input type="hidden" name="id" value={item.id} />
@@ -282,13 +255,22 @@ export default async function SubRentPage({
                         ))}
                       </select>
                       <select name="status" className="input select w-28">
-                        <option value="active" selected={item.status === "active"}>
+                        <option
+                          value="active"
+                          selected={item.status === "active"}
+                        >
                           active
                         </option>
-                        <option value="depleted" selected={item.status === "depleted"}>
+                        <option
+                          value="depleted"
+                          selected={item.status === "depleted"}
+                        >
                           depleted
                         </option>
-                        <option value="returned" selected={item.status === "returned"}>
+                        <option
+                          value="returned"
+                          selected={item.status === "returned"}
+                        >
                           returned
                         </option>
                       </select>
@@ -299,7 +281,6 @@ export default async function SubRentPage({
                       />
                       <button
                         type="submit"
-                        disabled={editPending}
                         className="btn-primary btn-sm shrink-0"
                       >
                         Save
@@ -314,11 +295,6 @@ export default async function SubRentPage({
                       title={`Delete sub-rented ${modelName}?`}
                       description="Removes this sub-rented item. Project lines already created from it stay in history."
                     />
-                    {editState?.error && (
-                      <p className="text-right text-xs text-red-700">
-                        {editState.error}
-                      </p>
-                    )}
                   </li>
                 );
               })}

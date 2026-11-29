@@ -7,16 +7,11 @@ import { getProfile } from "@/lib/auth";
 import { ValidationError, number, requiredText, text } from "@/lib/validate";
 import { logServerError } from "@/lib/errors";
 
-export type SubrentFormState = { error?: string } | undefined;
-
-function fail(message: string, path = "/inv/subrent"): never {
-  redirect(`${path}?error=${encodeURIComponent(message)}`);
+function fail(message: string): never {
+  redirect(`/inv/subrent?error=${encodeURIComponent(message)}`);
 }
 
-export async function createSubrentItem(
-  _prev: SubrentFormState,
-  formData: FormData,
-): Promise<SubrentFormState> {
+export async function createSubrentItem(formData: FormData) {
   const profile = await getProfile();
   if (profile?.role !== "INV" && profile?.role !== "PM") {
     redirect("/no-access");
@@ -52,28 +47,25 @@ export async function createSubrentItem(
     });
     if (error) {
       logServerError("subrent.create", error);
-      return { error: "Could not save the sub-rented item." };
+      fail("Could not save the sub-rented item.");
     }
   } catch (e) {
-    if (e instanceof ValidationError) return { error: e.message };
+    if (e instanceof ValidationError) fail(e.message);
     throw e;
   }
 
   revalidatePath("/inv/subrent");
-  return {};
+  redirect(`/inv/subrent?ok=${encodeURIComponent("Sub-rented item added")}`);
 }
 
-export async function updateSubrentItem(
-  _prev: SubrentFormState,
-  formData: FormData,
-): Promise<SubrentFormState> {
+export async function updateSubrentItem(formData: FormData) {
   const profile = await getProfile();
   if (profile?.role !== "INV" && profile?.role !== "PM") {
     redirect("/no-access");
   }
 
   const id = text(formData, "id", 36);
-  if (!id) return { error: "Missing sub-rented item id." };
+  if (!id) fail("Missing sub-rented item id.");
 
   const supabase = await createServerClient();
 
@@ -107,15 +99,15 @@ export async function updateSubrentItem(
       .eq("id", id);
     if (error) {
       logServerError("subrent.update", error);
-      return { error: "Could not save the changes." };
+      fail("Could not save the changes.");
     }
   } catch (e) {
-    if (e instanceof ValidationError) return { error: e.message };
+    if (e instanceof ValidationError) fail(e.message);
     throw e;
   }
 
   revalidatePath("/inv/subrent");
-  return {};
+  redirect(`/inv/subrent?ok=${encodeURIComponent("Sub-rented item saved")}`);
 }
 
 export async function deleteSubrentItem(formData: FormData) {

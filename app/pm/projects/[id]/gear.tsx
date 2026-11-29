@@ -108,7 +108,7 @@ export default async function GearSection({
     ? (kind ?? "")
     : "";
 
-  const [{ data: items }, { data: checkoutData }, { data: categories }, { data: suppliers }, { data: subrentData }] =
+  const [{ data: items }, { data: checkoutData }, { data: categories }, { data: subrentData }] =
     await Promise.all([
       supabase
         .from("project_items")
@@ -127,7 +127,6 @@ export default async function GearSection({
         .from("categories")
         .select("id, name, parent_id")
         .order("name"),
-      supabase.from("suppliers").select("id, name").order("name"),
       supabase
         .from("subrent_inventory")
         .select(
