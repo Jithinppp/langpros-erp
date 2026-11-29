@@ -34,15 +34,9 @@ export default async function DevicesPage({
     q?: string;
     model?: string;
     page?: string;
-    added?: string;
-    deleted?: string;
-    first?: string;
-    last?: string;
-    error?: string;
   }>;
 }) {
-  const { q, model, page, added, deleted, first, last, error } =
-    await searchParams;
+  const { q, model, page } = await searchParams;
   const supabase = await createServerClient();
 
   const pageNumber = Math.max(1, Number(page) || 1);
@@ -247,27 +241,9 @@ export default async function DevicesPage({
         </div>
       </div>
 
-      {added && (
-        <p className="rounded-lg border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-          Added {added} {Number(added) === 1 ? "unit" : "units"}
-          {first && last ? ` · ${first} – ${last}` : ""}. Print their labels from
-          each unit&apos;s page.
-        </p>
-      )}
-
-      {deleted && (
-        <p className="rounded-lg border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-          {Number(deleted) === 0
-            ? "No units matched that code range — nothing was deleted."
-            : `Deleted ${Number(deleted).toLocaleString()} ${
-                Number(deleted) === 1 ? "unit" : "units"
-              }. Their codes are not reused.`}
-        </p>
-      )}
-
-      {(error || queryError) && (
+      {queryError && (
         <p className="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error ?? "Could not load the units."}
+          Could not load the units.
         </p>
       )}
 

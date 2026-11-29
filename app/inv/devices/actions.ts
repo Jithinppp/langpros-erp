@@ -87,7 +87,9 @@ export async function createDevices(formData: FormData) {
   const first = rows[0].code;
   const last = rows[rows.length - 1].code;
   redirect(
-    `/inv/devices?added=${quantity}&first=${encodeURIComponent(first)}&last=${encodeURIComponent(last)}`,
+    `/inv/devices?ok=${encodeURIComponent(
+      `Added ${quantity} ${quantity === 1 ? "unit" : "units"} · ${first} – ${last}. Print their labels from each unit's page.`,
+    )}`,
   );
 }
 
@@ -191,5 +193,10 @@ export async function deleteDevices(formData: FormData) {
   }
 
   revalidatePath("/inv/devices");
-  redirect(`${listPath}&deleted=${count ?? 0}`);
+  const removed = count ?? 0;
+  const message =
+    removed === 0
+      ? "No units matched that code range — nothing was deleted."
+      : `Deleted ${removed.toLocaleString()} ${removed === 1 ? "unit" : "units"}. Their codes are not reused.`;
+  redirect(`${listPath}&ok=${encodeURIComponent(message)}`);
 }

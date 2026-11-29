@@ -273,7 +273,12 @@ export async function deleteAsset(formData: FormData) {
     );
   }
 
-  redirect(
-    `/inv/assets?deleted=1${(removed ?? 0) > 0 ? `&lines=${removed}` : ""}`,
-  );
+  const removedCount = removed ?? 0;
+  const message =
+    removedCount > 0
+      ? `Deleted the asset. It came off ${removedCount} project ${
+          removedCount === 1 ? "gear list" : "gear lists"
+        }.`
+      : "Deleted the asset.";
+  redirect(`/inv/assets?ok=${encodeURIComponent(message)}`);
 }

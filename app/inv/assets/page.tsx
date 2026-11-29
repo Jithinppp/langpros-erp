@@ -49,8 +49,6 @@ export default async function AssetsPage({
     low?: string;
     location?: string;
     q?: string;
-    deleted?: string;
-    lines?: string;
   }>;
 }) {
   const {
@@ -59,8 +57,6 @@ export default async function AssetsPage({
     low: lowParam,
     location: locationParam,
     q,
-    deleted,
-    lines,
   } = await searchParams;
   const supabase = await createServerClient();
 
@@ -219,13 +215,6 @@ export default async function AssetsPage({
           </Link>
         }
       />
-
-      {deleted && (
-        <p className="rounded-lg border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-          Deleted the asset.
-          {lines ? ` It came off ${lines} project ${Number(lines) === 1 ? "gear list" : "gear lists"}.` : ""}
-        </p>
-      )}
 
       <section className="card-flush">
         <div className="p-5 sm:p-6">
