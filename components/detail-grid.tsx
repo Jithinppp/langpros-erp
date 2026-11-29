@@ -24,7 +24,7 @@ export default function DetailGrid({
               {row.label}
             </p>
           </div>
-          <div className="mt-1 text-base font-medium text-ink">{row.value}</div>
+          <div className="mt-1 text-sm font-medium text-ink">{row.value}</div>
         </div>
       ))}
     </div>
