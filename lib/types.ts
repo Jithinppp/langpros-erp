@@ -234,6 +234,7 @@ export type UnitCase = {
   code: string;
   name: string;
   notes: string | null;
+  location_id: string | null;
   created_at: string;
   updated_at: string;
 };

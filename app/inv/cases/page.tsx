@@ -14,11 +14,13 @@ const TRASH = (
 export default async function CasesPage() {
   const supabase = await createServerClient();
 
-  const [{ data }, { data: unitData }] = await Promise.all([
+  const [{ data }, { data: unitData }, { data: locationData }] = await Promise.all([
     supabase.from("unit_cases").select("*").order("code"),
     supabase.from("numbered_units").select("case_id").is("deleted_at", null),
+    supabase.from("locations").select("id, name").order("name"),
   ]);
   const cases = (data ?? []) as UnitCase[];
+  const locations = (locationData ?? []) as { id: string; name: string }[];
 
   const countByCase = new Map<string, number>();
   for (const unit of (unitData ?? []) as { case_id: string | null }[]) {
@@ -42,7 +44,7 @@ export default async function CasesPage() {
           title="Add flight case"
           trigger={<span className="btn-primary"><PlusIcon /> Add case</span>}
         >
-          <CaseFields />
+          <CaseFields locations={locations} />
         </AddModal>
       </div>
 
@@ -82,6 +84,11 @@ export default async function CasesPage() {
                       {unitCase.notes && (
                         <p className="truncate text-xs text-muted">
                           {unitCase.notes}
+                        </p>
+                      )}
+                      {unitCase.location_id && (
+                        <p className="truncate text-xs text-muted">
+                          {locations.find((l) => l.id === unitCase.location_id)?.name}
                         </p>
                       )}
                     </div>

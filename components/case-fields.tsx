@@ -5,11 +5,19 @@ import { createCase, updateCase } from "@/app/inv/cases/actions";
 import { useCloseOnSaved, useEntityModal } from "@/components/entity-modal";
 import type { UnitCase } from "@/lib/types";
 
+type LocationOption = { id: string; name: string };
+
 type CaseFormState = { error?: string; field?: string } | undefined;
 
 // Flight case form for both the Add modal and the detail modal's edit mode.
 // Creating redirects to the case page so the fill-by-model flow is next.
-export default function CaseFields({ unitCase }: { unitCase?: UnitCase }) {
+export default function CaseFields({
+  unitCase,
+  locations = [],
+}: {
+  unitCase?: UnitCase;
+  locations?: LocationOption[];
+}) {
   const { close } = useEntityModal();
   const [state, formAction, pending] = useActionState<
     CaseFormState,
@@ -49,6 +57,22 @@ export default function CaseFields({ unitCase }: { unitCase?: UnitCase }) {
           placeholder="Lock number, wheels, anything odd"
           className="input"
         />
+      </label>
+
+      <label>
+        <span className="label">Location</span>
+        <select
+          name="location_id"
+          defaultValue={unitCase?.location_id ?? ""}
+          className="input select"
+        >
+          <option value="">— none —</option>
+          {locations.map((location) => (
+            <option key={location.id} value={location.id}>
+              {location.name}
+            </option>
+          ))}
+        </select>
       </label>
 
       {!unitCase && (

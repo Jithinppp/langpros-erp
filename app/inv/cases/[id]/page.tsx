@@ -12,6 +12,7 @@ type CaseRow = {
   code: string;
   name: string;
   notes: string | null;
+  location_id: string | null;
 };
 
 type UnitRow = {
@@ -67,6 +68,14 @@ export default async function CaseDetailPage({
     .order("code");
   const members = (units ?? []) as unknown as UnitRow[];
 
+  const { data: locationData } = await supabase
+    .from("locations")
+    .select("id, name")
+    .order("name");
+  const locations = (locationData ?? []) as { id: string; name: string }[];
+  const locationName =
+    locations.find((l) => l.id === unitCase.location_id)?.name ?? null;
+
   return (
     <div className="space-y-6">
       <div>
@@ -79,6 +88,9 @@ export default async function CaseDetailPage({
             <span className="badge bg-page text-muted">
               {members.length} {members.length === 1 ? "unit" : "units"}
             </span>
+            {locationName && (
+              <span className="badge bg-page text-muted">{locationName}</span>
+            )}
           </div>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -184,6 +196,21 @@ export default async function CaseDetailPage({
                 maxLength={240}
                 className="input w-full"
               />
+            </label>
+            <label className="block">
+              <span className="label">Location</span>
+              <select
+                name="location_id"
+                defaultValue={unitCase.location_id ?? ""}
+                className="input select w-full"
+              >
+                <option value="">— none —</option>
+                {locations.map((location) => (
+                  <option key={location.id} value={location.id}>
+                    {location.name}
+                  </option>
+                ))}
+              </select>
             </label>
           </div>
           <div className="flex justify-end">

@@ -24,6 +24,7 @@ export async function createCase(
 
   const name = formData.get("name")?.toString().trim();
   const notes = formData.get("notes")?.toString().trim() || null;
+  const locationId = formData.get("location_id")?.toString().trim() || null;
   if (!name) fail("Give the case a name.");
 
   const { data: n, error: counterError } = await supabase.rpc("next_case_number");
@@ -34,7 +35,7 @@ export async function createCase(
 
   const { data, error } = await supabase
     .from("unit_cases")
-    .insert({ code: generateAssetTag("FLC", n), name, notes })
+    .insert({ code: generateAssetTag("FLC", n), name, notes, location_id: locationId })
     .select("id")
     .single();
 
@@ -77,6 +78,7 @@ export async function updateCase(
     .update({
       name,
       notes: formData.get("notes")?.toString().trim() || null,
+      location_id: formData.get("location_id")?.toString().trim() || null,
     })
     .eq("id", id);
 
