@@ -101,6 +101,15 @@ export const lineFormSchema = z.object({
   notes: z.string().trim().max(200, "Keep the line notes under 200 characters."),
 });
 
+export const subrentFormSchema = z.object({
+  model_id: z.string().optional(),
+  quantity: z.coerce.number().int().min(1, "At least 1.").max(100000, "At most 100000."),
+  rental_rate: z.coerce.number().min(0, "Rate can't be negative.").max(1000000, "That rate is too high.").optional().nullable(),
+  supplier_id: z.string().optional().nullable(),
+  industry_details: z.string().trim().max(1000, "Keep industry details under 1000 characters.").optional().nullable(),
+  status: z.enum(["active", "depleted", "returned"]),
+});
+
 // The first issue as the compact state the actions return.
 export function firstIssue(
   result: z.ZodSafeParseResult<unknown>,
