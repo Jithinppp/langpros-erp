@@ -570,6 +570,18 @@ export default async function TechProjectPage({
                           {line.suppliers.name}
                         </span>
                       )}
+                      {checkouts.some(
+                        (row) =>
+                          row.checked_in_at &&
+                          ((row.model_id && row.model_id === line.model_id) ||
+                            (row.asset_id &&
+                              row.asset_id === line.asset_id &&
+                              row.quantity)),
+                      ) && (
+                        <span className="badge ml-2 bg-emerald-50 text-emerald-700">
+                          back
+                        </span>
+                      )}
                     </p>
                     <p className="mt-0.5 text-xs text-muted">
                       {openCount
@@ -680,6 +692,18 @@ export default async function TechProjectPage({
                             {line.subrent && line.suppliers?.name && (
                               <span className="badge ml-2 bg-page text-muted">
                                 {line.suppliers.name}
+                              </span>
+                            )}
+                            {checkouts.some(
+                              (row) =>
+                                row.checked_in_at &&
+                                ((row.model_id && row.model_id === line.model_id) ||
+                                  (row.asset_id &&
+                                    row.asset_id === line.asset_id &&
+                                    row.quantity)),
+                            ) && (
+                              <span className="badge ml-2 bg-emerald-50 text-emerald-700">
+                                back
                               </span>
                             )}
                           </p>
