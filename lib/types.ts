@@ -4,7 +4,12 @@
 export type Role = "INV" | "PM" | "TECH";
 export type AssetKind = "serialized" | "bulk" | "kit";
 export type Ownership = "owned" | "subrental" | "client";
-export type AssetStatus = "available" | "checked_out" | "in_repair" | "retired";
+export type AssetStatus =
+  | "available"
+  | "checked_out"
+  | "in_repair"
+  | "retired"
+  | "missing";
 export type Condition = "excellent" | "good" | "fair" | "poor";
 export type MaintType = "repair" | "service" | "inspection" | "safety_test";
 export type Frequency = "daily" | "weekly" | "monthly" | "quarterly" | "yearly";
@@ -23,6 +28,7 @@ export const ASSET_STATUSES: AssetStatus[] = [
   "checked_out",
   "in_repair",
   "retired",
+  "missing",
 ];
 export const CONDITIONS: Condition[] = ["excellent", "good", "fair", "poor"];
 export const OWNERSHIPS: Ownership[] = ["owned", "subrental", "client"];

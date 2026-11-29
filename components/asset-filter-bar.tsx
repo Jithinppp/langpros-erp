@@ -18,6 +18,7 @@ const STATUSES: { value: AssetStatus | ""; label: string }[] = [
   { value: "checked_out", label: "Checked out" },
   { value: "in_repair", label: "In repair" },
   { value: "retired", label: "Retired" },
+  { value: "missing", label: "Missing" },
 ];
 
 const KINDS: { value: AssetKind | ""; label: string }[] = [

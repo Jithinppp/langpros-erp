@@ -5,6 +5,7 @@ const STYLES: Record<AssetStatus, string> = {
   checked_out: "bg-brand-soft text-brand",
   in_repair: "bg-amber-50 text-amber-700",
   retired: "bg-page text-muted",
+  missing: "bg-red-50 text-red-700 font-medium",
 };
 
 export default function StatusBadge({ status }: { status: AssetStatus }) {
