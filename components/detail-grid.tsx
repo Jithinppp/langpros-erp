@@ -17,14 +17,14 @@ export default function DetailGrid({
   return (
     <div className="mt-1 grid gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
       {filled.map((row) => (
-        <div key={row.label} className="min-w-0">
-          <p className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-muted">
-            {row.label}
-            {row.icon && (
-              <span className="shrink-0 text-muted">{row.icon}</span>
-            )}
-          </p>
-          <p className="mt-1 text-sm font-medium text-ink">{row.value}</p>
+        <div key={row.label}>
+          <div className="flex items-center gap-2">
+            {row.icon && <span className="shrink-0 text-muted">{row.icon}</span>}
+            <p className="text-[11px] font-medium uppercase tracking-wide text-muted">
+              {row.label}
+            </p>
+          </div>
+          <div className="mt-1 text-sm font-medium text-ink">{row.value}</div>
         </div>
       ))}
     </div>
