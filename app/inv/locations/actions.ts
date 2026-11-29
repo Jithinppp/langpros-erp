@@ -1,9 +1,12 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { ValidationError, requiredText, text } from "@/lib/validate";
 import { logServerError } from "@/lib/errors";
+
+export type LocationFormState = { error?: string } | undefined;
 
 function fail(message: string, path = "/inv/locations"): never {
   redirect(`${path}?error=${encodeURIComponent(message)}`);
@@ -29,23 +32,27 @@ export async function createLocation(formData: FormData) {
   redirect(`/inv/locations?ok=${encodeURIComponent("Location saved")}`);
 }
 
-export async function updateLocation(formData: FormData) {
+export async function updateLocation(
+  _prev: LocationFormState,
+  formData: FormData,
+): Promise<LocationFormState> {
   const supabase = await createServerClient();
   const id = text(formData, "id");
-  if (!id) return;
+  if (!id) return { error: "Missing location id." };
   let name: string;
   try {
     name = requiredText(formData, "name", "Location name", 80);
   } catch (e) {
-    if (e instanceof ValidationError) fail(e.message);
+    if (e instanceof ValidationError) return { error: e.message };
     throw e;
   }
   const { error } = await supabase.from("locations").update({ name }).eq("id", id);
   if (error) {
     logServerError("locations.update", error);
-    fail("Could not save the changes.");
+    return { error: "Could not save the changes." };
   }
-  redirect(`/inv/locations?ok=${encodeURIComponent("Location saved")}`);
+  revalidatePath("/inv/locations");
+  return {};
 }
 
 export async function deleteLocation(formData: FormData) {

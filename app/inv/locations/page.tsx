@@ -1,11 +1,25 @@
 import { createServerClient } from "@/lib/supabase/server";
-import {
-  createLocation,
-  updateLocation,
-  deleteLocation,
-} from "./actions";
+import { createLocation, deleteLocation } from "./actions";
 import type { Location } from "@/lib/types";
 import ConfirmAction from "@/components/confirm-action";
+import { AddModal } from "@/components/entity-modal";
+import LocationNameForm from "@/components/location-name-form";
+
+const PENCIL = (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.7"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+    className="h-3 w-3"
+  >
+    <path d="M12 20h9" />
+    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z" />
+  </svg>
+);
 
 type LocNode = Location & { children: LocNode[] };
 
@@ -37,21 +51,24 @@ function LocTree({
       {nodes.map((node) => (
         <li key={node.id} className="group">
           <div className="flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-soft">
-            <span className="shrink-0 w-4 text-muted text-xs">
-              {node.children.length > 0 ? "▾" : "•"}
-            </span>
             <span className="flex-1 min-w-0 truncate text-sm text-ink">
               {node.name}
             </span>
             <div className="flex items-center gap-1 opacity-70 group-hover:opacity-100">
-              <a
-                href={`/inv/locations?edit=${node.id}&parent=${node.parent_id ?? ""}`}
-                className="rounded-md p-1 text-xs text-muted transition-colors hover:bg-soft hover:text-ink"
-                title="Rename location"
-                aria-label={`Rename ${node.name}`}
+              <AddModal
+                title={`Rename ${node.name}`}
+                trigger={
+                  <span
+                    className="rounded-md p-1 text-muted transition-colors hover:bg-soft hover:text-ink"
+                    title="Rename location"
+                    aria-label={`Rename ${node.name}`}
+                  >
+                    {PENCIL}
+                  </span>
+                }
               >
-                ✎
-              </a>
+                <LocationNameForm id={node.id} name={node.name} />
+              </AddModal>
               <a
                 href={`/inv/locations?parent=${node.id}`}
                 className="rounded-md p-1 text-xs text-muted transition-colors hover:bg-soft hover:text-ink"
@@ -100,9 +117,9 @@ function LocTree({
 export default async function LocationsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ edit?: string; parent?: string }>;
+  searchParams: Promise<{ parent?: string }>;
 }) {
-  const { edit, parent } = await searchParams;
+  const { parent } = await searchParams;
   const supabase = await createServerClient();
 
   const { data: locations } = await supabase
@@ -110,16 +127,6 @@ export default async function LocationsPage({
     .select("*")
     .order("name");
   const tree = buildTree(locations ?? []);
-
-  let editing: Location | null = null;
-  if (edit) {
-    const { data } = await supabase
-      .from("locations")
-      .select("*")
-      .eq("id", edit)
-      .single();
-    editing = data ?? null;
-  }
 
   return (
     <div className="space-y-6">
@@ -142,18 +149,10 @@ export default async function LocationsPage({
         </section>
 
         <section className="card">
-          <form
-            action={editing ? updateLocation : createLocation}
-            className="form-stack"
-          >
+          <form action={createLocation} className="form-stack">
             <p className="section-label">
-              {editing
-                ? "Rename location"
-                : parent
-                  ? "Add child location"
-                  : "New location"}
+              {parent ? "Add child location" : "New location"}
             </p>
-            {editing && <input type="hidden" name="id" value={editing.id} />}
             <label>
               <span className="label">Name</span>
               <input
@@ -161,7 +160,6 @@ export default async function LocationsPage({
                 placeholder="e.g. Rack 1"
                 required
                 maxLength={80}
-                defaultValue={editing?.name ?? ""}
                 className="input"
               />
             </label>
@@ -169,8 +167,7 @@ export default async function LocationsPage({
               <span className="label">Parent</span>
               <select
                 name="parent_id"
-                defaultValue={editing?.parent_id ?? parent ?? ""}
-                disabled={!!editing}
+                defaultValue={parent ?? ""}
                 className="input select"
               >
                 <option value="">— top level —</option>
@@ -182,9 +179,7 @@ export default async function LocationsPage({
               </select>
             </label>
             <div className="form-actions">
-              <button className="btn-primary">
-                {editing ? "Save" : "Add location"}
-              </button>
+              <button className="btn-primary">Add location</button>
             </div>
           </form>
         </section>
