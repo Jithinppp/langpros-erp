@@ -31,7 +31,7 @@ export default function ConfirmAction({
   confirmLabel?: string;
   danger?: boolean;
   /** Show this toast with the action's returned item name, without a redirect. */
-  toast?: "gear-removed" | "tech-removed";
+  toast?: "gear-removed" | "tech-removed" | "removed";
   children?: ReactNode;
 }) {
   const router = useRouter();

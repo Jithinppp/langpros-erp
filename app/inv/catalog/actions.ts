@@ -38,10 +38,12 @@ export async function createCategory(formData: FormData) {
   redirect(`/inv/catalog?ok=${encodeURIComponent(`Category saved · ${name}`)}`);
 }
 
-export async function deleteCategory(formData: FormData) {
+export async function deleteCategory(
+  formData: FormData,
+): Promise<{ error?: string; receipt?: string }> {
   const supabase = await createServerClient();
   const id = text(formData, "id");
-  if (!id) return;
+  if (!id) return { error: "Missing category." };
   const { data: existing } = await supabase
     .from("categories")
     .select("name")
@@ -51,9 +53,10 @@ export async function deleteCategory(formData: FormData) {
   const { error } = await supabase.from("categories").delete().eq("id", id);
   if (error) {
     logServerError("catalog.deleteCategory", error);
-    fail("Could not delete the category. Models or assets may still use it.");
+    return { error: "Could not delete the category. Models or assets may still use it." };
   }
-  redirect(`/inv/catalog?ok=${encodeURIComponent(`Category removed · ${catName}`)}`);
+  revalidatePath("/inv/catalog");
+  return { receipt: catName };
 }
 
 // --- models ---
@@ -130,11 +133,12 @@ export async function updateModel(
   return {};
 }
 
-export async function deleteModel(formData: FormData) {
+export async function deleteModel(
+  formData: FormData,
+): Promise<{ error?: string; receipt?: string }> {
   const supabase = await createServerClient();
   const id = text(formData, "id");
-  const categoryId = text(formData, "category_id");
-  if (!id) return;
+  if (!id) return { error: "Missing model." };
   const { data: existing } = await supabase
     .from("models")
     .select("name")
@@ -144,10 +148,8 @@ export async function deleteModel(formData: FormData) {
   const { error } = await supabase.from("models").delete().eq("id", id);
   if (error) {
     logServerError("catalog.deleteModel", error);
-    fail(
-      "Could not delete the model. Assets may still use it.",
-      `/inv/catalog?category=${categoryId}`,
-    );
+    return { error: "Could not delete the model. Assets may still use it." };
   }
-  redirect(`/inv/catalog?category=${categoryId}&ok=${encodeURIComponent(`Model removed · ${modelName}`)}`);
+  revalidatePath("/inv/catalog");
+  return { receipt: modelName };
 }

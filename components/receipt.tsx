@@ -28,9 +28,10 @@ type Tone =
   | "gear"
   | "gear-removed"
   | "tech"
-  | "tech-removed";
+  | "tech-removed"
+  | "removed";
 type Toast = { tone: Tone; message: string };
-type Icon = "check" | "cross" | "gear" | "hat";
+type Icon = "check" | "cross" | "gear" | "hat" | "trash";
 
 function push(tone: Tone, message: string) {
   window.dispatchEvent(
@@ -47,7 +48,10 @@ export function pushGearReceipt(item: string) {
 }
 
 // Confirm dialogs call this after a server action that did not navigate.
-export function pushNamedReceipt(tone: "gear-removed" | "tech-removed", message: string) {
+export function pushNamedReceipt(
+  tone: "gear-removed" | "tech-removed" | "removed",
+  message: string,
+) {
   push(tone, message);
 }
 
@@ -124,14 +128,16 @@ export default function ReceiptBanner() {
   if (!visible) return null;
 
   const tone = visible.tone;
-  const danger = tone === "error" || tone.endsWith("-removed");
+  const danger = tone === "error" || tone.endsWith("removed");
   const icon: Icon = tone.startsWith("gear")
     ? "gear"
     : tone.startsWith("tech")
       ? "hat"
       : tone === "error"
         ? "cross"
-        : "check";
+        : tone === "removed"
+          ? "trash"
+          : "check";
   const title =
     tone === "gear"
       ? "Added to gear list"
@@ -141,9 +147,11 @@ export default function ReceiptBanner() {
           ? "Added to crew"
           : tone === "tech-removed"
             ? "Removed from crew"
-            : tone === "error"
-              ? "Something went wrong"
-              : "Saved successfully";
+            : tone === "removed"
+              ? "Removed"
+              : tone === "error"
+                ? "Something went wrong"
+                : "Saved successfully";
   const tint = danger
     ? "#fff1f0_0%,#fff8f7_18%,#fff_40%"
     : "#e9f8f0_0%,#f7fcfa_18%,#fff_40%";
@@ -181,6 +189,12 @@ export default function ReceiptBanner() {
         ) : icon === "cross" ? (
           <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
             <path d="m7 7 10 10M17 7 7 17" />
+          </svg>
+        ) : icon === "trash" ? (
+          <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M3 6h18" />
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+            <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
           </svg>
         ) : (
           <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">

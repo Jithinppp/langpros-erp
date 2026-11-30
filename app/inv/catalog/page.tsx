@@ -1,4 +1,5 @@
 import { createServerClient } from "@/lib/supabase/server";
+import Link from "next/link";
 import {
   createCategory,
   deleteCategory,
@@ -67,7 +68,8 @@ function CatTree({
                       <path d="M9 6l6 6-6 6" />
                     </svg>
                   </span>
-                  <a
+                  <Link
+                    scroll={false}
                     href={`/inv/catalog?category=${node.id}`}
                     className={`flex flex-1 items-center justify-between gap-2 rounded-lg px-2 py-1 text-sm transition-colors ${
                       selected === node.id
@@ -85,16 +87,18 @@ function CatTree({
                         {node.code}
                       </span>
                     )}
-                  </a>
-                  <a
+                  </Link>
+                  <Link
+                    scroll={false}
                     href={`/inv/catalog?parent=${node.id}`}
                     title="Add subcategory"
                     className="rounded-lg px-2 py-1 text-sm text-muted transition-colors hover:bg-soft hover:text-ink"
                   >
                     +
-                  </a>
+                  </Link>
                   <ConfirmAction
                     action={deleteCategory}
+                    toast="removed"
                     hidden={{ id: node.id }}
                     trigger={<TrashIcon />}
                     triggerClassName="ml-auto inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-red-50 hover:text-red-600"
@@ -108,9 +112,10 @@ function CatTree({
             ) : (
               <div className="flex items-center gap-1">
                 <span className="inline-flex h-4 w-4 shrink-0" />
-                <a
+                <Link
+                  scroll={false}
                   href={`/inv/catalog?category=${node.id}`}
-                  className={`flex flex-1 items-center justify-between gap-2 rounded-lg px-2 py-1 text-sm transition-colors ${
+                  className={`flex flex-1 items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm transition-colors ${
                     selected === node.id
                       ? "bg-brand-soft font-medium text-brand"
                       : "text-ink hover:bg-soft"
@@ -126,16 +131,18 @@ function CatTree({
                       {node.code}
                     </span>
                   )}
-                </a>
-                <a
+                </Link>
+                <Link
+                  scroll={false}
                   href={`/inv/catalog?parent=${node.id}`}
                   title="Add subcategory"
                   className="rounded-lg px-2 py-1 text-sm text-muted transition-colors hover:bg-soft hover:text-ink"
                 >
                   +
-                </a>
+                </Link>
                 <ConfirmAction
                   action={deleteCategory}
+                  toast="removed"
                   hidden={{ id: node.id }}
                   trigger={<TrashIcon />}
                   triggerClassName="ml-auto inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-red-50 hover:text-red-600"
@@ -160,7 +167,7 @@ export default async function CatalogPage({
     parent?: string;
   }>;
 }) {
-  const { category, parent } = await searchParams;
+  const { category: categoryParam, parent } = await searchParams;
   const supabase = await createServerClient();
 
   const { data: categories } = await supabase
@@ -169,6 +176,10 @@ export default async function CatalogPage({
     .order("sort_order")
     .order("name");
   const tree = buildTree(categories ?? []);
+  // Ignore an id that no longer exists (e.g. the category was just deleted).
+  const category = categories?.some((cat) => cat.id === categoryParam)
+    ? categoryParam
+    : undefined;
   const categoryName =
     categories?.find((cat) => cat.id === category)?.name ?? "this category";
 
@@ -302,6 +313,7 @@ export default async function CatalogPage({
                         <ModelEditor model={model} categoryId={category} />
                         <ConfirmAction
                           action={deleteModel}
+                          toast="removed"
                           hidden={{ id: model.id, category_id: category }}
                           trigger={
                             <TrashIcon />
