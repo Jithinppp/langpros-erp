@@ -30,10 +30,20 @@ function entryStyle(log: LogEntry): { label: string; className: string } {
 export default async function AuditPage({
   searchParams,
 }: {
-  searchParams: Promise<{ entity?: string }>;
+  searchParams: Promise<{ entity?: string; page?: string }>;
 }) {
-  const { entity } = await searchParams;
-  const logs = await getLog(100, entity);
+  const { entity, page } = await searchParams;
+  const PAGE = 100;
+  const current = Math.max(1, Number(page) || 1);
+  const logs = await getLog(PAGE, entity, (current - 1) * PAGE);
+
+  const href = (target: number) => {
+    const params = new URLSearchParams();
+    if (entity) params.set("entity", entity);
+    if (target > 1) params.set("page", String(target));
+    const query = params.toString();
+    return `/inv/audit${query ? `?${query}` : ""}`;
+  };
 
   return (
     <div className="space-y-6">
@@ -120,6 +130,23 @@ export default async function AuditPage({
           </table>
         </div>
       </section>
+
+      {(current > 1 || logs.length === PAGE) && (
+        <div className="flex items-center justify-between">
+          {current > 1 ? (
+            <a href={href(current - 1)} className="btn-ghost">
+              ← Newer
+            </a>
+          ) : (
+            <span />
+          )}
+          {logs.length === PAGE && (
+            <a href={href(current + 1)} className="btn-ghost">
+              Older →
+            </a>
+          )}
+        </div>
+      )}
     </div>
   );
 }

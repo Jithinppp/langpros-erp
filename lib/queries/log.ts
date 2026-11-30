@@ -25,6 +25,7 @@ export const LOG_ENTITIES = [
 export async function getLog(
   limit = 100,
   entity?: string,
+  offset = 0,
 ): Promise<LogRow[]> {
   const supabase = await createServerClient();
   let query = supabase
@@ -32,7 +33,8 @@ export async function getLog(
     .select("*")
     .not("entity", "in", `("${PROJECT_ENTITIES.join('","')}")`)
     .order("created_at", { ascending: false })
-    .limit(limit);
+    .order("id")
+    .range(offset, offset + limit - 1);
   if (entity) query = query.eq("entity", entity);
 
   const { data } = await query;
