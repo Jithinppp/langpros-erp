@@ -11,7 +11,7 @@ import { windowsOverlap, validateProjectDates } from "@/lib/schedule";
 import { kitFamily } from "@/lib/kits";
 import { companyDay } from "@/lib/when";
 import { logServerError, friendlyDbError } from "@/lib/errors";
-import { text } from "@/lib/validate";
+import { text, dateTime, ValidationError } from "@/lib/validate";
 import {
   clientFormSchema,
   parseContacts,
@@ -32,6 +32,42 @@ function fail(message: string, path = "/pm/new"): never {
   redirect(`${path}?error=${encodeURIComponent(message)}`);
 }
 
+const PROJECT_DATE_FIELDS = [
+  ["load_in_date", "Load-in"],
+  ["load_out_date", "Load-out"],
+  ["event_start_date", "Event start"],
+  ["event_end_date", "Event end"],
+] as const;
+
+type ProjectDates = {
+  load_in_date: string | null;
+  load_out_date: string | null;
+  event_start_date: string | null;
+  event_end_date: string | null;
+};
+
+// Format check first, so a garbage value never reaches Postgres. A blank
+// optional field is null.
+function readProjectDates(
+  formData: FormData,
+): ProjectDates | { error: string; field: string } {
+  const out: ProjectDates = {
+    load_in_date: null,
+    load_out_date: null,
+    event_start_date: null,
+    event_end_date: null,
+  };
+  for (const [key, label] of PROJECT_DATE_FIELDS) {
+    try {
+      out[key] = dateTime(formData, key, label);
+    } catch (e) {
+      if (e instanceof ValidationError) return { field: key, error: e.message };
+      throw e;
+    }
+  }
+  return out;
+}
+
 // Job numbers are date + per-day counter, assigned by the database.
 export async function createProject(
   _prev: FormState,
@@ -43,17 +79,16 @@ export async function createProject(
   }
   const supabase = await createServerClient();
 
-  const loadIn = text(formData, "load_in_date", 16);
-  const loadOut = text(formData, "load_out_date", 16);
-  const eventStart = text(formData, "event_start_date", 16);
-  const eventEnd = text(formData, "event_end_date", 16);
-  // Same rules the live form runs, one shared source.
-  const dateErrors = validateProjectDates({
-    event_start_date: eventStart,
-    event_end_date: eventEnd,
+  const dates = readProjectDates(formData);
+  if ("error" in dates) return dates;
+  const {
     load_in_date: loadIn,
     load_out_date: loadOut,
-  });
+    event_start_date: eventStart,
+    event_end_date: eventEnd,
+  } = dates;
+  // Same rules the live form runs, one shared source.
+  const dateErrors = validateProjectDates(dates);
   const firstDateError = Object.entries(dateErrors)[0];
   if (firstDateError) {
     return { field: firstDateError[0], error: firstDateError[1] };
@@ -190,18 +225,23 @@ export async function updateProject(
     }
   }
 
-  const loadIn = formData.has("load_in_date")
-    ? text(formData, "load_in_date", 16)
-    : undefined;
-  const loadOut = formData.has("load_out_date")
-    ? text(formData, "load_out_date", 16)
-    : undefined;
-  const eventStart = formData.has("event_start_date")
-    ? text(formData, "event_start_date", 16)
-    : undefined;
-  const eventEnd = formData.has("event_end_date")
-    ? text(formData, "event_end_date", 16)
-    : undefined;
+  const dates: Record<string, string | null | undefined> = {};
+  for (const [key, label] of PROJECT_DATE_FIELDS) {
+    if (!formData.has(key)) {
+      dates[key] = undefined;
+      continue;
+    }
+    try {
+      dates[key] = dateTime(formData, key, label);
+    } catch (e) {
+      if (e instanceof ValidationError) return { field: key, error: e.message };
+      throw e;
+    }
+  }
+  const loadIn = dates.load_in_date;
+  const loadOut = dates.load_out_date;
+  const eventStart = dates.event_start_date;
+  const eventEnd = dates.event_end_date;
   // Same rules the live form runs, one shared source.
   const dateErrors = validateProjectDates({
     event_start_date: eventStart,
@@ -528,6 +568,31 @@ async function committedOnWindowFor(
   );
 }
 
+// Anything currently checked out on this project: a scanned asset/unit, or a
+// confirmed count for a model. The plan must not change under gear that is
+// already physically out.
+async function hasOpenCheckout(
+  supabase: Awaited<ReturnType<typeof createServerClient>>,
+  projectId: string,
+  line: { asset_id: string | null; model_id: string | null },
+): Promise<boolean> {
+  const { data } = await supabase
+    .from("checkouts")
+    .select("asset_id, model_id, numbered_units(model_id)")
+    .eq("project_id", projectId)
+    .is("checked_in_at", null);
+  return ((data ?? []) as unknown as {
+    asset_id: string | null;
+    model_id: string | null;
+    numbered_units: { model_id: string | null } | null;
+  }[]).some((row) =>
+    line.asset_id
+      ? row.asset_id === line.asset_id
+      : row.model_id === line.model_id ||
+        row.numbered_units?.model_id === line.model_id,
+  );
+}
+
 // One line = one asset (serialized, kit, bulk with a count) or one model
 // count (numbered units, or subrented bulk). Own lines must fit the window;
 // subrent lines bypass every availability rule.
@@ -621,10 +686,19 @@ export async function addProjectLine(
   if (assetId && !subrent) {
     const { data: asset } = await supabase
       .from("assets")
-      .select("id, parent_kit_id, kind, quantity")
+      .select("id, parent_kit_id, kind, quantity, status")
       .eq("id", assetId)
       .single();
     if (!asset) return { error: "That asset was not found." };
+    if (
+      asset.status === "in_repair" ||
+      asset.status === "missing" ||
+      asset.status === "retired"
+    ) {
+      return {
+        error: `That asset is ${asset.status.replace("_", " ")} and cannot be booked.`,
+      };
+    }
 
     if (asset.kind === "serialized" || asset.kind === "kit") {
       // The clash check sees through the whole kit tree both ways: booking a
@@ -669,11 +743,14 @@ export async function addProjectLine(
   }
 
   if (modelId && !subrent) {
-    // Numbered units: active count minus overlapping commitments.
+    // Numbered units: bookable count minus overlapping commitments. Units in
+    // repair, missing or retired never count; checked-out ones may return in
+    // time for a later window.
     const { count: own } = await supabase
       .from("numbered_units")
       .select("id", { head: true, count: "exact" })
       .eq("model_id", modelId)
+      .in("status", ["available", "checked_out"])
       .is("deleted_at", null);
     const rows = await committedOnWindow("model", modelId);
     const committed = rows.reduce((sum, row) => sum + row.quantity, 0);
@@ -766,6 +843,16 @@ export async function updateProjectLine(
     return { error: "That project is completed or cancelled." };
   }
 
+  if (
+    quantity !== line.quantity &&
+    (await hasOpenCheckout(supabase, projectId, line))
+  ) {
+    return {
+      field: "quantity",
+      error: "Check the gear back in before changing the quantity.",
+    };
+  }
+
   const notes = text(formData, "notes", 200);
 
   if (line.asset_id && !line.subrent) {
@@ -805,6 +892,7 @@ export async function updateProjectLine(
       .from("numbered_units")
       .select("id", { head: true, count: "exact" })
       .eq("model_id", line.model_id)
+      .in("status", ["available", "checked_out"])
       .is("deleted_at", null);
     const rows = await committedOnWindowFor(
       supabase,
@@ -850,10 +938,31 @@ export async function removeProjectLine(formData: FormData): Promise<FormState> 
 
   const { data: line } = await supabase
     .from("project_items")
-    .select("assets(name, asset_tag, models(name)), models(name, make)")
+    .select(
+      "asset_id, model_id, assets(name, asset_tag, models(name)), models(name, make)",
+    )
     .eq("id", id)
     .eq("project_id", projectId)
     .maybeSingle();
+
+  const { data: project } = await supabase
+    .from("projects")
+    .select("status")
+    .eq("id", projectId)
+    .single();
+  if (project && !active(project)) {
+    return { error: "That project is completed or cancelled." };
+  }
+  if (
+    line &&
+    (await hasOpenCheckout(supabase, projectId, {
+      asset_id: line.asset_id,
+      model_id: line.model_id,
+    }))
+  ) {
+    return { error: "Check the gear back in before removing this line." };
+  }
+
   const asset = line?.assets;
   const model = line?.models;
   const item =

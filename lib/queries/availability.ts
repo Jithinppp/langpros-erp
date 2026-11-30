@@ -1,6 +1,8 @@
 import { createServerClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { windowsOverlap } from "@/lib/schedule";
+import { companyDay } from "@/lib/when";
+import { freeStock } from "@/lib/availability";
 import type { ProjectStatus } from "@/lib/types";
 
 export type AvailabilityClaim = {
@@ -16,6 +18,8 @@ export type AvailabilityRow = {
   label: string;
   make: string | null;
   total: number;
+  /** Owned units that cannot be booked: in repair, missing or retired. */
+  unavailable: number;
   outNow: number;
   claims: AvailabilityClaim[];
   free: number;
@@ -89,14 +93,27 @@ export async function getAvailability(
   const matches = (label: string) =>
     !cleanQ || label.toLowerCase().includes(cleanQ.toLowerCase());
 
-  const totals = new Map<string, { total: number; outNow: number }>();
+  const totals = new Map<
+    string,
+    { total: number; unavailable: number; outNow: number }
+  >();
   for (const row of unitRows.data) {
     if (!row.model_id) continue;
-    const stat = totals.get(row.model_id) ?? { total: 0, outNow: 0 };
+    const stat =
+      totals.get(row.model_id) ?? { total: 0, unavailable: 0, outNow: 0 };
     stat.total += 1;
     if (row.status === "checked_out") stat.outNow += 1;
+    else if (
+      row.status === "in_repair" ||
+      row.status === "missing" ||
+      row.status === "retired"
+    )
+      stat.unavailable += 1;
     totals.set(row.model_id, stat);
   }
+
+  const today = companyDay();
+  const includesToday = from <= today && today <= to;
 
   const unitStats = modelRows
     .filter((model) =>
@@ -105,6 +122,7 @@ export async function getAvailability(
     .map((model) => ({
       model,
       total: totals.get(model.id)?.total ?? 0,
+      unavailable: totals.get(model.id)?.unavailable ?? 0,
       outNow: totals.get(model.id)?.outNow ?? 0,
     }));
 
@@ -186,15 +204,23 @@ export async function getAvailability(
   for (const stat of unitStats) {
     if (stat.total === 0) continue;
     const claims = modelClaimMap.get(stat.model.id) ?? [];
+    const claimed = claims.reduce((sum, claim) => sum + claim.quantity, 0);
     rows.push({
       id: stat.model.id,
       kind: "units",
       label: stat.model.name,
       make: stat.model.make,
       total: stat.total,
+      unavailable: stat.unavailable,
       outNow: stat.outNow,
       claims,
-      free: stat.total - claims.reduce((sum, claim) => sum + claim.quantity, 0),
+      free: freeStock(
+        stat.total,
+        stat.unavailable,
+        claimed,
+        stat.outNow,
+        includesToday,
+      ),
     });
   }
 
@@ -207,6 +233,7 @@ export async function getAvailability(
       label: bulk.name ?? "Bulk item",
       make: bulk.models?.make ?? null,
       total: bulk.quantity ?? 0,
+      unavailable: 0,
       outNow: 0,
       claims,
       free: (bulk.quantity ?? 0) - claims.reduce((sum, c) => sum + c.quantity, 0),

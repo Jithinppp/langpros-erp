@@ -114,12 +114,12 @@ function editableFields(formData: FormData, kind: AssetKind) {
       kind === "serialized" ? text(formData, "serial_number", 80) : null,
     quantity:
       kind === "bulk"
-        ? (number(formData, "quantity", "Quantity", { min: 0, max: 100000 }) ??
+        ? (number(formData, "quantity", "Quantity", { min: 0, max: 100000, integer: true }) ??
           0)
         : 1,
     min_stock:
       kind === "bulk"
-        ? (number(formData, "min_stock", "Min stock", { min: 0, max: 100000 }) ??
+        ? (number(formData, "min_stock", "Min stock", { min: 0, max: 100000, integer: true }) ??
           0)
         : 0,
     status: oneOf<AssetStatus>(

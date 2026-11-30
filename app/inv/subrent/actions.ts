@@ -25,6 +25,7 @@ export async function createSubrentItem(
     const quantity = number(formData, "quantity", "Quantity", {
       min: 1,
       max: 100000,
+      integer: true,
     });
     if (quantity === null) throw new ValidationError("Quantity is required.");
     const rentalRate = number(formData, "rental_rate", "Rental rate", {
@@ -78,6 +79,7 @@ export async function updateSubrentItem(
     const quantity = number(formData, "quantity", "Quantity", {
       min: 1,
       max: 100000,
+      integer: true,
     });
     if (quantity === null) throw new ValidationError("Quantity is required.");
     const rentalRate = number(formData, "rental_rate", "Rental rate", {

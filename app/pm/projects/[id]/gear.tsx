@@ -204,6 +204,7 @@ export default async function GearSection({
             .from("numbered_units")
             .select("model_id")
             .in("model_id", modelLineIds)
+            .in("status", ["available", "checked_out"])
             .is("deleted_at", null)
             .order("id")
             .range(from, to),
@@ -461,6 +462,7 @@ export default async function GearSection({
         .from("numbered_units")
         .select("id", { head: true, count: "exact" })
         .eq("model_id", model.id)
+        .in("status", ["available", "checked_out"])
         .is("deleted_at", null);
       const used = ((committed ?? []) as {
         model_id: string;
@@ -608,6 +610,13 @@ export default async function GearSection({
       {isPM && !frozen && (
         <section className="card">
           <h2 className="card-title mb-3">Add gear</h2>
+
+          {!project.load_in_date && !project.load_out_date && (
+            <p className="mb-3 rounded-lg border border-amber-100 bg-amber-50 px-3 py-2 text-xs text-amber-700">
+              This project has no dates yet, so double-booking checks are
+              skipped. Add a load-in and load-out in Details first.
+            </p>
+          )}
 
           <GearFilters
             projectId={project.id}

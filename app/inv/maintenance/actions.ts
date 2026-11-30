@@ -47,7 +47,7 @@ export async function createSchedule(
       "monthly",
     );
     const interval =
-      number(formData, "interval", "Every (n)", { min: 1, max: 365 }) ?? 1;
+      number(formData, "interval", "Every (n)", { min: 1, max: 365, integer: true }) ?? 1;
     const explicit = date(formData, "next_due_date", "First due");
     const nextDue =
       explicit ??
@@ -148,7 +148,7 @@ export async function updateSchedule(formData: FormData) {
       "monthly",
     );
     const interval =
-      number(formData, "interval", "Every (n)", { min: 1, max: 365 }) ?? 1;
+      number(formData, "interval", "Every (n)", { min: 1, max: 365, integer: true }) ?? 1;
     const explicit = date(formData, "next_due_date", "Next due");
     const nextDue =
       explicit ??

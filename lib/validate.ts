@@ -30,7 +30,13 @@ export function number(
   form: FormData,
   key: string,
   label: string,
-  opts: { min?: number; max?: number; required?: boolean } = {},
+  opts: {
+    min?: number;
+    max?: number;
+    required?: boolean;
+    /** The column is an integer, so 2.5 would fail at the database. */
+    integer?: boolean;
+  } = {},
 ): number | null {
   const value = text(form, key, 32);
   if (value === null) {
@@ -40,6 +46,9 @@ export function number(
   const parsed = Number(value);
   if (!Number.isFinite(parsed)) {
     throw new ValidationError(`${label} must be a number.`);
+  }
+  if (opts.integer && !Number.isInteger(parsed)) {
+    throw new ValidationError(`${label} must be a whole number.`);
   }
   if (opts.min !== undefined && parsed < opts.min) {
     throw new ValidationError(`${label} must be ${opts.min} or more.`);
@@ -71,6 +80,39 @@ export function date(
     parsed.toISOString().slice(0, 10) !== value
   ) {
     throw new ValidationError(`${label} must be a valid date.`);
+  }
+  return value;
+}
+
+// Project dates come from datetime-local inputs: YYYY-MM-DDTHH:mm(:ss). The
+// ordering checks compare strings, so the shape has to be enforced here.
+export function dateTime(
+  form: FormData,
+  key: string,
+  label: string,
+  required = false,
+): string | null {
+  const value = text(form, key, 19);
+  if (value === null) {
+    if (required) throw new ValidationError(`${label} is required.`);
+    return null;
+  }
+  const match = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(value);
+  const valid =
+    match &&
+    (() => {
+      const [, day, hh, mm, ss] = match;
+      const parsed = new Date(`${day}T00:00:00Z`);
+      return (
+        !Number.isNaN(parsed.getTime()) &&
+        parsed.toISOString().slice(0, 10) === day &&
+        Number(hh) <= 23 &&
+        Number(mm) <= 59 &&
+        (ss === undefined || Number(ss) <= 59)
+      );
+    })();
+  if (!valid) {
+    throw new ValidationError(`${label} must be a valid date and time.`);
   }
   return value;
 }

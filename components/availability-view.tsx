@@ -132,6 +132,11 @@ export default async function AvailabilityView({
                     </td>
                     <td className="px-4 py-3 text-right font-mono text-muted">
                       {row.total.toLocaleString()}
+                      {row.unavailable > 0 && (
+                        <span className="block text-xs text-amber-700">
+                          {row.unavailable.toLocaleString()} unavailable
+                        </span>
+                      )}
                       {committed > 0 && (
                         <span className="block text-xs text-muted">
                           −{committed.toLocaleString()} claimed

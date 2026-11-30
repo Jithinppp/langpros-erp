@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   ValidationError,
   date,
+  dateTime,
   email,
   number,
   oneOf,
@@ -38,6 +39,15 @@ describe("number", () => {
     expect(number(form({ qty: "12.5" }), "qty", "Quantity")).toBe(12.5);
   });
 
+  it("rejects fractions when the column is an integer", () => {
+    expect(() =>
+      number(form({ qty: "2.5" }), "qty", "Quantity", { integer: true }),
+    ).toThrow("Quantity must be a whole number.");
+    expect(number(form({ qty: "3" }), "qty", "Quantity", { integer: true })).toBe(
+      3,
+    );
+  });
+
   it("rejects non-numbers and out-of-range values", () => {
     expect(() => number(form({ qty: "abc" }), "qty", "Quantity")).toThrow(
       "Quantity must be a number.",
@@ -65,6 +75,27 @@ describe("date", () => {
     expect(() =>
       date(form({ d: "2026-02-31" }), "d", "Purchase date"),
     ).toThrow("Purchase date must be a valid date.");
+  });
+});
+
+describe("dateTime", () => {
+  it("accepts datetime-local values and rejects garbage", () => {
+    expect(
+      dateTime(form({ d: "2026-11-28T14:00" }), "d", "Load-in"),
+    ).toBe("2026-11-28T14:00");
+    expect(
+      dateTime(form({ d: "2026-11-28T14:00:30" }), "d", "Load-in"),
+    ).toBe("2026-11-28T14:00:30");
+    expect(() => dateTime(form({ d: "2026-11-28" }), "d", "Load-in")).toThrow(
+      "Load-in must be a valid date and time.",
+    );
+    expect(() =>
+      dateTime(form({ d: "2026-02-31T09:00" }), "d", "Load-in"),
+    ).toThrow("Load-in must be a valid date and time.");
+    expect(() =>
+      dateTime(form({ d: "2026-11-28T25:00" }), "d", "Load-in"),
+    ).toThrow("Load-in must be a valid date and time.");
+    expect(dateTime(form({}), "d", "Load-in")).toBe(null);
   });
 });
 
