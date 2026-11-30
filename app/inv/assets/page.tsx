@@ -5,8 +5,9 @@ import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import StatusBadge from "@/components/status-badge";
 import AssetCsv from "@/components/asset-csv";
 import AssetFilterBar from "@/components/asset-filter-bar";
-import { assetFiltersHref } from "@/lib/asset-filters";
+import { assetFiltersHref, type AssetFilters } from "@/lib/asset-filters";
 import { locationFilter } from "@/lib/locations";
+import { categoryScope } from "@/lib/categories";
 import { isLowStock } from "@/lib/stock";
 import { PlusIcon } from "@/components/icons";
 import {
@@ -50,6 +51,8 @@ export default async function AssetsPage({
     low?: string;
     location?: string;
     q?: string;
+    category?: string;
+    model?: string;
   }>;
 }) {
   const {
@@ -58,6 +61,8 @@ export default async function AssetsPage({
     low: lowParam,
     location: locationParam,
     q,
+    category: categoryParam,
+    model: modelParam,
   } = await searchParams;
   const supabase = await createServerClient();
 
@@ -81,9 +86,36 @@ export default async function AssetsPage({
       ? locationParam
       : undefined;
 
-  const filter = { kind, status, low, location, q };
+  const { data: categoryData } = await supabase
+    .from("categories")
+    .select("id, parent_id, name")
+    .order("name");
+  const categories = categoryData ?? [];
+
+  const { data: modelData } = await supabase
+    .from("models")
+    .select("id, name, make, category_id")
+    .order("name");
+  const models = modelData ?? [];
+
+  const category = categories.some((cat) => cat.id === categoryParam)
+    ? categoryParam
+    : undefined;
+  const model = models.some((item) => item.id === modelParam)
+    ? modelParam
+    : undefined;
+
+  const filter: AssetFilters = {
+    kind,
+    status,
+    low,
+    location,
+    q,
+    category,
+    model,
+  };
   const hasFilters = Boolean(
-    q?.trim() || kind || status || low || location,
+    q?.trim() || kind || status || low || location || category || model,
   );
 
   let query = supabase
@@ -111,14 +143,28 @@ export default async function AssetsPage({
   if (location === "none") query = query.is("location_id", null);
   else if (location) query = query.in("location_id", locations.ids(location));
 
+  // A category filter covers its subcategories: scope to every model filed
+  // under the branch, then match assets on those models.
+  if (category) {
+    const scope = categoryScope(categories, category);
+    const modelIds = models
+      .filter((item) => item.category_id && scope.includes(item.category_id))
+      .map((item) => item.id);
+    query = query.in(
+      "model_id",
+      modelIds.length > 0
+        ? modelIds
+        : ["00000000-0000-0000-0000-000000000000"],
+    );
+  }
+  if (model) query = query.eq("model_id", model);
+
   if (cleanQ) {
     // Model names are matched via their ids; PostgREST won't filter parents on a
     // joined column.
-    const { data: modelHits } = await supabase
-      .from("models")
-      .select("id")
-      .ilike("name", `%${cleanQ}%`);
-    const modelIds = (modelHits ?? []).map((model) => model.id);
+    const modelIds = models
+      .filter((item) => item.name.toLowerCase().includes(cleanQ.toLowerCase()))
+      .map((item) => item.id);
 
     query = query.or(
       [
@@ -213,6 +259,8 @@ export default async function AssetsPage({
             key={assetFiltersHref(filter)}
             initial={filter}
             locations={locations.options}
+            categories={categories}
+            models={models}
           />
         </div>
 

@@ -4,8 +4,13 @@ export type CategoryOption = { id: string; name: string; path: string };
 
 // Flat list of categories with their full path ("Audio / Microphones"),
 // for pickers and filters. Guards against cycles with `seen`.
-export function categoryOptions(categories: Category[]): CategoryOption[] {
-  const byParent = new Map<string | null, Category[]>();
+export function categoryOptions(
+  categories: Pick<Category, "id" | "parent_id" | "name">[],
+): CategoryOption[] {
+  const byParent = new Map<
+    string | null,
+    Pick<Category, "id" | "parent_id" | "name">[]
+  >();
   for (const cat of categories) {
     const list = byParent.get(cat.parent_id) ?? [];
     list.push(cat);

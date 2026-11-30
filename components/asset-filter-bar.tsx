@@ -10,7 +10,8 @@ import {
   type AssetFilterChange,
   type AssetFilters,
 } from "@/lib/asset-filters";
-import type { AssetKind, AssetStatus } from "@/lib/types";
+import { categoryOptions, categoryScope } from "@/lib/categories";
+import type { AssetKind, AssetStatus, Category } from "@/lib/types";
 
 const STATUSES: { value: AssetStatus | ""; label: string }[] = [
   { value: "", label: "All statuses" },
@@ -38,9 +39,18 @@ const STOCK = [
 export default function AssetFilterBar({
   initial,
   locations,
+  categories,
+  models,
 }: {
   initial: AssetFilters;
   locations: { id: string; label: string }[];
+  categories: Pick<Category, "id" | "parent_id" | "name">[];
+  models: {
+    id: string;
+    name: string;
+    make: string | null;
+    category_id: string | null;
+  }[];
 }) {
   const router = useRouter();
   const [filters, setFilters] = useState(initial);
@@ -49,8 +59,20 @@ export default function AssetFilterBar({
       filters.kind ||
       filters.status ||
       filters.low ||
-      filters.location,
+      filters.location ||
+      filters.category ||
+      filters.model,
   );
+
+  const categoryList = categoryOptions(categories);
+  const scope = filters.category
+    ? categoryScope(categories, filters.category)
+    : null;
+  const modelList = scope
+    ? models.filter(
+        (item) => item.category_id && scope.includes(item.category_id),
+      )
+    : models;
 
   const apply = (change: AssetFilterChange) => {
     const merged = applyAssetFilter(filters, change);
@@ -92,6 +114,36 @@ export default function AssetFilterBar({
         {KINDS.map((option) => (
           <option key={option.value || "all"} value={option.value}>
             {option.label}
+          </option>
+        ))}
+      </select>
+
+      <select
+        aria-label="Filter by category"
+        value={filters.category ?? ""}
+        onChange={(event) =>
+          apply({ category: event.target.value || undefined })
+        }
+        className="input select col-span-2 w-full sm:col-auto sm:w-56"
+      >
+        <option value="">All categories</option>
+        {categoryList.map((option) => (
+          <option key={option.id} value={option.id}>
+            {option.path}
+          </option>
+        ))}
+      </select>
+
+      <select
+        aria-label="Filter by model"
+        value={filters.model ?? ""}
+        onChange={(event) => apply({ model: event.target.value || undefined })}
+        className="input select col-span-2 w-full sm:col-auto sm:w-56"
+      >
+        <option value="">All models</option>
+        {modelList.map((item) => (
+          <option key={item.id} value={item.id}>
+            {[item.make, item.name].filter(Boolean).join(" ")}
           </option>
         ))}
       </select>
@@ -146,6 +198,12 @@ export default function AssetFilterBar({
           {filters.low && <input type="hidden" name="low" value="1" />}
           {filters.location && (
             <input type="hidden" name="location" value={filters.location} />
+          )}
+          {filters.category && (
+            <input type="hidden" name="category" value={filters.category} />
+          )}
+          {filters.model && (
+            <input type="hidden" name="model" value={filters.model} />
           )}
         </SearchBox>
         {hasFilters && (

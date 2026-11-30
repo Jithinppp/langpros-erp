@@ -7,6 +7,8 @@ const all = {
   status: "available" as const,
   low: false,
   location: "wh",
+  category: "audio",
+  model: "mic1",
 };
 
 describe("assetFiltersHref", () => {
@@ -16,7 +18,7 @@ describe("assetFiltersHref", () => {
 
   it("keeps every filter when one changes", () => {
     expect(assetFiltersHref(all)).toBe(
-      "/inv/assets?q=xlr&kind=bulk&status=available&location=wh",
+      "/inv/assets?q=xlr&kind=bulk&status=available&location=wh&category=audio&model=mic1",
     );
   });
 
@@ -48,5 +50,23 @@ describe("applyAssetFilter", () => {
         { location: "warehouse" },
       ),
     ).toEqual({ low: true, status: "checked_out", location: "warehouse" });
+  });
+
+  it("a new category drops a model from the old branch", () => {
+    expect(
+      applyAssetFilter(
+        { low: false, category: "audio", model: "mic1" },
+        { category: "video" },
+      ),
+    ).toEqual({ low: false, category: "video", model: undefined });
+  });
+
+  it("clearing the category keeps the model", () => {
+    expect(
+      applyAssetFilter(
+        { low: false, category: "audio", model: "mic1" },
+        { category: undefined },
+      ),
+    ).toEqual({ low: false, category: undefined, model: "mic1" });
   });
 });

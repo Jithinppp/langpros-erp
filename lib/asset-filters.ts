@@ -6,12 +6,16 @@ export type AssetFilters = {
   status?: AssetStatus;
   low: boolean;
   location?: string;
+  category?: string;
+  model?: string;
 };
 
 export type AssetFilterChange =
   | { status: AssetStatus | undefined }
   | { kind: AssetKind | undefined }
   | { location: string | undefined }
+  | { category: string | undefined }
+  | { model: string | undefined }
   | { low: boolean };
 
 // Type and low stock are mutually exclusive: low stock is a bulk-only view, so
@@ -23,6 +27,8 @@ export function applyAssetFilter(
   const next = { ...filters, ...change };
   if ("kind" in change) next.low = false;
   if ("low" in change && change.low) next.kind = undefined;
+  // A category only lists its own models, so a model from another branch goes.
+  if ("category" in change && change.category) next.model = undefined;
   return next;
 }
 
@@ -35,6 +41,8 @@ export function assetFiltersHref(filters: AssetFilters): string {
   if (filters.status) params.set("status", filters.status);
   if (filters.low) params.set("low", "1");
   if (filters.location) params.set("location", filters.location);
+  if (filters.category) params.set("category", filters.category);
+  if (filters.model) params.set("model", filters.model);
   const query = params.toString();
   return query ? `/inv/assets?${query}` : "/inv/assets";
 }
