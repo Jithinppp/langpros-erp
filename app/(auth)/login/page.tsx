@@ -3,10 +3,14 @@
 import { useActionState } from "react";
 import OrgName from "@/components/org-name";
 import { orgName } from "@/lib/org";
-import { login } from "../actions";
+import { login, requestPasswordReset } from "../actions";
 
 export default function LoginPage() {
   const [state, formAction, pending] = useActionState(login, undefined);
+  const [resetState, resetAction, resetPending] = useActionState(
+    requestPasswordReset,
+    undefined,
+  );
 
   return (
     <div className="flex min-h-screen items-center justify-center px-4 py-10">
@@ -56,11 +60,50 @@ export default function LoginPage() {
           </button>
 
           {state?.error && (
-            <p className="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
+            <p
+              role="alert"
+              className="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700"
+            >
               {state.error}
             </p>
           )}
         </form>
+
+        <details className="mt-4 text-sm">
+          <summary className="cursor-pointer text-center text-muted hover:text-ink">
+            Forgot your password?
+          </summary>
+          <form action={resetAction} className="card mt-3 flex flex-col gap-3 p-5">
+            <p className="muted text-xs">
+              Enter your email and we&apos;ll send a reset link.
+            </p>
+            <input
+              name="email"
+              type="email"
+              required
+              autoComplete="email"
+              className="input"
+              placeholder="you@company.com"
+            />
+            <button
+              type="submit"
+              disabled={resetPending}
+              className="btn-ghost"
+            >
+              {resetPending ? "Sending…" : "Send reset link"}
+            </button>
+            {resetState?.sent && (
+              <p role="status" className="text-xs text-emerald-700">
+                If that email has an account, a reset link is on its way.
+              </p>
+            )}
+            {resetState?.error && (
+              <p role="alert" className="text-xs text-red-700">
+                {resetState.error}
+              </p>
+            )}
+          </form>
+        </details>
 
         <p className="mt-6 text-center text-[11px] text-muted">
           © 2026 {orgName}

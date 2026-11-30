@@ -1,5 +1,6 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import type { Role } from "@/lib/types";
@@ -51,4 +52,62 @@ export async function logout() {
   const supabase = await createServerClient();
   await supabase.auth.signOut();
   redirect("/login");
+}
+
+export type ResetState = { error?: string; sent?: boolean } | undefined;
+
+// Always reports success: telling a stranger "no such account" leaks who has
+// access. Supabase sends the link only when the address exists.
+export async function requestPasswordReset(
+  _prev: ResetState,
+  formData: FormData,
+): Promise<ResetState> {
+  let mail: string;
+  try {
+    mail = email(formData, "email");
+  } catch (e) {
+    if (e instanceof ValidationError) return { error: e.message };
+    throw e;
+  }
+
+  const supabase = await createServerClient();
+  const origin = (await headers()).get("origin") ?? "";
+  const { error } = await supabase.auth.resetPasswordForEmail(mail, {
+    redirectTo: `${origin}/reset-password`,
+  });
+  if (error) logServerError("auth.reset", error);
+  return { sent: true };
+}
+
+export async function updatePassword(
+  _prev: ResetState,
+  formData: FormData,
+): Promise<ResetState> {
+  let password: string;
+  let confirm: string;
+  try {
+    password = requiredText(formData, "password", "Password", 200);
+    confirm = requiredText(formData, "confirm", "Confirm password", 200);
+  } catch (e) {
+    if (e instanceof ValidationError) return { error: e.message };
+    throw e;
+  }
+  if (password.length < 8) {
+    return { error: "Use at least 8 characters." };
+  }
+  if (password !== confirm) {
+    return { error: "The passwords do not match." };
+  }
+
+  const supabase = await createServerClient();
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) {
+    logServerError("auth.updatePassword", error);
+    return {
+      error:
+        "Could not set the new password. The reset link may have expired — request a new one.",
+    };
+  }
+  // The recovery session is now a normal one; the root page sends each role home.
+  redirect("/");
 }
