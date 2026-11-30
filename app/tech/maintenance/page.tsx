@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createServerClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { companyDay, companyDayPlus, formatWhen } from "@/lib/when";
 
 type ScheduleRow = {
@@ -23,11 +24,15 @@ type RecordRow = {
 export default async function TechMaintenancePage() {
   const supabase = await createServerClient();
 
-  const [{ data: scheduleData }, { data: recordData }] = await Promise.all([
-    supabase
-      .from("maintenance_schedules")
-      .select("id, name, next_due_date, assets(id, asset_tag, name)")
-      .order("next_due_date"),
+  const [{ data: schedules }, { data: recordData }] = await Promise.all([
+    fetchAllRows<ScheduleRow>((from, to) =>
+      supabase
+        .from("maintenance_schedules")
+        .select("id, name, next_due_date, assets(id, asset_tag, name)")
+        .order("next_due_date")
+        .order("id")
+        .range(from, to),
+    ),
     supabase
       .from("maintenance_records")
       .select("id, type, date, description, performed_by, assets(id, asset_tag, name)")
@@ -35,7 +40,6 @@ export default async function TechMaintenancePage() {
       .limit(25),
   ]);
 
-  const schedules = (scheduleData ?? []) as ScheduleRow[];
   const records = (recordData ?? []) as RecordRow[];
   const today = companyDay();
   const horizon = companyDayPlus(30);

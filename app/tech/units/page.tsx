@@ -1,4 +1,5 @@
 import { createServerClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import SearchBox from "@/components/search-box";
 
 type UnitRow = {
@@ -38,8 +39,10 @@ export default async function TechUnitsPage({
     );
   }
 
-  const { data } = await query;
-  const rows = (data as unknown as UnitRow[]) ?? [];
+  const { data } = await fetchAllRows<UnitRow>((from, to) =>
+    query.range(from, to),
+  );
+  const rows = data;
 
   return (
     <div className="space-y-6">

@@ -1,4 +1,5 @@
 import { createServerClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import ConfirmAction from "@/components/confirm-action";
 import DetailEditModal, { AddModal } from "@/components/entity-modal";
 import SupplierFields from "@/components/supplier-fields";
@@ -18,11 +19,15 @@ export default async function SuppliersView({
 }) {
   const supabase = await createServerClient();
 
-  const { data } = await supabase
-    .from("suppliers")
-    .select("*")
-    .order("name");
-  const suppliers = (data ?? []) as Supplier[];
+  const { data } = await fetchAllRows<Supplier>((from, to) =>
+    supabase
+      .from("suppliers")
+      .select("*")
+      .order("name")
+      .order("id")
+      .range(from, to),
+  );
+  const suppliers = data;
 
   return (
     <div className="space-y-6">

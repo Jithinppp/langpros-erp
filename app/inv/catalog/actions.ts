@@ -53,7 +53,7 @@ export async function deleteCategory(
   const { error } = await supabase.from("categories").delete().eq("id", id);
   if (error) {
     logServerError("catalog.deleteCategory", error);
-    return { error: "Could not delete the category. Models or assets may still use it." };
+    return { error: "Could not delete the category. Subcategories, models or assets may still use it." };
   }
   revalidatePath("/inv/catalog");
   return { receipt: catName };

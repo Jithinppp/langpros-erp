@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createServerClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { AddModal } from "@/components/entity-modal";
 import CaseFields from "@/components/case-fields";
 import ConfirmAction from "@/components/confirm-action";
@@ -15,15 +16,36 @@ export default async function CasesPage() {
   const supabase = await createServerClient();
 
   const [{ data }, { data: unitData }, { data: locationData }] = await Promise.all([
-    supabase.from("unit_cases").select("*").order("code"),
-    supabase.from("numbered_units").select("case_id").is("deleted_at", null),
-    supabase.from("locations").select("id, name").order("name"),
+    fetchAllRows<UnitCase>((from, to) =>
+      supabase
+        .from("unit_cases")
+        .select("*")
+        .order("code")
+        .order("id")
+        .range(from, to),
+    ),
+    fetchAllRows<{ case_id: string | null }>((from, to) =>
+      supabase
+        .from("numbered_units")
+        .select("case_id")
+        .is("deleted_at", null)
+        .order("id")
+        .range(from, to),
+    ),
+    fetchAllRows<{ id: string; name: string }>((from, to) =>
+      supabase
+        .from("locations")
+        .select("id, name")
+        .order("name")
+        .order("id")
+        .range(from, to),
+    ),
   ]);
-  const cases = (data ?? []) as UnitCase[];
-  const locations = (locationData ?? []) as { id: string; name: string }[];
+  const cases = data;
+  const locations = locationData;
 
   const countByCase = new Map<string, number>();
-  for (const unit of (unitData ?? []) as { case_id: string | null }[]) {
+  for (const unit of unitData) {
     if (!unit.case_id) continue;
     countByCase.set(unit.case_id, (countByCase.get(unit.case_id) ?? 0) + 1);
   }

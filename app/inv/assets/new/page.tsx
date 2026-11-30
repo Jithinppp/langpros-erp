@@ -1,8 +1,9 @@
 import { createServerClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { categoryOptions } from "@/lib/categories";
 import AssetForm from "../form";
 import { createAsset } from "../actions";
-import type { AssetKind } from "@/lib/types";
+import type { AssetKind, Category } from "@/lib/types";
 
 export default async function NewAssetPage({
   searchParams,
@@ -14,9 +15,31 @@ export default async function NewAssetPage({
     kind === "kit" ? "kit" : "serialized";
   const supabase = await createServerClient();
   const [categories, locations, suppliers] = await Promise.all([
-    supabase.from("categories").select("*").order("sort_order").order("name"),
-    supabase.from("locations").select("id, name").order("name"),
-    supabase.from("suppliers").select("id, name").order("name"),
+    fetchAllRows<Category>((from, to) =>
+      supabase
+        .from("categories")
+        .select("*")
+        .order("sort_order")
+        .order("name")
+        .order("id")
+        .range(from, to),
+    ),
+    fetchAllRows<{ id: string; name: string }>((from, to) =>
+      supabase
+        .from("locations")
+        .select("id, name")
+        .order("name")
+        .order("id")
+        .range(from, to),
+    ),
+    fetchAllRows<{ id: string; name: string }>((from, to) =>
+      supabase
+        .from("suppliers")
+        .select("id, name")
+        .order("name")
+        .order("id")
+        .range(from, to),
+    ),
   ]);
 
   return (

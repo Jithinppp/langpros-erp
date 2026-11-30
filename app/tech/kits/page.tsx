@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createServerClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import StatusBadge from "@/components/status-badge";
 import type { AssetStatus } from "@/lib/types";
 
@@ -8,11 +9,28 @@ import type { AssetStatus } from "@/lib/types";
 export default async function TechKitsPage() {
   const supabase = await createServerClient();
   const [{ data: kits }, { data: children }] = await Promise.all([
-    supabase.from("assets").select("*").eq("kind", "kit").order("asset_tag"),
-    supabase
-      .from("assets")
-      .select("parent_kit_id")
-      .not("parent_kit_id", "is", null),
+    fetchAllRows<{
+      id: string;
+      asset_tag: string | null;
+      name: string | null;
+      status: AssetStatus;
+    }>((from, to) =>
+      supabase
+        .from("assets")
+        .select("id, asset_tag, name, status")
+        .eq("kind", "kit")
+        .order("asset_tag")
+        .order("id")
+        .range(from, to),
+    ),
+    fetchAllRows<{ parent_kit_id: string | null }>((from, to) =>
+      supabase
+        .from("assets")
+        .select("parent_kit_id")
+        .not("parent_kit_id", "is", null)
+        .order("id")
+        .range(from, to),
+    ),
   ]);
 
   const kitCounts = new Map<string, number>();

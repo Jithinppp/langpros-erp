@@ -1,4 +1,5 @@
 import { createServerClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import ConfirmAction from "@/components/confirm-action";
 import DetailEditModal, { AddModal } from "@/components/entity-modal";
 import ClientFields from "@/components/client-fields";
@@ -9,8 +10,15 @@ import { TrashIcon, PlusIcon } from "@/components/icons";
 export default async function ClientsPage() {
   const supabase = await createServerClient();
 
-  const { data } = await supabase.from("clients").select("*").order("name");
-  const clients = (data ?? []) as Client[];
+  const { data } = await fetchAllRows<Client>((from, to) =>
+    supabase
+      .from("clients")
+      .select("*")
+      .order("name")
+      .order("id")
+      .range(from, to),
+  );
+  const clients = data;
 
   return (
     <div className="space-y-6">

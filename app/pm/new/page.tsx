@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { getProfile } from "@/lib/auth";
 import ProjectForm from "@/components/project-form";
 import Link from "next/link";
@@ -16,12 +17,36 @@ export default async function NewProjectPage({
 
   const [{ data: clients }, { data: types }, { data: venues }] =
     await Promise.all([
-      supabase.from("clients").select("id, name").order("name"),
-      supabase.from("project_types").select("id, name, code").order("name"),
-      supabase
+      fetchAllRows<{ id: string; name: string }>((from, to) =>
+        supabase
+          .from("clients")
+          .select("id, name")
+          .order("name")
+          .order("id")
+          .range(from, to),
+      ),
+      fetchAllRows<{ id: string; name: string; code: string | null }>(
+        (from, to) =>
+          supabase
+            .from("project_types")
+            .select("id, name, code")
+            .order("name")
+            .order("id")
+            .range(from, to),
+      ),
+      fetchAllRows<{
+        id: string;
+        name: string;
+        address: string | null;
+        gmap_url: string | null;
+      }>((from, to) =>
+        supabase
           .from("venues")
           .select("id, name, address, gmap_url")
-          .order("name"),
+          .order("name")
+          .order("id")
+          .range(from, to),
+      ),
     ]);
 
   return (

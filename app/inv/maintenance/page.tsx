@@ -1,4 +1,5 @@
 import { createServerClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { companyDay } from "@/lib/when";
 import { AddModal } from "@/components/entity-modal";
 import {
@@ -34,10 +35,14 @@ export default async function MaintenancePage() {
   const today = companyDay();
 
   const [schedules, records] = await Promise.all([
-    supabase
-      .from("maintenance_schedules")
-      .select("*, assets(name, asset_tag)")
-      .order("next_due_date"),
+    fetchAllRows<ScheduleRow>((from, to) =>
+      supabase
+        .from("maintenance_schedules")
+        .select("*, assets(name, asset_tag)")
+        .order("next_due_date")
+        .order("id")
+        .range(from, to),
+    ),
     supabase
       .from("maintenance_records")
       .select("*, assets(name, asset_tag)")
@@ -45,7 +50,7 @@ export default async function MaintenancePage() {
       .limit(20),
   ]);
 
-  const all = (schedules.data as unknown as ScheduleRow[]) ?? [];
+  const all = schedules.data;
   const overdue = all.filter((s) => s.next_due_date && s.next_due_date <= today);
   const upcoming = all.filter(
     (s) => !s.next_due_date || s.next_due_date > today,

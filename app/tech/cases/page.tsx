@@ -1,4 +1,5 @@
 import { createServerClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import DetailEditModal from "@/components/entity-modal";
 
 type CaseRow = { id: string; code: string; name: string };
@@ -9,16 +10,25 @@ type UnitRow = { id: string; code: string; case_id: string | null };
 export default async function TechCasesPage() {
   const supabase = await createServerClient();
 
-  const [{ data: caseData }, { data: unitData }] = await Promise.all([
-    supabase.from("unit_cases").select("id, code, name").order("code"),
-    supabase
-      .from("numbered_units")
-      .select("id, code, case_id")
-      .is("deleted_at", null)
-      .order("code"),
+  const [{ data: cases }, { data: units }] = await Promise.all([
+    fetchAllRows<CaseRow>((from, to) =>
+      supabase
+        .from("unit_cases")
+        .select("id, code, name")
+        .order("code")
+        .order("id")
+        .range(from, to),
+    ),
+    fetchAllRows<UnitRow>((from, to) =>
+      supabase
+        .from("numbered_units")
+        .select("id, code, case_id")
+        .is("deleted_at", null)
+        .order("code")
+        .order("id")
+        .range(from, to),
+    ),
   ]);
-  const cases = (caseData ?? []) as CaseRow[];
-  const units = (unitData ?? []) as UnitRow[];
 
   const byCase = new Map<string, string[]>();
   for (const unit of units) {

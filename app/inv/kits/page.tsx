@@ -1,19 +1,40 @@
 import Link from "next/link";
 import { createServerClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import StatusBadge from "@/components/status-badge";
+import type { AssetStatus } from "@/lib/types";
+
+type KitRow = {
+  id: string;
+  asset_tag: string | null;
+  name: string | null;
+  status: AssetStatus;
+};
 
 export default async function KitsPage() {
   const supabase = await createServerClient();
   const [{ data: kits }, { data: children }] = await Promise.all([
-    supabase.from("assets").select("*").eq("kind", "kit").order("asset_tag"),
-    supabase
-      .from("assets")
-      .select("parent_kit_id")
-      .not("parent_kit_id", "is", null),
+    fetchAllRows<KitRow>((from, to) =>
+      supabase
+        .from("assets")
+        .select("id, asset_tag, name, status")
+        .eq("kind", "kit")
+        .order("asset_tag")
+        .order("id")
+        .range(from, to),
+    ),
+    fetchAllRows<{ parent_kit_id: string | null }>((from, to) =>
+      supabase
+        .from("assets")
+        .select("parent_kit_id")
+        .not("parent_kit_id", "is", null)
+        .order("id")
+        .range(from, to),
+    ),
   ]);
 
   const kitCounts = new Map<string, number>();
-  for (const child of children ?? []) {
+  for (const child of children) {
     if (!child.parent_kit_id) continue;
     kitCounts.set(
       child.parent_kit_id,
@@ -27,7 +48,7 @@ export default async function KitsPage() {
         <p className="section-label">Inventory</p>
         <h1 className="page-title mt-1">Kits</h1>
         <p className="muted mt-1">
-          {kits?.length ?? 0} {kits?.length === 1 ? "kit" : "kits"}
+          {kits.length} {kits.length === 1 ? "kit" : "kits"}
         </p>
       </div>
 
@@ -49,7 +70,7 @@ export default async function KitsPage() {
               </tr>
             </thead>
             <tbody className="row-divide">
-              {(kits ?? []).map((kit) => (
+              {kits.map((kit) => (
                 <tr key={kit.id} className="relative transition-colors hover:bg-soft/70">
                   <td className="td font-mono text-xs text-muted">
                     <Link
@@ -70,7 +91,7 @@ export default async function KitsPage() {
                   </td>
                 </tr>
               ))}
-              {(kits ?? []).length === 0 && (
+              {kits.length === 0 && (
                 <tr>
                   <td colSpan={4} className="px-4 py-10 text-center">
                     <p className="text-sm font-medium text-ink">No kits yet</p>

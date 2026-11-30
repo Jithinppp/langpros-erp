@@ -53,6 +53,12 @@ export async function assembleKit(formData: FormData) {
     if (child && child.kind === "bulk") {
       fail("Bulk items cannot go inside a kit.", `/inv/kits/${kitId}`);
     }
+    if (child && child.parent_kit_id && child.parent_kit_id !== kitId) {
+      fail(
+        "That item is already in another kit. Remove it there first.",
+        `/inv/kits/${kitId}`,
+      );
+    }
     if (child && child.status !== "available") {
       fail("Only available items can go into a kit.", `/inv/kits/${kitId}`);
     }
@@ -85,13 +91,23 @@ export async function removeFromKit(formData: FormData) {
     .eq("id", kitId)
     .single();
 
+  const { data: child } = await supabase
+    .from("assets")
+    .select("parent_kit_id")
+    .eq("id", childId)
+    .single();
+  if (child?.parent_kit_id !== kitId) {
+    fail("That item is not in this kit.", `/inv/kits/${kitId}`);
+  }
+
   const { error } = await supabase
     .from("assets")
     .update({
       parent_kit_id: null,
       location_id: kit?.location_id ?? null,
     })
-    .eq("id", childId);
+    .eq("id", childId)
+    .eq("parent_kit_id", kitId);
   if (error) {
     logServerError("kits.removeFromKit", error);
     fail("Could not remove the item from the kit.", `/inv/kits/${kitId}`);
@@ -108,9 +124,12 @@ export async function dismantleKit(formData: FormData) {
 
   const { data: kit } = await supabase
     .from("assets")
-    .select("location_id, status")
+    .select("location_id, status, kind")
     .eq("id", kitId)
     .single();
+  if (kit?.kind !== "kit") {
+    fail("That asset is not a kit.", `/inv/kits/${kitId}`);
+  }
   if (kit?.status === "checked_out") {
     fail("Check the kit back in before dismantling it.", `/inv/kits/${kitId}`);
   }

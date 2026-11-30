@@ -1,4 +1,5 @@
 import { createServerClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { getProfile } from "@/lib/auth";
 import ConfirmAction from "@/components/confirm-action";
 import DetailEditModal, { AddModal } from "@/components/entity-modal";
@@ -17,14 +18,25 @@ export default async function UtilsPage() {
   const isPM = profile?.role === "PM";
 
   const [{ data: types }, { data: venues }] = await Promise.all([
-    supabase
-      .from("project_types")
-      .select("id, name, code, description")
-      .order("name"),
-    supabase.from("venues").select("*").order("name"),
+    fetchAllRows<ProjectType>((from, to) =>
+      supabase
+        .from("project_types")
+        .select("id, name, code, description")
+        .order("name")
+        .order("id")
+        .range(from, to),
+    ),
+    fetchAllRows<Venue>((from, to) =>
+      supabase
+        .from("venues")
+        .select("*")
+        .order("name")
+        .order("id")
+        .range(from, to),
+    ),
   ]);
-  const typeRows = (types ?? []) as ProjectType[];
-  const venueRows = (venues ?? []) as Venue[];
+  const typeRows = types;
+  const venueRows = venues;
 
   return (
     <div className="space-y-6">

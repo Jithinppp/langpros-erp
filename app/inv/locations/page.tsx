@@ -1,4 +1,5 @@
 import { createServerClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { createLocation, deleteLocation } from "./actions";
 import type { Location } from "@/lib/types";
 import ConfirmAction from "@/components/confirm-action";
@@ -87,11 +88,15 @@ export default async function LocationsPage({
   const { parent } = await searchParams;
   const supabase = await createServerClient();
 
-  const { data: locations } = await supabase
-    .from("locations")
-    .select("*")
-    .order("name");
-  const tree = buildTree(locations ?? []);
+  const { data: locations } = await fetchAllRows<Location>((from, to) =>
+    supabase
+      .from("locations")
+      .select("*")
+      .order("name")
+      .order("id")
+      .range(from, to),
+  );
+  const tree = buildTree(locations);
 
   return (
     <div className="space-y-6">

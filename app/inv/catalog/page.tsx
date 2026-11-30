@@ -1,4 +1,5 @@
 import { createServerClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import Link from "next/link";
 import {
   createCategory,
@@ -104,7 +105,7 @@ function CatTree({
                     triggerClassName="ml-auto inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-red-50 hover:text-red-600"
                     triggerLabel="Delete category"
                     title={`Delete ${node.name}?`}
-                    description="Removes the category and its subcategories. Models or assets still using it must be moved or deleted first."
+                    description="Deletes the category. Subcategories, models or assets using it must be moved or deleted first."
                   />
                 </summary>
                 <CatTree nodes={node.children} selected={selected} depth={depth + 1} />
@@ -170,27 +171,35 @@ export default async function CatalogPage({
   const { category: categoryParam, parent } = await searchParams;
   const supabase = await createServerClient();
 
-  const { data: categories } = await supabase
-    .from("categories")
-    .select("*")
-    .order("sort_order")
-    .order("name");
-  const tree = buildTree(categories ?? []);
+  const { data: categories } = await fetchAllRows<Category>((from, to) =>
+    supabase
+      .from("categories")
+      .select("*")
+      .order("sort_order")
+      .order("name")
+      .order("id")
+      .range(from, to),
+  );
+  const tree = buildTree(categories);
   // Ignore an id that no longer exists (e.g. the category was just deleted).
-  const category = categories?.some((cat) => cat.id === categoryParam)
+  const category = categories.some((cat) => cat.id === categoryParam)
     ? categoryParam
     : undefined;
   const categoryName =
-    categories?.find((cat) => cat.id === category)?.name ?? "this category";
+    categories.find((cat) => cat.id === category)?.name ?? "this category";
 
   let models: Model[] = [];
   if (category) {
-    const { data } = await supabase
-      .from("models")
-      .select("*")
-      .eq("category_id", category)
-      .order("name");
-    models = data ?? [];
+    const { data } = await fetchAllRows<Model>((from, to) =>
+      supabase
+        .from("models")
+        .select("*")
+        .eq("category_id", category)
+        .order("name")
+        .order("id")
+        .range(from, to),
+    );
+    models = data;
   }
 
   return (
