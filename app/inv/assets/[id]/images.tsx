@@ -105,7 +105,6 @@ export default function AssetImages({
                 hidden={{
                   id: img.id,
                   asset_id: assetId,
-                  storage_path: img.storage_path,
                 }}
                 trigger={
                   <TrashIcon />

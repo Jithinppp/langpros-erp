@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { logServerError, friendlyDbError } from "@/lib/errors";
+import { text } from "@/lib/validate";
 import {
   firstSupplierIssue,
   parseSupplierContacts,
@@ -12,11 +13,6 @@ import {
 // Inline form state, shared with the clients' pattern: the error renders
 // next to the field it names.
 export type SupplierFormState = { error?: string; field?: string } | undefined;
-
-function text(formData: FormData, key: string, max: number): string | null {
-  const value = formData.get(key)?.toString().trim() ?? "";
-  return value ? value.slice(0, max) : null;
-}
 
 export async function createSupplier(
   _prev: SupplierFormState,

@@ -11,6 +11,7 @@ import { windowsOverlap, validateProjectDates } from "@/lib/schedule";
 import { kitFamily } from "@/lib/kits";
 import { companyDay } from "@/lib/when";
 import { logServerError, friendlyDbError } from "@/lib/errors";
+import { text } from "@/lib/validate";
 import {
   clientFormSchema,
   parseContacts,
@@ -29,11 +30,6 @@ export type FormState =
 
 function fail(message: string, path = "/pm/new"): never {
   redirect(`${path}?error=${encodeURIComponent(message)}`);
-}
-
-function text(formData: FormData, key: string, max: number): string | null {
-  const value = formData.get(key)?.toString().trim() ?? "";
-  return value ? value.slice(0, max) : null;
 }
 
 // Job numbers are date + per-day counter, assigned by the database.

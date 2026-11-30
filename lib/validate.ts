@@ -61,7 +61,15 @@ export function date(
     if (required) throw new ValidationError(`${label} is required.`);
     return null;
   }
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(value))) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    throw new ValidationError(`${label} must be a valid date.`);
+  }
+  // Date.parse rolls impossible days over (Feb 31 -> Mar 3), so round-trip it.
+  const parsed = new Date(`${value}T00:00:00Z`);
+  if (
+    Number.isNaN(parsed.getTime()) ||
+    parsed.toISOString().slice(0, 10) !== value
+  ) {
     throw new ValidationError(`${label} must be a valid date.`);
   }
   return value;

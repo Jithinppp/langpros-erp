@@ -22,9 +22,9 @@ export async function createCase(
 ): Promise<CaseState> {
   const supabase = await createServerClient();
 
-  const name = formData.get("name")?.toString().trim();
-  const notes = formData.get("notes")?.toString().trim() || null;
-  const locationId = formData.get("location_id")?.toString().trim() || null;
+  const name = text(formData, "name", 120);
+  const notes = text(formData, "notes", 240);
+  const locationId = text(formData, "location_id", 36);
   if (!name) fail("Give the case a name.");
 
   const { data: n, error: counterError } = await supabase.rpc("next_case_number");
@@ -70,15 +70,15 @@ export async function updateCase(
 
   const id = formData.get("id")?.toString().trim();
   if (!id) return { error: "Missing case id." };
-  const name = formData.get("name")?.toString().trim();
+  const name = text(formData, "name", 120);
   if (!name) return { field: "name", error: "Give the case a name." };
 
   const { error } = await supabase
     .from("unit_cases")
     .update({
       name,
-      notes: formData.get("notes")?.toString().trim() || null,
-      location_id: formData.get("location_id")?.toString().trim() || null,
+      notes: text(formData, "notes", 240),
+      location_id: text(formData, "location_id", 36),
     })
     .eq("id", id);
 

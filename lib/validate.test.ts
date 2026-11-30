@@ -60,6 +60,12 @@ describe("date", () => {
       date(form({ d: "15/11/2026" }), "d", "Purchase date"),
     ).toThrow("Purchase date must be a valid date.");
   });
+
+  it("rejects days the calendar does not have", () => {
+    expect(() =>
+      date(form({ d: "2026-02-31" }), "d", "Purchase date"),
+    ).toThrow("Purchase date must be a valid date.");
+  });
 });
 
 describe("oneOf and email", () => {

@@ -55,11 +55,24 @@ export async function deleteAssetImage(formData: FormData) {
   const supabase = await createServerClient();
   const id = String(formData.get("id") ?? "");
   const assetId = String(formData.get("asset_id") ?? "");
-  const path = String(formData.get("storage_path") ?? "");
 
-  if (id) {
-    await supabase.from("asset_images").delete().eq("id", id);
-    if (path) await supabase.storage.from("asset-images").remove([path]);
+  if (id && assetId) {
+    // Read the path from the row, never from the form: a posted path could
+    // name another asset's photo.
+    const { data: image } = await supabase
+      .from("asset_images")
+      .select("storage_path")
+      .eq("id", id)
+      .eq("asset_id", assetId)
+      .maybeSingle();
+    const { error } = await supabase
+      .from("asset_images")
+      .delete()
+      .eq("id", id)
+      .eq("asset_id", assetId);
+    if (!error && image?.storage_path) {
+      await supabase.storage.from("asset-images").remove([image.storage_path]);
+    }
   }
   revalidatePath(`/inv/assets/${assetId}`);
   redirect(`/inv/assets/${assetId}?ok=${encodeURIComponent("Photo removed")}`);
@@ -80,7 +93,8 @@ export async function setPrimaryImage(formData: FormData) {
       await supabase
         .from("asset_images")
         .update({ is_primary: true })
-        .eq("id", id);
+        .eq("id", id)
+        .eq("asset_id", assetId);
     }
   }
   revalidatePath(`/inv/assets/${assetId}`);

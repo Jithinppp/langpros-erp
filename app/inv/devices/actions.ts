@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { generateAssetTag, rootCategoryCode } from "@/lib/assets";
 import { logServerError } from "@/lib/errors";
+import { text } from "@/lib/validate";
 
 const CHUNK = 500;
 
@@ -18,8 +19,8 @@ export async function createDevices(formData: FormData) {
 
   const modelId = formData.get("model_id")?.toString().trim();
   const quantity = Number(formData.get("quantity") ?? 1);
-  const locationId = formData.get("location_id")?.toString().trim() || null;
-  const notes = formData.get("notes")?.toString().trim() || null;
+  const locationId = text(formData, "location_id", 36);
+  const notes = text(formData, "notes", 500);
   // A few units in a batch may carry factory serials: one per line, given to
   // the first units in code order. Most batches leave this empty.
   const serials = (formData.get("serials")?.toString() ?? "")
@@ -30,6 +31,9 @@ export async function createDevices(formData: FormData) {
   if (!modelId) fail("Pick a model.");
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > 5000) {
     fail("Quantity must be a whole number from 1 to 5000.");
+  }
+  if (serials.some((serial) => serial.length > 120)) {
+    fail("Each serial must be 120 characters or fewer.");
   }
   if (serials.length > quantity) {
     fail(
@@ -101,9 +105,9 @@ export async function updateDevice(formData: FormData) {
   const { error } = await supabase
     .from("numbered_units")
     .update({
-      serial_number: formData.get("serial_number")?.toString().trim() || null,
-      location_id: formData.get("location_id")?.toString().trim() || null,
-      notes: formData.get("notes")?.toString().trim() || null,
+      serial_number: text(formData, "serial_number", 120),
+      location_id: text(formData, "location_id", 36),
+      notes: text(formData, "notes", 500),
       updated_at: new Date().toISOString(),
     })
     .eq("id", id)
