@@ -237,7 +237,7 @@ export default async function DevicesPage({
       </div>
 
       {queryError && (
-        <p className="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <p role="alert" className="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
           Could not load the units.
         </p>
       )}

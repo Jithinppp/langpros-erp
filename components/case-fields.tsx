@@ -44,7 +44,7 @@ export default function CaseFields({
           className="input"
         />
         {state?.error && !state.field && (
-          <p className="mt-1 text-xs text-red-700">{state.error}</p>
+          <p role="alert" className="mt-1 text-xs text-red-700">{state.error}</p>
         )}
       </label>
 

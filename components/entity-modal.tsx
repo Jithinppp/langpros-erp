@@ -11,6 +11,7 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import { useModalScrollLock } from "@/components/use-modal-scroll-lock";
+import { CloseIcon } from "@/components/icons";
 import { pushReceipt } from "@/components/receipt";
 
 // The house modal pattern for list pages: a row opens as a read-only
@@ -123,6 +124,14 @@ export default function DetailEditModal({
               <h2 className="text-[15px] leading-5 font-semibold tracking-[-0.02em]">
                 {title}
               </h2>
+              <button
+                type="button"
+                onClick={close}
+                aria-label="Close"
+                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-soft hover:text-ink"
+              >
+                <CloseIcon />
+              </button>
             </div>
             <div className="mt-4">
               {editing && edit ? (
@@ -216,7 +225,9 @@ export function AddModal({
           className={DIALOG_CLASS}
         >
           {open && (
-            <FormModalWrapper title={title}>{children}</FormModalWrapper>
+            <FormModalWrapper title={title} onClose={close}>
+              {children}
+            </FormModalWrapper>
           )}
         </dialog>
       </div>
@@ -228,16 +239,28 @@ export function AddModal({
 // detail modal.
 function FormModalWrapper({
   title,
+  onClose,
   children,
 }: {
   title: string;
+  onClose: () => void;
   children: ReactNode;
 }) {
   return (
     <div className="p-5">
-      <h2 className="text-[15px] leading-5 font-semibold tracking-[-0.02em]">
-        {title}
-      </h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-[15px] leading-5 font-semibold tracking-[-0.02em]">
+          {title}
+        </h2>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-soft hover:text-ink"
+        >
+          <CloseIcon />
+        </button>
+      </div>
       <div className="mt-4">{children}</div>
     </div>
   );

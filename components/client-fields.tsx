@@ -88,7 +88,7 @@ export default function ClientFields({ client }: { client?: Client }) {
       </label>
 
       {state?.error && !state.field && (
-        <p className="text-sm text-red-700">{state.error}</p>
+        <p role="alert" className="text-sm text-red-700">{state.error}</p>
       )}
 
       <div className="form-actions">

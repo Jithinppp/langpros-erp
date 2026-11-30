@@ -34,7 +34,7 @@ export default function LocationNameForm({
           className="input"
         />
       </label>
-      {state?.error && <p className="text-sm text-red-700">{state.error}</p>}
+      {state?.error && <p role="alert" className="text-sm text-red-700">{state.error}</p>}
       <div className="form-actions">
         <button type="button" onClick={close} className="btn-ghost">
           Cancel

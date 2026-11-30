@@ -6,7 +6,7 @@ import ColorPicker from "@/components/color-picker";
 
 function FieldError({ state, field }: { state: FormState; field: string }) {
   if (state?.field !== field) return null;
-  return <p className="mt-1 text-xs text-red-700">{state.error}</p>;
+  return <p role="alert" className="mt-1 text-xs text-red-700">{state.error}</p>;
 }
 
 // Edit details: errors land under the field that caused them.
@@ -80,6 +80,7 @@ export default function ProjectDetailsForm({
             name="event_start_date"
             type="datetime-local"
             defaultValue={project.event_start_date?.slice(0, 16) ?? ""}
+            aria-invalid={state?.field === "event_start_date" || undefined}
             className="input"
           />
           <span className="mt-1 block text-xs text-muted">
@@ -93,6 +94,7 @@ export default function ProjectDetailsForm({
             name="event_end_date"
             type="datetime-local"
             defaultValue={project.event_end_date?.slice(0, 16) ?? ""}
+            aria-invalid={state?.field === "event_end_date" || undefined}
             className="input"
           />
           <span className="mt-1 block text-xs text-muted">
@@ -108,6 +110,7 @@ export default function ProjectDetailsForm({
             name="load_in_date"
             type="datetime-local"
             defaultValue={project.load_in_date?.slice(0, 16) ?? ""}
+            aria-invalid={state?.field === "load_in_date" || undefined}
             className="input"
           />
           <span className="mt-1 block text-xs text-muted">
@@ -121,6 +124,7 @@ export default function ProjectDetailsForm({
             name="load_out_date"
             type="datetime-local"
             defaultValue={project.load_out_date?.slice(0, 16) ?? ""}
+            aria-invalid={state?.field === "load_out_date" || undefined}
             className="input"
           />
           <span className="mt-1 block text-xs text-muted">
@@ -226,7 +230,7 @@ export default function ProjectDetailsForm({
       </label>
 
       {state?.error && !state.field && (
-        <p className="text-sm text-red-700">{state.error}</p>
+        <p role="alert" className="text-sm text-red-700">{state.error}</p>
       )}
 
       <div className="form-actions justify-end">

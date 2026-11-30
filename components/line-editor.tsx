@@ -101,7 +101,7 @@ export default function LineEditor({
                 className="input w-32"
               />
               {state?.field === "quantity" && (
-                <p className="mt-1 text-xs text-red-700">{state.error}</p>
+                <p role="alert" className="mt-1 text-xs text-red-700">{state.error}</p>
               )}
               {line.subrent && (
                 <span className="mt-1 block text-xs text-muted">
@@ -123,7 +123,7 @@ export default function LineEditor({
           </div>
 
           {state?.error && !state.field && (
-            <p className="mt-4 rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-sm text-red-700">
+            <p role="alert" className="mt-4 rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-sm text-red-700">
               {state.error}
             </p>
           )}

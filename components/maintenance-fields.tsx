@@ -63,7 +63,7 @@ export function LogMaintenanceFields() {
         <textarea name="description" rows={2} maxLength={1000} placeholder="What was done" className="input" />
       </label>
 
-      {state?.error && <p className="text-sm text-red-700">{state.error}</p>}
+      {state?.error && <p role="alert" className="text-sm text-red-700">{state.error}</p>}
 
       <div className="form-actions">
         <button type="button" onClick={close} className="btn-ghost">
@@ -136,7 +136,7 @@ export function RecurringScheduleFields() {
         <textarea name="notes" rows={2} maxLength={1000} placeholder="Parts used, follow-ups…" className="input" />
       </label>
 
-      {state?.error && <p className="text-sm text-red-700">{state.error}</p>}
+      {state?.error && <p role="alert" className="text-sm text-red-700">{state.error}</p>}
 
       <div className="form-actions">
         <button type="button" onClick={close} className="btn-ghost">

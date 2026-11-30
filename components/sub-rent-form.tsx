@@ -114,7 +114,7 @@ export default function SubRentForm({
         </button>
       </div>
       {state?.error && (
-        <p className="text-right text-xs text-red-700">{state.error}</p>
+        <p role="alert" className="text-right text-xs text-red-700">{state.error}</p>
       )}
     </form>
   );

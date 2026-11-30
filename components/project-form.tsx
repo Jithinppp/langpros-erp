@@ -118,6 +118,7 @@ export default function ProjectForm({
             type="datetime-local"
             value={dates.event_start_date}
             onChange={(event) => setDate("event_start_date")(event.target.value)}
+            aria-invalid={Boolean(dateErrors.event_start_date) || undefined}
             className="input"
           />
           <span className="mt-1 block text-xs text-muted">
@@ -132,6 +133,7 @@ export default function ProjectForm({
             type="datetime-local"
             value={dates.event_end_date}
             onChange={(event) => setDate("event_end_date")(event.target.value)}
+            aria-invalid={Boolean(dateErrors.event_end_date) || undefined}
             className="input"
           />
           <span className="mt-1 block text-xs text-muted">
@@ -149,6 +151,7 @@ export default function ProjectForm({
             type="datetime-local"
             value={dates.load_in_date}
             onChange={(event) => setDate("load_in_date")(event.target.value)}
+            aria-invalid={Boolean(dateErrors.load_in_date) || undefined}
             className="input"
           />
           <span className="mt-1 block text-xs text-muted">
@@ -163,6 +166,7 @@ export default function ProjectForm({
             type="datetime-local"
             value={dates.load_out_date}
             onChange={(event) => setDate("load_out_date")(event.target.value)}
+            aria-invalid={Boolean(dateErrors.load_out_date) || undefined}
             className="input"
           />
           <span className="mt-1 block text-xs text-muted">
@@ -236,7 +240,7 @@ export default function ProjectForm({
       </label>
 
       {state?.error && !state.field && (
-        <p className="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <p role="alert" className="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
           {state.error}
         </p>
       )}
