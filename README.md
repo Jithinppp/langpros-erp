@@ -40,8 +40,8 @@ update public.profiles set role = 'INV' where id = '<user-uuid>';
 update public.profiles set role = 'PM' where id = '<user-uuid>';
 -- Both projects and inventory (lands on /pm-inv)
 update public.profiles set role = 'PM-INV' where id = '<user-uuid>';
--- Earlier drafts' PM_INV / PRO_INV labels are still accepted and are
--- normalised to PM-INV by migration 0041.
+-- If an earlier draft left PM_INV / PRO_INV in the enum, run
+-- migration 0042 once to normalise the profile and remove those labels.
 ```
 
 (`<user-uuid>` is shown in the Users table, or returned by the add-user step.)

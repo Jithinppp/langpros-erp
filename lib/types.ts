@@ -1,13 +1,7 @@
 // Hand-written DB types matching supabase/migrations/0001_schema.sql.
 // Regenerate later with `supabase gen types typescript` once the CLI is available.
 
-export type Role =
-  | "INV"
-  | "PM"
-  | "PM-INV"
-  | "PM_INV"
-  | "PRO_INV"
-  | "TECH";
+export type Role = "INV" | "PM" | "PM-INV" | "TECH";
 export type AssetKind = "serialized" | "bulk" | "kit";
 export type Ownership = "owned" | "subrental" | "client";
 export type AssetStatus =

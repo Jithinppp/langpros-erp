@@ -6,13 +6,11 @@ export const ROLE_LABELS: Record<Role, string> = {
   INV: "Inventory manager",
   PM: "Project manager",
   "PM-INV": "Project & Inventory",
-  PM_INV: "Project & Inventory",
-  PRO_INV: "Project & Inventory",
   TECH: "Technician",
 };
 
 export function isPmInv(role: Role | null | undefined): boolean {
-  return role === "PM-INV" || role === "PM_INV" || role === "PRO_INV";
+  return role === "PM-INV";
 }
 
 export function isInvLike(role: Role | null | undefined): boolean {
