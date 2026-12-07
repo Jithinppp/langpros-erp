@@ -155,7 +155,7 @@ export async function createProject(
 
   revalidatePath("/pm");
   redirect(
-    `/pm/projects/${data.id}?ok=${encodeURIComponent(`Project created · ${jobId}`)}#top`,
+    `/pm/projects/${data.id}?ok=${encodeURIComponent(`Project created · ${jobId}`)}`,
   );
 }
 

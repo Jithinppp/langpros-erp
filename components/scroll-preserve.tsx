@@ -28,9 +28,15 @@ export default function ScrollPreserve() {
 
     if (saved?.path === window.location.pathname && typeof saved.y === "number") {
       const y = saved.y;
-      requestAnimationFrame(() => window.scrollTo(0, y));
+      // Jump, don't animate: the app uses smooth scrolling globally, and a
+      // status/crew confirmation must not visibly glide the page.
+      requestAnimationFrame(() =>
+        window.scrollTo({ top: y, left: 0, behavior: "instant" }),
+      );
     } else {
-      requestAnimationFrame(() => window.scrollTo(0, 0));
+      requestAnimationFrame(() =>
+        window.scrollTo({ top: 0, left: 0, behavior: "instant" }),
+      );
     }
   }, [params]);
 

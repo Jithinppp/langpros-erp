@@ -15,7 +15,8 @@
 }
 
 html {
-  scroll-behavior: smooth;
+  /* No global smooth scrolling: form confirmations must not glide. */
+  scroll-behavior: auto;
 }
 
 body {
