@@ -107,7 +107,12 @@ export default async function SharedProjectPage({
       <div>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="page-title font-mono">{project.job_id}</h1>
+            <h1 className="page-title">
+              {project.event_name ?? "Untitled project"}
+            </h1>
+            <p className="mt-1 font-mono text-[13px] text-muted">
+              {project.job_id}
+            </p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <span
                 style={
@@ -122,11 +127,9 @@ export default async function SharedProjectPage({
               <span className={`badge ${STATUS_STYLES[project.status]}`}>
                 {project.status.replace("_", " ")}
               </span>
-              {(project.clients?.name || project.event_name) && (
+              {project.clients?.name && (
                 <span className="badge bg-page text-muted">
-                  {[project.clients?.name, project.event_name]
-                    .filter(Boolean)
-                    .join(" · ")}
+                  {project.clients.name}
                 </span>
               )}
             </div>

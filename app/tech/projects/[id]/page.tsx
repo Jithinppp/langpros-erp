@@ -232,13 +232,17 @@ export default async function TechProjectPage({
       <div>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="page-title font-mono">{project.job_id}</h1>
+            <h1 className="page-title">
+              {project.event_name ?? "Untitled project"}
+            </h1>
+            <p className="mt-1 font-mono text-[13px] text-muted">
+              {project.job_id}
+            </p>
             <p className="muted mt-1">
-              {[project.clients?.name, project.event_name]
-                .filter(Boolean)
-                .join(" · ") || "—"}
+              {project.clients?.name ?? "—"}
               {" · "}
-              {formatWhen(project.load_in_date) ?? "?"} → {formatWhen(project.load_out_date) ?? "?"}
+              {formatWhen(project.load_in_date) ?? "?"} →{" "}
+              {formatWhen(project.load_out_date) ?? "?"}
             </p>
           </div>
           <span
