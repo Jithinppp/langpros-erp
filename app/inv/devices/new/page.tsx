@@ -16,6 +16,7 @@ export default async function NewDevicesPage() {
     supabase
       .from("models")
       .select("id, name, make, categories(id, name, code)")
+      .eq("is_bulk", false)
       .order("name"),
     supabase.from("locations").select("id, name").order("name"),
   ]);

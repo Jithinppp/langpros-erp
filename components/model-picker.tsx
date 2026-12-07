@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { modelsInCategory, type ModelHit } from "@/app/inv/assets/actions";
+import type { AssetKind } from "@/lib/types";
 
 type CategoryOption = { id: string; path: string };
 
@@ -15,6 +16,7 @@ export default function ModelPicker({
   defaultValue,
   defaultLabel,
   defaultCategoryId,
+  kind,
 }: {
   name?: string;
   label?: string;
@@ -22,16 +24,27 @@ export default function ModelPicker({
   defaultValue?: string | null;
   defaultLabel?: string | null;
   defaultCategoryId?: string | null;
+  /** Narrow the list to bulk or non-bulk models. Omit for all. */
+  kind?: AssetKind;
 }) {
   const [categoryId, setCategoryId] = useState(defaultCategoryId ?? "");
   const [modelId, setModelId] = useState(defaultValue ?? "");
   const [models, setModels] = useState<ModelHit[]>([]);
   const [loading, setLoading] = useState(false);
 
+  // Switching kind (serialized ↔ bulk) hides the previous model from the
+  // list; clear the hidden input so a stale id is never submitted.
+  const previousKind = useRef(kind);
+  useEffect(() => {
+    if (previousKind.current === kind) return;
+    previousKind.current = kind;
+    setModelId("");
+  }, [kind]);
+
   useEffect(() => {
     if (!categoryId) return;
     let cancelled = false;
-    modelsInCategory(categoryId)
+    modelsInCategory(categoryId, kind)
       .then((hits) => {
         if (cancelled) return;
         setModels(hits);
@@ -43,7 +56,7 @@ export default function ModelPicker({
     return () => {
       cancelled = true;
     };
-  }, [categoryId]);
+  }, [categoryId, kind]);
 
   const hasCurrentInList = models.some((m) => m.id === modelId);
 

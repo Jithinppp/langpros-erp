@@ -69,6 +69,7 @@ export type Model = {
   manual_url: string | null;
   replacement_cost: number | null;
   custom_fields: Record<string, unknown>;
+  is_bulk: boolean;
   created_at: string;
   updated_at: string;
 };

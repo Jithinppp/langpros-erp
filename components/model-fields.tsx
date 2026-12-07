@@ -78,6 +78,20 @@ export default function ModelFields({
           className="input"
         />
       </label>
+      <label className="flex items-start gap-2.5 text-sm text-ink">
+        <input
+          type="checkbox"
+          name="is_bulk"
+          defaultChecked={model?.is_bulk ?? false}
+          className="mt-0.5 accent-brand"
+        />
+        <span>
+          <span className="block font-medium">Bulk stock model</span>
+          <span className="block text-xs text-muted">
+            Counted by quantity. Hidden from numbered units and cases.
+          </span>
+        </span>
+      </label>
     </>
   );
 }

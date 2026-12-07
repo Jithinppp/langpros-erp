@@ -309,7 +309,14 @@ export default async function CatalogPage({
                       key={model.id}
                       className="transition-colors hover:bg-soft/70"
                     >
-                      <td className="td font-medium text-ink">{model.name}</td>
+                      <td className="td font-medium text-ink">
+                        {model.name}
+                        {model.is_bulk && (
+                          <span className="badge ml-2 bg-page text-muted">
+                            bulk
+                          </span>
+                        )}
+                      </td>
                       <td className="td">{model.make ?? "—"}</td>
                       <td className="td">
                         {model.weight_kg != null ? `${model.weight_kg} kg` : "—"}

@@ -106,6 +106,7 @@ export default function AssetForm({
           defaultValue={initial?.model_id ?? null}
           defaultLabel={modelName ?? null}
           defaultCategoryId={modelCategoryId ?? null}
+          kind={kind}
         />
 
         <div className="form-grid">
