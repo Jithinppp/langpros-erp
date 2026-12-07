@@ -43,10 +43,15 @@ export async function createDevices(formData: FormData) {
 
   const { data: model } = await supabase
     .from("models")
-    .select("id, category_id")
+    .select("id, category_id, is_numbered")
     .eq("id", modelId)
     .single();
   if (!model) fail("That model was not found.");
+  if (!model.is_numbered) {
+    fail(
+      "That model is not tracked as numbered units. Tick it in Catalog first.",
+    );
+  }
 
   const { data: categories } = await supabase
     .from("categories")

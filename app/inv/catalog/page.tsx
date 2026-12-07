@@ -311,9 +311,9 @@ export default async function CatalogPage({
                     >
                       <td className="td font-medium text-ink">
                         {model.name}
-                        {model.is_bulk && (
+                        {model.is_numbered && (
                           <span className="badge ml-2 bg-page text-muted">
-                            bulk
+                            numbered
                           </span>
                         )}
                       </td>

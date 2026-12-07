@@ -81,14 +81,15 @@ export default function ModelFields({
       <label className="flex items-start gap-2.5 text-sm text-ink">
         <input
           type="checkbox"
-          name="is_bulk"
-          defaultChecked={model?.is_bulk ?? false}
+          name="is_numbered"
+          defaultChecked={model?.is_numbered ?? false}
           className="mt-0.5 accent-brand"
         />
         <span>
-          <span className="block font-medium">Bulk stock model</span>
+          <span className="block font-medium">Can have numbered units</span>
           <span className="block text-xs text-muted">
-            Counted by quantity. Hidden from numbered units and cases.
+            Track this model as individual numbered units. Untick for bulk
+            stock.
           </span>
         </span>
       </label>

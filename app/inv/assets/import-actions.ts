@@ -228,8 +228,6 @@ export async function importAssets(
         category_id: category.id,
         name: row.model,
         make: row.make || null,
-        // A model first seen on a bulk row is a bulk model.
-        is_bulk: row.kind === "bulk",
       })
       .select("id")
       .single();

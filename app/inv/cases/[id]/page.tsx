@@ -45,7 +45,7 @@ export default async function CaseDetailPage({
   const { data: allModels } = await supabase
     .from("models")
     .select("id, name, make")
-    .eq("is_bulk", false)
+    .eq("is_numbered", true)
     .order("name");
   const unitModels = await fetchAllRows<{ model_id: string | null }>(
     (from, to) =>

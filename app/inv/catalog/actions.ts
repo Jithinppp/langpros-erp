@@ -81,7 +81,7 @@ export async function createModel(formData: FormData) {
         min: 0,
         max: 100000000,
       }),
-      is_bulk: formData.get("is_bulk") === "on",
+      is_numbered: formData.get("is_numbered") === "on",
     });
     if (error) {
       logServerError("catalog.createModel", error);
@@ -120,7 +120,7 @@ export async function updateModel(
           min: 0,
           max: 100000000,
         }),
-        is_bulk: formData.get("is_bulk") === "on",
+        is_numbered: formData.get("is_numbered") === "on",
       })
       .eq("id", id);
     if (error) {

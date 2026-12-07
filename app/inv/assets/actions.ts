@@ -41,7 +41,6 @@ export type ModelHit = {
 // Every model filed under a category, including the categories below it.
 export async function modelsInCategory(
   categoryId: string,
-  kind?: AssetKind,
 ): Promise<ModelHit[]> {
   const supabase = await createServerClient();
   const { data: cats } = await supabase
@@ -50,17 +49,13 @@ export async function modelsInCategory(
   const scope = categoryScope(cats ?? [], categoryId);
   if (scope.length === 0) return [];
 
-  let query = supabase
+  const { data } = await supabase
     .from("models")
     .select("id, name, make, category_id")
     .in("category_id", scope)
     .order("name")
     .limit(500);
-  // Bulk stock only offers bulk models; serialized items and kits only offer
-  // non-bulk ones. Without a kind (sub-rent) every model stays available.
-  if (kind) query = query.eq("is_bulk", kind === "bulk");
 
-  const { data } = await query;
   return (data as ModelHit[]) ?? [];
 }
 
