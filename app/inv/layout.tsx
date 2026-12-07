@@ -10,6 +10,7 @@ import ReceiptBanner from "@/components/receipt";
 import ScrollPreserve from "@/components/scroll-preserve";
 import ShellSearch from "@/components/shell-search";
 import Nav from "./nav";
+import PmInvNav from "@/components/pm-inv-nav";
 
 export default async function InvLayout({
   children,
@@ -20,10 +21,6 @@ export default async function InvLayout({
   if (!profile || !canManageInventory(profile.role)) {
     redirect(profile ? homeFor(profile.role) : "/login");
   }
-  const switchTo =
-    profile.role === "PRO_INV"
-      ? { href: "/pm", label: "Projects" }
-      : undefined;
 
   return (
     <div className="min-h-screen">
@@ -31,8 +28,8 @@ export default async function InvLayout({
         <div className="px-2">
           <OrgName />
         </div>
-        <div className="mt-7 flex-1">
-          <Nav switchTo={switchTo} />
+        <div className="mt-7 min-h-0 flex-1 overflow-y-auto">
+          {profile.role === "PM_INV" ? <PmInvNav /> : <Nav />}
         </div>
 
         <div className="mt-3 pt-3">
@@ -94,7 +91,11 @@ export default async function InvLayout({
               className="w-full"
               wrapperClassName="px-4 pt-1 pb-2 sm:hidden"
             />
-            <Nav variant="mobile" switchTo={switchTo} />
+            {profile.role === "PM_INV" ? (
+              <PmInvNav variant="mobile" />
+            ) : (
+              <Nav variant="mobile" />
+            )}
           </div>
         </header>
 

@@ -156,26 +156,8 @@ const groups: { label: string; items: NavItem[] }[] = [
   },
 ];
 
-export default function Nav({
-  variant = "sidebar",
-  switchTo,
-}: {
-  variant?: "sidebar" | "mobile";
-  /** For a role that spans two areas, the door to the other one. */
-  switchTo?: { href: string; label: string };
-}) {
+export default function Nav({ variant = "sidebar" }: { variant?: "sidebar" | "mobile" }) {
   const pathname = usePathname();
-  const switchItem: NavItem | null = switchTo
-    ? {
-        href: switchTo.href,
-        label: switchTo.label,
-        icon: (
-          <Icon>
-            <path d="M7 7h11l-3-3M17 17H6l3 3" />
-          </Icon>
-        ),
-      }
-    : null;
 
   const link = (navItem: NavItem) => {
     const active =
@@ -199,21 +181,13 @@ export default function Nav({
   if (variant === "mobile") {
     return (
       <nav className="flex gap-1 overflow-x-auto px-4 pb-2">
-        {(switchItem ? [switchItem] : [])
-          .concat(groups.flatMap((group) => group.items))
-          .map(link)}
+        {groups.flatMap((group) => group.items).map(link)}
       </nav>
     );
   }
 
   return (
     <nav className="flex flex-col gap-0.5">
-      {switchItem && (
-        <div className="mb-3">
-          <p className="section-label px-2 pb-1">Also</p>
-          {link(switchItem)}
-        </div>
-      )}
       {groups.map((group, index) => (
         <div key={group.label}>
           <p

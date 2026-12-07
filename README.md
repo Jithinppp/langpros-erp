@@ -40,16 +40,19 @@ update public.profiles set role = 'INV' where id = '<user-uuid>';
 update public.profiles set role = 'PM' where id = '<user-uuid>';
 
 -- Or both projects and inventory in one account
-update public.profiles set role = 'PRO_INV' where id = '<user-uuid>';
+update public.profiles set role = 'PM_INV' where id = '<user-uuid>';
 ```
 
 (`<user-uuid>` is shown in the Users table, or returned by the add-user step.)
 
-`PRO_INV` is the union of `INV` and `PM`: both areas, both sets of actions.
-It starts in Projects; the sidebar has an **Inventory** link (and the
-inventory sidebar has a **Projects** link). Apply migrations `0040` and
-`0041` to enable it — `0040` adds the enum value and must commit before
-`0041` uses it.
+`PM_INV` is the union of `INV` and `PM`: both areas, both sets of actions.
+It has a dedicated dashboard at `/pm-inv/dashboard`, and one combined sidebar
+listing every project and inventory page — no switching between areas.
+Apply migrations `0040` and `0041` to enable it — `0040` adds the enum value
+and must commit before `0041` uses it. If you already applied the earlier
+`PRO_INV` draft, rename the value first:
+`alter type public.role rename value 'PRO_INV' to 'PM_INV';` then re-run
+`0041`.
 
 ### 4. Configure the app
 

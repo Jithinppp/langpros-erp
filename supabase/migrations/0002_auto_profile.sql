@@ -1,5 +1,5 @@
 -- Auto-create a profile (default TECH) when a new auth user signs up.
--- Promote to INV/PM/PRO_INV via: update public.profiles set role = 'INV' where id = '<uuid>';
+-- Promote to INV/PM/PM_INV via: update public.profiles set role = 'INV' where id = '<uuid>';
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql

@@ -7,12 +7,12 @@ import {
 } from "./roles";
 import type { Role } from "./types";
 
-const ROLES: Role[] = ["INV", "PM", "PRO_INV", "TECH"];
+const ROLES: Role[] = ["INV", "PM", "PM_INV", "TECH"];
 
 describe("role capabilities", () => {
-  it("PRO_INV has both inventory and project management", () => {
-    expect(canManageInventory("PRO_INV")).toBe(true);
-    expect(canManageProjects("PRO_INV")).toBe(true);
+  it("PM_INV has both inventory and project management", () => {
+    expect(canManageInventory("PM_INV")).toBe(true);
+    expect(canManageProjects("PM_INV")).toBe(true);
   });
 
   it("keeps single-area roles single", () => {
@@ -32,7 +32,7 @@ describe("role capabilities", () => {
   it("lands each role on its own home", () => {
     expect(homeFor("INV")).toBe("/inv/dashboard");
     expect(homeFor("PM")).toBe("/pm");
-    expect(homeFor("PRO_INV")).toBe("/pm");
+    expect(homeFor("PM_INV")).toBe("/pm-inv/dashboard");
     expect(homeFor("TECH")).toBe("/tech");
     expect(homeFor(null)).toBe("/login");
   });

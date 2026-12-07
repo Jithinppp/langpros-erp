@@ -4,7 +4,7 @@ import { canManageInventory } from "@/lib/roles";
 
 export default async function Page() {
   const profile = await getProfile();
-  // PMs add/edit; PRO_INV also has inventory rights, so it can remove too.
+  // PMs add/edit; PM_INV also has inventory rights, so it can remove too.
   return (
     <SubrentPage
       canDelete={canManageInventory(profile?.role)}

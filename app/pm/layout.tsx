@@ -10,6 +10,7 @@ import ReceiptBanner from "@/components/receipt";
 import ScrollPreserve from "@/components/scroll-preserve";
 import SearchBox from "@/components/search-box";
 import Nav from "./nav";
+import PmInvNav from "@/components/pm-inv-nav";
 
 export default async function PmLayout({
   children,
@@ -21,10 +22,8 @@ export default async function PmLayout({
   if (!profile || !canManageProjects(profile.role)) {
     redirect(profile ? homeFor(profile.role) : "/login");
   }
-  const switchTo =
-    profile.role === "PRO_INV"
-      ? { href: "/inv/dashboard", label: "Inventory" }
-      : undefined;
+  // A PM-INV searches the full inventory page, not the read-only planner one.
+  const assetSearch = profile.role === "PM_INV" ? "/inv/assets" : "/pm/assets";
 
   return (
     <div className="min-h-screen">
@@ -32,8 +31,8 @@ export default async function PmLayout({
         <div className="px-2">
           <OrgName />
         </div>
-        <div className="mt-7 flex-1">
-          <Nav switchTo={switchTo} />
+        <div className="mt-7 min-h-0 flex-1 overflow-y-auto">
+          {profile.role === "PM_INV" ? <PmInvNav /> : <Nav />}
         </div>
 
         <div className="mt-3 pt-3">
@@ -63,7 +62,7 @@ export default async function PmLayout({
               <OrgName />
             </div>
             <SearchBox
-              action="/pm/assets"
+              action={assetSearch}
               placeholder="Search assets"
               label="Search assets"
               className="hidden w-full max-w-sm sm:block"
@@ -97,13 +96,17 @@ export default async function PmLayout({
           <div className="lg:hidden">
             <div className="px-4 pt-1 pb-2 sm:hidden">
               <SearchBox
-                action="/pm/assets"
+                action={assetSearch}
                 placeholder="Search assets"
                 label="Search assets"
                 className="w-full"
               />
             </div>
-            <Nav variant="mobile" switchTo={switchTo} />
+            {profile.role === "PM_INV" ? (
+              <PmInvNav variant="mobile" />
+            ) : (
+              <Nav variant="mobile" />
+            )}
           </div>
         </header>
 
