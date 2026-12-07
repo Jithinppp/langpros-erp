@@ -7,6 +7,7 @@ import { isPmLike } from "@/lib/roles";
 import { formatWhen } from "@/lib/when";
 import type { ProjectStatus } from "@/lib/types";
 import { PlusIcon } from "@/components/icons";
+import AreaLink from "@/components/area-link";
 
 type ProjectRow = {
   id: string;
@@ -156,8 +157,8 @@ export default async function ProjectsPage({
               {rows.map((row) => (
                 <tr key={row.id} className="border-b border-line last:border-0">
                   <td className="td">
-                    <Link
-                      href={areaLink(`/pm/projects/${row.id}`)}
+                    <AreaLink
+                      href={`/pm/projects/${row.id}`}
                       className="flex items-center gap-1.5 font-mono text-[13px] font-medium text-brand"
                     >
                       <span
@@ -168,7 +169,7 @@ export default async function ProjectsPage({
                         className="h-2 w-2 rounded-full"
                       />
                       {row.job_id}
-                    </Link>
+                    </AreaLink>
                   </td>
                   <td className="td text-ink">{row.clients?.name ?? "—"}</td>
                   <td className="td">{row.event_name ?? "—"}</td>
