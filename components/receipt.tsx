@@ -31,7 +31,14 @@ type Tone =
   | "tech-removed"
   | "removed";
 type Toast = { tone: Tone; message: string };
-type Icon = "check" | "cross" | "gear" | "hat" | "trash";
+type Icon =
+  | "check"
+  | "alert"
+  | "plus"
+  | "minus"
+  | "user-plus"
+  | "user-minus"
+  | "trash";
 
 function push(tone: Tone, message: string) {
   window.dispatchEvent(
@@ -129,15 +136,20 @@ export default function ReceiptBanner() {
 
   const tone = visible.tone;
   const danger = tone === "error" || tone.endsWith("removed");
-  const icon: Icon = tone.startsWith("gear")
-    ? "gear"
-    : tone.startsWith("tech")
-      ? "hat"
-      : tone === "error"
-        ? "cross"
-        : tone === "removed"
-          ? "trash"
-          : "check";
+  const icon: Icon =
+    tone === "gear"
+      ? "plus"
+      : tone === "gear-removed"
+        ? "minus"
+        : tone === "tech"
+          ? "user-plus"
+          : tone === "tech-removed"
+            ? "user-minus"
+            : tone === "error"
+              ? "alert"
+              : tone === "removed"
+                ? "trash"
+                : "check";
   const title =
     tone === "gear"
       ? "Added to gear list"
@@ -174,33 +186,7 @@ export default function ReceiptBanner() {
         aria-hidden="true"
         className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white ${danger ? "bg-[#D92D20]" : "bg-[#149E61]"}`}
       >
-        {icon === "gear" ? (
-          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="12" cy="12" r="6.5" />
-            <circle cx="12" cy="12" r="2" />
-            <path d="M12 5.5V3.5M12 20.5v-2M5.5 12h-2M20.5 12h-2M7.2 7.2 5.8 5.8M18.2 18.2l-1.4-1.4M7.2 16.8l-1.4 1.4M18.2 5.8l-1.4 1.4" />
-          </svg>
-        ) : icon === "hat" ? (
-          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M12 5.5a7.5 7.5 0 0 0-7.5 7.5v1h15v-1A7.5 7.5 0 0 0 12 5.5Z" />
-            <path d="M3 17h18" />
-            <path d="M12 5.5v-2" />
-          </svg>
-        ) : icon === "cross" ? (
-          <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
-            <path d="m7 7 10 10M17 7 7 17" />
-          </svg>
-        ) : icon === "trash" ? (
-          <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M3 6h18" />
-            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
-            <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-          </svg>
-        ) : (
-          <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-            <path d="m5 12.5 4.5 4.5L19 7.5" />
-          </svg>
-        )}
+        <ToastIcon icon={icon} />
       </span>
       <div className="relative min-w-0 flex-1">
         <p className="text-sm leading-5 font-semibold text-ink">{title}</p>
@@ -220,4 +206,61 @@ export default function ReceiptBanner() {
       </button>
     </div>
   );
+}
+
+// Generic notification glyphs: check for success, ! for danger, plus/minus for
+// list changes, user +/- for crew. No literal hard-hat or cog metaphors.
+function ToastIcon({ icon }: { icon: Icon }) {
+  switch (icon) {
+    case "alert":
+      return (
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+          <path d="M12 6v7" />
+          <path d="M12 17.5h.01" />
+        </svg>
+      );
+    case "plus":
+      return (
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+      );
+    case "minus":
+      return (
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+          <path d="M5 12h14" />
+        </svg>
+      );
+    case "user-plus":
+      return (
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="9" cy="8" r="3.5" />
+          <path d="M3.5 20c.6-3.3 2.8-5 5.5-5s4.9 1.7 5.5 5" />
+          <path d="M18 8v6M15 11h6" />
+        </svg>
+      );
+    case "user-minus":
+      return (
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="9" cy="8" r="3.5" />
+          <path d="M3.5 20c.6-3.3 2.8-5 5.5-5s4.9 1.7 5.5 5" />
+          <path d="M15 11h6" />
+        </svg>
+      );
+    case "trash":
+      return (
+        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M3 6h18" />
+          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+          <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+        </svg>
+      );
+    case "check":
+    default:
+      return (
+        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+          <path d="m5 12.5 4.5 4.5L19 7.5" />
+        </svg>
+      );
+  }
 }
