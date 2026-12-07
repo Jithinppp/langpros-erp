@@ -768,6 +768,9 @@ export async function addProjectLine(
 
   // What overlapping, still-active projects already committed of one asset
   // or model — the shared base of the bulk and unit availability rules.
+  // shortcut: the check and the insert are separate statements, so two PMs
+  // saving the last item at the same instant can both pass. Upgrade to a
+  // security-definer RPC with a per-asset advisory lock if that ever happens.
   const committedOnWindow = (column: "asset" | "model", id: string) =>
     committedOnWindowFor(
       supabase,

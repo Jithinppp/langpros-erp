@@ -209,7 +209,7 @@ export async function deleteCase(formData: FormData) {
   if (out) {
     fail(
       `Check the ${out} ${out === 1 ? "unit" : "units"} in this case back in first.`,
-      `/inv/cases/${id}`,
+      id,
     );
   }
 
