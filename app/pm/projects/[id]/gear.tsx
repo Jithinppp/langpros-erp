@@ -22,6 +22,7 @@ type LineRow = {
     name: string | null;
     kind: string;
     quantity: number | null;
+    status: string;
     models: { name: string | null; make: string | null } | null;
   } | null;
   models: { name: string | null; make: string | null } | null;
@@ -34,6 +35,7 @@ type AssetHit = {
   kind: string;
   parent_kit_id: string | null;
   quantity: number;
+  status: string;
   category_id: string | null;
   models: { name: string | null; make: string | null } | null;
 };
@@ -113,16 +115,19 @@ export default async function GearSection({
       supabase
         .from("project_items")
         .select(
-          "id, quantity, subrent, notes, asset_id, model_id, suppliers(name), assets(asset_tag, name, kind, quantity, models(name, make)), models(name, make)",
+          "id, quantity, subrent, notes, asset_id, model_id, suppliers(name), assets(asset_tag, name, kind, quantity, status, models(name, make)), models(name, make)",
         )
         .eq("project_id", project.id)
         .order("created_at"),
-      supabase
-        .from("checkouts")
-        .select("asset_id, unit_id, model_id, quantity, quantity_in, checked_in_at")
-        .eq("project_id", project.id)
-        .order("checked_out_at", { ascending: false })
-        .limit(1000),
+      fetchAllRows<CheckoutRow>((from, to) =>
+        supabase
+          .from("checkouts")
+          .select("asset_id, unit_id, model_id, quantity, quantity_in, checked_in_at")
+          .eq("project_id", project.id)
+          .order("checked_out_at", { ascending: false })
+          .order("id")
+          .range(from, to),
+      ),
       supabase
         .from("categories")
         .select("id, name, parent_id")
@@ -135,7 +140,7 @@ export default async function GearSection({
         .eq("status", "active"),
     ]);
   const lines = (items ?? []) as unknown as LineRow[];
-  const checkouts = (checkoutData ?? []) as CheckoutRow[];
+  const checkouts = checkoutData;
   const subrentInventory =
     ((subrentData ?? []) as unknown as SubrentInventoryItem[]) ?? [];
 
@@ -245,11 +250,13 @@ export default async function GearSection({
     if (line.assets?.kind === "bulk" && line.asset_id) {
       lineFree.set(
         line.id,
-        Math.max(
-          0,
-          (line.assets.quantity ?? 0) -
-            committedFor(bulkCommitted.data, "asset_id", line.asset_id),
-        ),
+        line.assets.status === "available"
+          ? Math.max(
+              0,
+              (line.assets.quantity ?? 0) -
+                committedFor(bulkCommitted.data, "asset_id", line.asset_id),
+            )
+          : 0,
       );
     } else if (line.model_id) {
       lineFree.set(
@@ -285,33 +292,32 @@ export default async function GearSection({
   const showAssets = kindFilter !== "units";
   const showUnits = kindFilter === "units" || kindFilter === "";
 
-  const [{ data: assetData }, { data: modelData }] = showAssets
-    ? await Promise.all([
-        supabase
-          .from("assets")
-          .select(
-            "id, asset_tag, name, kind, parent_kit_id, quantity, models(name, make, category_id)",
-          )
-          .order("name")
-          .limit(200),
-        showUnits
-          ? supabase
-              .from("models")
-              .select("id, name, make, category_id")
-              .order("name")
-              .limit(200)
-          : Promise.resolve({ data: null }),
-      ])
-    : [
-        { data: null },
-        await supabase
-          .from("models")
-          .select("id, name, make, category_id")
-          .order("name")
-          .limit(200),
-      ];
+  const [assetBrowse, modelBrowse] = await Promise.all([
+    showAssets
+      ? fetchAllRows<AssetHit>((from, to) =>
+          supabase
+            .from("assets")
+            .select(
+              "id, asset_tag, name, kind, parent_kit_id, quantity, status, models(name, make, category_id)",
+            )
+            .order("name")
+            .order("id")
+            .range(from, to),
+        )
+      : Promise.resolve({ data: [] as AssetHit[], error: null }),
+    showUnits
+      ? fetchAllRows<ModelHit>((from, to) =>
+          supabase
+            .from("models")
+            .select("id, name, make, category_id")
+            .order("name")
+            .order("id")
+            .range(from, to),
+        )
+      : Promise.resolve({ data: [] as ModelHit[], error: null }),
+  ]);
 
-  let assetHits = ((assetData ?? []) as unknown as AssetHit[]).filter((hit) => {
+  let assetHits = assetBrowse.data.filter((hit) => {
     // Kit members are not individually addable — they leave stock only
     // when INV dismantles the kit. Kits themselves have no parent.
     if (hit.parent_kit_id) return false;
@@ -331,7 +337,7 @@ export default async function GearSection({
   });
   assetHits = assetHits.slice(0, 25);
 
-  let modelHits = ((modelData ?? []) as unknown as ModelHit[]).filter((hit) => {
+  let modelHits = modelBrowse.data.filter((hit) => {
     if (cat && hit.category_id !== cat) return false;
     if (
       cleanQ &&
@@ -415,18 +421,22 @@ export default async function GearSection({
   const bulkFree = new Map<string, number>();
   const bulkIds = assetHits.filter((h) => h.kind === "bulk").map((h) => h.id);
   if (bulkIds.length > 0 && isPM && !frozen) {
-    const { data: committed } = await supabase
-      .from("project_items")
-      .select("asset_id, quantity, projects(status, load_in_date, load_out_date)")
-      .neq("project_id", project.id)
-      .eq("subrent", false)
-      .in("asset_id", bulkIds);
+    const { data: committed } = await fetchAllRows<{
+      asset_id: string;
+      quantity: number;
+      projects: ClashingProject | null;
+    }>((from, to) =>
+      supabase
+        .from("project_items")
+        .select("asset_id, quantity, projects(status, load_in_date, load_out_date)")
+        .neq("project_id", project.id)
+        .eq("subrent", false)
+        .in("asset_id", bulkIds)
+        .order("id")
+        .range(from, to),
+    );
     for (const hit of assetHits.filter((h) => h.kind === "bulk")) {
-      const used = ((committed ?? []) as {
-        asset_id: string;
-        quantity: number;
-        projects: ClashingProject | null;
-      }[]).filter(
+      const used = committed.filter(
         (row) =>
           row.asset_id === hit.id &&
           row.projects &&
@@ -440,7 +450,12 @@ export default async function GearSection({
       );
       bulkFree.set(
         hit.id,
-        Math.max(0, (hit.quantity ?? 0) - used.reduce((s, r) => s + r.quantity, 0)),
+        hit.status === "available"
+          ? Math.max(
+              0,
+              (hit.quantity ?? 0) - used.reduce((s, r) => s + r.quantity, 0),
+            )
+          : 0,
       );
     }
   }
@@ -448,27 +463,39 @@ export default async function GearSection({
   // Free units per browsed model on this window.
   const unitFree = new Map<string, number>();
   if (modelHits.length > 0 && isPM && !frozen) {
-    const { data: committed } = await supabase
-      .from("project_items")
-      .select("model_id, quantity, projects(status, load_in_date, load_out_date)")
-      .neq("project_id", project.id)
-      .eq("subrent", false)
-      .in(
-        "model_id",
-        modelHits.map((m) => m.id),
-      );
-    for (const model of modelHits) {
-      const { count } = await supabase
-        .from("numbered_units")
-        .select("id", { head: true, count: "exact" })
-        .eq("model_id", model.id)
-        .in("status", ["available", "checked_out"])
-        .is("deleted_at", null);
-      const used = ((committed ?? []) as {
+    const modelIds = modelHits.map((m) => m.id);
+    const [{ data: committed }, { data: units }] = await Promise.all([
+      fetchAllRows<{
         model_id: string;
         quantity: number;
         projects: ClashingProject | null;
-      }[]).filter(
+      }>((from, to) =>
+        supabase
+          .from("project_items")
+          .select("model_id, quantity, projects(status, load_in_date, load_out_date)")
+          .neq("project_id", project.id)
+          .eq("subrent", false)
+          .in("model_id", modelIds)
+          .order("id")
+          .range(from, to),
+      ),
+      fetchAllRows<{ model_id: string }>((from, to) =>
+        supabase
+          .from("numbered_units")
+          .select("model_id")
+          .in("model_id", modelIds)
+          .in("status", ["available", "checked_out"])
+          .is("deleted_at", null)
+          .order("id")
+          .range(from, to),
+      ),
+    ]);
+    const unitsPer = new Map<string, number>();
+    for (const unit of units) {
+      unitsPer.set(unit.model_id, (unitsPer.get(unit.model_id) ?? 0) + 1);
+    }
+    for (const model of modelHits) {
+      const used = committed.filter(
         (row) =>
           row.model_id === model.id &&
           row.projects &&
@@ -482,7 +509,7 @@ export default async function GearSection({
       );
       unitFree.set(
         model.id,
-        Math.max(0, (count ?? 0) - used.reduce((s, r) => s + r.quantity, 0)),
+        Math.max(0, (unitsPer.get(model.id) ?? 0) - used.reduce((s, r) => s + r.quantity, 0)),
       );
     }
   }

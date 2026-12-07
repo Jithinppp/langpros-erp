@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createServerClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import StatusBadge from "@/components/status-badge";
 import ConfirmAction from "@/components/confirm-action";
 import { deleteDevices } from "./actions";
@@ -56,20 +57,27 @@ export default async function DevicesPage({
   const activeModel = model ? options.find((m) => m.id === model) ?? null : null;
   const listing = Boolean(activeModel || cleanQ);
 
-  // One count per catalog model; the catalog is small, and PostgREST has no
-  // group-by without enabling aggregates.
+  // One count per catalog model, taken from a single pass over the units.
   const counts = listing
     ? []
-    : await Promise.all(
-        options.map(async (option) => {
-          const { count } = await supabase
-            .from("numbered_units")
-            .select("id", { head: true, count: "exact" })
-            .eq("model_id", option.id)
-            .is("deleted_at", null);
-          return { option, count: count ?? 0 };
-        }),
-      );
+    : await fetchAllRows<{ model_id: string | null }>((from, to) =>
+        supabase
+          .from("numbered_units")
+          .select("model_id")
+          .is("deleted_at", null)
+          .order("id")
+          .range(from, to),
+      ).then(({ data }) => {
+        const perModel = new Map<string, number>();
+        for (const unit of data) {
+          if (!unit.model_id) continue;
+          perModel.set(unit.model_id, (perModel.get(unit.model_id) ?? 0) + 1);
+        }
+        return options.map((option) => ({
+          option,
+          count: perModel.get(option.id) ?? 0,
+        }));
+      });
   const stocked = counts.filter((entry) => entry.count > 0);
   const grandTotal = stocked.reduce((sum, entry) => sum + entry.count, 0);
 

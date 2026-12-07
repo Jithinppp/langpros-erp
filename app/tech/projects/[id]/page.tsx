@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import ConfirmAction from "@/components/confirm-action";
 import DetailGrid from "@/components/detail-grid";
 import { formatWhen } from "@/lib/when";
@@ -115,26 +116,28 @@ export default async function TechProjectPage({
     project.status === "completed" || project.status === "cancelled";
 
   const [{ data: itemsData }, { data: checkoutsData }, { data: crewData }] =
-    await Promise.all([
-      supabase
+    await Promise.all([      supabase
         .from("project_items")
         .select(
           "id, quantity, subrent, asset_id, model_id, suppliers(name), assets(asset_tag, name, kind, models(name, make)), models(name, make)",
         )
         .eq("project_id", id)
         .order("created_at"),
-      supabase
-        .from("checkouts")
-        .select(
-          "id, asset_id, unit_id, model_id, quantity, quantity_in, checked_out_at, checked_in_at, notes, user_id, assets(asset_tag, name, ownership, suppliers(name)), models(name), numbered_units(code)",
-        )
-        .eq("project_id", id)
-        .order("checked_out_at", { ascending: false })
-        .limit(500),
+      fetchAllRows<CheckoutRow>((from, to) =>
+        supabase
+          .from("checkouts")
+          .select(
+            "id, asset_id, unit_id, model_id, quantity, quantity_in, checked_out_at, checked_in_at, notes, user_id, assets(asset_tag, name, ownership, suppliers(name)), models(name), numbered_units(code)",
+          )
+          .eq("project_id", id)
+          .order("checked_out_at", { ascending: false })
+          .order("id")
+          .range(from, to),
+      ),
       supabase.from("profiles").select("id, full_name"),
     ]);
   const items = (itemsData ?? []) as unknown as ItemRow[];
-  const checkouts = (checkoutsData ?? []) as unknown as CheckoutRow[];
+  const checkouts = checkoutsData;
   const names = new Map(
     ((crewData ?? []) as { id: string; full_name: string | null }[]).map(
       (row) => [row.id, row.full_name ?? "someone"],

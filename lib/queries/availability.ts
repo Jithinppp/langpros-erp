@@ -65,6 +65,7 @@ export async function getAvailability(
       id: string;
       name: string | null;
       quantity: number | null;
+      status: string;
       models: { make: string | null } | null;
     }>((rangeFrom, rangeTo) =>
       supabase
@@ -83,6 +84,7 @@ export async function getAvailability(
           .from("numbered_units")
           .select("model_id, status")
           .is("deleted_at", null)
+          .order("id")
           .range(rangeFrom, rangeTo),
     ),
   ]);
@@ -227,16 +229,22 @@ export async function getAvailability(
   for (const bulk of bulkHits) {
     const claims = bulkClaimMap.get(bulk.id) ?? [];
     if ((bulk.quantity ?? 0) === 0 && claims.length === 0) continue;
+    const total = bulk.quantity ?? 0;
+    // Bulk stock in repair/missing/retired is not bookable either.
+    const unavailable = bulk.status === "available" ? 0 : total;
     rows.push({
       id: bulk.id,
       kind: "bulk",
       label: bulk.name ?? "Bulk item",
       make: bulk.models?.make ?? null,
-      total: bulk.quantity ?? 0,
-      unavailable: 0,
+      total,
+      unavailable,
       outNow: 0,
       claims,
-      free: (bulk.quantity ?? 0) - claims.reduce((sum, c) => sum + c.quantity, 0),
+      free:
+        total -
+        unavailable -
+        claims.reduce((sum, c) => sum + c.quantity, 0),
     });
   }
 

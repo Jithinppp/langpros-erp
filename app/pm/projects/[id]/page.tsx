@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { getProfile } from "@/lib/auth";
 import { setProjectStatus, markCheckoutMissing, removeTech } from "../../actions";
 import AssignTechForm from "@/components/assign-tech-form";
@@ -75,6 +76,22 @@ export default async function ProjectDetailPage({
   const profile = await getProfile();
   const isPM = profile?.role === "PM";
 
+  type ReturnRow = {
+    id: string;
+    asset_id: string | null;
+    unit_id: string | null;
+    model_id: string | null;
+    quantity: number | null;
+    quantity_in: number | null;
+    checked_out_at: string | null;
+    checked_in_at: string | null;
+    missing_at: string | null;
+    user_id: string | null;
+    assets: { name: string | null; asset_tag: string | null; ownership: string | null; suppliers: { name: string | null } | null } | null;
+    numbered_units: { code: string | null } | null;
+    models: { name: string | null } | null;
+  };
+
   const { data: raw } = await supabase
     .from("projects")
     .select(
@@ -101,14 +118,17 @@ export default async function ProjectDetailPage({
           .from("venues")
           .select("id, name, address, gmap_url")
           .order("name"),
-      supabase
+      fetchAllRows<ReturnRow>((from, to) =>
+        supabase
           .from("checkouts")
           .select(
             "id, asset_id, unit_id, model_id, quantity, quantity_in, checked_out_at, checked_in_at, missing_at, user_id, assets(name, asset_tag, ownership, suppliers(name)), numbered_units(code), models(name)",
           )
           .eq("project_id", id)
           .order("checked_out_at", { ascending: false })
-          .limit(500),
+          .order("id")
+          .range(from, to),
+      ),
     ]);
 
   const crewIds = (crewRows ?? []).map((row) => row.user_id);
@@ -146,22 +166,7 @@ export default async function ProjectDetailPage({
     }));
 
   // ---- the wrap-up: what is still out, what came back short ----
-  type ReturnRow = {
-    id: string;
-    asset_id: string | null;
-    unit_id: string | null;
-    model_id: string | null;
-    quantity: number | null;
-    quantity_in: number | null;
-    checked_out_at: string | null;
-    checked_in_at: string | null;
-    missing_at: string | null;
-    user_id: string | null;
-    assets: { name: string | null; asset_tag: string | null; ownership: string | null; suppliers: { name: string | null } | null } | null;
-    numbered_units: { code: string | null } | null;
-    models: { name: string | null } | null;
-  };
-  const returns = (returnRows ?? []) as unknown as ReturnRow[];
+  const returns = returnRows;
   const open = returns.filter((row) => !row.checked_in_at);
   const openAssets = open.filter((row) => row.asset_id);
   const openUnits = open.filter((row) => row.unit_id);
@@ -571,11 +576,11 @@ export default async function ProjectDetailPage({
 
       <section className="card">
         <h2 className="card-title mb-3">Gear history</h2>
-        {(returnRows ?? []).length === 0 ? (
+        {returns.length === 0 ? (
           <p className="muted">Nothing has moved on this project yet.</p>
         ) : (
           <ul className="row-divide">
-            {(returnRows ?? []).slice(0, 25).map((row) => (
+            {returns.slice(0, 25).map((row) => (
               <li
                 key={row.id}
                 className="flex flex-wrap items-center justify-between gap-3 py-2.5 text-sm"

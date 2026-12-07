@@ -1,6 +1,17 @@
 import Link from "next/link";
 import { createServerClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { formatWhen } from "@/lib/when";
+
+type ProjectListRow = {
+  id: string;
+  job_id: string;
+  status: string;
+  event_name: string | null;
+  load_in_date: string | null;
+  load_out_date: string | null;
+  clients: { name: string | null } | null;
+};
 
 // The tech's door into a project: everything about gear movement happens
 // on the project's gear list — there is no checkout without a project.
@@ -10,13 +21,16 @@ export default async function TechPage() {
   const { data: me } = await supabase.auth.getUser();
   const myId = me.user?.id ?? "";
   const [{ data: allProjects }, { data: myAssignments }] = await Promise.all([
-    supabase
-      .from("projects")
-      .select(
-        "id, job_id, status, event_name, load_in_date, load_out_date, clients(name)",
-      )
-      .order("load_in_date", { ascending: true, nullsFirst: false })
-      .limit(50),
+    fetchAllRows<ProjectListRow>((from, to) =>
+      supabase
+        .from("projects")
+        .select(
+          "id, job_id, status, event_name, load_in_date, load_out_date, clients(name)",
+        )
+        .order("load_in_date", { ascending: true, nullsFirst: false })
+        .order("id")
+        .range(from, to),
+    ),
     supabase
       .from("project_assignments")
       .select("project_id")
@@ -24,24 +38,10 @@ export default async function TechPage() {
   ]);
   const assignedIds = new Set((myAssignments ?? []).map((row) => row.project_id));
 
-  type ProjectListRow = {
-    id: string;
-    job_id: string;
-    status: string;
-    event_name: string | null;
-    load_in_date: string | null;
-    load_out_date: string | null;
-    clients: { name: string | null } | null;
-  };
-
   const active = (status: string) =>
     status !== "completed" && status !== "cancelled";
-  const activeProjects = ((allProjects ?? []) as ProjectListRow[]).filter(
-    (row) => active(row.status),
-  );
-  const doneProjects = ((allProjects ?? []) as ProjectListRow[]).filter(
-    (row) => !active(row.status),
-  );
+  const activeProjects = allProjects.filter((row) => active(row.status));
+  const doneProjects = allProjects.filter((row) => !active(row.status));
 
   return (
     <div className="space-y-6">

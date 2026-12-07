@@ -92,6 +92,7 @@ export async function importAssets(
       supabase
         .from("categories")
         .select("id, name, parent_id, code")
+        .order("id")
         .range(from, to),
     ),
     fetchAllRows<{ id: string; name: string; category_id: string }>(
@@ -99,13 +100,14 @@ export async function importAssets(
         supabase
           .from("models")
           .select("id, name, category_id")
+          .order("id")
           .range(from, to),
     ),
     fetchAllRows<{ id: string; name: string }>((from, to) =>
-      supabase.from("locations").select("id, name").range(from, to),
+      supabase.from("locations").select("id, name").order("id").range(from, to),
     ),
     fetchAllRows<{ id: string; name: string }>((from, to) =>
-      supabase.from("suppliers").select("id, name").range(from, to),
+      supabase.from("suppliers").select("id, name").order("id").range(from, to),
     ),
     fetchAllRows<{
       id: string;
@@ -118,6 +120,7 @@ export async function importAssets(
       supabase
         .from("assets")
         .select("id, asset_tag, kind, name, model_id, location_id")
+        .order("id")
         .range(from, to),
     ),
   ]);
