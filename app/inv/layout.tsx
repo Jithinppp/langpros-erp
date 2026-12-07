@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import Link from "next/link";
 import { getProfile } from "@/lib/auth";
+import { canManageInventory, homeFor, ROLE_LABELS } from "@/lib/roles";
 import { logout } from "@/app/(auth)/actions";
 import { initials } from "@/lib/initials";
 import OrgName from "@/components/org-name";
@@ -16,9 +17,13 @@ export default async function InvLayout({
   children: React.ReactNode;
 }) {
   const profile = await getProfile();
-  if (profile?.role !== "INV") {
-    redirect(profile?.role === "PM" ? "/pm" : profile?.role === "TECH" ? "/tech" : "/no-access");
+  if (!profile || !canManageInventory(profile.role)) {
+    redirect(profile ? homeFor(profile.role) : "/login");
   }
+  const switchTo =
+    profile.role === "PRO_INV"
+      ? { href: "/pm", label: "Projects" }
+      : undefined;
 
   return (
     <div className="min-h-screen">
@@ -27,7 +32,7 @@ export default async function InvLayout({
           <OrgName />
         </div>
         <div className="mt-7 flex-1">
-          <Nav />
+          <Nav switchTo={switchTo} />
         </div>
 
         <div className="mt-3 pt-3">
@@ -43,7 +48,7 @@ export default async function InvLayout({
                 {profile.full_name ?? "Account"}
               </span>
               <span className="block text-[11px] text-muted">
-                {profile.role}
+                {ROLE_LABELS[profile.role]}
               </span>
             </span>
           </Link>
@@ -89,7 +94,7 @@ export default async function InvLayout({
               className="w-full"
               wrapperClassName="px-4 pt-1 pb-2 sm:hidden"
             />
-            <Nav variant="mobile" />
+            <Nav variant="mobile" switchTo={switchTo} />
           </div>
         </header>
 

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { getProfile } from "@/lib/auth";
+import { canManageProjects } from "@/lib/roles";
 import { setProjectStatus, markCheckoutMissing, removeTech } from "../../actions";
 import AssignTechForm from "@/components/assign-tech-form";
 import { formatWhen, companyNow } from "@/lib/when";
@@ -74,7 +75,7 @@ export default async function ProjectDetailPage({
   const { lineq, cat, kind } = await searchParams;
   const supabase = await createServerClient();
   const profile = await getProfile();
-  const isPM = profile?.role === "PM";
+  const isPM = canManageProjects(profile?.role);
 
   type ReturnRow = {
     id: string;

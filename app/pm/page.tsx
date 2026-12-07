@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { createServerClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/auth";
+import { canManageProjects } from "@/lib/roles";
 import { formatWhen } from "@/lib/when";
 import type { ProjectStatus } from "@/lib/types";
 import { PlusIcon } from "@/components/icons";
@@ -45,7 +46,7 @@ export default async function ProjectsPage({
   const { q, page } = await searchParams;
   const supabase = await createServerClient();
   const profile = await getProfile();
-  const isPM = profile?.role === "PM";
+  const isPM = canManageProjects(profile?.role);
 
   const pageNumber = Math.max(1, Number(page) || 1);
   const from = (pageNumber - 1) * PAGE;

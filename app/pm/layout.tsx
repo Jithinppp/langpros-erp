@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import Link from "next/link";
 import { getProfile } from "@/lib/auth";
+import { canManageProjects, homeFor, ROLE_LABELS } from "@/lib/roles";
 import { logout } from "@/app/(auth)/actions";
 import { initials } from "@/lib/initials";
 import OrgName from "@/components/org-name";
@@ -17,9 +18,13 @@ export default async function PmLayout({
 }) {
   const profile = await getProfile();
   // The PM's own area; everyone else is sent back to theirs.
-  if (profile?.role !== "PM") {
-    redirect(profile?.role === "INV" ? "/inv/dashboard" : profile?.role === "TECH" ? "/tech" : "/no-access");
+  if (!profile || !canManageProjects(profile.role)) {
+    redirect(profile ? homeFor(profile.role) : "/login");
   }
+  const switchTo =
+    profile.role === "PRO_INV"
+      ? { href: "/inv/dashboard", label: "Inventory" }
+      : undefined;
 
   return (
     <div className="min-h-screen">
@@ -28,7 +33,7 @@ export default async function PmLayout({
           <OrgName />
         </div>
         <div className="mt-7 flex-1">
-          <Nav />
+          <Nav switchTo={switchTo} />
         </div>
 
         <div className="mt-3 pt-3">
@@ -44,7 +49,7 @@ export default async function PmLayout({
                 {profile.full_name ?? "Account"}
               </span>
               <span className="block text-[11px] text-muted">
-                {profile.role}
+                {ROLE_LABELS[profile.role]}
               </span>
             </span>
           </Link>
@@ -98,7 +103,7 @@ export default async function PmLayout({
                 className="w-full"
               />
             </div>
-            <Nav variant="mobile" />
+            <Nav variant="mobile" switchTo={switchTo} />
           </div>
         </header>
 

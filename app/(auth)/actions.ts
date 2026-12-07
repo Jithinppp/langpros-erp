@@ -3,9 +3,9 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
-import type { Role } from "@/lib/types";
 import { ValidationError, email, requiredText } from "@/lib/validate";
 import { logServerError } from "@/lib/errors";
+import { homeFor } from "@/lib/roles";
 
 export type LoginState = { error?: string } | undefined;
 
@@ -39,12 +39,8 @@ export async function login(
     .select("*")
     .eq("id", data.user.id)
     .single();
-  const role: Role | null = profile?.role ?? null;
-
-  if (role === "INV") redirect("/inv/dashboard");
-  if (role === "TECH") redirect("/tech");
-  if (role === "PM") redirect("/pm");
-  // Unknown roles land on the access page.
+  // A missing profile still lands on the access page.
+  if (profile?.role) redirect(homeFor(profile.role));
   redirect("/no-access");
 }
 

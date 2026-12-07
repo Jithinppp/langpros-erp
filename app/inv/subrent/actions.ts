@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/auth";
+import { canManageInventory, canManageProjects } from "@/lib/roles";
 import { ValidationError, number, requiredText, text } from "@/lib/validate";
 import { logServerError } from "@/lib/errors";
 
@@ -14,7 +15,7 @@ export async function createSubrentItem(
   formData: FormData,
 ): Promise<SubrentFormState> {
   const profile = await getProfile();
-  if (profile?.role !== "INV" && profile?.role !== "PM") {
+  if (!canManageInventory(profile?.role) && !canManageProjects(profile?.role)) {
     redirect("/no-access");
   }
 
@@ -66,7 +67,7 @@ export async function updateSubrentItem(
   formData: FormData,
 ): Promise<SubrentFormState> {
   const profile = await getProfile();
-  if (profile?.role !== "INV" && profile?.role !== "PM") {
+  if (!canManageInventory(profile?.role) && !canManageProjects(profile?.role)) {
     redirect("/no-access");
   }
 
@@ -120,7 +121,7 @@ export async function updateSubrentItem(
 
 export async function deleteSubrentItem(formData: FormData) {
   const profile = await getProfile();
-  if (profile?.role !== "INV") {
+  if (!canManageInventory(profile?.role)) {
     redirect("/no-access");
   }
 

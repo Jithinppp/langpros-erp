@@ -99,7 +99,7 @@ insert into public.project_types (name, code) values
 -- ---------------------------------------------------------------------------
 select setval('asset_tag_seq', 1000, false);
 
--- NOTE: `profiles` requires a matching row in auth.users. After creating an INV
+-- NOTE: `profiles` requires a matching row in auth.users. After creating a user
 -- user (Supabase dashboard -> Authentication -> Users, or the sign-up API), run:
 --   insert into public.profiles (id, full_name, role)
 --   values ('<auth-user-uuid>', 'Your Name', 'INV');

@@ -26,17 +26,30 @@ Open the **SQL Editor** in the Supabase dashboard and run, in order:
 The seed bumps the asset-tag sequence past its sample tags, so generated tags
 won't collide.
 
-### 3. Create the INV user
+### 3. Create app users
 
 1. In the dashboard, go to **Authentication → Users → Add user** and create a
    user with an email + password.
 2. The `0002` trigger auto-creates a `profiles` row with role `TECH`. Promote it:
 
 ```sql
+-- Inventory manager
 update public.profiles set role = 'INV' where id = '<user-uuid>';
+
+-- Or project manager
+update public.profiles set role = 'PM' where id = '<user-uuid>';
+
+-- Or both projects and inventory in one account
+update public.profiles set role = 'PRO_INV' where id = '<user-uuid>';
 ```
 
 (`<user-uuid>` is shown in the Users table, or returned by the add-user step.)
+
+`PRO_INV` is the union of `INV` and `PM`: both areas, both sets of actions.
+It starts in Projects; the sidebar has an **Inventory** link (and the
+inventory sidebar has a **Projects** link). Apply migrations `0040` and
+`0041` to enable it — `0040` adds the enum value and must commit before
+`0041` uses it.
 
 ### 4. Configure the app
 

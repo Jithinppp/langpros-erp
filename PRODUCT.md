@@ -12,6 +12,8 @@ web
 
 **PM — project manager (schema-ready, no UI).** Assigns gear to projects and must not double-book it. *(Inferred from the approved spec, not confirmed with the user.)*
 
+**PRO_INV — projects + inventory.** A manager who does both jobs; sees both areas and both sets of actions.
+
 **TECH — technician (schema-ready, no UI; React Native app planned).** Sees the project, checks gear out and back in, records condition at both ends. *(Inferred from the approved spec, not confirmed with the user.)*
 
 ## Product Purpose

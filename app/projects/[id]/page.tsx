@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/auth";
+import { canManageProjects } from "@/lib/roles";
 import DetailGrid from "@/components/detail-grid";
 import GearSection from "@/app/pm/projects/[id]/gear";
 import { formatWhen } from "@/lib/when";
@@ -95,7 +96,7 @@ export default async function SharedProjectPage({
         : `${formatWhen(project.event_start_date)} → ${formatWhen(project.event_end_date)}`
       : formatWhen(project.event_start_date ?? project.event_end_date);
 
-  const isPM = profile?.role === "PM";
+  const isPM = canManageProjects(profile?.role);
   const isTECH = profile?.role === "TECH";
 
   return (
