@@ -153,15 +153,6 @@ const groups: { label: string; items: NavItem[] }[] = [
         exactOrChild("/pm-inv/devices"),
       ),
       item(
-        "/pm-inv/cases",
-        "Cases",
-        <Icon>
-          <rect x="3.5" y="6.5" width="17" height="12" rx="2.5" />
-          <path d="M8.5 6.5V4.5h7v2M8.5 18.5v2M15.5 18.5v2M8.5 12.5h7" />
-        </Icon>,
-        exactOrChild("/pm-inv/cases"),
-      ),
-      item(
         "/pm-inv/catalog",
         "Catalog",
         <Icon>

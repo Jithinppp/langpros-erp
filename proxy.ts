@@ -6,9 +6,7 @@ import { areaFromPath } from "@/lib/area";
 // users away from /inv. The secure role check happens close to the data (RLS).
 export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
-  // Stamped on the forwarded request so server pages and actions know which
-  // area they are rendering for. Not persisted to the browser.
-  request.cookies.set("area", areaFromPath(path));
+  const area = areaFromPath(path);
 
   let response = NextResponse.next({ request });
 
@@ -50,7 +48,23 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  return response;
+  // Server components and server actions read the area from this request
+  // header. Rebuild the response so the header is forwarded, and keep any
+  // Set-Cookie headers the Supabase client refreshed above.
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-area", area);
+  const next = NextResponse.next({ request: { headers: requestHeaders } });
+  const responseHeaders = response.headers as Headers & {
+    getSetCookie?: () => string[];
+  };
+  const setCookies = responseHeaders.getSetCookie?.() ?? [];
+  if (setCookies.length > 0) {
+    setCookies.forEach((cookie) => next.headers.append("set-cookie", cookie));
+  } else {
+    const cookie = response.headers.get("set-cookie");
+    if (cookie) next.headers.set("set-cookie", cookie);
+  }
+  return next;
 }
 
 export const config = {

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { createServerClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import SearchBox from "@/components/search-box";
@@ -55,7 +56,10 @@ export default async function TechUnitsPage({
       </div>
 
       <section className="card-flush">
-        <div className="flex justify-end p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-end gap-2 p-5 sm:p-6">
+          <Link href="/tech/cases" className="btn-ghost">
+            Flight cases
+          </Link>
           <SearchBox
             action="/tech/units"
             placeholder="Search code or model"
