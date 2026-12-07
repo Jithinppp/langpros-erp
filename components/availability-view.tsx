@@ -1,4 +1,5 @@
 import { getAvailability } from "@/lib/queries/availability";
+import DateField from "@/components/date-field";
 import { companyDay, companyDayPlus, formatWhen } from "@/lib/when";
 
 // Rentman-style availability: pick a period, see per item what you own,
@@ -34,21 +35,11 @@ export default async function AvailabilityView({
       <form action={area} className="flex flex-wrap items-end gap-3">
         <label>
           <span className="label">From</span>
-          <input
-            name="from"
-            type="date"
-            defaultValue={periodFrom}
-            className="input"
-          />
+          <DateField name="from" type="date" defaultValue={periodFrom} />
         </label>
         <label>
           <span className="label">To</span>
-          <input
-            name="to"
-            type="date"
-            defaultValue={periodTo}
-            className="input"
-          />
+          <DateField name="to" type="date" defaultValue={periodTo} />
         </label>
         <label>
           <span className="label">Search</span>

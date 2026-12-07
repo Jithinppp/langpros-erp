@@ -10,6 +10,7 @@ import type {
   Ownership,
 } from "@/lib/types";
 import ModelPicker from "@/components/model-picker";
+import DateField from "@/components/date-field";
 import type { AssetFormState } from "./actions";
 
 const KINDS: AssetKind[] = ["serialized", "bulk", "kit"];
@@ -269,11 +270,10 @@ export default function AssetForm({
 
           <label>
             <span className="label">Purchase date</span>
-            <input
+            <DateField
               name="purchase_date"
               type="date"
               defaultValue={initial?.purchase_date ?? ""}
-              className="input"
             />
           </label>
 
@@ -292,11 +292,10 @@ export default function AssetForm({
 
           <label>
             <span className="label">Warranty until</span>
-            <input
+            <DateField
               name="warranty_until"
               type="date"
               defaultValue={initial?.warranty_until ?? ""}
-              className="input"
             />
           </label>
         </div>

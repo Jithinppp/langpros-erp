@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { updateProject, type FormState } from "@/app/pm/actions";
 import ColorPicker from "@/components/color-picker";
+import DateField from "@/components/date-field";
 
 function FieldError({ state, field }: { state: FormState; field: string }) {
   if (state?.field !== field) return null;
@@ -76,12 +77,11 @@ export default function ProjectDetailsForm({
       <div className="form-grid">
         <label>
           <span className="label">Event start</span>
-          <input
+          <DateField
             name="event_start_date"
             type="datetime-local"
             defaultValue={project.event_start_date?.slice(0, 16) ?? ""}
-            aria-invalid={state?.field === "event_start_date" || undefined}
-            className="input"
+            ariaInvalid={state?.field === "event_start_date"}
           />
           <span className="mt-1 block text-xs text-muted">
             The first show day and its start time.
@@ -90,12 +90,11 @@ export default function ProjectDetailsForm({
         </label>
         <label>
           <span className="label">Event end</span>
-          <input
+          <DateField
             name="event_end_date"
             type="datetime-local"
             defaultValue={project.event_end_date?.slice(0, 16) ?? ""}
-            aria-invalid={state?.field === "event_end_date" || undefined}
-            className="input"
+            ariaInvalid={state?.field === "event_end_date"}
           />
           <span className="mt-1 block text-xs text-muted">
             The last show day and end time — same as start for one-day shows.
@@ -106,12 +105,11 @@ export default function ProjectDetailsForm({
       <div className="form-grid">
         <label>
           <span className="label">Load-in</span>
-          <input
+          <DateField
             name="load_in_date"
             type="datetime-local"
             defaultValue={project.load_in_date?.slice(0, 16) ?? ""}
-            aria-invalid={state?.field === "load_in_date" || undefined}
-            className="input"
+            ariaInvalid={state?.field === "load_in_date"}
           />
           <span className="mt-1 block text-xs text-muted">
             Gear goes into the venue, at this time — before the show.
@@ -120,12 +118,11 @@ export default function ProjectDetailsForm({
         </label>
         <label>
           <span className="label">Load-out</span>
-          <input
+          <DateField
             name="load_out_date"
             type="datetime-local"
             defaultValue={project.load_out_date?.slice(0, 16) ?? ""}
-            aria-invalid={state?.field === "load_out_date" || undefined}
-            className="input"
+            ariaInvalid={state?.field === "load_out_date"}
           />
           <span className="mt-1 block text-xs text-muted">
             Gear comes out, at this time — after the show.

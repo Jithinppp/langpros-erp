@@ -9,6 +9,7 @@ import AssetImages from "./images";
 import AssetLabel from "@/components/asset-label";
 
 import AssetEditor from "@/components/asset-editor";
+import DateField from "@/components/date-field";
 import DetailGrid from "@/components/detail-grid";
 import { deleteAsset } from "../actions";
 import { updateSchedule } from "@/app/inv/maintenance/actions";
@@ -344,11 +345,10 @@ export default async function AssetDetailPage({
                       </label>
                       <label>
                         <span className="label">Next due</span>
-                        <input
+                        <DateField
                           name="next_due_date"
                           type="date"
                           defaultValue={schedule.next_due_date ?? ""}
-                          className="input"
                         />
                       </label>
                     </div>

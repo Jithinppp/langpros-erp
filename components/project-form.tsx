@@ -7,6 +7,7 @@ import { validateProjectDates, type ProjectDateErrors } from "@/lib/schedule";
 import { useFormValidation } from "@/lib/use-form-validation";
 import { projectFormSchema } from "@/lib/forms";
 import ColorPicker from "@/components/color-picker";
+import DateField from "@/components/date-field";
 import FieldError from "@/components/field-error";
 
 // Dates validate as you pick them, text fields as you type — the same
@@ -113,13 +114,12 @@ export default function ProjectForm({
       <div className="form-grid">
         <label>
           <span className="label">Event start</span>
-          <input
+          <DateField
             name="event_start_date"
             type="datetime-local"
             value={dates.event_start_date}
-            onChange={(event) => setDate("event_start_date")(event.target.value)}
-            aria-invalid={Boolean(dateErrors.event_start_date) || undefined}
-            className="input"
+            onChange={setDate("event_start_date")}
+            ariaInvalid={Boolean(dateErrors.event_start_date)}
           />
           <span className="mt-1 block text-xs text-muted">
             The first show day and its start time.
@@ -128,13 +128,12 @@ export default function ProjectForm({
         </label>
         <label>
           <span className="label">Event end</span>
-          <input
+          <DateField
             name="event_end_date"
             type="datetime-local"
             value={dates.event_end_date}
-            onChange={(event) => setDate("event_end_date")(event.target.value)}
-            aria-invalid={Boolean(dateErrors.event_end_date) || undefined}
-            className="input"
+            onChange={setDate("event_end_date")}
+            ariaInvalid={Boolean(dateErrors.event_end_date)}
           />
           <span className="mt-1 block text-xs text-muted">
             The last show day and end time — same as start for one-day shows.
@@ -146,13 +145,12 @@ export default function ProjectForm({
       <div className="form-grid">
         <label>
           <span className="label">Load-in</span>
-          <input
+          <DateField
             name="load_in_date"
             type="datetime-local"
             value={dates.load_in_date}
-            onChange={(event) => setDate("load_in_date")(event.target.value)}
-            aria-invalid={Boolean(dateErrors.load_in_date) || undefined}
-            className="input"
+            onChange={setDate("load_in_date")}
+            ariaInvalid={Boolean(dateErrors.load_in_date)}
           />
           <span className="mt-1 block text-xs text-muted">
             Gear goes into the venue, at this time — before the show.
@@ -161,13 +159,12 @@ export default function ProjectForm({
         </label>
         <label>
           <span className="label">Load-out</span>
-          <input
+          <DateField
             name="load_out_date"
             type="datetime-local"
             value={dates.load_out_date}
-            onChange={(event) => setDate("load_out_date")(event.target.value)}
-            aria-invalid={Boolean(dateErrors.load_out_date) || undefined}
-            className="input"
+            onChange={setDate("load_out_date")}
+            ariaInvalid={Boolean(dateErrors.load_out_date)}
           />
           <span className="mt-1 block text-xs text-muted">
             Gear comes out, at this time — after the show.
