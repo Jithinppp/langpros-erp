@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import StatusBadge from "@/components/status-badge";
 import ConfirmAction from "@/components/confirm-action";
 import { updateCaseForm, setUnitCase, addUnitsToCase, deleteCase } from "../actions";
@@ -39,26 +40,32 @@ export default async function CaseDetailPage({
   const unitCase = raw as unknown as CaseRow;
 
   // Only models that actually hold numbered units belong in a case —
-  // serialized and bulk gear never rides in one.
+  // serialized and bulk gear never rides in one. Count from one pass over
+  // the units; a per-model count is a query per catalog row.
   const { data: allModels } = await supabase
     .from("models")
     .select("id, name, make")
     .order("name");
-  const modelStock = await Promise.all(
-    ((allModels ?? []) as { id: string; name: string; make: string | null }[]).map(
-      async (model) => {
-        const { count } = await supabase
-          .from("numbered_units")
-          .select("id", { head: true, count: "exact" })
-          .eq("model_id", model.id)
-          .is("deleted_at", null);
-        return { model, count: count ?? 0 };
-      },
-    ),
+  const unitModels = await fetchAllRows<{ model_id: string | null }>(
+    (from, to) =>
+      supabase
+        .from("numbered_units")
+        .select("model_id")
+        .is("deleted_at", null)
+        .order("id")
+        .range(from, to),
   );
-  const models = modelStock
-    .filter((entry) => entry.count > 0)
-    .map((entry) => entry.model);
+  const stockPerModel = new Map<string, number>();
+  for (const unit of unitModels.data) {
+    if (!unit.model_id) continue;
+    stockPerModel.set(
+      unit.model_id,
+      (stockPerModel.get(unit.model_id) ?? 0) + 1,
+    );
+  }
+  const models = (
+    (allModels ?? []) as { id: string; name: string; make: string | null }[]
+  ).filter((model) => (stockPerModel.get(model.id) ?? 0) > 0);
 
   const { data: units } = await supabase
     .from("numbered_units")
