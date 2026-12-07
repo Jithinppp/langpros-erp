@@ -23,9 +23,9 @@ export function isPmLike(role: Role | null | undefined): boolean {
 
 /** The first page a signed-in role lands on. */
 export function homeFor(role: Role | null | undefined): string {
-  if (isPmInv(role)) return "/pm-inv";
+  if (isPmInv(role)) return "/pm-inv/dashboard";
   if (role === "INV") return "/inv/dashboard";
-  if (role === "PM") return "/pm";
-  if (role === "TECH") return "/tech";
+  if (role === "PM") return "/pm/dashboard";
+  if (role === "TECH") return "/tech/dashboard";
   return "/login";
 }

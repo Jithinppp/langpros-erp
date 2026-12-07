@@ -21,7 +21,8 @@ describe("areaHref", () => {
     expect(areaHref("/inv/assets/x?ok=1", "pm-inv")).toBe(
       "/pm-inv/assets/x?ok=1",
     );
-    expect(areaHref("/inv/dashboard", "pm-inv")).toBe("/pm-inv");
+    expect(areaHref("/inv/dashboard", "pm-inv")).toBe("/pm-inv/dashboard");
+    expect(areaHref("/pm/dashboard", "pm-inv")).toBe("/pm-inv/dashboard");
     expect(areaHref("/pm", "pm-inv")).toBe("/pm-inv/projects");
     expect(areaHref("/pm?q=acme", "pm-inv")).toBe("/pm-inv/projects?q=acme");
     expect(areaHref("/pm/new", "pm-inv")).toBe("/pm-inv/projects/new");

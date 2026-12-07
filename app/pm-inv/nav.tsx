@@ -45,7 +45,7 @@ const groups: { label: string; items: NavItem[] }[] = [
     label: "Overview",
     items: [
       item(
-        "/pm-inv",
+        "/pm-inv/dashboard",
         "Dashboard",
         <Icon>
           <rect x="3.5" y="3.5" width="7" height="7" rx="2" />
@@ -53,7 +53,7 @@ const groups: { label: string; items: NavItem[] }[] = [
           <rect x="3.5" y="13.5" width="7" height="7" rx="2" />
           <rect x="13.5" y="13.5" width="7" height="7" rx="2" />
         </Icon>,
-        (pathname) => pathname === "/pm-inv",
+        (pathname) => pathname === "/pm-inv/dashboard",
       ),
       item(
         "/pm-inv/calendar",

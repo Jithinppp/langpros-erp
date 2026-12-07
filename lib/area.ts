@@ -20,8 +20,12 @@ export function areaHref(path: string, area: Area): string {
   const suffix = cut === -1 ? "" : path.slice(cut);
 
   const href = (() => {
-    if (pathname === "/inv" || pathname === "/inv/dashboard" || pathname === "/pm/dashboard") {
-      return "/pm-inv";
+    if (
+      pathname === "/inv" ||
+      pathname === "/inv/dashboard" ||
+      pathname === "/pm/dashboard"
+    ) {
+      return "/pm-inv/dashboard";
     }
     if (pathname === "/pm") return "/pm-inv/projects";
     if (pathname === "/pm/new") return "/pm-inv/projects/new";
