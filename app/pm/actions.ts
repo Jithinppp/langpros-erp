@@ -154,7 +154,9 @@ export async function createProject(
   }
 
   revalidatePath("/pm");
-  redirect(`/pm/projects/${data.id}#top`);
+  redirect(
+    `/pm/projects/${data.id}?ok=${encodeURIComponent(`Project created · ${jobId}`)}#top`,
+  );
 }
 
 export async function createProjectType(
@@ -175,7 +177,7 @@ export async function createProjectType(
     }),
   );
   if (typeIssue) {
-    fail(typeIssue.error, "/pm/utils");
+    return { error: typeIssue.error };
   }
 
   const { error } = await supabase.from("project_types").insert({
@@ -185,16 +187,17 @@ export async function createProjectType(
   });
   if (error) {
     logServerError("projectTypes.create", error);
-    fail(
-      error.code === "23505"
-        ? "That type code is already used."
-        : friendlyDbError(error) ?? "Could not save the project type.",
-      "/pm/utils",
-    );
+    return {
+      error:
+        error.code === "23505"
+          ? "That type code is already used."
+          : (friendlyDbError(error) ?? "Could not save the project type."),
+    };
   }
 
+  revalidatePath("/pm/utils");
   revalidatePath("/pm/new");
-  redirect(`/pm/new?ok=${encodeURIComponent("Project type added")}`);
+  return {};
 }
 
 export async function updateProject(
