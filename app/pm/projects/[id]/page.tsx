@@ -5,7 +5,7 @@ import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { getProfile } from "@/lib/auth";
 import { setProjectStatus, markCheckoutMissing, removeTech } from "../../actions";
 import AssignTechForm from "@/components/assign-tech-form";
-import { formatWhen } from "@/lib/when";
+import { formatWhen, companyNow } from "@/lib/when";
 import DetailGrid from "@/components/detail-grid";
 import ProjectDetailsForm from "@/components/project-details-form";
 import ConfirmAction from "@/components/confirm-action";
@@ -186,8 +186,7 @@ export default async function ProjectDetailPage({
   const allScannedOut = returns.length > 0 && open.length === 0;
 
   const loadOutPassed = project.load_out_date
-    ? project.load_out_date.slice(0, 16) <
-      new Date().toISOString().slice(0, 16)
+    ? project.load_out_date.slice(0, 16) < companyNow()
     : false;
   const nudgeOnSite =
     (project.status === "confirmed" || project.status === "prep") &&

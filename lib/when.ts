@@ -27,3 +27,19 @@ export function companyDayPlus(days: number): string {
   date.setDate(date.getDate() + days);
   return companyDay(date);
 }
+
+/** The company's current local time as YYYY-MM-DDTHH:mm. */
+export function companyNow(date: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: TIMEZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(date);
+  const get = (type: string) =>
+    parts.find((part) => part.type === type)?.value ?? "";
+  return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
+}

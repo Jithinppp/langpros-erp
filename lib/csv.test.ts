@@ -34,4 +34,11 @@ describe("toCsv", () => {
     expect(CSV_COLUMNS[0]).toBe("asset_tag");
     expect(CSV_COLUMNS).toContain("parent_kit");
   });
+
+  it("neutralises cells a spreadsheet would run as a formula", () => {
+    expect(toCsv([["=1+1"]])).toBe("'=1+1\r\n");
+    expect(toCsv([["+SUM(A1)"]])).toBe("'+SUM(A1)\r\n");
+    expect(toCsv([["@cmd"]])).toBe("'@cmd\r\n");
+    expect(toCsv([["normal"]])).toBe("normal\r\n");
+  });
 });

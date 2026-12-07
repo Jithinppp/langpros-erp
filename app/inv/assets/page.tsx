@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
+import { exactLike } from "@/lib/validate";
 import StatusBadge from "@/components/status-badge";
 import AssetCsv from "@/components/asset-csv";
 import AssetFilterBar from "@/components/asset-filter-bar";
@@ -125,14 +126,15 @@ export default async function AssetsPage({
     .order("id");
 
   const cleanQ = q?.trim().replace(/[,%()]/g, " ") || "";
+  const exactTag = q?.trim() ?? "";
 
   // A handheld scanner gun types the asset tag + Enter. An exact tag match
   // jumps straight to that asset's detail page instead of a search list.
-  if (cleanQ) {
+  if (exactTag) {
     const { data: hits } = await supabase
       .from("assets")
       .select("id, asset_tag")
-      .ilike("asset_tag", cleanQ);
+      .ilike("asset_tag", exactLike(exactTag));
     const hit = (hits ?? [])[0];
     if (hit) redirect(`/inv/assets/${hit.id}`);
   }

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
+import { exactLike } from "@/lib/validate";
 import { logServerError } from "@/lib/errors";
 
 // The database functions raise readable errors; anything unexpected gets a
@@ -89,8 +90,7 @@ export async function techScanAsset(formData: FormData) {
   const supabase = await createServerClient();
   const projectId = formData.get("project_id")?.toString().trim() ?? "";
   const back = `/tech/projects/${projectId}`;
-  const rawTag = formData.get("tag")?.toString().trim() ?? "";
-  const tag = rawTag.replace(/%/g, "");
+  const tag = formData.get("tag")?.toString().trim() ?? "";
   if (!tag) {
     redirect(`${back}?error=${encodeURIComponent("Scan or type an item tag.")}`);
   }
@@ -98,7 +98,7 @@ export async function techScanAsset(formData: FormData) {
   const { data: asset } = await supabase
     .from("assets")
     .select("id, asset_tag")
-    .ilike("asset_tag", tag)
+    .ilike("asset_tag", exactLike(tag))
     .is("deleted_at", null)
     .maybeSingle();
   if (!asset) {

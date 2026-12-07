@@ -84,10 +84,13 @@ export function parseCsv(input: string): string[][] {
 }
 
 function escapeField(value: string): string {
-  if (/[",\r\n]/.test(value)) {
-    return `"${value.replace(/"/g, '""')}"`;
+  // A cell starting with = + - @ is a formula to a spreadsheet. Prefix a
+  // quote so exported names and notes never execute on open.
+  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  if (/[",\r\n]/.test(safe)) {
+    return `"${safe.replace(/"/g, '""')}"`;
   }
-  return value;
+  return safe;
 }
 
 export function toCsv(rows: string[][]): string {

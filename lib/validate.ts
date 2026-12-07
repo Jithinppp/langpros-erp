@@ -3,6 +3,12 @@
 
 export class ValidationError extends Error {}
 
+// A literal value as an ilike pattern that only matches itself. `%` and `_`
+// are SQL wildcards, so a tag like `REC_1` would otherwise match `REC-1`.
+export function exactLike(value: string): string {
+  return value.replace(/[\\%_]/g, "\\$&");
+}
+
 export function text(
   form: FormData,
   key: string,

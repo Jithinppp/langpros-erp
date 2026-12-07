@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
+import { exactLike } from "@/lib/validate";
 import StatusBadge from "@/components/status-badge";
 import SearchBox from "@/components/search-box";
 import type { Asset, AssetKind } from "@/lib/types";
@@ -50,14 +51,15 @@ export default async function AssetReadOnlyList({
     .order("created_at", { ascending: false });
 
   const cleanQ = q?.trim().replace(/[,%()]/g, " ") || "";
+  const exactTag = q?.trim() ?? "";
 
   // A handheld scanner gun types the asset tag + Enter. An exact tag match
   // jumps straight to that asset instead of a search list.
-  if (cleanQ) {
+  if (exactTag) {
     const { data: hits } = await supabase
       .from("assets")
       .select("id, asset_tag")
-      .ilike("asset_tag", cleanQ);
+      .ilike("asset_tag", exactLike(exactTag));
     const hit = (hits ?? [])[0];
     if (hit) redirect(`${basePath}/${hit.id}`);
   }

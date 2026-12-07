@@ -4,6 +4,7 @@ import {
   date,
   dateTime,
   email,
+  exactLike,
   number,
   oneOf,
   requiredText,
@@ -118,5 +119,13 @@ describe("oneOf and email", () => {
     expect(() => email(form({ email: "not-an-email" }), "email")).toThrow(
       "Enter a valid email address.",
     );
+  });
+});
+
+describe("exactLike", () => {
+  it("escapes wildcards so a tag only matches itself", () => {
+    expect(exactLike("REC-0001")).toBe("REC-0001");
+    expect(exactLike("A_1%")).toBe("A\\_1\\%");
+    expect(exactLike("C:\\x")).toBe("C:\\\\x");
   });
 });
