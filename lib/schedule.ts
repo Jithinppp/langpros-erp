@@ -1,6 +1,7 @@
 // Project load-in → load-out windows, used for double-booking checks.
-// Values are date or datetime strings; a missing side collapses to the other, and
-// a project with no dates at all never blocks anything.
+// Values are date or datetime strings; a missing side collapses to the other.
+// A project with no dates at all has an unknown window, so it conflicts with
+// every other window rather than silently calling its gear free.
 
 export function windowsOverlap(
   aIn: string | null,
@@ -12,7 +13,7 @@ export function windowsOverlap(
   const aEnd = aOut ?? aIn;
   const bStart = bIn ?? bOut;
   const bEnd = bOut ?? bIn;
-  if (!aStart || !aEnd || !bStart || !bEnd) return false;
+  if (!aStart || !aEnd || !bStart || !bEnd) return true;
   // Touching windows (load-out day = another load-in day) still clash: the
   // gear is physically in two places on the same day.
   return aStart <= bEnd && bStart <= aEnd;

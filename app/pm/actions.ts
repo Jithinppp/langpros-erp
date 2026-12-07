@@ -270,6 +270,32 @@ export async function updateProject(
     return { field: schemaError.field, error: schemaError.error };
   }
 
+  // Moving the load window can put an exclusive item on two jobs. Only the
+  // serialized/kit lines need it: bulk and count overfills show on the gear
+  // list. Datetimes come back with seconds, so compare to the minute.
+  const { data: currentWindow } = await supabase
+    .from("projects")
+    .select("load_in_date, load_out_date")
+    .eq("id", id)
+    .single();
+  const toMinute = (value: string | null | undefined) =>
+    value ? value.slice(0, 16) : null;
+  const nextIn =
+    loadIn !== undefined ? loadIn : toMinute(currentWindow?.load_in_date);
+  const nextOut =
+    loadOut !== undefined ? loadOut : toMinute(currentWindow?.load_out_date);
+  const windowChanged =
+    currentWindow &&
+    (toMinute(nextIn) !== toMinute(currentWindow.load_in_date) ||
+      toMinute(nextOut) !== toMinute(currentWindow.load_out_date));
+  if (windowChanged && (nextIn || nextOut)) {
+    const clash = await serializedClashOnWindow(supabase, id, {
+      load_in_date: nextIn,
+      load_out_date: nextOut,
+    });
+    if (clash) return { field: "load_in_date", error: clash };
+  }
+
   // Only fields the form actually posted are updated; a status-only change
   // must not wipe the venue details.
   const patch: Record<string, string | ProjectStatus | null> = {};
@@ -591,6 +617,75 @@ async function hasOpenCheckout(
       : row.model_id === line.model_id ||
         row.numbered_units?.model_id === line.model_id,
   );
+}
+
+// A serialized item or kit can only be in one place. Moving a project's load
+// window can put one on two jobs at once, and an exclusive item has no "short"
+// badge to warn about it, so re-check those lines when dates change. Bulk and
+// model overfills already show on the gear list.
+async function serializedClashOnWindow(
+  supabase: Awaited<ReturnType<typeof createServerClient>>,
+  projectId: string,
+  window: { load_in_date: string | null; load_out_date: string | null },
+): Promise<string | null> {
+  const { data: own } = await supabase
+    .from("project_items")
+    .select("asset_id")
+    .eq("project_id", projectId)
+    .eq("subrent", false)
+    .not("asset_id", "is", null);
+  const ids = (own ?? [])
+    .map((row) => row.asset_id)
+    .filter(Boolean) as string[];
+  if (ids.length === 0) return null;
+
+  const [{ data: chosen }, { data: allAssets }] = await Promise.all([
+    supabase.from("assets").select("id, kind").in("id", ids),
+    supabase.from("assets").select("id, parent_kit_id"),
+  ]);
+  const families = new Map(
+    (chosen ?? [])
+      .filter((asset) => asset.kind !== "bulk")
+      .map((asset) => [
+        asset.id,
+        kitFamily(asset.id, allAssets ?? []),
+      ]),
+  );
+  if (families.size === 0) return null;
+
+  // Keep each query URL short; a big show can hold hundreds of exclusive ids.
+  const familyIds = [...new Set([...families.values()].flatMap((set) => [...set]))];
+  const clashes: {
+    asset_id: string;
+    projects: ClashingProject | null;
+  }[] = [];
+  for (let i = 0; i < familyIds.length; i += 100) {
+    const { data } = await supabase
+      .from("project_items")
+      .select("asset_id, projects(job_id, status, load_in_date, load_out_date)")
+      .in("asset_id", familyIds.slice(i, i + 100))
+      .neq("project_id", projectId);
+    clashes.push(...((data ?? []) as unknown as typeof clashes));
+  }
+
+  for (const family of families.values()) {
+    const hit = clashes.find(
+      (row) =>
+        row.projects &&
+        family.has(row.asset_id) &&
+        active(row.projects) &&
+        windowsOverlap(
+          window.load_in_date,
+          window.load_out_date,
+          row.projects.load_in_date,
+          row.projects.load_out_date,
+        ),
+    );
+    if (hit?.projects) {
+      return `Already on ${hit.projects.job_id} (${hit.projects.load_in_date?.slice(0, 10) ?? "?"} → ${hit.projects.load_out_date?.slice(0, 10) ?? "?"}).`;
+    }
+  }
+  return null;
 }
 
 // One line = one asset (serialized, kit, bulk with a count) or one model

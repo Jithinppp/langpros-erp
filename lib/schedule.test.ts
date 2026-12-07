@@ -24,10 +24,10 @@ describe("windowsOverlap", () => {
     expect(windowsOverlap(null, "2026-11-05", "2026-11-05", "2026-11-06")).toBe(true);
   });
 
-  it("never overlaps when one project has no dates at all", () => {
-    expect(windowsOverlap(null, null, "2026-11-01", "2026-11-09")).toBe(false);
-    expect(windowsOverlap("2026-11-01", "2026-11-09", null, null)).toBe(false);
-    expect(windowsOverlap(null, null, null, null)).toBe(false);
+  it("treats a project with no dates as conflicting with every window", () => {
+    expect(windowsOverlap(null, null, "2026-11-01", "2026-11-09")).toBe(true);
+    expect(windowsOverlap("2026-11-01", "2026-11-09", null, null)).toBe(true);
+    expect(windowsOverlap(null, null, null, null)).toBe(true);
   });
 });
 

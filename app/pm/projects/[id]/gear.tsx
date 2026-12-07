@@ -640,8 +640,8 @@ export default async function GearSection({
 
           {!project.load_in_date && !project.load_out_date && (
             <p className="mb-3 rounded-lg border border-amber-100 bg-amber-50 px-3 py-2 text-xs text-amber-700">
-              This project has no dates yet, so double-booking checks are
-              skipped. Add a load-in and load-out in Details first.
+              This project has no dates yet, so it holds its gear on every
+              date. Add a load-in and load-out in Details to narrow it.
             </p>
           )}
 
