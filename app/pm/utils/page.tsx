@@ -1,6 +1,7 @@
 import { createServerClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { getProfile } from "@/lib/auth";
+import { isPmLike } from "@/lib/roles";
 import ConfirmAction from "@/components/confirm-action";
 import DetailEditModal, { AddModal } from "@/components/entity-modal";
 import TypeFields from "@/components/type-fields";
@@ -15,8 +16,7 @@ import { TrashIcon, PlusIcon } from "@/components/icons";
 export default async function UtilsPage() {
   const supabase = await createServerClient();
   const profile = await getProfile();
-  const isPM =
-    profile?.role === "PM" || profile?.role === "PM-INV";
+  const isPM = isPmLike(profile?.role);
 
   const [{ data: types }, { data: venues }] = await Promise.all([
     fetchAllRows<ProjectType>((from, to) =>

@@ -5,6 +5,7 @@ import { areaHref } from "@/lib/area";
 import { areaBase } from "@/lib/area.server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { getProfile } from "@/lib/auth";
+import { isPmLike } from "@/lib/roles";
 import { setProjectStatus, markCheckoutMissing, removeTech } from "../../actions";
 import AssignTechForm from "@/components/assign-tech-form";
 import { formatWhen, companyNow } from "@/lib/when";
@@ -78,8 +79,7 @@ export default async function ProjectDetailPage({
   const areaLink = (path: string) => areaHref(path, area);
   const supabase = await createServerClient();
   const profile = await getProfile();
-  const isPM =
-    profile?.role === "PM" || profile?.role === "PM-INV";
+  const isPM = isPmLike(profile?.role);
 
   type ReturnRow = {
     id: string;

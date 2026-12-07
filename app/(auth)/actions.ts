@@ -3,9 +3,9 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
-import type { Role } from "@/lib/types";
 import { ValidationError, email, requiredText } from "@/lib/validate";
 import { logServerError } from "@/lib/errors";
+import { homeFor } from "@/lib/roles";
 
 export type LoginState = { error?: string } | undefined;
 
@@ -31,7 +31,12 @@ export async function login(
   });
   if (error || !data.user) {
     logServerError("auth.login", error);
-    return { error: "Sign in failed. Check your email and password." };
+    const detail = error?.message.toLowerCase() ?? "";
+    return {
+      error: detail.includes("email not confirmed")
+        ? "Confirm this account's email in Supabase (Authentication → Users), then sign in."
+        : "Sign in failed. Check your email and password.",
+    };
   }
 
   const { data: profile } = await supabase
@@ -39,14 +44,8 @@ export async function login(
     .select("*")
     .eq("id", data.user.id)
     .single();
-  const role: Role | null = profile?.role ?? null;
-
-  if (role === "INV") redirect("/inv/dashboard");
-  if (role === "TECH") redirect("/tech");
-  if (role === "PM") redirect("/pm");
-  if (role === "PM-INV") redirect("/pm-inv");
-  // Unknown roles land on the access page.
-  redirect("/no-access");
+  const role = profile?.role ?? null;
+  redirect(role ? homeFor(role) : "/no-access");
 }
 
 export async function logout() {

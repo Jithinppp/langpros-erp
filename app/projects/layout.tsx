@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getProfile } from "@/lib/auth";
+import { homeFor, isPmInv } from "@/lib/roles";
 import { logout } from "@/app/(auth)/actions";
 import OrgName from "@/components/org-name";
 
@@ -14,20 +15,13 @@ export default async function ProjectLayout({
   if (
     profile?.role !== "INV" &&
     profile?.role !== "PM" &&
-    profile?.role !== "PM-INV" &&
+    !isPmInv(profile?.role) &&
     profile?.role !== "TECH"
   ) {
     redirect("/no-access");
   }
 
-  const home =
-    profile?.role === "INV"
-      ? "/inv/dashboard"
-      : profile?.role === "PM"
-        ? "/pm"
-        : profile?.role === "PM-INV"
-          ? "/pm-inv"
-          : "/tech";
+  const home = homeFor(profile?.role);
 
   return (
     <div className="min-h-screen">

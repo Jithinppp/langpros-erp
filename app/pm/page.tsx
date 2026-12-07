@@ -3,6 +3,7 @@ import { createServerClient } from "@/lib/supabase/server";
 import { areaHref } from "@/lib/area";
 import { areaBase } from "@/lib/area.server";
 import { getProfile } from "@/lib/auth";
+import { isPmLike } from "@/lib/roles";
 import { formatWhen } from "@/lib/when";
 import type { ProjectStatus } from "@/lib/types";
 import { PlusIcon } from "@/components/icons";
@@ -49,8 +50,7 @@ export default async function ProjectsPage({
   const areaLink = (path: string) => areaHref(path, area);
   const supabase = await createServerClient();
   const profile = await getProfile();
-  const isPM =
-    profile?.role === "PM" || profile?.role === "PM-INV";
+  const isPM = isPmLike(profile?.role);
 
   const pageNumber = Math.max(1, Number(page) || 1);
   const from = (pageNumber - 1) * PAGE;

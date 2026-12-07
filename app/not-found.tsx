@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import OrgName from "@/components/org-name";
 import { getProfile } from "@/lib/auth";
+import { homeFor } from "@/lib/roles";
 
 export const metadata: Metadata = { title: "Not found" };
 
@@ -11,16 +12,7 @@ export const metadata: Metadata = { title: "Not found" };
 // the button goes straight to their home.
 export default async function NotFound() {
   const profile = await getProfile();
-  const home =
-    profile?.role === "INV"
-      ? "/inv/dashboard"
-      : profile?.role === "PM"
-        ? "/pm"
-        : profile?.role === "PM-INV"
-          ? "/pm-inv"
-          : profile?.role === "TECH"
-            ? "/tech"
-            : "/login";
+  const home = homeFor(profile?.role);
 
   return (
     <div className="flex min-h-screen items-center justify-center px-4 py-10">

@@ -11,6 +11,7 @@ import { windowsOverlap, validateProjectDates } from "@/lib/schedule";
 import { kitFamily } from "@/lib/kits";
 import { companyDay, formatDate } from "@/lib/when";
 import { areaPath } from "@/lib/area.server";
+import { isPmLike } from "@/lib/roles";
 import { logServerError, friendlyDbError } from "@/lib/errors";
 import { text, dateTime, ValidationError } from "@/lib/validate";
 import {
@@ -75,7 +76,7 @@ export async function createProject(
   formData: FormData,
 ): Promise<FormState> {
   const profile = await getProfile();
-  if (profile?.role !== "PM" && profile?.role !== "PM-INV") {
+  if (!profile || !isPmLike(profile.role)) {
     redirect("/no-access");
   }
   const supabase = await createServerClient();
@@ -167,7 +168,7 @@ export async function createProjectType(
   formData: FormData,
 ): Promise<FormState> {
   const profile = await getProfile();
-  if (profile?.role !== "PM" && profile?.role !== "PM-INV") {
+  if (!profile || !isPmLike(profile.role)) {
     redirect("/no-access");
   }
   const supabase = await createServerClient();
@@ -208,7 +209,7 @@ export async function updateProject(
   formData: FormData,
 ): Promise<FormState> {
   const profile = await getProfile();
-  if (profile?.role !== "PM" && profile?.role !== "PM-INV") {
+  if (!profile || !isPmLike(profile.role)) {
     redirect("/no-access");
   }
   const supabase = await createServerClient();
@@ -358,7 +359,7 @@ export async function updateProject(
 // produce field errors, so it stays a plain redirecting action.
 export async function setProjectStatus(formData: FormData) {
   const profile = await getProfile();
-  if (profile?.role !== "PM" && profile?.role !== "PM-INV") {
+  if (!profile || !isPmLike(profile.role)) {
     redirect("/no-access");
   }
   const supabase = await createServerClient();
@@ -444,7 +445,7 @@ export async function deleteProject(
   formData: FormData,
 ): Promise<FormState> {
   const profile = await getProfile();
-  if (profile?.role !== "PM" && profile?.role !== "PM-INV") {
+  if (!profile || !isPmLike(profile.role)) {
     redirect("/no-access");
   }
   const supabase = await createServerClient();
@@ -473,7 +474,7 @@ export async function assignTech(
   formData: FormData,
 ): Promise<FormState> {
   const profile = await getProfile();
-  if (profile?.role !== "PM" && profile?.role !== "PM-INV") {
+  if (!profile || !isPmLike(profile.role)) {
     redirect("/no-access");
   }
   const supabase = await createServerClient();
@@ -518,7 +519,7 @@ export async function assignTech(
 
 export async function removeTech(formData: FormData): Promise<FormState> {
   const profile = await getProfile();
-  if (profile?.role !== "PM" && profile?.role !== "PM-INV") {
+  if (!profile || !isPmLike(profile.role)) {
     redirect("/no-access");
   }
   const supabase = await createServerClient();
@@ -710,7 +711,7 @@ export async function addProjectLine(
   formData: FormData,
 ): Promise<FormState> {
   const profile = await getProfile();
-  if (profile?.role !== "PM" && profile?.role !== "PM-INV") {
+  if (!profile || !isPmLike(profile.role)) {
     redirect("/no-access");
   }
   const supabase = await createServerClient();
@@ -918,7 +919,7 @@ export async function updateProjectLine(
   formData: FormData,
 ): Promise<FormState> {
   const profile = await getProfile();
-  if (profile?.role !== "PM" && profile?.role !== "PM-INV") {
+  if (!profile || !isPmLike(profile.role)) {
     redirect("/no-access");
   }
   const supabase = await createServerClient();
@@ -1039,7 +1040,7 @@ export async function updateProjectLine(
 
 export async function removeProjectLine(formData: FormData): Promise<FormState> {
   const profile = await getProfile();
-  if (profile?.role !== "PM" && profile?.role !== "PM-INV") {
+  if (!profile || !isPmLike(profile.role)) {
     redirect("/no-access");
   }
   const supabase = await createServerClient();
@@ -1104,7 +1105,7 @@ export async function createClient(
   formData: FormData,
 ): Promise<FormState> {
   const profile = await getProfile();
-  if (profile?.role !== "PM" && profile?.role !== "PM-INV") {
+  if (!profile || !isPmLike(profile.role)) {
     redirect("/no-access");
   }
   const supabase = await createServerClient();
@@ -1144,7 +1145,7 @@ export async function updateClient(
   formData: FormData,
 ): Promise<FormState> {
   const profile = await getProfile();
-  if (profile?.role !== "PM" && profile?.role !== "PM-INV") {
+  if (!profile || !isPmLike(profile.role)) {
     redirect("/no-access");
   }
   const supabase = await createServerClient();
@@ -1189,7 +1190,7 @@ export async function updateClient(
 // Deleting a client only unlinks projects (set null); the Log keeps the record.
 export async function removeClient(formData: FormData) {
   const profile = await getProfile();
-  if (profile?.role !== "PM" && profile?.role !== "PM-INV") {
+  if (!profile || !isPmLike(profile.role)) {
     redirect("/no-access");
   }
   const supabase = await createServerClient();
@@ -1232,7 +1233,7 @@ export async function createVenue(
   formData: FormData,
 ): Promise<FormState> {
   const profile = await getProfile();
-  if (profile?.role !== "PM" && profile?.role !== "PM-INV") {
+  if (!profile || !isPmLike(profile.role)) {
     redirect("/no-access");
   }
   const supabase = await createServerClient();
@@ -1273,7 +1274,7 @@ export async function createVenue(
 
 export async function removeVenue(formData: FormData) {
   const profile = await getProfile();
-  if (profile?.role !== "PM" && profile?.role !== "PM-INV") {
+  if (!profile || !isPmLike(profile.role)) {
     redirect("/no-access");
   }
   const supabase = await createServerClient();
@@ -1313,7 +1314,7 @@ export async function updateProjectType(
   formData: FormData,
 ): Promise<FormState> {
   const profile = await getProfile();
-  if (profile?.role !== "PM" && profile?.role !== "PM-INV") {
+  if (!profile || !isPmLike(profile.role)) {
     redirect("/no-access");
   }
   const supabase = await createServerClient();
@@ -1360,7 +1361,7 @@ export async function updateVenue(
   formData: FormData,
 ): Promise<FormState> {
   const profile = await getProfile();
-  if (profile?.role !== "PM" && profile?.role !== "PM-INV") {
+  if (!profile || !isPmLike(profile.role)) {
     redirect("/no-access");
   }
   const supabase = await createServerClient();
@@ -1406,7 +1407,7 @@ export async function updateVenue(
 
 export async function removeProjectType(formData: FormData) {
   const profile = await getProfile();
-  if (profile?.role !== "PM" && profile?.role !== "PM-INV") {
+  if (!profile || !isPmLike(profile.role)) {
     redirect("/no-access");
   }
   const supabase = await createServerClient();

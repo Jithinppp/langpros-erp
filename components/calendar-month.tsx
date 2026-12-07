@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createServerClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { getProfile } from "@/lib/auth";
+import { isPmInv } from "@/lib/roles";
 import { companyDay, formatWhen } from "@/lib/when";
 import { monthGrid, coversDay } from "@/lib/calendar";
 import type { ProjectStatus } from "@/lib/types";
@@ -127,14 +128,14 @@ export default async function CalendarMonth({
   // One simple detail page for every role; PM/TECH jump to their own
   // tools from there.
   const projectHref = (id: string) =>
-    profile?.role === "PM-INV" ? `/pm-inv/projects/${id}` : `/projects/${id}`;
+    isPmInv(profile?.role) ? `/pm-inv/projects/${id}` : `/projects/${id}`;
   // Prev/next keep the visitor inside their own area's calendar.
   const base =
     profile?.role === "INV"
       ? "/inv/calendar"
       : profile?.role === "PM"
         ? "/pm/calendar"
-        : profile?.role === "PM-INV"
+        : isPmInv(profile?.role)
           ? "/pm-inv/calendar"
           : "/tech/calendar";
 

@@ -1,7 +1,13 @@
 import Link from "next/link";
 import OrgName from "@/components/org-name";
+import { getProfile } from "@/lib/auth";
+import { homeFor, ROLE_LABELS } from "@/lib/roles";
 
-export default function NoAccessPage() {
+export default async function NoAccessPage() {
+  const profile = await getProfile();
+  const home = homeFor(profile?.role);
+  const roleLabel = profile ? (ROLE_LABELS[profile.role] ?? profile.role) : null;
+
   return (
     <div className="flex min-h-screen items-center justify-center px-4 py-10">
       <div className="w-full max-w-md">
@@ -16,8 +22,14 @@ export default function NoAccessPage() {
           <p className="muted mt-2">
             Your account doesn&apos;t have access to this area.
           </p>
-          <Link href="/login" className="btn-primary mt-6">
-            Back to sign in
+          {profile && (
+            <p className="muted mt-2 text-xs">
+              Signed in as {profile.full_name ?? "your account"}
+              {roleLabel ? ` (${roleLabel})` : ""}.
+            </p>
+          )}
+          <Link href={home} className="btn-primary mt-6">
+            {profile ? "Go to my area" : "Back to sign in"}
           </Link>
         </div>
       </div>

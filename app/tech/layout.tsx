@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import Link from "next/link";
 import { getProfile } from "@/lib/auth";
+import { isPmInv } from "@/lib/roles";
 import { logout } from "@/app/(auth)/actions";
 import { initials } from "@/lib/initials";
 import OrgName from "@/components/org-name";
@@ -20,10 +21,11 @@ export default async function TechLayout({
   // they can inspect a project's gear history; scan actions are gated by
   // assignment, so they cannot move gear.
   if (
-    profile?.role !== "TECH" &&
-    profile?.role !== "PM" &&
-    profile?.role !== "PM-INV" &&
-    profile?.role !== "INV"
+    !profile ||
+    (profile.role !== "TECH" &&
+      profile.role !== "PM" &&
+      !isPmInv(profile.role) &&
+      profile.role !== "INV")
   ) {
     redirect("/no-access");
   }

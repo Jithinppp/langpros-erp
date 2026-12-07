@@ -4,6 +4,7 @@ import { areaHref } from "@/lib/area";
 import { areaBase } from "@/lib/area.server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { getProfile } from "@/lib/auth";
+import { isPmLike } from "@/lib/roles";
 import ProjectForm from "@/components/project-form";
 import Link from "next/link";
 
@@ -16,7 +17,7 @@ export default async function NewProjectPage({
   const area = await areaBase();
   const areaLink = (path: string) => areaHref(path, area);
   const profile = await getProfile();
-  if (profile?.role !== "PM" && profile?.role !== "PM-INV") redirect("/pm");
+  if (!isPmLike(profile?.role)) redirect("/pm");
   const supabase = await createServerClient();
 
   const [{ data: clients }, { data: types }, { data: venues }] =

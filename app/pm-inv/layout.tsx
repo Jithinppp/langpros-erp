@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import Link from "next/link";
 import { getProfile } from "@/lib/auth";
+import { isPmInv } from "@/lib/roles";
 import { logout } from "@/app/(auth)/actions";
 import { initials } from "@/lib/initials";
 import OrgName from "@/components/org-name";
@@ -17,15 +18,17 @@ export default async function PmInvLayout({
 }) {
   const profile = await getProfile();
   // The combined role's own area; everyone else goes back to theirs.
-  if (profile?.role !== "PM-INV") {
+  if (!profile || !isPmInv(profile.role)) {
     redirect(
-      profile?.role === "INV"
-        ? "/inv/dashboard"
-        : profile?.role === "PM"
-          ? "/pm"
-          : profile?.role === "TECH"
-            ? "/tech"
-            : "/no-access",
+      !profile
+        ? "/login"
+        : profile.role === "INV"
+          ? "/inv/dashboard"
+          : profile.role === "PM"
+            ? "/pm"
+            : profile.role === "TECH"
+              ? "/tech"
+              : "/no-access",
     );
   }
 

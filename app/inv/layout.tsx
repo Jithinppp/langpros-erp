@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import Link from "next/link";
 import { getProfile } from "@/lib/auth";
+import { isPmInv } from "@/lib/roles";
 import { logout } from "@/app/(auth)/actions";
 import { initials } from "@/lib/initials";
 import OrgName from "@/components/org-name";
@@ -20,7 +21,7 @@ export default async function InvLayout({
     redirect(
       profile?.role === "PM"
         ? "/pm"
-        : profile?.role === "PM-INV"
+        : isPmInv(profile?.role)
           ? "/pm-inv"
           : profile?.role === "TECH"
             ? "/tech"

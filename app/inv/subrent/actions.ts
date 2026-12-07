@@ -7,6 +7,7 @@ import { getProfile } from "@/lib/auth";
 import { ValidationError, number, requiredText, text } from "@/lib/validate";
 import { logServerError } from "@/lib/errors";
 import { areaPath } from "@/lib/area.server";
+import { isInvLike, isPmLike } from "@/lib/roles";
 
 export type SubrentFormState = { error?: string } | undefined;
 
@@ -15,11 +16,7 @@ export async function createSubrentItem(
   formData: FormData,
 ): Promise<SubrentFormState> {
   const profile = await getProfile();
-  if (
-    profile?.role !== "INV" &&
-    profile?.role !== "PM" &&
-    profile?.role !== "PM-INV"
-  ) {
+  if (!isInvLike(profile?.role) && !isPmLike(profile?.role)) {
     redirect("/no-access");
   }
 
@@ -71,11 +68,7 @@ export async function updateSubrentItem(
   formData: FormData,
 ): Promise<SubrentFormState> {
   const profile = await getProfile();
-  if (
-    profile?.role !== "INV" &&
-    profile?.role !== "PM" &&
-    profile?.role !== "PM-INV"
-  ) {
+  if (!isInvLike(profile?.role) && !isPmLike(profile?.role)) {
     redirect("/no-access");
   }
 
@@ -129,7 +122,7 @@ export async function updateSubrentItem(
 
 export async function deleteSubrentItem(formData: FormData) {
   const profile = await getProfile();
-  if (profile?.role !== "INV" && profile?.role !== "PM-INV") {
+  if (!isInvLike(profile?.role)) {
     redirect("/no-access");
   }
 
