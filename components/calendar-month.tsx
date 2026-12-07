@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { createServerClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
+import { getProfile } from "@/lib/auth";
 import { companyDay, formatWhen } from "@/lib/when";
 import { monthGrid, coversDay } from "@/lib/calendar";
 import type { ProjectStatus } from "@/lib/types";
@@ -118,16 +119,21 @@ function monthParam(offset: number, year: number, month: number): string {
 
 export default async function CalendarMonth({
   month,
-  base,
 }: {
   month?: string;
-  /** The area's own calendar path, so prev/next stay inside it. */
-  base: string;
 }) {
   const supabase = await createServerClient();
+  const profile = await getProfile();
   // One simple detail page for every role; PM/TECH jump to their own
   // tools from there.
   const projectHref = (id: string) => `/projects/${id}`;
+  // Prev/next keep the visitor inside their own area's calendar.
+  const base =
+    profile?.role === "INV"
+      ? "/inv/calendar"
+      : profile?.role === "PM"
+        ? "/pm/calendar"
+        : "/tech/calendar";
 
   // Default to the company's current month, not the server's.
   const today = companyDay();

@@ -6,5 +6,5 @@ export default async function Page({
   searchParams: Promise<{ month?: string }>;
 }) {
   const { month } = await searchParams;
-  return <CalendarMonth month={month} base="/inv/calendar" />;
+  return <CalendarMonth month={month} />;
 }

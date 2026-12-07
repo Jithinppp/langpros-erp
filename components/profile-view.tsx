@@ -2,7 +2,13 @@ import { getUser, getProfile } from "@/lib/auth";
 import { initials } from "@/lib/initials";
 import DetailGrid from "@/components/detail-grid";
 import { formatDate } from "@/lib/when";
-import { ROLE_LABELS } from "@/lib/roles";
+import type { Role } from "@/lib/types";
+
+const ROLE_LABELS: Record<Role, string> = {
+  INV: "Inventory manager",
+  PM: "Project manager",
+  TECH: "Technician",
+};
 
 // Rendered by each role's /profile page so the sidebar shell stays
 // wherever the user came from.

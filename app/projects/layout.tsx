@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getProfile } from "@/lib/auth";
-import { homeFor } from "@/lib/roles";
 import { logout } from "@/app/(auth)/actions";
 import OrgName from "@/components/org-name";
 
@@ -11,9 +10,21 @@ export default async function ProjectLayout({
   children: React.ReactNode;
 }) {
   const profile = await getProfile();
-  // The one project view every signed-in role may open: the calendar links here.
-  if (!profile) redirect("/login");
-  const home = homeFor(profile.role);
+  // The one project view every role may open: the calendar links here.
+  if (
+    profile?.role !== "INV" &&
+    profile?.role !== "PM" &&
+    profile?.role !== "TECH"
+  ) {
+    redirect("/no-access");
+  }
+
+  const home =
+    profile?.role === "INV"
+      ? "/inv/dashboard"
+      : profile?.role === "PM"
+        ? "/pm"
+        : "/tech";
 
   return (
     <div className="min-h-screen">

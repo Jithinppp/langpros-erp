@@ -2,7 +2,6 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import Link from "next/link";
 import { getProfile } from "@/lib/auth";
-import { canManageInventory, homeFor, ROLE_LABELS } from "@/lib/roles";
 import { logout } from "@/app/(auth)/actions";
 import { initials } from "@/lib/initials";
 import OrgName from "@/components/org-name";
@@ -10,7 +9,6 @@ import ReceiptBanner from "@/components/receipt";
 import ScrollPreserve from "@/components/scroll-preserve";
 import ShellSearch from "@/components/shell-search";
 import Nav from "./nav";
-import PmInvNav from "@/components/pm-inv-nav";
 
 export default async function InvLayout({
   children,
@@ -18,8 +16,8 @@ export default async function InvLayout({
   children: React.ReactNode;
 }) {
   const profile = await getProfile();
-  if (!profile || !canManageInventory(profile.role)) {
-    redirect(profile ? homeFor(profile.role) : "/login");
+  if (profile?.role !== "INV") {
+    redirect(profile?.role === "PM" ? "/pm" : profile?.role === "TECH" ? "/tech" : "/no-access");
   }
 
   return (
@@ -28,8 +26,8 @@ export default async function InvLayout({
         <div className="px-2">
           <OrgName />
         </div>
-        <div className="mt-7 min-h-0 flex-1 overflow-y-auto">
-          {profile.role === "PM_INV" ? <PmInvNav /> : <Nav />}
+        <div className="mt-7 flex-1">
+          <Nav />
         </div>
 
         <div className="mt-3 pt-3">
@@ -45,7 +43,7 @@ export default async function InvLayout({
                 {profile.full_name ?? "Account"}
               </span>
               <span className="block text-[11px] text-muted">
-                {ROLE_LABELS[profile.role]}
+                {profile.role}
               </span>
             </span>
           </Link>
@@ -91,11 +89,7 @@ export default async function InvLayout({
               className="w-full"
               wrapperClassName="px-4 pt-1 pb-2 sm:hidden"
             />
-            {profile.role === "PM_INV" ? (
-              <PmInvNav variant="mobile" />
-            ) : (
-              <Nav variant="mobile" />
-            )}
+            <Nav variant="mobile" />
           </div>
         </header>
 

@@ -1,7 +1,6 @@
 import { createServerClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { getProfile } from "@/lib/auth";
-import { canManageInventory } from "@/lib/roles";
 import { companyDay } from "@/lib/when";
 import { logServerError } from "@/lib/errors";
 import { toCsv, CSV_COLUMNS } from "@/lib/csv";
@@ -36,7 +35,7 @@ export async function GET(request: Request) {
   // Route handlers sit outside the /inv layout's gate; the CSV carries
   // purchase costs and invoice numbers, so check the role here too.
   const profile = await getProfile();
-  if (!canManageInventory(profile?.role)) {
+  if (profile?.role !== "INV") {
     return new Response("Not allowed.", { status: 403 });
   }
 

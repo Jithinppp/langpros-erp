@@ -1,7 +1,6 @@
 import { createServerClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { getProfile } from "@/lib/auth";
-import { canManageInventory } from "@/lib/roles";
 import { companyDay } from "@/lib/when";
 import { logServerError } from "@/lib/errors";
 import { toCsv } from "@/lib/csv";
@@ -35,7 +34,7 @@ type ExportRow = {
 export async function GET() {
   // Route handlers sit outside the /inv layout's gate.
   const profile = await getProfile();
-  if (!canManageInventory(profile?.role)) {
+  if (profile?.role !== "INV") {
     return new Response("Not allowed.", { status: 403 });
   }
 

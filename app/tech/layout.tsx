@@ -2,7 +2,6 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import Link from "next/link";
 import { getProfile } from "@/lib/auth";
-import { homeFor, ROLE_LABELS } from "@/lib/roles";
 import { logout } from "@/app/(auth)/actions";
 import { initials } from "@/lib/initials";
 import OrgName from "@/components/org-name";
@@ -17,14 +16,16 @@ export default async function TechLayout({
   children: React.ReactNode;
 }) {
   const profile = await getProfile();
-  // Tech's own area. Managers are allowed through read-only so they can
-  // inspect a project's gear history; scan actions are gated by assignment
-  // (or inventory rights), so they cannot move unrelated gear.
-  if (!profile) redirect("/login");
-  const switchTo =
-    profile.role === "TECH"
-      ? undefined
-      : { href: homeFor(profile.role), label: "My area" };
+  // Tech's own area. PMs and INV managers are allowed through read-only so
+  // they can inspect a project's gear history; scan actions are gated by
+  // assignment, so they cannot move gear.
+  if (
+    profile?.role !== "TECH" &&
+    profile?.role !== "PM" &&
+    profile?.role !== "INV"
+  ) {
+    redirect("/no-access");
+  }
 
   return (
     <div className="min-h-screen">
@@ -33,7 +34,7 @@ export default async function TechLayout({
           <OrgName />
         </div>
         <div className="mt-7 flex-1">
-          <Nav switchTo={switchTo} />
+          <Nav />
         </div>
 
         <div className="mt-3 pt-3">
@@ -49,7 +50,7 @@ export default async function TechLayout({
                 {profile.full_name ?? "Account"}
               </span>
               <span className="block text-[11px] text-muted">
-                {ROLE_LABELS[profile.role]}
+                {profile.role}
               </span>
             </span>
           </Link>
@@ -104,7 +105,7 @@ export default async function TechLayout({
                 className="w-full"
               />
             </div>
-            <Nav variant="mobile" switchTo={switchTo} />
+            <Nav variant="mobile" />
           </div>
         </header>
 

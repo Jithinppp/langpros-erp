@@ -2,7 +2,6 @@ import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { getProfile } from "@/lib/auth";
-import { canManageProjects, homeFor } from "@/lib/roles";
 import ProjectForm from "@/components/project-form";
 import Link from "next/link";
 
@@ -13,7 +12,7 @@ export default async function NewProjectPage({
 }) {
   await searchParams;
   const profile = await getProfile();
-  if (!canManageProjects(profile?.role)) redirect(homeFor(profile?.role));
+  if (profile?.role !== "PM") redirect("/pm");
   const supabase = await createServerClient();
 
   const [{ data: clients }, { data: types }, { data: venues }] =
