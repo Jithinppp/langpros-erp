@@ -22,6 +22,7 @@ export default async function TechLayout({
   if (
     profile?.role !== "TECH" &&
     profile?.role !== "PM" &&
+    profile?.role !== "PM-INV" &&
     profile?.role !== "INV"
   ) {
     redirect("/no-access");

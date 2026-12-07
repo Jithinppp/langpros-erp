@@ -1,4 +1,6 @@
 import { getLog, LOG_ENTITIES } from "@/lib/queries/log";
+import { areaHref } from "@/lib/area";
+import { areaBase } from "@/lib/area.server";
 import { formatWhen } from "@/lib/when";
 import type { LogEntry } from "@/lib/types";
 
@@ -34,6 +36,8 @@ export default async function AuditPage({
   searchParams: Promise<{ entity?: string; page?: string }>;
 }) {
   const { entity, page } = await searchParams;
+  const area = await areaBase();
+  const areaLink = (path: string) => areaHref(path, area);
   const PAGE = 100;
   const current = Math.max(1, Number(page) || 1);
   const logs = await getLog(PAGE, entity, (current - 1) * PAGE);
@@ -43,7 +47,7 @@ export default async function AuditPage({
     if (entity) params.set("entity", entity);
     if (target > 1) params.set("page", String(target));
     const query = params.toString();
-    return `/inv/audit${query ? `?${query}` : ""}`;
+    return areaHref(`/inv/audit${query ? `?${query}` : ""}`, area);
   };
 
   return (
@@ -57,13 +61,13 @@ export default async function AuditPage({
       </div>
 
       <div className="flex flex-wrap gap-1.5">
-        <a href="/inv/audit" className={!entity ? "pill-active" : "pill"}>
+        <a href={areaLink("/inv/audit")} className={!entity ? "pill-active" : "pill"}>
           All
         </a>
         {LOG_ENTITIES.map((name) => (
           <a
             key={name}
-            href={`/inv/audit?entity=${name}`}
+            href={areaLink(`/inv/audit?entity=${name}`)}
             className={entity === name ? "pill-active" : "pill"}
           >
             {name.replace("_", " ")}

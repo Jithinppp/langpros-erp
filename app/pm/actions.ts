@@ -10,6 +10,7 @@ import { isProjectColor, rotateColor } from "@/lib/colors";
 import { windowsOverlap, validateProjectDates } from "@/lib/schedule";
 import { kitFamily } from "@/lib/kits";
 import { companyDay, formatDate } from "@/lib/when";
+import { areaPath } from "@/lib/area.server";
 import { logServerError, friendlyDbError } from "@/lib/errors";
 import { text, dateTime, ValidationError } from "@/lib/validate";
 import {
@@ -28,8 +29,8 @@ export type FormState =
   | { error?: string; field?: string; receipt?: string }
   | undefined;
 
-function fail(message: string, path = "/pm/new"): never {
-  redirect(`${path}?error=${encodeURIComponent(message)}`);
+async function fail(message: string, path = "/pm/new"): Promise<never> {
+  redirect(await areaPath(`${path}?error=${encodeURIComponent(message)}`));
 }
 
 const PROJECT_DATE_FIELDS = [
@@ -74,7 +75,7 @@ export async function createProject(
   formData: FormData,
 ): Promise<FormState> {
   const profile = await getProfile();
-  if (profile?.role !== "PM") {
+  if (profile?.role !== "PM" && profile?.role !== "PM-INV") {
     redirect("/no-access");
   }
   const supabase = await createServerClient();
@@ -155,7 +156,9 @@ export async function createProject(
 
   revalidatePath("/pm");
   redirect(
-    `/pm/projects/${data.id}?ok=${encodeURIComponent(`Project created · ${jobId}`)}`,
+    await areaPath(
+      `/pm/projects/${data.id}?ok=${encodeURIComponent(`Project created · ${jobId}`)}`,
+    ),
   );
 }
 
@@ -164,7 +167,7 @@ export async function createProjectType(
   formData: FormData,
 ): Promise<FormState> {
   const profile = await getProfile();
-  if (profile?.role !== "PM") {
+  if (profile?.role !== "PM" && profile?.role !== "PM-INV") {
     redirect("/no-access");
   }
   const supabase = await createServerClient();
@@ -205,7 +208,7 @@ export async function updateProject(
   formData: FormData,
 ): Promise<FormState> {
   const profile = await getProfile();
-  if (profile?.role !== "PM") {
+  if (profile?.role !== "PM" && profile?.role !== "PM-INV") {
     redirect("/no-access");
   }
   const supabase = await createServerClient();
@@ -343,9 +346,11 @@ export async function updateProject(
   revalidatePath("/pm");
   const savedName = text(formData, "event_name", 160);
   redirect(
-    `/pm/projects/${id}?ok=${encodeURIComponent(
-      savedName ? `Details saved · ${savedName}` : "Details saved",
-    )}`,
+    await areaPath(
+      `/pm/projects/${id}?ok=${encodeURIComponent(
+        savedName ? `Details saved · ${savedName}` : "Details saved",
+      )}`,
+    ),
   );
 }
 
@@ -353,7 +358,7 @@ export async function updateProject(
 // produce field errors, so it stays a plain redirecting action.
 export async function setProjectStatus(formData: FormData) {
   const profile = await getProfile();
-  if (profile?.role !== "PM") {
+  if (profile?.role !== "PM" && profile?.role !== "PM-INV") {
     redirect("/no-access");
   }
   const supabase = await createServerClient();
@@ -361,7 +366,7 @@ export async function setProjectStatus(formData: FormData) {
   const id = text(formData, "id", 36);
   const status = formData.get("status")?.toString() as ProjectStatus | undefined;
   if (!id || !status) {
-    redirect(`/pm/projects/${id ?? ""}`);
+    redirect(await areaPath(`/pm/projects/${id ?? ""}`));
   }
   const allowed: ProjectStatus[] = [
     "draft",
@@ -372,7 +377,7 @@ export async function setProjectStatus(formData: FormData) {
     "cancelled",
   ];
   if (!allowed.includes(status)) {
-    redirect(`/pm/projects/${id}`);
+    redirect(await areaPath(`/pm/projects/${id}`));
   }
 
   const { error } = await supabase
@@ -386,13 +391,17 @@ export async function setProjectStatus(formData: FormData) {
         ? error.message
         : "Could not change the status.";
     redirect(
-      `/pm/projects/${id}?error=${encodeURIComponent(message)}`,
+      await areaPath(`/pm/projects/${id}?error=${encodeURIComponent(message)}`),
     );
   }
 
   revalidatePath(`/pm/projects/${id}`);
   revalidatePath("/pm");
-  redirect(`/pm/projects/${id}?ok=${encodeURIComponent(`Status: ${status}`)}`);
+  redirect(
+    await areaPath(
+      `/pm/projects/${id}?ok=${encodeURIComponent(`Status: ${status}`)}`,
+    ),
+  );
 }
 
 // Mark a still-out checkout as missing so the project can complete.
@@ -406,7 +415,7 @@ export async function markCheckoutMissing(formData: FormData) {
   const back = projectId ? `/pm/projects/${projectId}` : "/pm";
 
   if (!checkoutId) {
-    redirect(`${back}?error=${encodeURIComponent("Missing checkout ID.")}`);
+    redirect(await areaPath(`${back}?error=${encodeURIComponent("Missing checkout ID.")}`));
   }
 
   const { error } = await supabase.rpc("mark_checkout_missing", {
@@ -417,12 +426,14 @@ export async function markCheckoutMissing(formData: FormData) {
   if (error) {
     logServerError("projects.markCheckoutMissing", error);
     redirect(
-      `${back}?error=${encodeURIComponent(error.message || "Could not mark item as missing.")}`,
+      await areaPath(
+        `${back}?error=${encodeURIComponent(error.message || "Could not mark item as missing.")}`,
+      ),
     );
   }
 
   revalidatePath(back);
-  redirect(`${back}?ok=${encodeURIComponent("Item marked as missing.")}`);
+  redirect(await areaPath(`${back}?ok=${encodeURIComponent("Item marked as missing.")}`));
 }
 
 // Delete a project: soft, through the security-definer door — the row is
@@ -433,7 +444,7 @@ export async function deleteProject(
   formData: FormData,
 ): Promise<FormState> {
   const profile = await getProfile();
-  if (profile?.role !== "PM") {
+  if (profile?.role !== "PM" && profile?.role !== "PM-INV") {
     redirect("/no-access");
   }
   const supabase = await createServerClient();
@@ -454,7 +465,7 @@ export async function deleteProject(
 
   revalidatePath("/pm");
   revalidatePath("/pm/calendar");
-  redirect(`/pm?ok=${encodeURIComponent(`Deleted ${confirm}`)}`);
+  redirect(await areaPath(`/pm?ok=${encodeURIComponent(`Deleted ${confirm}`)}`));
 }
 
 export async function assignTech(
@@ -462,7 +473,7 @@ export async function assignTech(
   formData: FormData,
 ): Promise<FormState> {
   const profile = await getProfile();
-  if (profile?.role !== "PM") {
+  if (profile?.role !== "PM" && profile?.role !== "PM-INV") {
     redirect("/no-access");
   }
   const supabase = await createServerClient();
@@ -507,7 +518,7 @@ export async function assignTech(
 
 export async function removeTech(formData: FormData): Promise<FormState> {
   const profile = await getProfile();
-  if (profile?.role !== "PM") {
+  if (profile?.role !== "PM" && profile?.role !== "PM-INV") {
     redirect("/no-access");
   }
   const supabase = await createServerClient();
@@ -699,7 +710,7 @@ export async function addProjectLine(
   formData: FormData,
 ): Promise<FormState> {
   const profile = await getProfile();
-  if (profile?.role !== "PM") {
+  if (profile?.role !== "PM" && profile?.role !== "PM-INV") {
     redirect("/no-access");
   }
   const supabase = await createServerClient();
@@ -907,7 +918,7 @@ export async function updateProjectLine(
   formData: FormData,
 ): Promise<FormState> {
   const profile = await getProfile();
-  if (profile?.role !== "PM") {
+  if (profile?.role !== "PM" && profile?.role !== "PM-INV") {
     redirect("/no-access");
   }
   const supabase = await createServerClient();
@@ -1028,7 +1039,7 @@ export async function updateProjectLine(
 
 export async function removeProjectLine(formData: FormData): Promise<FormState> {
   const profile = await getProfile();
-  if (profile?.role !== "PM") {
+  if (profile?.role !== "PM" && profile?.role !== "PM-INV") {
     redirect("/no-access");
   }
   const supabase = await createServerClient();
@@ -1093,7 +1104,7 @@ export async function createClient(
   formData: FormData,
 ): Promise<FormState> {
   const profile = await getProfile();
-  if (profile?.role !== "PM") {
+  if (profile?.role !== "PM" && profile?.role !== "PM-INV") {
     redirect("/no-access");
   }
   const supabase = await createServerClient();
@@ -1133,7 +1144,7 @@ export async function updateClient(
   formData: FormData,
 ): Promise<FormState> {
   const profile = await getProfile();
-  if (profile?.role !== "PM") {
+  if (profile?.role !== "PM" && profile?.role !== "PM-INV") {
     redirect("/no-access");
   }
   const supabase = await createServerClient();
@@ -1178,14 +1189,14 @@ export async function updateClient(
 // Deleting a client only unlinks projects (set null); the Log keeps the record.
 export async function removeClient(formData: FormData) {
   const profile = await getProfile();
-  if (profile?.role !== "PM") {
+  if (profile?.role !== "PM" && profile?.role !== "PM-INV") {
     redirect("/no-access");
   }
   const supabase = await createServerClient();
 
   const id = formData.get("id")?.toString().trim();
   if (!id) {
-    redirect(`/pm/clients?error=${encodeURIComponent("Missing client id.")}`);
+    redirect(await areaPath(`/pm/clients?error=${encodeURIComponent("Missing client id.")}`));
   }
 
   const { data: existing } = await supabase
@@ -1199,15 +1210,21 @@ export async function removeClient(formData: FormData) {
   if (error) {
     logServerError("clients.remove", error);
     redirect(
-      `/pm/clients?error=${encodeURIComponent(
-        friendlyDbError(error) ?? "Could not remove the client.",
-      )}`,
+      await areaPath(
+        `/pm/clients?error=${encodeURIComponent(
+          friendlyDbError(error) ?? "Could not remove the client.",
+        )}`,
+      ),
     );
   }
 
   revalidatePath("/pm/clients");
   revalidatePath("/pm/new");
-  redirect(`/pm/clients?ok=${encodeURIComponent(`Client removed · ${name}`)}`);
+  redirect(
+    await areaPath(
+      `/pm/clients?ok=${encodeURIComponent(`Client removed · ${name}`)}`,
+    ),
+  );
 }
 
 export async function createVenue(
@@ -1215,7 +1232,7 @@ export async function createVenue(
   formData: FormData,
 ): Promise<FormState> {
   const profile = await getProfile();
-  if (profile?.role !== "PM") {
+  if (profile?.role !== "PM" && profile?.role !== "PM-INV") {
     redirect("/no-access");
   }
   const supabase = await createServerClient();
@@ -1256,13 +1273,13 @@ export async function createVenue(
 
 export async function removeVenue(formData: FormData) {
   const profile = await getProfile();
-  if (profile?.role !== "PM") {
+  if (profile?.role !== "PM" && profile?.role !== "PM-INV") {
     redirect("/no-access");
   }
   const supabase = await createServerClient();
 
   const id = text(formData, "id", 36);
-  if (!id) fail("Missing venue id.", "/pm/utils");
+  if (!id) return fail("Missing venue id.", "/pm/utils");
 
   const { data: existing } = await supabase
     .from("venues")
@@ -1274,7 +1291,7 @@ export async function removeVenue(formData: FormData) {
   const { error } = await supabase.from("venues").delete().eq("id", id);
   if (error) {
     logServerError("venues.remove", error);
-    fail(
+    return fail(
       error.code === "23503"
         ? "That venue is used by a project."
         : "Could not remove the venue.",
@@ -1283,7 +1300,11 @@ export async function removeVenue(formData: FormData) {
   }
 
   revalidatePath("/pm/utils");
-  redirect(`/pm/utils?ok=${encodeURIComponent(`Venue removed · ${venueName}`)}`);
+  redirect(
+    await areaPath(
+      `/pm/utils?ok=${encodeURIComponent(`Venue removed · ${venueName}`)}`,
+    ),
+  );
 }
 
 // Edit a project type from its modal in Utils.
@@ -1292,7 +1313,7 @@ export async function updateProjectType(
   formData: FormData,
 ): Promise<FormState> {
   const profile = await getProfile();
-  if (profile?.role !== "PM") {
+  if (profile?.role !== "PM" && profile?.role !== "PM-INV") {
     redirect("/no-access");
   }
   const supabase = await createServerClient();
@@ -1339,7 +1360,7 @@ export async function updateVenue(
   formData: FormData,
 ): Promise<FormState> {
   const profile = await getProfile();
-  if (profile?.role !== "PM") {
+  if (profile?.role !== "PM" && profile?.role !== "PM-INV") {
     redirect("/no-access");
   }
   const supabase = await createServerClient();
@@ -1385,13 +1406,13 @@ export async function updateVenue(
 
 export async function removeProjectType(formData: FormData) {
   const profile = await getProfile();
-  if (profile?.role !== "PM") {
+  if (profile?.role !== "PM" && profile?.role !== "PM-INV") {
     redirect("/no-access");
   }
   const supabase = await createServerClient();
 
   const id = text(formData, "id", 36);
-  if (!id) fail("Missing type id.", "/pm/utils");
+  if (!id) return fail("Missing type id.", "/pm/utils");
 
   const { data: existing } = await supabase
     .from("project_types")
@@ -1403,7 +1424,7 @@ export async function removeProjectType(formData: FormData) {
   const { error } = await supabase.from("project_types").delete().eq("id", id);
   if (error) {
     logServerError("projectTypes.remove", error);
-    fail(
+    return fail(
       error.code === "23503"
         ? "That type is used by a project."
         : "Could not remove the type.",
@@ -1413,5 +1434,9 @@ export async function removeProjectType(formData: FormData) {
 
   revalidatePath("/pm/utils");
   revalidatePath("/pm/new");
-  redirect(`/pm/utils?ok=${encodeURIComponent(`Project type removed · ${typeName}`)}`);
+  redirect(
+    await areaPath(
+      `/pm/utils?ok=${encodeURIComponent(`Project type removed · ${typeName}`)}`,
+    ),
+  );
 }

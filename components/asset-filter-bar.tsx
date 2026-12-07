@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import SearchBox from "@/components/search-box";
+import { useAreaHref } from "@/components/use-area-href";
 import {
   applyAssetFilter,
   assetFiltersHref,
@@ -52,6 +53,7 @@ export default function AssetFilterBar({
     category_id: string | null;
   }[];
 }) {
+  const areaLink = useAreaHref();
   const router = useRouter();
   const [filters, setFilters] = useState(initial);
   const hasFilters = Boolean(
@@ -77,7 +79,7 @@ export default function AssetFilterBar({
   const apply = (change: AssetFilterChange) => {
     const merged = applyAssetFilter(filters, change);
     setFilters(merged);
-    router.push(assetFiltersHref(merged), { scroll: false });
+    router.push(areaLink(assetFiltersHref(merged)), { scroll: false });
   };
 
   return (
@@ -182,7 +184,7 @@ export default function AssetFilterBar({
 
       <div className="col-span-2 flex min-w-0 flex-1 items-center gap-2">
         <SearchBox
-          action="/inv/assets"
+          action={areaLink("/inv/assets")}
           placeholder="Search tag, name, serial"
           label="Search assets"
           defaultValue={filters.q ?? ""}
@@ -207,7 +209,7 @@ export default function AssetFilterBar({
           )}
         </SearchBox>
         {hasFilters && (
-          <Link href="/inv/assets" className="link-quiet shrink-0">
+          <Link href={areaLink("/inv/assets")} className="link-quiet shrink-0">
             Clear
           </Link>
         )}

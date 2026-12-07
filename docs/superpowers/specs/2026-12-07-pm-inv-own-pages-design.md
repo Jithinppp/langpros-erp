@@ -77,7 +77,7 @@ management), not the read-only PM copies.
 Each `/pm-inv` route is a real page file. It renders the same page body the
 INV/PM route renders; the body is not duplicated.
 
-- The proxy sets an `x-area` request header from the URL:
+- The proxy sets an `area` request cookie from the URL:
   `pm-inv`, `pm`, `inv` or `tech`.
 - Server pages and actions read it through `lib/area.ts`:
   - `areaBase()` returns the area.
@@ -148,7 +148,7 @@ Rejected alternatives:
 - One missed hardcoded `/inv` or `/pm` link leaves the PM-INV area. A grep for
   those literals plus the `areaHref` test covers the common cases; there is no
   browser walkthrough here.
-- Server actions must see `x-area`; the proxy matcher covers page POSTs.
+- Server actions must see the `area` request cookie; the proxy matcher covers page POSTs.
 - If the migrations are not applied, PM-INV cannot be assigned and the app
   falls back to no access.
 - The working tree currently holds an uncommitted revert of the previous

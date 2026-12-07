@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { logServerError } from "@/lib/errors";
+import { areaPath } from "@/lib/area.server";
 
 export type ImageState = { error?: string } | undefined;
 
@@ -75,7 +76,7 @@ export async function deleteAssetImage(formData: FormData) {
     }
   }
   revalidatePath(`/inv/assets/${assetId}`);
-  redirect(`/inv/assets/${assetId}?ok=${encodeURIComponent("Photo removed")}`);
+  redirect(await areaPath(`/inv/assets/${assetId}?ok=${encodeURIComponent("Photo removed")}`));
 }
 
 export async function setPrimaryImage(formData: FormData) {

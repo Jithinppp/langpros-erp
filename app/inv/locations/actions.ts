@@ -5,11 +5,12 @@ import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { ValidationError, requiredText, text } from "@/lib/validate";
 import { logServerError } from "@/lib/errors";
+import { areaPath } from "@/lib/area.server";
 
 export type LocationFormState = { error?: string } | undefined;
 
-function fail(message: string, path = "/inv/locations"): never {
-  redirect(`${path}?error=${encodeURIComponent(message)}`);
+async function fail(message: string, path = "/inv/locations"): Promise<never> {
+  redirect(await areaPath(`${path}?error=${encodeURIComponent(message)}`));
 }
 
 export async function createLocation(formData: FormData) {
@@ -18,7 +19,7 @@ export async function createLocation(formData: FormData) {
   try {
     name = requiredText(formData, "name", "Location name", 80);
   } catch (e) {
-    if (e instanceof ValidationError) fail(e.message);
+    if (e instanceof ValidationError) return fail(e.message);
     throw e;
   }
   const { error } = await supabase.from("locations").insert({
@@ -27,9 +28,9 @@ export async function createLocation(formData: FormData) {
   });
   if (error) {
     logServerError("locations.create", error);
-    fail("Could not save the location.");
+    return fail("Could not save the location.");
   }
-  redirect(`/inv/locations?ok=${encodeURIComponent(`Location saved · ${name}`)}`);
+  redirect(await areaPath(`/inv/locations?ok=${encodeURIComponent(`Location saved · ${name}`)}`));
 }
 
 export async function updateLocation(
@@ -68,9 +69,9 @@ export async function deleteLocation(formData: FormData) {
   const { error } = await supabase.from("locations").delete().eq("id", id);
   if (error) {
     logServerError("locations.delete", error);
-    fail(
+    return fail(
       "Could not delete the location. Sub-locations or assets may still use it.",
     );
   }
-  redirect(`/inv/locations?ok=${encodeURIComponent(`Location removed · ${locName}`)}`);
+  redirect(await areaPath(`/inv/locations?ok=${encodeURIComponent(`Location removed · ${locName}`)}`));
 }

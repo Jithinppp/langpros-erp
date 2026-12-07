@@ -15,7 +15,8 @@ import { TrashIcon, PlusIcon } from "@/components/icons";
 export default async function UtilsPage() {
   const supabase = await createServerClient();
   const profile = await getProfile();
-  const isPM = profile?.role === "PM";
+  const isPM =
+    profile?.role === "PM" || profile?.role === "PM-INV";
 
   const [{ data: types }, { data: venues }] = await Promise.all([
     fetchAllRows<ProjectType>((from, to) =>

@@ -1,4 +1,6 @@
 import { createServerClient } from "@/lib/supabase/server";
+import { areaHref } from "@/lib/area";
+import { areaBase } from "@/lib/area.server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import Link from "next/link";
 import {
@@ -36,7 +38,7 @@ function containsSelected(node: CatNode, selected?: string): boolean {
   return node.children.some((child) => containsSelected(child, selected));
 }
 
-function CatTree({
+async function CatTree({
   nodes,
   selected,
   depth = 0,
@@ -45,6 +47,8 @@ function CatTree({
   selected?: string;
   depth?: number;
 }) {
+  const area = await areaBase();
+  const areaLink = (path: string) => areaHref(path, area);
   return (
     <ul className={depth > 0 ? "ml-3 border-l border-line pl-2" : "space-y-1"}>
       {nodes.map((node) => {
@@ -71,7 +75,7 @@ function CatTree({
                   </span>
                   <Link
                     scroll={false}
-                    href={`/inv/catalog?category=${node.id}`}
+                    href={areaLink(`/inv/catalog?category=${node.id}`)}
                     className={`flex flex-1 items-center justify-between gap-2 rounded-lg px-2 py-1 text-sm transition-colors ${
                       selected === node.id
                         ? "bg-brand-soft font-medium text-brand"
@@ -91,7 +95,7 @@ function CatTree({
                   </Link>
                   <Link
                     scroll={false}
-                    href={`/inv/catalog?parent=${node.id}`}
+                    href={areaLink(`/inv/catalog?parent=${node.id}`)}
                     title="Add subcategory"
                     className="rounded-lg px-2 py-1 text-sm text-muted transition-colors hover:bg-soft hover:text-ink"
                   >
@@ -115,7 +119,7 @@ function CatTree({
                 <span className="inline-flex h-4 w-4 shrink-0" />
                 <Link
                   scroll={false}
-                  href={`/inv/catalog?category=${node.id}`}
+                  href={areaLink(`/inv/catalog?category=${node.id}`)}
                   className={`flex flex-1 items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm transition-colors ${
                     selected === node.id
                       ? "bg-brand-soft font-medium text-brand"
@@ -135,7 +139,7 @@ function CatTree({
                 </Link>
                 <Link
                   scroll={false}
-                  href={`/inv/catalog?parent=${node.id}`}
+                  href={areaLink(`/inv/catalog?parent=${node.id}`)}
                   title="Add subcategory"
                   className="rounded-lg px-2 py-1 text-sm text-muted transition-colors hover:bg-soft hover:text-ink"
                 >

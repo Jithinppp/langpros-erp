@@ -7,6 +7,7 @@ import type { Role } from "@/lib/types";
 const ROLE_LABELS: Record<Role, string> = {
   INV: "Inventory manager",
   PM: "Project manager",
+  "PM-INV": "Project & Inventory",
   TECH: "Technician",
 };
 

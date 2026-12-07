@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { createServerClient } from "@/lib/supabase/server";
+import { areaHref } from "@/lib/area";
+import { areaBase } from "@/lib/area.server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import StatusBadge from "@/components/status-badge";
 import type { AssetStatus } from "@/lib/types";
@@ -12,6 +14,8 @@ type KitRow = {
 };
 
 export default async function KitsPage() {
+  const area = await areaBase();
+  const areaLink = (path: string) => areaHref(path, area);
   const supabase = await createServerClient();
   const [{ data: kits }, { data: children }] = await Promise.all([
     fetchAllRows<KitRow>((from, to) =>
@@ -53,7 +57,7 @@ export default async function KitsPage() {
       </div>
 
       <div className="flex justify-end">
-        <Link href="/inv/assets/new?kind=kit" className="btn-primary">
+        <Link href={areaLink("/inv/assets/new?kind=kit")} className="btn-primary">
           New kit
         </Link>
       </div>
@@ -74,7 +78,7 @@ export default async function KitsPage() {
                 <tr key={kit.id} className="relative transition-colors hover:bg-soft/70">
                   <td className="td font-mono text-xs text-muted">
                     <Link
-                      href={`/inv/assets/${kit.id}`}
+                      href={areaLink(`/inv/assets/${kit.id}`)}
                       aria-label={`Open ${kit.name ?? kit.asset_tag ?? "kit"}`}
                       className="absolute inset-0 rounded-sm focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:ring-inset focus-visible:outline-none"
                     />
@@ -97,7 +101,7 @@ export default async function KitsPage() {
                     <p className="text-sm font-medium text-ink">No kits yet</p>
                     <p className="muted mt-1">
                       Create one from{" "}
-                      <Link href="/inv/assets/new" className="text-brand">
+                      <Link href={areaLink("/inv/assets/new")} className="text-brand">
                         Assets
                       </Link>{" "}
                       with kind “kit”.

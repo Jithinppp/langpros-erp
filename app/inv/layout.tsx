@@ -17,7 +17,15 @@ export default async function InvLayout({
 }) {
   const profile = await getProfile();
   if (profile?.role !== "INV") {
-    redirect(profile?.role === "PM" ? "/pm" : profile?.role === "TECH" ? "/tech" : "/no-access");
+    redirect(
+      profile?.role === "PM"
+        ? "/pm"
+        : profile?.role === "PM-INV"
+          ? "/pm-inv"
+          : profile?.role === "TECH"
+            ? "/tech"
+            : "/no-access",
+    );
   }
 
   return (

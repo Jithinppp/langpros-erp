@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
+import { areaHref } from "@/lib/area";
+import { areaBase } from "@/lib/area.server";
 import StatusBadge from "@/components/status-badge";
 import ConfirmAction from "@/components/confirm-action";
 import AssetLabel from "@/components/asset-label";
@@ -28,6 +30,8 @@ export default async function DeviceDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  const area = await areaBase();
+  const areaLink = (path: string) => areaHref(path, area);
   const supabase = await createServerClient();
 
   const [{ data: raw }, { data: locations }] = await Promise.all([
@@ -114,7 +118,7 @@ export default async function DeviceDetailPage({
         serialNumber={device.serial_number}
         org={orgName}
         assetId={device.id}
-        labelBasePath="/inv/devices"
+        labelBasePath={areaLink("/inv/devices")}
       />
 
       <section className="card">

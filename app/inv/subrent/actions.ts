@@ -6,6 +6,7 @@ import { createServerClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/auth";
 import { ValidationError, number, requiredText, text } from "@/lib/validate";
 import { logServerError } from "@/lib/errors";
+import { areaPath } from "@/lib/area.server";
 
 export type SubrentFormState = { error?: string } | undefined;
 
@@ -14,7 +15,11 @@ export async function createSubrentItem(
   formData: FormData,
 ): Promise<SubrentFormState> {
   const profile = await getProfile();
-  if (profile?.role !== "INV" && profile?.role !== "PM") {
+  if (
+    profile?.role !== "INV" &&
+    profile?.role !== "PM" &&
+    profile?.role !== "PM-INV"
+  ) {
     redirect("/no-access");
   }
 
@@ -66,7 +71,11 @@ export async function updateSubrentItem(
   formData: FormData,
 ): Promise<SubrentFormState> {
   const profile = await getProfile();
-  if (profile?.role !== "INV" && profile?.role !== "PM") {
+  if (
+    profile?.role !== "INV" &&
+    profile?.role !== "PM" &&
+    profile?.role !== "PM-INV"
+  ) {
     redirect("/no-access");
   }
 
@@ -120,7 +129,7 @@ export async function updateSubrentItem(
 
 export async function deleteSubrentItem(formData: FormData) {
   const profile = await getProfile();
-  if (profile?.role !== "INV") {
+  if (profile?.role !== "INV" && profile?.role !== "PM-INV") {
     redirect("/no-access");
   }
 
@@ -136,11 +145,13 @@ export async function deleteSubrentItem(formData: FormData) {
   if (error) {
     logServerError("subrent.delete", error);
     redirect(
-      `/inv/subrent?error=${encodeURIComponent(
-        "Could not delete the sub-rented item.",
-      )}`,
+      await areaPath(
+        `/inv/subrent?error=${encodeURIComponent(
+          "Could not delete the sub-rented item.",
+        )}`,
+      ),
     );
   }
 
-  redirect(`/inv/subrent?ok=${encodeURIComponent("Sub-rented item removed")}`);
+  redirect(await areaPath(`/inv/subrent?ok=${encodeURIComponent("Sub-rented item removed")}`));
 }

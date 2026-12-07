@@ -5,9 +5,10 @@ import { createServerClient } from "@/lib/supabase/server";
 import { wouldCreateCycle } from "@/lib/kits";
 import { text } from "@/lib/validate";
 import { logServerError } from "@/lib/errors";
+import { areaPath } from "@/lib/area.server";
 
-function fail(message: string, path = "/inv/kits"): never {
-  redirect(`${path}?error=${encodeURIComponent(message)}`);
+async function fail(message: string, path = "/inv/kits"): Promise<never> {
+  redirect(await areaPath(`${path}?error=${encodeURIComponent(message)}`));
 }
 
 export async function assembleKit(formData: FormData) {
@@ -16,9 +17,9 @@ export async function assembleKit(formData: FormData) {
   const childIds = formData
     .getAll("child_id")
     .filter((v): v is string => typeof v === "string" && v !== "");
-  if (!kitId) fail("Missing kit.");
+  if (!kitId) return fail("Missing kit.");
   if (childIds.length === 0) {
-    fail("Select at least one item.", `/inv/kits/${kitId}`);
+    return fail("Select at least one item.", `/inv/kits/${kitId}`);
   }
 
   // Only kits can have parents in a kit chain, so loading kits + the selected
@@ -34,7 +35,7 @@ export async function assembleKit(formData: FormData) {
 
   const targetKit = (kits ?? []).find((k) => k.id === kitId);
   if (!targetKit || targetKit.kind !== "kit") {
-    fail("Target asset is not a kit.");
+    return fail("Target asset is not a kit.");
   }
 
   const parentOf = new Map<string, string | null>();
@@ -44,23 +45,23 @@ export async function assembleKit(formData: FormData) {
 
   for (const childId of childIds) {
     if (wouldCreateCycle(kitId, childId, parentOf)) {
-      fail(
+      return fail(
         "Cannot add an item that would nest the kit inside itself.",
         `/inv/kits/${kitId}`,
       );
     }
     const child = (children ?? []).find((a) => a.id === childId);
     if (child && child.kind === "bulk") {
-      fail("Bulk items cannot go inside a kit.", `/inv/kits/${kitId}`);
+      return fail("Bulk items cannot go inside a kit.", `/inv/kits/${kitId}`);
     }
     if (child && child.parent_kit_id && child.parent_kit_id !== kitId) {
-      fail(
+      return fail(
         "That item is already in another kit. Remove it there first.",
         `/inv/kits/${kitId}`,
       );
     }
     if (child && child.status !== "available") {
-      fail("Only available items can go into a kit.", `/inv/kits/${kitId}`);
+      return fail("Only available items can go into a kit.", `/inv/kits/${kitId}`);
     }
   }
 
@@ -70,12 +71,14 @@ export async function assembleKit(formData: FormData) {
     .in("id", childIds);
   if (error) {
     logServerError("kits.assemble", error);
-    fail("Could not add those items to the kit.", `/inv/kits/${kitId}`);
+    return fail("Could not add those items to the kit.", `/inv/kits/${kitId}`);
   }
   redirect(
-    `/inv/kits/${kitId}?ok=${encodeURIComponent(
-      `Added ${childIds.length} ${childIds.length === 1 ? "item" : "items"} to the kit`,
-    )}`,
+    await areaPath(
+      `/inv/kits/${kitId}?ok=${encodeURIComponent(
+        `Added ${childIds.length} ${childIds.length === 1 ? "item" : "items"} to the kit`,
+      )}`,
+    ),
   );
 }
 
@@ -97,7 +100,7 @@ export async function removeFromKit(formData: FormData) {
     .eq("id", childId)
     .single();
   if (child?.parent_kit_id !== kitId) {
-    fail("That item is not in this kit.", `/inv/kits/${kitId}`);
+    return fail("That item is not in this kit.", `/inv/kits/${kitId}`);
   }
 
   const { error } = await supabase
@@ -110,10 +113,10 @@ export async function removeFromKit(formData: FormData) {
     .eq("parent_kit_id", kitId);
   if (error) {
     logServerError("kits.removeFromKit", error);
-    fail("Could not remove the item from the kit.", `/inv/kits/${kitId}`);
+    return fail("Could not remove the item from the kit.", `/inv/kits/${kitId}`);
   }
   redirect(
-    `/inv/kits/${kitId}?ok=${encodeURIComponent("Removed from the kit")}`,
+    await areaPath(`/inv/kits/${kitId}?ok=${encodeURIComponent("Removed from the kit")}`),
   );
 }
 
@@ -128,10 +131,10 @@ export async function dismantleKit(formData: FormData) {
     .eq("id", kitId)
     .single();
   if (kit?.kind !== "kit") {
-    fail("That asset is not a kit.", `/inv/kits/${kitId}`);
+    return fail("That asset is not a kit.", `/inv/kits/${kitId}`);
   }
   if (kit?.status === "checked_out") {
-    fail("Check the kit back in before dismantling it.", `/inv/kits/${kitId}`);
+    return fail("Check the kit back in before dismantling it.", `/inv/kits/${kitId}`);
   }
 
   // Children go back to standalone at the kit's location. The kit keeps its
@@ -145,7 +148,7 @@ export async function dismantleKit(formData: FormData) {
     .eq("parent_kit_id", kitId);
   if (unpackErr) {
     logServerError("kits.dismantle.unpack", unpackErr);
-    fail("Could not dismantle the kit.", `/inv/kits/${kitId}`);
+    return fail("Could not dismantle the kit.", `/inv/kits/${kitId}`);
   }
-  redirect(`/inv/kits?ok=${encodeURIComponent("Kit dismantled")}`);
+  redirect(await areaPath(`/inv/kits?ok=${encodeURIComponent("Kit dismantled")}`));
 }

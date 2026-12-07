@@ -7,6 +7,7 @@ import { validateProjectDates, type ProjectDateErrors } from "@/lib/schedule";
 import { useFormValidation } from "@/lib/use-form-validation";
 import { projectFormSchema } from "@/lib/forms";
 import ColorPicker from "@/components/color-picker";
+import { useAreaHref } from "@/components/use-area-href";
 import DateField from "@/components/date-field";
 import FieldError from "@/components/field-error";
 
@@ -26,6 +27,7 @@ export default function ProjectForm({
     gmap_url: string | null;
   }[];
 }) {
+  const areaLink = useAreaHref();
   const [state, formAction, pending] = useActionState<
     FormState,
     FormData
@@ -243,7 +245,7 @@ export default function ProjectForm({
       )}
 
       <div className="form-actions">
-        <Link href="/pm" className="btn-ghost">
+        <Link href={areaLink("/pm")} className="btn-ghost">
           Cancel
         </Link>
         <button

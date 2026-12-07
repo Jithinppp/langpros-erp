@@ -126,14 +126,17 @@ export default async function CalendarMonth({
   const profile = await getProfile();
   // One simple detail page for every role; PM/TECH jump to their own
   // tools from there.
-  const projectHref = (id: string) => `/projects/${id}`;
+  const projectHref = (id: string) =>
+    profile?.role === "PM-INV" ? `/pm-inv/projects/${id}` : `/projects/${id}`;
   // Prev/next keep the visitor inside their own area's calendar.
   const base =
     profile?.role === "INV"
       ? "/inv/calendar"
       : profile?.role === "PM"
         ? "/pm/calendar"
-        : "/tech/calendar";
+        : profile?.role === "PM-INV"
+          ? "/pm-inv/calendar"
+          : "/tech/calendar";
 
   // Default to the company's current month, not the server's.
   const today = companyDay();

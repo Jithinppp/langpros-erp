@@ -1,4 +1,6 @@
 import { createServerClient } from "@/lib/supabase/server";
+import { areaHref } from "@/lib/area";
+import { areaBase } from "@/lib/area.server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { createLocation, deleteLocation } from "./actions";
 import type { Location } from "@/lib/types";
@@ -23,13 +25,15 @@ function buildTree(locs: Location[]): LocNode[] {
   return roots;
 }
 
-function LocTree({
+async function LocTree({
   nodes,
   depth = 0,
 }: {
   nodes: LocNode[];
   depth?: number;
 }) {
+  const area = await areaBase();
+  const areaLink = (path: string) => areaHref(path, area);
   return (
     <ul className={depth > 0 ? "ml-3 border-l border-line pl-2" : "space-y-1"}>
       {nodes.map((node) => (
@@ -53,7 +57,7 @@ function LocTree({
               <LocationNameForm id={node.id} name={node.name} />
             </AddModal>
             <a
-              href={`/inv/locations?parent=${node.id}`}
+              href={areaLink(`/inv/locations?parent=${node.id}`)}
               title="Add child location"
               className="rounded-lg px-2 py-1 text-sm text-muted transition-colors hover:bg-soft hover:text-ink"
             >

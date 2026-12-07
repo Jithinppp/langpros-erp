@@ -16,9 +16,11 @@ export default async function NotFound() {
       ? "/inv/dashboard"
       : profile?.role === "PM"
         ? "/pm"
-        : profile?.role === "TECH"
-          ? "/tech"
-          : "/login";
+        : profile?.role === "PM-INV"
+          ? "/pm-inv"
+          : profile?.role === "TECH"
+            ? "/tech"
+            : "/login";
 
   return (
     <div className="flex min-h-screen items-center justify-center px-4 py-10">

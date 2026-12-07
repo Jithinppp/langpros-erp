@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { createServerClient } from "@/lib/supabase/server";
+import { areaHref } from "@/lib/area";
+import { areaBase } from "@/lib/area.server";
 import { createDevices } from "../actions";
 
 type ModelOption = {
@@ -10,6 +12,8 @@ type ModelOption = {
 };
 
 export default async function NewDevicesPage() {
+  const area = await areaBase();
+  const areaLink = (path: string) => areaHref(path, area);
   const supabase = await createServerClient();
 
   const [{ data: models }, { data: locations }] = await Promise.all([
@@ -56,7 +60,7 @@ export default async function NewDevicesPage() {
             The catalog has no models yet. Add a category (e.g. Receivers, code
             REC) and a model (e.g. LBB4502/08, make Bosch) first.
           </p>
-          <Link href="/inv/catalog" className="btn-ghost">
+          <Link href={areaLink("/inv/catalog")} className="btn-ghost">
             Open Catalog
           </Link>
         </div>
@@ -135,7 +139,7 @@ export default async function NewDevicesPage() {
           </p>
 
           <div className="form-actions justify-between">
-            <Link href="/inv/devices" className="btn-ghost">
+            <Link href={areaLink("/inv/devices")} className="btn-ghost">
               Cancel
             </Link>
             <button className="btn-primary">Add units</button>

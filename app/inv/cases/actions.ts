@@ -5,11 +5,12 @@ import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { generateAssetTag } from "@/lib/assets";
 import { logServerError, friendlyDbError } from "@/lib/errors";
+import { areaPath } from "@/lib/area.server";
 import { text } from "@/lib/validate";
 
-function fail(message: string, caseId?: string): never {
+async function fail(message: string, caseId?: string): Promise<never> {
   const path = caseId ? `/inv/cases/${caseId}` : "/inv/cases";
-  redirect(`${path}?error=${encodeURIComponent(message)}`);
+  redirect(await areaPath(`${path}?error=${encodeURIComponent(message)}`));
 }
 
 type CaseState = { error?: string; field?: string } | undefined;
@@ -25,12 +26,12 @@ export async function createCase(
   const name = text(formData, "name", 120);
   const notes = text(formData, "notes", 240);
   const locationId = text(formData, "location_id", 36);
-  if (!name) fail("Give the case a name.");
+  if (!name) return fail("Give the case a name.");
 
   const { data: n, error: counterError } = await supabase.rpc("next_case_number");
   if (counterError || !n) {
     logServerError("cases.nextCaseNumber", counterError);
-    fail("Could not assign a case code.");
+    return fail("Could not assign a case code.");
   }
 
   const { data, error } = await supabase
@@ -41,11 +42,11 @@ export async function createCase(
 
   if (error || !data) {
     logServerError("cases.create", error);
-    fail("Could not save the case.");
+    return fail("Could not save the case.");
   }
 
   revalidatePath("/inv/cases");
-  redirect(`/inv/cases/${data.id}`);
+  redirect(await areaPath(`/inv/cases/${data.id}`));
 }
 
 // Plain-form wrapper for server components that don't track state.
@@ -56,9 +57,11 @@ export async function updateCaseForm(formData: FormData) {
   revalidatePath("/inv/cases");
   const caseName = formData.get("name")?.toString().trim();
   redirect(
-    `/inv/cases/${id ?? ""}?ok=${encodeURIComponent(
-      caseName ? `Case saved · ${caseName}` : "Case saved",
-    )}`,
+    await areaPath(
+      `/inv/cases/${id ?? ""}?ok=${encodeURIComponent(
+        caseName ? `Case saved · ${caseName}` : "Case saved",
+      )}`,
+    ),
   );
 }
 
@@ -99,9 +102,9 @@ export async function addUnitsToCase(formData: FormData) {
   const caseId = formData.get("case_id")?.toString().trim();
   const modelId = formData.get("model_id")?.toString().trim();
   const quantity = Number(formData.get("quantity") ?? 1);
-  if (!caseId || !modelId) fail("Pick a model.", caseId ?? undefined);
+  if (!caseId || !modelId) return fail("Pick a model.", caseId ?? undefined);
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > 5000) {
-    fail("Quantity must be a whole number from 1 to 5000.", caseId ?? undefined);
+    return fail("Quantity must be a whole number from 1 to 5000.", caseId ?? undefined);
   }
 
   // Free = available, not deleted, and not already living in some case.
@@ -116,7 +119,7 @@ export async function addUnitsToCase(formData: FormData) {
     .limit(quantity);
 
   if ((free ?? []).length < quantity) {
-    fail(
+    return fail(
       `Only ${free?.length ?? 0} ${free?.length === 1 ? "unit is" : "units are"} free for that model — the rest are out, deleted, or already in a case.`,
       caseId ?? undefined,
     );
@@ -131,15 +134,17 @@ export async function addUnitsToCase(formData: FormData) {
     );
   if (error) {
     logServerError("cases.addUnits", error);
-    fail("Could not add those units.", caseId ?? undefined);
+    return fail("Could not add those units.", caseId ?? undefined);
   }
 
   revalidatePath(`/inv/cases/${caseId}`);
   revalidatePath("/inv/cases");
   redirect(
-    `/inv/cases/${caseId}?ok=${encodeURIComponent(
-      `Added ${quantity} ${quantity === 1 ? "unit" : "units"} to the case`,
-    )}`,
+    await areaPath(
+      `/inv/cases/${caseId}?ok=${encodeURIComponent(
+        `Added ${quantity} ${quantity === 1 ? "unit" : "units"} to the case`,
+      )}`,
+    ),
   );
 }
 
@@ -150,7 +155,7 @@ export async function setUnitCase(formData: FormData) {
 
   const caseId = formData.get("case_id")?.toString().trim() || null;
   const code = formData.get("unit_code")?.toString().trim().toUpperCase();
-  if (!code) fail("Type a unit code like REC-00001.", caseId ?? undefined);
+  if (!code) return fail("Type a unit code like REC-00001.", caseId ?? undefined);
 
   const { data: unit } = await supabase
     .from("numbered_units")
@@ -159,11 +164,11 @@ export async function setUnitCase(formData: FormData) {
     .is("deleted_at", null)
     .maybeSingle();
 
-  if (!unit) fail(`No unit named ${code}.`, caseId ?? undefined);
+  if (!unit) return fail(`No unit named ${code}.`, caseId ?? undefined);
   // Case membership is how an out unit is checked back in; moving it would
   // hide the open checkout from the case that can close it.
   if (unit.status === "checked_out") {
-    fail(`Check ${code} back in before moving it.`, caseId ?? undefined);
+    return fail(`Check ${code} back in before moving it.`, caseId ?? undefined);
   }
 
   const { error } = await supabase
@@ -173,15 +178,17 @@ export async function setUnitCase(formData: FormData) {
 
   if (error) {
     logServerError("cases.setUnit", error);
-    fail(`Could not move ${code}.`, caseId ?? undefined);
+    return fail(`Could not move ${code}.`, caseId ?? undefined);
   }
 
   if (caseId) revalidatePath(`/inv/cases/${caseId}`);
   revalidatePath("/inv/cases");
   redirect(
-    caseId
-      ? `/inv/cases/${caseId}?ok=${encodeURIComponent(`Moved ${code}`)}`
-      : "/inv/cases",
+    await areaPath(
+      caseId
+        ? `/inv/cases/${caseId}?ok=${encodeURIComponent(`Moved ${code}`)}`
+        : "/inv/cases",
+    ),
   );
 }
 
@@ -207,7 +214,7 @@ export async function deleteCase(formData: FormData) {
     .eq("status", "checked_out")
     .is("deleted_at", null);
   if (out) {
-    fail(
+    return fail(
       `Check the ${out} ${out === 1 ? "unit" : "units"} in this case back in first.`,
       id,
     );
@@ -219,13 +226,15 @@ export async function deleteCase(formData: FormData) {
   const { error } = await supabase.from("unit_cases").delete().eq("id", id);
   if (error) {
     logServerError("cases.delete", error);
-    fail("Could not delete the case. Units may still reference it.");
+    return fail("Could not delete the case. Units may still reference it.");
   }
 
   revalidatePath("/inv/cases");
   redirect(
-    `/inv/cases?ok=${encodeURIComponent(
-      `Case removed · ${caseCode ? `${caseCode} ` : ""}${caseName}`.trim(),
-    )}`,
+    await areaPath(
+      `/inv/cases?ok=${encodeURIComponent(
+        `Case removed · ${caseCode ? `${caseCode} ` : ""}${caseName}`.trim(),
+      )}`,
+    ),
   );
 }

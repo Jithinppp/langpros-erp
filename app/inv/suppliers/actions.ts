@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { logServerError, friendlyDbError } from "@/lib/errors";
+import { areaPath } from "@/lib/area.server";
 import { text } from "@/lib/validate";
 import {
   firstSupplierIssue,
@@ -87,11 +88,11 @@ export async function removeSupplier(formData: FormData) {
     formData.get("return_to")?.toString() === "/pm/suppliers"
       ? "/pm/suppliers"
       : "/inv/suppliers";
-  function fail(message: string): never {
-    redirect(`${back}?error=${encodeURIComponent(message)}`);
+  async function fail(message: string): Promise<never> {
+    redirect(await areaPath(`${back}?error=${encodeURIComponent(message)}`));
   }
 
-  if (!id) fail("Missing supplier id.");
+  if (!id) return fail("Missing supplier id.");
 
   const { data: existing } = await supabase
     .from("suppliers")
@@ -103,7 +104,7 @@ export async function removeSupplier(formData: FormData) {
   const { error } = await supabase.from("suppliers").delete().eq("id", id);
   if (error) {
     logServerError("suppliers.remove", error);
-    fail(
+    return fail(
       error.code === "23503"
         ? "Assets still name this supplier — they keep the reference."
         : friendlyDbError(error) ?? "Could not remove the supplier.",
@@ -112,5 +113,5 @@ export async function removeSupplier(formData: FormData) {
 
   revalidatePath("/inv/suppliers");
   revalidatePath("/pm/suppliers");
-  redirect(`${back}?ok=${encodeURIComponent(`Supplier removed · ${supplierName}`)}`);
+  redirect(await areaPath(`${back}?ok=${encodeURIComponent(`Supplier removed · ${supplierName}`)}`));
 }

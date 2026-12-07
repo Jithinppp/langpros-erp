@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/auth";
 import DetailGrid from "@/components/detail-grid";
@@ -47,6 +47,9 @@ export default async function SharedProjectPage({
   const { id } = await params;
   const supabase = await createServerClient();
   const profile = await getProfile();
+  if (profile?.role === "PM-INV") {
+    redirect(`/pm-inv/projects/${id}`);
+  }
 
   const { data: raw } = await supabase
     .from("projects")

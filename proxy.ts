@@ -1,9 +1,15 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { areaFromPath } from "@/lib/area";
 
 // Optimistic auth check: refresh the session and redirect unauthenticated
 // users away from /inv. The secure role check happens close to the data (RLS).
 export async function proxy(request: NextRequest) {
+  const path = request.nextUrl.pathname;
+  // Stamped on the forwarded request so server pages and actions know which
+  // area they are rendering for. Not persisted to the browser.
+  request.cookies.set("area", areaFromPath(path));
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
@@ -31,7 +37,6 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const path = request.nextUrl.pathname;
   // Every role's home; a logged-out visit belongs on the login page,
   // not on "no access".
   const isProtected = ["/inv", "/pm", "/tech", "/projects"].some((prefix) =>

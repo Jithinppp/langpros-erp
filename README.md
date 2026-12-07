@@ -26,14 +26,20 @@ Open the **SQL Editor** in the Supabase dashboard and run, in order:
 The seed bumps the asset-tag sequence past its sample tags, so generated tags
 won't collide.
 
-### 3. Create the INV user
+### 3. Create the first user
 
 1. In the dashboard, go to **Authentication → Users → Add user** and create a
    user with an email + password.
-2. The `0002` trigger auto-creates a `profiles` row with role `TECH`. Promote it:
+2. The `0002` trigger auto-creates a `profiles` row with role `TECH`. Promote it
+   to the job that user does:
 
 ```sql
+-- Inventory manager
 update public.profiles set role = 'INV' where id = '<user-uuid>';
+-- Project manager
+update public.profiles set role = 'PM' where id = '<user-uuid>';
+-- Both projects and inventory (lands on /pm-inv)
+update public.profiles set role = 'PM-INV' where id = '<user-uuid>';
 ```
 
 (`<user-uuid>` is shown in the Users table, or returned by the add-user step.)

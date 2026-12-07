@@ -9,15 +9,18 @@ import SearchBox from "@/components/search-box";
 export default function ShellSearch({
   className = "",
   wrapperClassName = "",
+  action = "/inv/assets",
 }: {
   className?: string;
   wrapperClassName?: string;
+  /** The area's assets page; the field hides there. */
+  action?: string;
 }) {
   const pathname = usePathname();
-  if (pathname === "/inv/assets") return null;
+  if (pathname === action) return null;
   const box = (
     <SearchBox
-      action="/inv/assets"
+      action={action}
       placeholder="Search assets"
       label="Search assets"
       className={className}

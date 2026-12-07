@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
+import { areaHref } from "@/lib/area";
+import { areaBase } from "@/lib/area.server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import StatusBadge from "@/components/status-badge";
 import ConfirmAction from "@/components/confirm-action";
@@ -29,6 +31,8 @@ export default async function CaseDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  const area = await areaBase();
+  const areaLink = (path: string) => areaHref(path, area);
   const supabase = await createServerClient();
 
   const { data: raw } = await supabase
@@ -103,14 +107,14 @@ export default async function CaseDetailPage({
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <Link
-            href={`/inv/cases/${unitCase.id}/label?format=qr`}
+            href={areaLink(`/inv/cases/${unitCase.id}/label?format=qr`)}
             target="_blank"
             className="btn-ghost"
           >
             QR label
           </Link>
           <Link
-            href={`/inv/cases/${unitCase.id}/label?format=barcode`}
+            href={areaLink(`/inv/cases/${unitCase.id}/label?format=barcode`)}
             target="_blank"
             className="btn-ghost"
           >
@@ -241,7 +245,7 @@ export default async function CaseDetailPage({
               >
                 <div className="min-w-0">
                   <Link
-                    href={`/inv/devices/${unit.id}`}
+                    href={areaLink(`/inv/devices/${unit.id}`)}
                     className="font-mono text-[13px] font-medium text-brand"
                   >
                     {unit.code}

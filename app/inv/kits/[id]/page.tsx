@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
+import { areaHref } from "@/lib/area";
+import { areaBase } from "@/lib/area.server";
 import StatusBadge from "@/components/status-badge";
 import { assembleKit, removeFromKit, dismantleKit } from "../actions";
 import ConfirmAction from "@/components/confirm-action";
@@ -18,6 +20,8 @@ export default async function KitDetailPage({
 }) {
   const { id } = await params;
   const { q } = await searchParams;
+  const area = await areaBase();
+  const areaLink = (path: string) => areaHref(path, area);
   const cleanQ = q?.trim().replace(/[,%()]/g, " ") || "";
   const supabase = await createServerClient();
 
@@ -76,12 +80,12 @@ export default async function KitDetailPage({
           </div>
           <div className="flex items-center gap-3">
             <Link
-              href={`/inv/assets/${k.id}?edit=1`}
+              href={areaLink(`/inv/assets/${k.id}?edit=1`)}
               className="btn-ghost"
             >
               Edit
             </Link>
-            <Link href="/inv/assets" className="link-quiet">
+            <Link href={areaLink("/inv/assets")} className="link-quiet">
               All assets
             </Link>
             <ConfirmAction
@@ -148,7 +152,7 @@ export default async function KitDetailPage({
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <h2 className="card-title">Add items to kit</h2>
           <SearchBox
-            action={`/inv/kits/${k.id}`}
+            action={areaLink(`/inv/kits/${k.id}`)}
             placeholder="Filter by tag, name, serial"
             label="Filter available items"
             defaultValue={q ?? ""}

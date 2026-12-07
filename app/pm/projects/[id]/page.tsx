@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
+import { areaHref } from "@/lib/area";
+import { areaBase } from "@/lib/area.server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { getProfile } from "@/lib/auth";
 import { setProjectStatus, markCheckoutMissing, removeTech } from "../../actions";
@@ -72,9 +74,12 @@ export default async function ProjectDetailPage({
 }) {
   const { id } = await params;
   const { lineq, cat, kind } = await searchParams;
+  const area = await areaBase();
+  const areaLink = (path: string) => areaHref(path, area);
   const supabase = await createServerClient();
   const profile = await getProfile();
-  const isPM = profile?.role === "PM";
+  const isPM =
+    profile?.role === "PM" || profile?.role === "PM-INV";
 
   type ReturnRow = {
     id: string;
@@ -501,7 +506,7 @@ export default async function ProjectDetailPage({
                     {openAssets.map((row) => (
                       <li key={row.id} className="text-sm">
                         <Link
-                          href={`/inv/assets/${row.asset_id}`}
+                          href={areaLink(`/inv/assets/${row.asset_id}`)}
                           className="font-mono text-[13px] font-medium text-brand"
                         >
                           {row.assets?.asset_tag ?? "—"}
@@ -588,7 +593,7 @@ export default async function ProjectDetailPage({
                   <p className="text-ink">
                     {row.assets ? (
                       <Link
-                        href={`/inv/assets/${row.asset_id}`}
+                        href={areaLink(`/inv/assets/${row.asset_id}`)}
                         className="font-mono text-[13px] font-medium text-brand"
                       >
                         {row.assets?.asset_tag ?? "—"}

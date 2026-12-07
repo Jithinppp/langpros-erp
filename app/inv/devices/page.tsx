@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { createServerClient } from "@/lib/supabase/server";
+import { areaHref } from "@/lib/area";
+import { areaBase } from "@/lib/area.server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import StatusBadge from "@/components/status-badge";
 import ConfirmAction from "@/components/confirm-action";
@@ -41,6 +43,8 @@ export default async function DevicesPage({
   }>;
 }) {
   const { q, model, page } = await searchParams;
+  const area = await areaBase();
+  const areaLink = (path: string) => areaHref(path, area);
   const supabase = await createServerClient();
 
   const pageNumber = Math.max(1, Number(page) || 1);
@@ -108,11 +112,11 @@ export default async function DevicesPage({
 
   const pages = Math.max(1, Math.ceil(total / PAGE));
   const pageHref = (target: number) =>
-    `/inv/devices?${new URLSearchParams({
+    areaLink(`/inv/devices?${new URLSearchParams({
       ...(activeModel ? { model: activeModel.id } : {}),
       ...(q ? { q } : {}),
       page: String(target),
-    })}`;
+    })}`);
 
   // Prefills the delete range with the model's real first and last codes.
   const bounds = activeModel
@@ -166,7 +170,7 @@ export default async function DevicesPage({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <form action="/inv/devices" className="flex items-center gap-2">
+        <form action={areaLink("/inv/devices")} className="flex items-center gap-2">
           {activeModel && (
             <input type="hidden" name="model" value={activeModel.id} />
           )}
@@ -217,7 +221,7 @@ export default async function DevicesPage({
               </div>
             </ConfirmAction>
           )}
-          <Link href="/inv/cases" className="btn-ghost">
+          <Link href={areaLink("/inv/cases")} className="btn-ghost">
             <svg
               viewBox="0 0 24 24"
               fill="none"
@@ -234,10 +238,10 @@ export default async function DevicesPage({
             </svg>
             Flight cases
           </Link>
-          <Link href="/inv/devices/export" prefetch={false} className="btn-ghost">
+          <Link href={areaLink("/inv/devices/export")} prefetch={false} className="btn-ghost">
             Export CSV
           </Link>
-          <Link href="/inv/devices/new" className="btn-primary">
+          <Link href={areaLink("/inv/devices/new")} className="btn-primary">
             <PlusIcon />
             Add units
           </Link>
@@ -280,7 +284,7 @@ export default async function DevicesPage({
                     >
                       <td className="px-4 py-2">
                         <Link
-                          href={`/inv/devices/${row.id}`}
+                          href={areaLink(`/inv/devices/${row.id}`)}
                           className="font-mono text-[13px] font-medium text-brand"
                         >
                           {row.code}
@@ -348,7 +352,7 @@ export default async function DevicesPage({
           {stocked.map(({ option, count }) => (
             <Link
               key={option.id}
-              href={`/inv/devices?model=${option.id}`}
+              href={areaLink(`/inv/devices?model=${option.id}`)}
               className="card group transition-colors hover:border-brand"
             >
               <div className="flex items-start justify-between gap-3">

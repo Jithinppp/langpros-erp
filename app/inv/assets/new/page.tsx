@@ -1,6 +1,8 @@
 import { createServerClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { categoryOptions } from "@/lib/categories";
+import { areaHref } from "@/lib/area";
+import { areaBase } from "@/lib/area.server";
 import AssetForm from "../form";
 import { createAsset } from "../actions";
 import type { AssetKind, Category } from "@/lib/types";
@@ -11,6 +13,7 @@ export default async function NewAssetPage({
   searchParams: Promise<{ kind?: string }>;
 }) {
   const { kind } = await searchParams;
+  const area = await areaBase();
   const initialKind: AssetKind =
     kind === "kit" ? "kit" : "serialized";
   const supabase = await createServerClient();
@@ -57,6 +60,7 @@ export default async function NewAssetPage({
           locations={locations.data ?? []}
           suppliers={suppliers.data ?? []}
           submitLabel={initialKind === "kit" ? "Create kit" : "Create asset"}
+          cancelHref={areaHref("/inv/assets", area)}
           initialKind={initialKind}
         />
       </div>

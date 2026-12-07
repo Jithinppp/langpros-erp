@@ -14,6 +14,7 @@ export default async function ProjectLayout({
   if (
     profile?.role !== "INV" &&
     profile?.role !== "PM" &&
+    profile?.role !== "PM-INV" &&
     profile?.role !== "TECH"
   ) {
     redirect("/no-access");
@@ -24,7 +25,9 @@ export default async function ProjectLayout({
       ? "/inv/dashboard"
       : profile?.role === "PM"
         ? "/pm"
-        : "/tech";
+        : profile?.role === "PM-INV"
+          ? "/pm-inv"
+          : "/tech";
 
   return (
     <div className="min-h-screen">

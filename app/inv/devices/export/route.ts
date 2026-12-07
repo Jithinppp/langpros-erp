@@ -34,7 +34,7 @@ type ExportRow = {
 export async function GET() {
   // Route handlers sit outside the /inv layout's gate.
   const profile = await getProfile();
-  if (profile?.role !== "INV") {
+  if (profile?.role !== "INV" && profile?.role !== "PM-INV") {
     return new Response("Not allowed.", { status: 403 });
   }
 

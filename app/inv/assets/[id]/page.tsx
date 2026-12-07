@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { formatMoney } from "@/lib/locale";
+import { areaHref } from "@/lib/area";
+import { areaBase } from "@/lib/area.server";
 import { formatDate, formatWhen } from "@/lib/when";
 import StatusBadge from "@/components/status-badge";
 import ConfirmAction from "@/components/confirm-action";
@@ -46,6 +48,8 @@ export default async function AssetDetailPage({
 }) {
   const { id } = await params;
   const { maint } = await searchParams;
+  const area = await areaBase();
+  const areaLink = (path: string) => areaHref(path, area);
   const supabase = await createServerClient();
 
   const [asset, categories, locations, suppliers, images, schedules, records] =
@@ -168,7 +172,7 @@ export default async function AssetDetailPage({
               <StatusBadge status={a.status} />
               {parentKit && (
                 <Link
-                  href={`/inv/assets/${parentKit.id}`}
+                  href={areaLink(`/inv/assets/${parentKit.id}`)}
                   className="badge bg-brand-soft text-brand"
                 >
                   In kit {parentKit.asset_tag ?? parentKit.name}
@@ -208,6 +212,7 @@ export default async function AssetDetailPage({
           serialNumber={a.serial_number}
           org={orgName}
           assetId={a.id}
+          labelBasePath={areaLink("/inv/assets")}
         />
       )}
 
@@ -224,7 +229,7 @@ export default async function AssetDetailPage({
               <span className="badge bg-page text-muted">{kitItems.length}</span>
             </h2>
             <Link
-              href={`/inv/kits/${a.id}`}
+              href={areaLink(`/inv/kits/${a.id}`)}
               className="link-quiet"
             >
               Manage kit
@@ -238,7 +243,7 @@ export default async function AssetDetailPage({
               {kitItems.map((item) => (
                 <li key={item.id}>
                   <Link
-                    href={`/inv/assets/${item.id}`}
+                    href={areaLink(`/inv/assets/${item.id}`)}
                     className="flex items-center gap-2.5 py-2.5 transition-colors hover:text-brand"
                   >
                     <span className="font-mono text-xs text-muted">
@@ -267,7 +272,7 @@ export default async function AssetDetailPage({
         <div className="mb-3 flex items-center justify-between gap-3">
           <h2 className="card-title">Maintenance</h2>
           <Link
-            href="/inv/maintenance"
+            href={areaLink("/inv/maintenance")}
             className="link-quiet"
           >
             All maintenance
@@ -289,7 +294,7 @@ export default async function AssetDetailPage({
                     <input
                       type="hidden"
                       name="return_to"
-                      value={`/inv/assets/${a.id}`}
+                      value={areaLink(`/inv/assets/${a.id}`)}
                     />
                     <div className="form-grid">
                       <label>
@@ -364,7 +369,7 @@ export default async function AssetDetailPage({
                     </label>
                     <div className="form-actions">
                       <Link
-                        href={`/inv/assets/${a.id}`}
+                        href={areaLink(`/inv/assets/${a.id}`)}
                         className="btn-ghost"
                       >
                         Cancel
@@ -384,7 +389,7 @@ export default async function AssetDetailPage({
                       </p>
                     </div>
                     <Link
-                      href={`/inv/assets/${a.id}?maint=${schedule.id}`}
+                      href={areaLink(`/inv/assets/${a.id}?maint=${schedule.id}`)}
                       className="link-quiet shrink-0"
                     >
                       Edit

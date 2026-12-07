@@ -15,19 +15,22 @@ import {
   text,
 } from "@/lib/validate";
 import { logServerError } from "@/lib/errors";
+import { areaPath } from "@/lib/area.server";
 
 export type MaintenanceFormState = { error?: string } | undefined;
 
-function fail(message: string, path = "/inv/maintenance"): never {
+async function fail(message: string, path = "/inv/maintenance"): Promise<never> {
   const sep = path.includes("?") ? "&" : "?";
-  redirect(`${path}${sep}error=${encodeURIComponent(message)}`);
+  redirect(await areaPath(`${path}${sep}error=${encodeURIComponent(message)}`));
 }
 
 // Only same-app paths are allowed back, so a crafted form can't turn a
 // redirect into an open redirect.
 function back(formData: FormData, fallback = "/inv/maintenance"): string {
   const to = text(formData, "return_to");
-  return to && /^\/inv\/[A-Za-z0-9/_\-?=&%.]*$/.test(to) ? to : fallback;
+  return to && /^\/(inv|pm|pm-inv)\/[A-Za-z0-9/_\-?=&%.]*$/.test(to)
+    ? to
+    : fallback;
 }
 
 export async function createSchedule(
@@ -136,7 +139,7 @@ export async function updateSchedule(formData: FormData) {
   const supabase = await createServerClient();
   const id = text(formData, "id");
   const to = back(formData);
-  if (!id) fail("Missing schedule.", to);
+  if (!id) return fail("Missing schedule.", to);
 
   try {
     const name = requiredText(formData, "name", "Schedule name", 120);
@@ -169,12 +172,12 @@ export async function updateSchedule(formData: FormData) {
       .eq("id", id);
     if (error) {
       logServerError("maintenance.updateSchedule", error);
-      fail("Could not save the changes.", to);
+      return fail("Could not save the changes.", to);
     }
   } catch (e) {
-    if (e instanceof ValidationError) fail(e.message, to);
+    if (e instanceof ValidationError) return fail(e.message, to);
     throw e;
   }
   revalidatePath(to);
-  redirect(to);
+  redirect(await areaPath(to));
 }

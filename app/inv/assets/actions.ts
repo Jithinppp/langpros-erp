@@ -22,6 +22,7 @@ import {
   text,
 } from "@/lib/validate";
 import { logServerError } from "@/lib/errors";
+import { areaPath } from "@/lib/area.server";
 
 export type AssetFormState = { error?: string } | undefined;
 
@@ -211,7 +212,7 @@ export async function createAsset(
     throw e;
   }
   const label = assetTag ?? assetName ?? "asset";
-  redirect(`/inv/assets?ok=${encodeURIComponent(`Asset added · ${label}`)}`);
+  redirect(await areaPath(`/inv/assets?ok=${encodeURIComponent(`Asset added · ${label}`)}`));
 }
 
 export async function updateAsset(
@@ -267,9 +268,11 @@ export async function updateAsset(
   }
   const savedName = text(formData, "name", 120);
   redirect(
-    `/inv/assets/${id}?ok=${encodeURIComponent(
-      savedName ? `Changes saved · ${savedName}` : "Changes saved",
-    )}`,
+    await areaPath(
+      `/inv/assets/${id}?ok=${encodeURIComponent(
+        savedName ? `Changes saved · ${savedName}` : "Changes saved",
+      )}`,
+    ),
   );
 }
 
@@ -287,9 +290,11 @@ export async function deleteAsset(formData: FormData) {
   if (error) {
     logServerError("assets.delete", error);
     redirect(
-      `/inv/assets/${id}?error=${encodeURIComponent(
-        error.message || "Could not delete the asset.",
-      )}`,
+      await areaPath(
+        `/inv/assets/${id}?error=${encodeURIComponent(
+          error.message || "Could not delete the asset.",
+        )}`,
+      ),
     );
   }
 
@@ -300,5 +305,5 @@ export async function deleteAsset(formData: FormData) {
           removedCount === 1 ? "gear list" : "gear lists"
         }.`
       : "Deleted the asset.";
-  redirect(`/inv/assets?ok=${encodeURIComponent(message)}`);
+  redirect(await areaPath(`/inv/assets?ok=${encodeURIComponent(message)}`));
 }

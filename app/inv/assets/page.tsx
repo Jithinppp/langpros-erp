@@ -9,6 +9,8 @@ import AssetFilterBar from "@/components/asset-filter-bar";
 import { assetFiltersHref, type AssetFilters } from "@/lib/asset-filters";
 import { locationFilter } from "@/lib/locations";
 import { categoryScope } from "@/lib/categories";
+import { areaHref } from "@/lib/area";
+import { areaBase } from "@/lib/area.server";
 import { isLowStock } from "@/lib/stock";
 import { PlusIcon } from "@/components/icons";
 import {
@@ -65,6 +67,8 @@ export default async function AssetsPage({
     category: categoryParam,
     model: modelParam,
   } = await searchParams;
+  const area = await areaBase();
+  const areaLink = (path: string) => areaHref(path, area);
   const supabase = await createServerClient();
 
   const low = lowParam === "1";
@@ -136,7 +140,7 @@ export default async function AssetsPage({
       .select("id, asset_tag")
       .ilike("asset_tag", exactLike(exactTag));
     const hit = (hits ?? [])[0];
-    if (hit) redirect(`/inv/assets/${hit.id}`);
+    if (hit) redirect(areaLink(`/inv/assets/${hit.id}`));
   }
 
   if (low) query = query.eq("kind", "bulk");
@@ -248,7 +252,7 @@ export default async function AssetsPage({
 
       <AssetCsv
         action={
-          <Link href="/inv/assets/new" className="btn-primary">
+          <Link href={areaLink("/inv/assets/new")} className="btn-primary">
             <PlusIcon />
             New asset
           </Link>
@@ -287,7 +291,7 @@ export default async function AssetsPage({
                 >
                   <td className="td font-mono text-xs text-muted">
                     <Link
-                      href={`/inv/assets/${asset.id}`}
+                      href={areaLink(`/inv/assets/${asset.id}`)}
                       aria-label={`Open ${asset.name ?? asset.asset_tag ?? "asset"}`}
                       className="absolute inset-0 rounded-sm focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:outline-none focus-visible:ring-inset"
                     />
@@ -333,14 +337,14 @@ export default async function AssetsPage({
                       {hasFilters ? (
                         <>
                           Try a different search or{" "}
-                          <Link href="/inv/assets" className="text-brand">
+                          <Link href={areaLink("/inv/assets")} className="text-brand">
                             clear the filters
                           </Link>
                           .
                         </>
                       ) : (
                         <>
-                          <Link href="/inv/assets/new" className="text-brand">
+                          <Link href={areaLink("/inv/assets/new")} className="text-brand">
                             Add an asset
                           </Link>{" "}
                           to get started.

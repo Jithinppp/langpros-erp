@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { createServerClient } from "@/lib/supabase/server";
+import { areaHref } from "@/lib/area";
+import { areaBase } from "@/lib/area.server";
 import { getProfile } from "@/lib/auth";
 import { formatWhen } from "@/lib/when";
 import type { ProjectStatus } from "@/lib/types";
@@ -43,9 +45,12 @@ export default async function ProjectsPage({
   searchParams: Promise<{ q?: string; page?: string }>;
 }) {
   const { q, page } = await searchParams;
+  const area = await areaBase();
+  const areaLink = (path: string) => areaHref(path, area);
   const supabase = await createServerClient();
   const profile = await getProfile();
-  const isPM = profile?.role === "PM";
+  const isPM =
+    profile?.role === "PM" || profile?.role === "PM-INV";
 
   const pageNumber = Math.max(1, Number(page) || 1);
   const from = (pageNumber - 1) * PAGE;
@@ -101,14 +106,14 @@ export default async function ProjectsPage({
           {total} {total === 1 ? "project" : "projects"}
           {cleanQ ? ` matching “${cleanQ}”` : ""}
           {" · "}
-          <Link href="/pm/calendar" className="link-quiet">
+          <Link href={areaLink("/pm/calendar")} className="link-quiet">
             open the calendar
           </Link>
         </p>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <form action="/pm" className="flex items-center gap-2">
+        <form action={areaLink("/pm")} className="flex items-center gap-2">
           <input
             name="q"
             defaultValue={q ?? ""}
@@ -118,7 +123,7 @@ export default async function ProjectsPage({
           <button className="btn-ghost">Search</button>
         </form>
         {isPM && (
-          <Link href="/pm/new" className="btn-primary">
+          <Link href={areaLink("/pm/new")} className="btn-primary">
             <PlusIcon />
             New project
           </Link>
@@ -152,7 +157,7 @@ export default async function ProjectsPage({
                 <tr key={row.id} className="border-b border-line last:border-0">
                   <td className="td">
                     <Link
-                      href={`/pm/projects/${row.id}`}
+                      href={areaLink(`/pm/projects/${row.id}`)}
                       className="flex items-center gap-1.5 font-mono text-[13px] font-medium text-brand"
                     >
                       <span
@@ -188,10 +193,10 @@ export default async function ProjectsPage({
         <div className="flex items-center justify-between">
           {pageNumber > 1 ? (
             <Link
-              href={`/pm?${new URLSearchParams({
+              href={areaLink(`/pm?${new URLSearchParams({
                 ...(q ? { q } : {}),
                 page: String(pageNumber - 1),
-              })}`}
+              })}`)}
               className="btn-ghost"
             >
               Previous
@@ -204,10 +209,10 @@ export default async function ProjectsPage({
           </span>
           {pageNumber < pages ? (
             <Link
-              href={`/pm?${new URLSearchParams({
+              href={areaLink(`/pm?${new URLSearchParams({
                 ...(q ? { q } : {}),
                 page: String(pageNumber + 1),
-              })}`}
+              })}`)}
               className="btn-ghost"
             >
               Next

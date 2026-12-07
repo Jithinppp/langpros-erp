@@ -5,12 +5,13 @@ import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { generateAssetTag, rootCategoryCode } from "@/lib/assets";
 import { logServerError } from "@/lib/errors";
+import { areaPath } from "@/lib/area.server";
 import { text } from "@/lib/validate";
 
 const CHUNK = 500;
 
-function fail(message: string, path = "/inv/devices/new"): never {
-  redirect(`${path}?error=${encodeURIComponent(message)}`);
+async function fail(message: string, path = "/inv/devices/new"): Promise<never> {
+  redirect(await areaPath(`${path}?error=${encodeURIComponent(message)}`));
 }
 
 // A code is the category code plus a run of numbers, e.g. REC-00001.
@@ -28,15 +29,15 @@ export async function createDevices(formData: FormData) {
     .map((line) => line.trim())
     .filter(Boolean);
 
-  if (!modelId) fail("Pick a model.");
+  if (!modelId) return fail("Pick a model.");
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > 5000) {
-    fail("Quantity must be a whole number from 1 to 5000.");
+    return fail("Quantity must be a whole number from 1 to 5000.");
   }
   if (serials.some((serial) => serial.length > 120)) {
-    fail("Each serial must be 120 characters or fewer.");
+    return fail("Each serial must be 120 characters or fewer.");
   }
   if (serials.length > quantity) {
-    fail(
+    return fail(
       `That is ${serials.length} serials for only ${quantity} ${quantity === 1 ? "unit" : "units"}.`,
     );
   }
@@ -46,9 +47,9 @@ export async function createDevices(formData: FormData) {
     .select("id, category_id, is_numbered")
     .eq("id", modelId)
     .single();
-  if (!model) fail("That model was not found.");
+  if (!model) return fail("That model was not found.");
   if (!model.is_numbered) {
-    fail(
+    return fail(
       "That model is not tracked as numbered units. Tick it in Catalog first.",
     );
   }
@@ -58,7 +59,7 @@ export async function createDevices(formData: FormData) {
     .select("id, parent_id, code");
   const prefix = rootCategoryCode(categories ?? [], model.category_id);
   if (!prefix) {
-    fail("Give this model's category a code in Catalog first (e.g. REC).");
+    return fail("Give this model's category a code in Catalog first (e.g. REC).");
   }
 
   const { data: numbers, error: seqError } = await supabase.rpc(
@@ -67,7 +68,7 @@ export async function createDevices(formData: FormData) {
   );
   if (seqError || !Array.isArray(numbers) || numbers.length !== quantity) {
     logServerError("devices.next_device_numbers", seqError);
-    fail("Could not generate codes. Nothing was saved.");
+    return fail("Could not generate codes. Nothing was saved.");
   }
 
   const rows = (numbers as number[]).map((n, i) => ({
@@ -85,7 +86,7 @@ export async function createDevices(formData: FormData) {
     if (error) {
       logServerError("devices.create", error);
       revalidatePath("/inv/devices");
-      fail(
+      return fail(
         `Saved ${i} of ${quantity} units, then the database refused the rest. Check the list before retrying.`,
         "/inv/devices",
       );
@@ -96,16 +97,18 @@ export async function createDevices(formData: FormData) {
   const first = rows[0].code;
   const last = rows[rows.length - 1].code;
   redirect(
-    `/inv/devices?ok=${encodeURIComponent(
-      `Added ${quantity} ${quantity === 1 ? "unit" : "units"} · ${first} – ${last}. Print their labels from each unit's page.`,
-    )}`,
+    await areaPath(
+      `/inv/devices?ok=${encodeURIComponent(
+        `Added ${quantity} ${quantity === 1 ? "unit" : "units"} · ${first} – ${last}. Print their labels from each unit's page.`,
+      )}`,
+    ),
   );
 }
 
 export async function updateDevice(formData: FormData) {
   const supabase = await createServerClient();
   const id = formData.get("id")?.toString().trim();
-  if (!id) fail("Missing unit id.", "/inv/devices");
+  if (!id) return fail("Missing unit id.", "/inv/devices");
 
   const { error } = await supabase
     .from("numbered_units")
@@ -120,12 +123,12 @@ export async function updateDevice(formData: FormData) {
 
   if (error) {
     logServerError("devices.update", error);
-    fail("Could not save the changes.", `/inv/devices/${id}`);
+    return fail("Could not save the changes.", `/inv/devices/${id}`);
   }
 
   revalidatePath(`/inv/devices/${id}`);
   revalidatePath("/inv/devices");
-  redirect(`/inv/devices/${id}`);
+  redirect(await areaPath(`/inv/devices/${id}`));
 }
 
 export async function setDeviceStatus(formData: FormData) {
@@ -133,7 +136,7 @@ export async function setDeviceStatus(formData: FormData) {
   const id = formData.get("id")?.toString().trim();
   const status = formData.get("status")?.toString();
   if (!id || (status !== "available" && status !== "retired")) {
-    fail("Unknown status change.", "/inv/devices");
+    return fail("Unknown status change.", "/inv/devices");
   }
 
   // A unit on a job is owned by its checkout. Retiring and reinstating it
@@ -144,7 +147,7 @@ export async function setDeviceStatus(formData: FormData) {
     .eq("unit_id", id)
     .is("checked_in_at", null);
   if (open) {
-    fail("Check this unit back in before changing its status.", `/inv/devices/${id}`);
+    return fail("Check this unit back in before changing its status.", `/inv/devices/${id}`);
   }
 
   const { error } = await supabase
@@ -155,12 +158,12 @@ export async function setDeviceStatus(formData: FormData) {
 
   if (error) {
     logServerError("devices.setStatus", error);
-    fail("Could not change the status.", `/inv/devices/${id}`);
+    return fail("Could not change the status.", `/inv/devices/${id}`);
   }
 
   revalidatePath(`/inv/devices/${id}`);
   revalidatePath("/inv/devices");
-  redirect(`/inv/devices/${id}`);
+  redirect(await areaPath(`/inv/devices/${id}`));
 }
 
 // Numbered units keep their row (soft delete): delete stamps deleted_at and
@@ -178,13 +181,13 @@ export async function deleteDevices(formData: FormData) {
     .select("id, category_id")
     .eq("id", modelId)
     .single();
-  if (!model) fail("That model was not found.", "/inv/devices");
+  if (!model) return fail("That model was not found.", "/inv/devices");
 
   const { data: categories } = await supabase
     .from("categories")
     .select("id, parent_id, code");
   const prefix = rootCategoryCode(categories ?? [], model.category_id);
-  if (!prefix) fail("That model's category has no code in Catalog.", listPath);
+  if (!prefix) return fail("That model's category has no code in Catalog.", listPath);
 
   const tail = (code: string) => {
     const digits = code.slice(prefix.length + 1);
@@ -195,9 +198,9 @@ export async function deleteDevices(formData: FormData) {
   const fromN = tail(from);
   const toN = tail(to);
   if (fromN == null || toN == null) {
-    fail(`Codes look like ${prefix}-00001.`, listPath);
+    return fail(`Codes look like ${prefix}-00001.`, listPath);
   }
-  if (fromN > toN) fail("The first code is after the last code.", listPath);
+  if (fromN > toN) return fail("The first code is after the last code.", listPath);
 
   // Deleting an out unit hides it from the case check-in that is the only way
   // to close its checkout, which would block the project from completing.
@@ -210,7 +213,7 @@ export async function deleteDevices(formData: FormData) {
     .is("deleted_at", null)
     .eq("status", "checked_out");
   if (out) {
-    fail(
+    return fail(
       `${out} ${out === 1 ? "unit is" : "units are"} checked out in that range — check them back in first.`,
       listPath,
     );
@@ -226,7 +229,7 @@ export async function deleteDevices(formData: FormData) {
 
   if (error) {
     logServerError("devices.deleteRange", error);
-    fail("Could not delete those units.", listPath);
+    return fail("Could not delete those units.", listPath);
   }
 
   revalidatePath("/inv/devices");
@@ -235,5 +238,5 @@ export async function deleteDevices(formData: FormData) {
     removed === 0
       ? "No units matched that code range — nothing was deleted."
       : `Deleted ${removed.toLocaleString()} ${removed === 1 ? "unit" : "units"}. Their codes are not reused.`;
-  redirect(`${listPath}&ok=${encodeURIComponent(message)}`);
+  redirect(await areaPath(`${listPath}&ok=${encodeURIComponent(message)}`));
 }

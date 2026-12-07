@@ -44,6 +44,7 @@ export async function login(
   if (role === "INV") redirect("/inv/dashboard");
   if (role === "TECH") redirect("/tech");
   if (role === "PM") redirect("/pm");
+  if (role === "PM-INV") redirect("/pm-inv");
   // Unknown roles land on the access page.
   redirect("/no-access");
 }

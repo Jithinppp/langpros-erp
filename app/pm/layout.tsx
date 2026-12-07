@@ -18,7 +18,15 @@ export default async function PmLayout({
   const profile = await getProfile();
   // The PM's own area; everyone else is sent back to theirs.
   if (profile?.role !== "PM") {
-    redirect(profile?.role === "INV" ? "/inv/dashboard" : profile?.role === "TECH" ? "/tech" : "/no-access");
+    redirect(
+      profile?.role === "INV"
+        ? "/inv/dashboard"
+        : profile?.role === "PM-INV"
+          ? "/pm-inv"
+          : profile?.role === "TECH"
+            ? "/tech"
+            : "/no-access",
+    );
   }
 
   return (

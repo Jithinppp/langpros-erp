@@ -5,11 +5,12 @@ import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { ValidationError, number, requiredText, text } from "@/lib/validate";
 import { logServerError } from "@/lib/errors";
+import { areaPath } from "@/lib/area.server";
 
 export type ModelFormState = { error?: string } | undefined;
 
-function fail(message: string, path = "/inv/catalog"): never {
-  redirect(`${path}?error=${encodeURIComponent(message)}`);
+async function fail(message: string, path = "/inv/catalog"): Promise<never> {
+  redirect(await areaPath(`${path}?error=${encodeURIComponent(message)}`));
 }
 
 // --- categories ---
@@ -29,13 +30,13 @@ export async function createCategory(formData: FormData) {
     });
     if (error) {
       logServerError("catalog.createCategory", error);
-      fail("Could not save the category.");
+      return fail("Could not save the category.");
     }
   } catch (e) {
-    if (e instanceof ValidationError) fail(e.message);
+    if (e instanceof ValidationError) return fail(e.message);
     throw e;
   }
-  redirect(`/inv/catalog?ok=${encodeURIComponent(`Category saved · ${name}`)}`);
+  redirect(await areaPath(`/inv/catalog?ok=${encodeURIComponent(`Category saved · ${name}`)}`));
 }
 
 export async function deleteCategory(
@@ -64,7 +65,7 @@ export async function deleteCategory(
 export async function createModel(formData: FormData) {
   const supabase = await createServerClient();
   const categoryId = text(formData, "category_id");
-  if (!categoryId) fail("Pick a category first.");
+  if (!categoryId) return fail("Pick a category first.");
   try {
     const name = requiredText(formData, "name", "Model name", 120);
     const { error } = await supabase.from("models").insert({
@@ -85,15 +86,19 @@ export async function createModel(formData: FormData) {
     });
     if (error) {
       logServerError("catalog.createModel", error);
-      fail("Could not save the model.", `/inv/catalog?category=${categoryId}`);
+      return fail("Could not save the model.", `/inv/catalog?category=${categoryId}`);
     }
   } catch (e) {
     if (e instanceof ValidationError) {
-      fail(e.message, `/inv/catalog?category=${categoryId}`);
+      return fail(e.message, `/inv/catalog?category=${categoryId}`);
     }
     throw e;
   }
-  redirect(`/inv/catalog?category=${categoryId}&ok=${encodeURIComponent(`Model saved · ${name}`)}`);
+  redirect(
+    await areaPath(
+      `/inv/catalog?category=${categoryId}&ok=${encodeURIComponent(`Model saved · ${name}`)}`,
+    ),
+  );
 }
 
 export async function updateModel(

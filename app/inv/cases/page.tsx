@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { createServerClient } from "@/lib/supabase/server";
+import { areaHref } from "@/lib/area";
+import { areaBase } from "@/lib/area.server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { AddModal } from "@/components/entity-modal";
 import CaseFields from "@/components/case-fields";
@@ -13,6 +15,8 @@ const TRASH = (
 );
 
 export default async function CasesPage() {
+  const area = await areaBase();
+  const areaLink = (path: string) => areaHref(path, area);
   const supabase = await createServerClient();
 
   const [{ data }, { data: unitData }, { data: locationData }] = await Promise.all([
@@ -93,7 +97,7 @@ export default async function CasesPage() {
                   className="grid grid-cols-[1fr_5rem_3rem] items-center border-t border-line"
                 >
                   <Link
-                    href={`/inv/cases/${unitCase.id}`}
+                    href={areaLink(`/inv/cases/${unitCase.id}`)}
                     className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-soft/70"
                   >
                     <span className="badge bg-page font-mono text-muted">

@@ -6,6 +6,7 @@ export default async function Home() {
   const profile = await getProfile();
   if (profile?.role === "INV") redirect("/inv/dashboard");
   if (profile?.role === "PM") redirect("/pm");
+  if (profile?.role === "PM-INV") redirect("/pm-inv");
   if (profile?.role === "TECH") redirect("/tech");
   redirect("/login");
 }

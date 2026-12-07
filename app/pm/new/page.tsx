@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
+import { areaHref } from "@/lib/area";
+import { areaBase } from "@/lib/area.server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { getProfile } from "@/lib/auth";
 import ProjectForm from "@/components/project-form";
@@ -11,8 +13,10 @@ export default async function NewProjectPage({
   searchParams: Promise<{ error?: string }>;
 }) {
   await searchParams;
+  const area = await areaBase();
+  const areaLink = (path: string) => areaHref(path, area);
   const profile = await getProfile();
-  if (profile?.role !== "PM") redirect("/pm");
+  if (profile?.role !== "PM" && profile?.role !== "PM-INV") redirect("/pm");
   const supabase = await createServerClient();
 
   const [{ data: clients }, { data: types }, { data: venues }] =
@@ -57,7 +61,7 @@ export default async function NewProjectPage({
         <p className="muted mt-1">
           The job number is assigned automatically when you save, like
           JOB-20261122-001. Types and venues are managed in{" "}
-          <Link href="/pm/utils" className="text-brand hover:underline">
+          <Link href={areaLink("/pm/utils")} className="text-brand hover:underline">
             Utils
           </Link>
           .

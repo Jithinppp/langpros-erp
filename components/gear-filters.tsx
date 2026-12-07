@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useAreaHref } from "@/components/use-area-href";
 
 const KINDS = [
   { value: "", label: "Everything" },
@@ -26,6 +27,7 @@ export default function GearFilters({
   kind?: string;
   lineq?: string;
 }) {
+  const areaLink = useAreaHref();
   const router = useRouter();
   const [filters, setFilters] = useState({
     cat: cat ?? "",
@@ -42,7 +44,7 @@ export default function GearFilters({
     if (merged.kind) params.set("kind", merged.kind);
     if (merged.lineq) params.set("lineq", merged.lineq);
     router.push(
-      `/pm/projects/${projectId}${params.size ? `?${params}` : ""}`,
+      areaLink(`/pm/projects/${projectId}${params.size ? `?${params}` : ""}`),
       { scroll: false },
     );
   };
@@ -58,12 +60,12 @@ export default function GearFilters({
       if (merged.kind) params.set("kind", merged.kind);
       if (merged.lineq) params.set("lineq", merged.lineq);
       router.push(
-        `/pm/projects/${projectId}${params.size ? `?${params}` : ""}`,
+        areaLink(`/pm/projects/${projectId}${params.size ? `?${params}` : ""}`),
         { scroll: false },
       );
     }, 350);
     return () => clearTimeout(timer);
-  }, [filters, projectId, router]);
+  }, [filters, projectId, router, areaLink]);
 
   return (
     <div className="flex flex-wrap items-end gap-3">
