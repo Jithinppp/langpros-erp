@@ -15,6 +15,7 @@ function rpcMessage(error: { message: string }): string {
     "completed or cancelled",
     "not available",
     "no units available",
+    "no units left",
     "Checkout not found",
     "Not your checkout",
     "must be between",
@@ -171,7 +172,7 @@ export async function techCheckoutCase(formData: FormData) {
     redirect(`${back}?error=${encodeURIComponent("Pick a case first.")}`);
   }
 
-  const { error } = await supabase.rpc("checkout_case", {
+  const { data: count, error } = await supabase.rpc("checkout_case", {
     p_case: caseId,
     p_project: projectId,
   });
@@ -181,7 +182,12 @@ export async function techCheckoutCase(formData: FormData) {
   }
 
   revalidatePath(back);
-  redirect(`${back}?ok=${encodeURIComponent("Case checked out")}`);
+  const units = count ?? 0;
+  redirect(
+    `${back}?ok=${encodeURIComponent(
+      `Checked out ${units} ${units === 1 ? "unit" : "units"} from the case`,
+    )}`,
+  );
 }
 
 export async function techCheckinCase(formData: FormData) {
