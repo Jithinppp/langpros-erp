@@ -131,6 +131,17 @@ export async function setDeviceStatus(formData: FormData) {
     fail("Unknown status change.", "/inv/devices");
   }
 
+  // A unit on a job is owned by its checkout. Retiring and reinstating it
+  // here would make it "available" while it is still out.
+  const { count: open } = await supabase
+    .from("checkouts")
+    .select("id", { head: true, count: "exact" })
+    .eq("unit_id", id)
+    .is("checked_in_at", null);
+  if (open) {
+    fail("Check this unit back in before changing its status.", `/inv/devices/${id}`);
+  }
+
   const { error } = await supabase
     .from("numbered_units")
     .update({ status, updated_at: new Date().toISOString() })
@@ -182,6 +193,23 @@ export async function deleteDevices(formData: FormData) {
     fail(`Codes look like ${prefix}-00001.`, listPath);
   }
   if (fromN > toN) fail("The first code is after the last code.", listPath);
+
+  // Deleting an out unit hides it from the case check-in that is the only way
+  // to close its checkout, which would block the project from completing.
+  const { count: out } = await supabase
+    .from("numbered_units")
+    .select("id", { head: true, count: "exact" })
+    .eq("model_id", modelId)
+    .gte("code", from)
+    .lte("code", to)
+    .is("deleted_at", null)
+    .eq("status", "checked_out");
+  if (out) {
+    fail(
+      `${out} ${out === 1 ? "unit is" : "units are"} checked out in that range — check them back in first.`,
+      listPath,
+    );
+  }
 
   const { count, error } = await supabase
     .from("numbered_units")

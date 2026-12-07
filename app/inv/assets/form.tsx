@@ -169,6 +169,11 @@ export default function AssetForm({
                 </option>
               ))}
             </select>
+            {initial?.status === "checked_out" && (
+              <span className="mt-1 block text-xs text-muted">
+                Status stays checked out until the gear is returned.
+              </span>
+            )}
           </label>
 
           <label>

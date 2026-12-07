@@ -154,12 +154,17 @@ export async function setUnitCase(formData: FormData) {
 
   const { data: unit } = await supabase
     .from("numbered_units")
-    .select("id")
+    .select("id, status")
     .eq("code", code)
     .is("deleted_at", null)
     .maybeSingle();
 
   if (!unit) fail(`No unit named ${code}.`, caseId ?? undefined);
+  // Case membership is how an out unit is checked back in; moving it would
+  // hide the open checkout from the case that can close it.
+  if (unit.status === "checked_out") {
+    fail(`Check ${code} back in before moving it.`, caseId ?? undefined);
+  }
 
   const { error } = await supabase
     .from("numbered_units")
@@ -192,6 +197,21 @@ export async function deleteCase(formData: FormData) {
     .single();
   const caseName = existing?.name ?? "case";
   const caseCode = existing?.code ?? "";
+
+  // Deleting the case empties case_id on its units, so an out unit could no
+  // longer be found by the case check-in that closes its checkout.
+  const { count: out } = await supabase
+    .from("numbered_units")
+    .select("id", { head: true, count: "exact" })
+    .eq("case_id", id)
+    .eq("status", "checked_out")
+    .is("deleted_at", null);
+  if (out) {
+    fail(
+      `Check the ${out} ${out === 1 ? "unit" : "units"} in this case back in first.`,
+      `/inv/cases/${id}`,
+    );
+  }
 
   // Units that lived in this case are released back to the pool
   // (case_id is on delete set null in the database), so deleting a

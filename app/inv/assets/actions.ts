@@ -226,15 +226,27 @@ export async function updateAsset(
     // Kind is immutable after creation; trust the stored value, not the form.
     const { data: existing } = await supabase
       .from("assets")
-      .select("kind")
+      .select("kind, status")
       .eq("id", id)
       .single();
     if (!existing) return { error: "Asset not found." };
     const kind = existing.kind;
 
+    const fields = editableFields(formData, kind);
+    // While a checkout is open, the checkout owns the status. Letting the
+    // form free the item here would put the same gear on two jobs.
+    if (fields.status !== existing.status) {
+      const { count } = await supabase
+        .from("checkouts")
+        .select("id", { head: true, count: "exact" })
+        .eq("asset_id", id)
+        .is("checked_in_at", null);
+      if (count) fields.status = existing.status;
+    }
+
     const { error } = await supabase
       .from("assets")
-      .update(editableFields(formData, kind))
+      .update(fields)
       .eq("id", id);
 
     if (error) {
