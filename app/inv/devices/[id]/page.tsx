@@ -4,6 +4,7 @@ import StatusBadge from "@/components/status-badge";
 import ConfirmAction from "@/components/confirm-action";
 import AssetLabel from "@/components/asset-label";
 import { orgName } from "@/lib/org";
+import { formatDate } from "@/lib/when";
 import DetailGrid from "@/components/detail-grid";
 import { updateDevice, setDeviceStatus } from "../actions";
 import type { AssetStatus } from "@/lib/types";
@@ -71,7 +72,7 @@ export default async function DeviceDetailPage({
     { label: "Model", value: modelName, icon: I("M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z") },
     { label: "Serial number", value: device.serial_number, icon: I("M7 20l4-16M17 20l-4-16M2 12h20") },
     { label: "Location", value: locationName ? `${locationName}${locationViaCase ? ` (via ${locationViaCase})` : ""}` : null, icon: I("M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0zM12 10m-3 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0") },
-    { label: "Added", value: device.created_at.slice(0, 10), icon: I("M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z") },
+    { label: "Added", value: formatDate(device.created_at), icon: I("M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z") },
     { label: "Notes", value: device.notes, icon: I("M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8") },
   ];
 

@@ -1,9 +1,26 @@
+import { DateTime } from "luxon";
 import { TIMEZONE } from "./locale";
 
-// Datetimes come back from Postgres as "2026-11-28T14:00:00"; show the
-// local reading without seconds.
+// Every displayed date goes through here, so a deployment reads the same way
+// for everyone: dd/MM/yyyy, plus HH:mm when the stored value has a time.
+// Project datetimes are naive company wall-clock; real instants (created_at,
+// checkouts) carry an offset and are converted to the company zone.
+function companyTime(value: string | null): DateTime | null {
+  if (!value) return null;
+  const parsed = DateTime.fromISO(value, { zone: TIMEZONE });
+  return parsed.isValid ? parsed : null;
+}
+
 export function formatWhen(value: string | null): string | null {
-  return value ? value.slice(0, 16).replace("T", " ") : null;
+  if (!value) return null;
+  const parsed = companyTime(value);
+  if (!parsed) return null;
+  return parsed.toFormat(value.includes("T") ? "dd/MM/yyyy HH:mm" : "dd/MM/yyyy");
+}
+
+/** A stored date or timestamp as dd/MM/yyyy, with no time. */
+export function formatDate(value: string | null): string | null {
+  return companyTime(value)?.toFormat("dd/MM/yyyy") ?? null;
 }
 
 // The company runs on its own timezone; servers usually run UTC. Every

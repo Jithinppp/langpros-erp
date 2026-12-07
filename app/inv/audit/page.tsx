@@ -1,4 +1,5 @@
 import { getLog, LOG_ENTITIES } from "@/lib/queries/log";
+import { formatWhen } from "@/lib/when";
 import type { LogEntry } from "@/lib/types";
 
 const ACTION_STYLES: Record<string, string> = {
@@ -87,7 +88,7 @@ export default async function AuditPage({
                 return (
                 <tr key={log.id} className="hover:bg-soft/70">
                   <td className="td whitespace-nowrap text-muted">
-                    {new Date(log.created_at).toLocaleString()}
+                    {formatWhen(log.created_at) ?? "—"}
                   </td>
                   <td className="td">
                     <span className={`badge ${entry.className}`}>

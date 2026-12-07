@@ -1,6 +1,6 @@
 import { createServerClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
-import { companyDay } from "@/lib/when";
+import { companyDay, formatWhen } from "@/lib/when";
 import { AddModal } from "@/components/entity-modal";
 import {
   LogMaintenanceFields,
@@ -117,7 +117,7 @@ export default async function MaintenancePage() {
                       </p>
                     </div>
                     <span className="shrink-0 text-xs text-muted">
-                      {record.date}
+                      {formatWhen(record.date) ?? "—"}
                     </span>
                   </li>
                 ))}
@@ -184,7 +184,7 @@ function ScheduleList({
               tone === "danger" ? "text-red-600" : "text-muted"
             }`}
           >
-            {schedule.next_due_date ?? "—"}
+            {formatWhen(schedule.next_due_date) ?? "—"}
           </span>
         </li>
       ))}

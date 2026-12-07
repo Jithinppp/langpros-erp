@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getDashboardData } from "@/lib/queries/dashboard";
+import { formatWhen } from "@/lib/when";
 
 export default async function DashboardPage() {
   const { stats, lowStockItems, dueMaintenance } = await getDashboardData();
@@ -95,7 +96,7 @@ export default async function DashboardPage() {
                     {schedule.name}
                   </span>
                   <span className="shrink-0 font-medium text-amber-700">
-                    {schedule.next_due_date}
+                    {formatWhen(schedule.next_due_date) ?? "—"}
                   </span>
                 </li>
               ))}

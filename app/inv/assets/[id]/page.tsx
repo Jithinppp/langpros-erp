@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { formatMoney } from "@/lib/locale";
+import { formatDate, formatWhen } from "@/lib/when";
 import StatusBadge from "@/components/status-badge";
 import ConfirmAction from "@/components/confirm-action";
 import AssetImages from "./images";
@@ -138,13 +139,13 @@ export default async function AssetDetailPage({
     { label: "Supplier", value: a.suppliers?.name ?? null, icon: I("M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75") },
     { label: "Invoice no", value: a.invoice_no, icon: I("M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8") },
     { label: "Case number", value: a.case_number, icon: I("M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16zM3.27 6.96L12 12.01l8.73-5.05M12 22.08V12") },
-    { label: "Purchase date", value: a.purchase_date, icon: I("M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z") },
+    { label: "Purchase date", value: formatDate(a.purchase_date), icon: I("M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z") },
     {
       label: "Purchase cost",
       value: a.purchase_cost != null ? formatMoney(a.purchase_cost) : null,
       icon: I("M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"),
     },
-    { label: "Warranty until", value: a.warranty_until, icon: I("M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z") },
+    { label: "Warranty until", value: formatDate(a.warranty_until), icon: I("M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z") },
     { label: "Notes", value: a.notes, icon: I("M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8") },
   ];
 
@@ -379,7 +380,7 @@ export default async function AssetDetailPage({
                       </p>
                       <p className="mt-0.5 text-xs text-muted">
                         {schedule.frequency} · every {schedule.interval} ·
-                        due {schedule.next_due_date ?? "—"}
+                        due {formatWhen(schedule.next_due_date) ?? "—"}
                       </p>
                     </div>
                     <Link
@@ -430,7 +431,7 @@ export default async function AssetDetailPage({
                     )}
                   </div>
                   <span className="shrink-0 text-xs text-muted">
-                    {record.date}
+                    {formatWhen(record.date) ?? "—"}
                   </span>
                 </li>
               ))}

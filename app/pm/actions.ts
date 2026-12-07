@@ -9,7 +9,7 @@ import { formatJobNumber } from "@/lib/jobs";
 import { isProjectColor, rotateColor } from "@/lib/colors";
 import { windowsOverlap, validateProjectDates } from "@/lib/schedule";
 import { kitFamily } from "@/lib/kits";
-import { companyDay } from "@/lib/when";
+import { companyDay, formatDate } from "@/lib/when";
 import { logServerError, friendlyDbError } from "@/lib/errors";
 import { text, dateTime, ValidationError } from "@/lib/validate";
 import {
@@ -682,7 +682,7 @@ async function serializedClashOnWindow(
         ),
     );
     if (hit?.projects) {
-      return `Already on ${hit.projects.job_id} (${hit.projects.load_in_date?.slice(0, 10) ?? "?"} → ${hit.projects.load_out_date?.slice(0, 10) ?? "?"}).`;
+      return `Already on ${hit.projects.job_id} (${formatDate(hit.projects.load_in_date) ?? "?"} → ${formatDate(hit.projects.load_out_date) ?? "?"}).`;
     }
   }
   return null;
@@ -825,7 +825,7 @@ export async function addProjectLine(
       );
       if (hit?.projects) {
         return {
-          error: `Already on ${hit.projects.job_id} (${hit.projects.load_in_date?.slice(0, 10) ?? "?"} → ${hit.projects.load_out_date?.slice(0, 10) ?? "?"}).`,
+          error: `Already on ${hit.projects.job_id} (${formatDate(hit.projects.load_in_date) ?? "?"} → ${formatDate(hit.projects.load_out_date) ?? "?"}).`,
         };
       }
     } else {
