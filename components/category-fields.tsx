@@ -66,25 +66,11 @@ export default function CategoryFields({
             Generate
           </button>
         </div>
-        {duplicate ? (
+        {duplicate && (
           <p className="mt-0.5 text-xs text-negative">
             This code is already used.
           </p>
-        ) : suggestions.length > 0 ? (
-          <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted">
-            Suggest:
-            {suggestions.map((suggestion) => (
-              <button
-                key={suggestion}
-                type="button"
-                onClick={() => setCode(suggestion)}
-                className="pill font-mono"
-              >
-                {suggestion}
-              </button>
-            ))}
-          </p>
-        ) : null}
+        )}
       </label>
     </div>
   );
