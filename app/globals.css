@@ -9,6 +9,10 @@
   --color-line: #ececf2;
   --color-soft: #ececf2;
   --color-muted: #686b82;
+  --color-positive: #149e61;
+  --color-negative: #d92d20;
+  --color-negative-dark: #b42318;
+  --color-warning: #b45309;
 
   --font-sans: var(--font-google-sans), "Google Sans", ui-sans-serif, system-ui,
     -apple-system, "Segoe UI", sans-serif;
@@ -95,11 +99,11 @@ body {
   }
 
   .btn-danger {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#d92d20] px-4 text-sm leading-5 font-medium text-white shadow-[0_1px_2px_rgba(16,24,40,0.06)] transition-colors hover:bg-[#b42318] disabled:opacity-50;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-negative px-4 text-sm leading-5 font-medium text-white shadow-[0_1px_2px_rgba(16,24,40,0.06)] transition-colors hover:bg-negative-dark disabled:opacity-50;
   }
 
   .btn-outline-danger {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#f4c7c3] bg-white px-4 text-sm leading-5 font-medium text-[#d92d20] transition-colors hover:bg-[#fdecea] disabled:opacity-50;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-negative/30 bg-white px-4 text-sm leading-5 font-medium text-negative transition-colors hover:bg-negative/5 disabled:opacity-50;
   }
 
   .btn-small {

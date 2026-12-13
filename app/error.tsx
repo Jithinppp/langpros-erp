@@ -28,8 +28,8 @@ export default function Error({
             Something went wrong
           </h1>
           <p className="muted mt-2">
-            The page could not load. Try again — if it keeps failing, the
-            database may need a pending migration.
+            The page could not load. Try again, and tell your administrator if it
+            keeps happening.
           </p>
           <div className="mt-6 flex items-center justify-center gap-2">
             <button type="button" onClick={reset} className="btn-primary">

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import DetailGrid from "@/components/detail-grid";
@@ -141,11 +142,13 @@ export default async function AssetReadOnlyDetail({
           <h2 className="card-title mb-3">Photos</h2>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {(images.data as ImageRow[]).map((img) => (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              <Image
                 key={img.id}
                 src={publicUrl(img.storage_path)}
                 alt={`Photo of ${a.name ?? "the asset"}`}
+                width={400}
+                height={400}
+                sizes="(max-width: 640px) 50vw, 33vw"
                 className="aspect-square w-full rounded-lg border border-line object-cover"
               />
             ))}

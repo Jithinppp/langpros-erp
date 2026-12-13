@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef } from "react";
+import Image from "next/image";
 import type { AssetImage } from "@/lib/types";
 import ConfirmAction from "@/components/confirm-action";
 import { useModalScrollLock } from "@/components/use-modal-scroll-lock";
@@ -37,8 +38,14 @@ function PhotoZoom({ src }: { src: string }) {
         aria-label="View photo full size"
         className="block w-full cursor-zoom-in"
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={src} alt="Asset" className="h-32 w-full object-cover" />
+        <Image
+          src={src}
+          alt="Asset"
+          width={640}
+          height={256}
+          sizes="(max-width: 640px) 100vw, 33vw"
+          className="h-32 w-full object-cover"
+        />
       </button>
 
       <dialog
@@ -47,13 +54,15 @@ function PhotoZoom({ src }: { src: string }) {
         onClick={(event) => {
           if (event.target === dialog.current) dialog.current?.close();
         }}
-        className="m-auto max-w-none overscroll-contain bg-transparent p-0 text-left whitespace-normal backdrop:bg-[#101114]/80"
+        className="m-auto max-w-none overscroll-contain bg-transparent p-0 text-left whitespace-normal backdrop:bg-ink/80"
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+        <Image
           src={src}
           alt="Asset"
-          className="max-h-[85vh] max-w-[92vw] rounded-xl"
+          width={1600}
+          height={1200}
+          sizes="92vw"
+          className="max-h-[85vh] max-w-[92vw] rounded-xl object-contain"
         />
       </dialog>
     </>
@@ -111,7 +120,7 @@ export default function AssetImages({
                 trigger={
                   <TrashIcon />
                 }
-                triggerClassName="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#d92d20] transition-colors hover:bg-red-50 hover:text-[#b42318]"
+                triggerClassName="inline-flex h-7 w-7 items-center justify-center rounded-md text-negative transition-colors hover:bg-red-50 hover:text-negative-dark"
                 title="Delete this photo?"
                 description="The photo is removed from the asset and from storage. This cannot be undone."
               />

@@ -35,15 +35,15 @@ Do not use `#9497A9` for text — it is 2.9:1 on white. It is a border/icon grey
 
 ## 3. Type
 
-One family: Space Grotesk (400/500/600), loaded via `next/font` as
-`--font-space`. No display/body pairing.
+One family: Google Sans (400/500/600), loaded via `next/font` as
+`--font-google-sans`. No display/body pairing.
 
 - Page title: 32/40, semibold, tracking -0.035em
 - Card title: 16/24, semibold, tracking -0.01em
 - Body: 14/22.75 regular; supporting text 14 in `muted`
 - Label: 13/19.5 medium
-- Section label: 10/15 semibold, uppercase, tracking 0.12em, `muted`
-- Table head: 11/16 medium, uppercase, tracking 0.08em, `muted`
+- Section label: 11/16 semibold, uppercase, tracking 0.10em, `muted`
+- Table head: 12/16 medium, uppercase, tracking 0.06em, `muted`
 - Small link: 13 medium, underlined, `muted`, purple on hover
 
 ## 4. Shape and elevation
@@ -69,8 +69,8 @@ cancel, Escape and backdrop close).
 
 ## 6. Shell
 
-- Sidebar 248px, white, hairline right edge; 32px nav rows at 12.5px, active
-  row = `#F1ECFF` fill with purple text and icon.
+- Sidebar 248px, white, hairline right edge; 36px nav rows at 13px (44px in
+  the mobile strip), active row = `#F1ECFF` fill with purple text and icon.
 - Top bar: white, hairline bottom, sticky; search is a 12px-radius field.
 - Content: `max-w-6xl`, 16–32px gutters.
 

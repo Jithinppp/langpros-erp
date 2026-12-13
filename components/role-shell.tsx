@@ -29,6 +29,12 @@ export default function RoleShell({
 }) {
   return (
     <div className="min-h-screen">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-white focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:shadow"
+      >
+        Skip to content
+      </a>
       <aside className="fixed inset-y-0 left-0 hidden w-[248px] flex-col border-r border-line bg-white px-3 py-5 lg:flex">
         <div className="px-2">
           <OrgName />
@@ -82,7 +88,7 @@ export default function RoleShell({
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+        <main id="main" className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
           <Suspense fallback={null}>
             <ReceiptBanner />
             <ScrollPreserve />
