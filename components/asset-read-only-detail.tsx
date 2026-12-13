@@ -183,7 +183,7 @@ export default async function AssetReadOnlyDetail({
         <div className="mb-2 flex items-center justify-between gap-2">
           <h2 className="card-title">Maintenance</h2>
           {overdue && (
-            <span className="badge bg-red-50 text-red-600">overdue</span>
+            <span className="badge bg-negative-soft text-negative">overdue</span>
           )}
         </div>
         {(schedules.data ?? []).length === 0 ? (
@@ -199,8 +199,8 @@ export default async function AssetReadOnlyDetail({
                 <span
                   className={`shrink-0 font-medium ${
                     row.next_due_date && row.next_due_date.slice(0, 10) < today
-                      ? "text-red-600"
-                      : "text-amber-700"
+                      ? "text-negative"
+                      : "text-warning"
                   }`}
                 >
                   {formatWhen(row.next_due_date) ?? "—"}

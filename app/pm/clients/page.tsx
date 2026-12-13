@@ -172,7 +172,7 @@ export default async function ClientsPage() {
                     trigger={
                       <TrashIcon />
                     }
-                    triggerClassName="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-red-50 hover:text-red-600"
+                    triggerClassName="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-negative-soft hover:text-negative"
                     triggerLabel={`Delete ${client.name}`}
                     title={`Remove ${client.name}?`}
                     description="Projects using this client keep their job records; the Log keeps the client's history."

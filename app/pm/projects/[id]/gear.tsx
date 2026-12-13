@@ -571,7 +571,7 @@ export default async function GearSection({
                         <span
                           className={`badge ${
                             short > 0
-                              ? "bg-amber-50 text-amber-700"
+                              ? "bg-warning-soft text-warning"
                               : "bg-page text-muted"
                           }`}
                         >
@@ -594,7 +594,7 @@ export default async function GearSection({
                       </span>
                     )}
                     {line.subrent && (
-                      <span className="badge bg-amber-50 text-amber-700">
+                      <span className="badge bg-warning-soft text-warning">
                         sub-rented
                       </span>
                     )}
@@ -644,7 +644,7 @@ export default async function GearSection({
           <h2 className="card-title mb-3">Add gear</h2>
 
           {!project.load_in_date && !project.load_out_date && (
-            <p className="mb-3 rounded-lg border border-amber-100 bg-amber-50 px-3 py-2 text-xs text-amber-700">
+            <p className="mb-3 rounded-lg border border-warning/15 bg-warning-soft px-3 py-2 text-xs text-warning">
               This project has no dates yet, so it holds its gear on every
               date. Add a load-in and load-out in Details to narrow it.
             </p>
@@ -698,7 +698,7 @@ export default async function GearSection({
                     )}
                   </div>
                   {clash ? (
-                    <span className="badge bg-red-50 text-red-700">
+                    <span className="badge bg-negative-soft text-negative">
                       On {clash}
                     </span>
                   ) : hit.kind === "bulk" ? (

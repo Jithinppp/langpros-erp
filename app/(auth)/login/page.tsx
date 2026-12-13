@@ -62,7 +62,7 @@ export default function LoginPage() {
           {state?.error && (
             <p
               role="alert"
-              className="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700"
+              className="rounded-lg border border-negative/15 bg-negative-soft px-4 py-3 text-sm text-negative"
             >
               {state.error}
             </p>
@@ -94,12 +94,12 @@ export default function LoginPage() {
               {resetPending ? "Sending…" : "Send reset link"}
             </button>
             {resetState?.sent && (
-              <p role="status" className="text-xs text-emerald-700">
+              <p role="status" className="text-xs text-positive">
                 If that email has an account, a reset link is on its way.
               </p>
             )}
             {resetState?.error && (
-              <p role="alert" className="text-xs text-red-700">
+              <p role="alert" className="text-xs text-negative">
                 {resetState.error}
               </p>
             )}

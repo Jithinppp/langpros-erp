@@ -318,7 +318,7 @@ export default async function TechProjectPage({
                         {item.assets?.kind === "kit" ? " · kit" : ""}
                       </span>
                       {item.subrent && (
-                        <span className="badge ml-2 bg-amber-50 text-amber-700">
+                        <span className="badge ml-2 bg-warning-soft text-warning">
                           subrent
                         </span>
                       )}
@@ -335,7 +335,7 @@ export default async function TechProjectPage({
                       <span className="badge bg-brand-soft text-brand">out</span>
                     )}
                     {back && (
-                      <span className="badge bg-emerald-50 text-emerald-700">
+                      <span className="badge bg-positive-soft text-positive">
                         back
                       </span>
                     )}
@@ -428,7 +428,7 @@ export default async function TechProjectPage({
                       <span className="badge bg-brand-soft text-brand">out</span>
                     )}
                     {back && (
-                      <span className="badge bg-emerald-50 text-emerald-700">
+                      <span className="badge bg-positive-soft text-positive">
                         back
                       </span>
                     )}
@@ -576,7 +576,7 @@ export default async function TechProjectPage({
                             .filter(Boolean)
                             .join(" ")}
                       {line.subrent && (
-                        <span className="badge ml-2 bg-amber-50 text-amber-700">
+                        <span className="badge ml-2 bg-warning-soft text-warning">
                           subrent
                         </span>
                       )}
@@ -603,7 +603,7 @@ export default async function TechProjectPage({
                           row.asset_id === line.asset_id &&
                           row.quantity)),
                   ) && (
-                    <span className="badge bg-emerald-50 text-emerald-700">back</span>
+                    <span className="badge bg-positive-soft text-positive">back</span>
                   )}
                   {assigned && !frozen && !openCount && !everCheckedOut && (
                     <form
@@ -698,7 +698,7 @@ export default async function TechProjectPage({
                                   .filter(Boolean)
                                   .join(" ")}
                             {line.subrent && (
-                              <span className="badge ml-2 bg-amber-50 text-amber-700">
+                              <span className="badge ml-2 bg-warning-soft text-warning">
                                 subrent
                               </span>
                             )}
@@ -715,7 +715,7 @@ export default async function TechProjectPage({
                                     row.asset_id === line.asset_id &&
                                     row.quantity)),
                             ) && (
-                              <span className="badge ml-2 bg-emerald-50 text-emerald-700">
+                              <span className="badge ml-2 bg-positive-soft text-positive">
                                 back
                               </span>
                             )}
@@ -737,7 +737,7 @@ export default async function TechProjectPage({
                            row.asset_id === line.asset_id &&
                            row.quantity)),
                    ) && (
-                     <span className="badge bg-emerald-50 text-emerald-700">back</span>
+                     <span className="badge bg-positive-soft text-positive">back</span>
                    )}
                    {assigned && !frozen && !openCount && !everCheckedOut && (
                           <form
@@ -830,7 +830,7 @@ export default async function TechProjectPage({
                       {row.assets ? ` ${row.assets.name ?? ""}` : ""}
                     </span>
                     {row.assets?.ownership === "subrental" && (
-                      <span className="badge ml-2 bg-amber-50 text-amber-700">
+                      <span className="badge ml-2 bg-warning-soft text-warning">
                         subrent
                         {row.assets.suppliers?.name
                           ? ` · ${row.assets.suppliers.name}`
@@ -845,7 +845,7 @@ export default async function TechProjectPage({
                   </p>
                 </div>
                 {row.checked_in_at ? (
-                  <span className="badge bg-emerald-50 text-emerald-700">
+                  <span className="badge bg-positive-soft text-positive">
                     in {formatWhen(row.checked_in_at)}
                   </span>
                 ) : (

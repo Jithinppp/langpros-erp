@@ -124,7 +124,7 @@ async function CatTree({
               toast="removed"
               hidden={{ id: node.id }}
               trigger={<TrashIcon />}
-              triggerClassName="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-red-50 hover:text-red-600"
+              triggerClassName="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-negative-soft hover:text-negative"
               triggerLabel="Delete category"
               title={`Delete ${node.name}?`}
               description={
@@ -347,7 +347,7 @@ export default async function CatalogPage({
                           trigger={
                             <TrashIcon />
                           }
-                          triggerClassName="ml-1 inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-red-50 hover:text-red-600"
+                          triggerClassName="ml-1 inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-negative-soft hover:text-negative"
                           triggerLabel="Delete model"
                           title={`Delete ${model.name ?? "this model"}?`}
                           description="Removes the model from the catalog. Assets still assigned to it block the delete."

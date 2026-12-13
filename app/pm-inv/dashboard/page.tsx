@@ -161,7 +161,7 @@ export default async function PmInvDashboardPage() {
             <span className="section-label">{tile.label}</span>
             <p
               className={`text-[28px] leading-8 font-semibold tracking-[-0.035em] tabular-nums ${
-                tile.warn ? "text-amber-700" : "text-ink"
+                tile.warn ? "text-warning" : "text-ink"
               }`}
             >
               {tile.value}
@@ -190,7 +190,7 @@ export default async function PmInvDashboardPage() {
                   <span className="truncate text-ink">
                     {item.name ?? "Unnamed item"}
                   </span>
-                  <span className="shrink-0 font-medium text-amber-700">
+                  <span className="shrink-0 font-medium text-warning">
                     {item.quantity} left · min {item.min_stock}
                   </span>
                 </li>
@@ -216,7 +216,7 @@ export default async function PmInvDashboardPage() {
                   className="flex items-center justify-between gap-3 py-3 text-sm"
                 >
                   <span className="truncate text-ink">{row.name}</span>
-                  <span className="shrink-0 text-xs text-amber-700">
+                  <span className="shrink-0 text-xs text-warning">
                     {formatWhen(row.next_due_date) ?? "—"}
                   </span>
                 </li>
@@ -257,7 +257,7 @@ export default async function PmInvDashboardPage() {
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
                     {(crew.get(project.id) ?? 0) === 0 && (
-                      <span className="badge bg-amber-50 text-amber-700">
+                      <span className="badge bg-warning-soft text-warning">
                         No crew
                       </span>
                     )}
@@ -295,7 +295,7 @@ export default async function PmInvDashboardPage() {
                       {reasons.map((reason) => (
                         <span
                           key={reason}
-                          className="badge bg-amber-50 text-amber-700"
+                          className="badge bg-warning-soft text-warning"
                         >
                           {reason}
                         </span>

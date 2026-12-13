@@ -207,7 +207,7 @@ export default async function SuppliersView({
                       trigger={
                         <TrashIcon />
                       }
-                      triggerClassName="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-red-50 hover:text-red-600"
+                      triggerClassName="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-negative-soft hover:text-negative"
                       triggerLabel={`Delete ${supplier.name}`}
                       title={`Remove ${supplier.name}?`}
                       description="Assets naming this supplier keep their reference; the Log keeps the record."

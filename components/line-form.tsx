@@ -60,7 +60,7 @@ export default function LineForm({
         </button>
       </div>
       {state?.error && (
-        <p role="alert" className="text-right text-xs text-red-700">{state.error}</p>
+        <p role="alert" className="text-right text-xs text-negative">{state.error}</p>
       )}
     </form>
   );

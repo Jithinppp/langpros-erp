@@ -95,7 +95,7 @@ export default async function AvailabilityView({
                         <p className="mt-0.5 text-xs text-muted">{row.make}</p>
                       )}
                       {row.kind === "units" && row.outNow > 0 && (
-                        <p className="mt-1 text-xs text-amber-700">
+                        <p className="mt-1 text-xs text-warning">
                           {row.outNow} out on shows right now
                         </p>
                       )}
@@ -124,7 +124,7 @@ export default async function AvailabilityView({
                     <td className="px-4 py-3 text-right font-mono text-muted">
                       {row.total.toLocaleString()}
                       {row.unavailable > 0 && (
-                        <span className="block text-xs text-amber-700">
+                        <span className="block text-xs text-warning">
                           {row.unavailable.toLocaleString()} unavailable
                         </span>
                       )}
@@ -136,7 +136,7 @@ export default async function AvailabilityView({
                     </td>
                     <td className="px-4 py-3 text-right">
                       {row.free < 0 ? (
-                        <span className="badge bg-amber-50 text-amber-700">
+                        <span className="badge bg-warning-soft text-warning">
                           short {Math.abs(row.free).toLocaleString()}
                         </span>
                       ) : (

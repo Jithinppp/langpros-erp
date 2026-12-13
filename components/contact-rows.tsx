@@ -62,7 +62,7 @@ export default function ContactRows({
               type="button"
               aria-label="Remove contact"
               onClick={() => onChange(value.filter((_, i) => i !== index))}
-              className="rounded-lg px-2 py-1 text-xs text-muted transition-colors hover:bg-red-50 hover:text-red-600"
+              className="rounded-lg px-2 py-1 text-xs text-muted transition-colors hover:bg-negative-soft hover:text-negative"
             >
               ✕
             </button>

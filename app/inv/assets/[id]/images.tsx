@@ -120,7 +120,7 @@ export default function AssetImages({
                 trigger={
                   <TrashIcon />
                 }
-                triggerClassName="inline-flex h-7 w-7 items-center justify-center rounded-md text-negative transition-colors hover:bg-red-50 hover:text-negative-dark"
+                triggerClassName="inline-flex h-7 w-7 items-center justify-center rounded-md text-negative transition-colors hover:bg-negative-soft hover:text-negative-dark"
                 title="Delete this photo?"
                 description="The photo is removed from the asset and from storage. This cannot be undone."
               />
@@ -148,7 +148,7 @@ export default function AssetImages({
           {pending ? "Uploading…" : "Upload"}
         </button>
         {state?.error && (
-          <span className="text-sm text-red-600">{state.error}</span>
+          <span className="text-sm text-negative">{state.error}</span>
         )}
       </form>
     </section>

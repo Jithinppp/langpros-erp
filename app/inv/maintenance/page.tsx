@@ -74,7 +74,7 @@ export default async function MaintenancePage() {
               <span
                 className={`badge ${
                   overdue.length > 0
-                    ? "bg-red-50 text-red-600"
+                    ? "bg-negative-soft text-negative"
                     : "bg-page text-muted"
                 }`}
               >
@@ -181,7 +181,7 @@ function ScheduleList({
           </div>
           <span
             className={`shrink-0 text-xs font-medium ${
-              tone === "danger" ? "text-red-600" : "text-muted"
+              tone === "danger" ? "text-negative" : "text-muted"
             }`}
           >
             {formatWhen(schedule.next_due_date) ?? "—"}

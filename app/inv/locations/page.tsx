@@ -69,7 +69,7 @@ async function LocTree({
               trigger={
                 <TrashIcon />
               }
-              triggerClassName="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-red-50 hover:text-red-600"
+              triggerClassName="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-negative-soft hover:text-negative"
               triggerLabel={`Delete ${node.name}`}
               title={`Delete ${node.name}?`}
               description="Removes the location. Sub-locations and assets must be moved or deleted first."

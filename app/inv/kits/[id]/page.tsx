@@ -139,7 +139,7 @@ export default async function KitDetailPage({
                 <form action={removeFromKit}>
                   <input type="hidden" name="child_id" value={item.id} />
                   <input type="hidden" name="kit_id" value={k.id} />
-                  <button className="inline-flex min-h-6 items-center rounded px-1 text-xs font-medium text-muted transition-colors hover:text-red-600">
+                  <button className="inline-flex min-h-6 items-center rounded px-1 text-xs font-medium text-muted transition-colors hover:text-negative">
                     Remove
                   </button>
                 </form>
@@ -178,7 +178,7 @@ export default async function KitDetailPage({
                       type="checkbox"
                       name="child_id"
                       value={item.id}
-                      className="h-4 w-4 rounded border-line-strong text-brand focus:ring-brand"
+                      className="h-4 w-4 rounded border-[#9497a9] text-brand focus:ring-brand"
                     />
                     <span className="font-mono text-xs text-muted">
                       {item.asset_tag}

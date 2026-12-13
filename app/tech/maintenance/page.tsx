@@ -74,7 +74,7 @@ export default async function TechMaintenancePage() {
           <h2 className="card-title">Overdue</h2>
           <span
             className={`badge ${
-              overdue.length > 0 ? "bg-red-50 text-red-600" : "bg-page text-muted"
+              overdue.length > 0 ? "bg-negative-soft text-negative" : "bg-page text-muted"
             }`}
           >
             {overdue.length}
@@ -95,7 +95,7 @@ export default async function TechMaintenancePage() {
                 >
                   {assetLabel(row)} — {row.name}
                 </Link>
-                <span className="shrink-0 font-medium text-red-600">
+                <span className="shrink-0 font-medium text-negative">
                   {formatWhen(row.next_due_date) ?? "—"}
                 </span>
               </li>
@@ -110,7 +110,7 @@ export default async function TechMaintenancePage() {
           <span
             className={`badge ${
               due.length > 0
-                ? "bg-amber-50 text-amber-700"
+                ? "bg-warning-soft text-warning"
                 : "bg-page text-muted"
             }`}
           >
@@ -132,7 +132,7 @@ export default async function TechMaintenancePage() {
                 >
                   {assetLabel(row)} — {row.name}
                 </Link>
-                <span className="shrink-0 font-medium text-amber-700">
+                <span className="shrink-0 font-medium text-warning">
                   {formatWhen(row.next_due_date) ?? "—"}
                 </span>
               </li>

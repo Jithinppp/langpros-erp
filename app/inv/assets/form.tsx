@@ -316,7 +316,7 @@ export default function AssetForm({
       </div>
 
       {state?.error && (
-        <p role="alert" className="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <p role="alert" className="rounded-lg border border-negative/15 bg-negative-soft px-4 py-3 text-sm text-negative">
           {state.error}
         </p>
       )}

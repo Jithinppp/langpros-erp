@@ -7,7 +7,7 @@ import DateField from "@/components/date-field";
 
 function FieldError({ state, field }: { state: FormState; field: string }) {
   if (state?.field !== field) return null;
-  return <p role="alert" className="mt-1 text-xs text-red-700">{state.error}</p>;
+  return <p role="alert" className="mt-1 text-xs text-negative">{state.error}</p>;
 }
 
 // Edit details: errors land under the field that caused them.
@@ -227,7 +227,7 @@ export default function ProjectDetailsForm({
       </label>
 
       {state?.error && !state.field && (
-        <p role="alert" className="text-sm text-red-700">{state.error}</p>
+        <p role="alert" className="text-sm text-negative">{state.error}</p>
       )}
 
       <div className="form-actions justify-end">

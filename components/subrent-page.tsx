@@ -24,8 +24,8 @@ type SubrentRow = {
 };
 
 const STATUS_STYLES: Record<string, string> = {
-  active: "bg-emerald-50 text-emerald-700",
-  depleted: "bg-amber-50 text-amber-700",
+  active: "bg-positive-soft text-positive",
+  depleted: "bg-warning-soft text-warning",
   returned: "bg-page text-muted",
 };
 
@@ -202,7 +202,7 @@ export default async function SubrentPage({
                         trigger={
                           <TrashIcon />
                         }
-                        triggerClassName="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-red-50 hover:text-red-600"
+                        triggerClassName="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-negative-soft hover:text-negative"
                         triggerLabel={`Delete ${modelName}`}
                         title={`Remove ${modelName}?`}
                         description="Removes this sub-rented item. Project lines already created from it stay in history."

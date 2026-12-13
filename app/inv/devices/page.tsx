@@ -192,7 +192,7 @@ export default async function DevicesPage({
               trigger={
                 <TrashIcon />
               }
-              triggerClassName="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted transition-colors hover:bg-red-50 hover:text-red-600"
+              triggerClassName="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted transition-colors hover:bg-negative-soft hover:text-negative"
               title={`Delete ${modelLabel(activeModel)} units?`}
               description="Permanently removes every unit whose code falls in this range. Their codes are never reused. This cannot be undone."
               confirmLabel="Delete units"
@@ -251,7 +251,7 @@ export default async function DevicesPage({
       </div>
 
       {queryError && (
-        <p role="alert" className="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <p role="alert" className="rounded-lg border border-negative/15 bg-negative-soft px-4 py-3 text-sm text-negative">
           Could not load the units.
         </p>
       )}

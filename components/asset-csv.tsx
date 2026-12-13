@@ -88,7 +88,7 @@ export default function AssetCsv({ action }: { action?: ReactNode }) {
           </p>
           {state.errors.length > 0 && (
             <>
-              <ul className="max-h-48 overflow-y-auto rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
+              <ul className="max-h-48 overflow-y-auto rounded-lg border border-negative/15 bg-negative-soft px-4 py-3 text-sm text-negative">
                 {state.errors.map((error, index) => (
                   <li key={index}>{error}</li>
                 ))}

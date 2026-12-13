@@ -130,7 +130,7 @@ export default async function UtilsPage() {
                           trigger={
                             <TrashIcon />
                           }
-                          triggerClassName="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-red-50 hover:text-red-600"
+                          triggerClassName="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-negative-soft hover:text-negative"
                           triggerLabel={`Remove ${type.name}`}
                           title={`Remove ${type.name}?`}
                           description="Projects using this type block the removal."
@@ -194,12 +194,12 @@ export default async function UtilsPage() {
                         {(venue.passes_required || venue.ppe_required) && (
                           <div className="mt-1 flex flex-wrap gap-1.5">
                             {venue.passes_required && (
-                              <span className="badge bg-amber-50 text-amber-700">
+                              <span className="badge bg-warning-soft text-warning">
                                 passes required
                               </span>
                             )}
                             {venue.ppe_required && (
-                              <span className="badge bg-amber-50 text-amber-700">
+                              <span className="badge bg-warning-soft text-warning">
                                 PPE required
                               </span>
                             )}
@@ -254,12 +254,12 @@ export default async function UtilsPage() {
                         {(venue.passes_required || venue.ppe_required) && (
                           <div className="flex flex-wrap gap-2">
                             {venue.passes_required && (
-                              <span className="badge bg-amber-50 text-amber-700">
+                              <span className="badge bg-warning-soft text-warning">
                                 access passes required
                               </span>
                             )}
                             {venue.ppe_required && (
-                              <span className="badge bg-amber-50 text-amber-700">
+                              <span className="badge bg-warning-soft text-warning">
                                 safety PPE required
                               </span>
                             )}
@@ -287,7 +287,7 @@ export default async function UtilsPage() {
                           trigger={
                             <TrashIcon />
                           }
-                          triggerClassName="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-red-50 hover:text-red-600"
+                          triggerClassName="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-negative-soft hover:text-negative"
                           triggerLabel={`Remove ${venue.name}`}
                           title={`Remove ${venue.name}?`}
                           description="Projects using this venue lose the link but keep their own address details."

@@ -273,7 +273,7 @@ export default async function ProjectDetailPage({
       </div>
 
       {nudgeOnSite && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-100 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning/15 bg-warning-soft px-4 py-3 text-sm text-warning">
           <span>All gear is scanned out — this show is live.</span>
           <form action={setProjectStatus}>
             <input type="hidden" name="id" value={project.id} />
@@ -284,7 +284,7 @@ export default async function ProjectDetailPage({
       )}
 
       {nudgeComplete && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-positive/15 bg-positive-soft px-4 py-3 text-sm text-positive">
           <span>The window has passed and everything is back.</span>
           <form action={setProjectStatus}>
             <input type="hidden" name="id" value={project.id} />
@@ -499,7 +499,7 @@ export default async function ProjectDetailPage({
           <h2 className="card-title">Returns</h2>
 
           {everythingBack ? (
-            <p className="mt-2 text-sm text-emerald-700">
+            <p className="mt-2 text-sm text-positive">
               Everything is back. Nothing outstanding.
             </p>
           ) : (
@@ -568,7 +568,7 @@ export default async function ProjectDetailPage({
                       <li key={row.id}>
                         {row.models?.name ?? "Count"} — {row.quantity_in} of{" "}
                         {row.quantity} came back,{" "}
-                        <span className="text-amber-700">
+                        <span className="text-warning">
                           {row.quantity! - row.quantity_in!} missing
                         </span>
                       </li>
@@ -621,7 +621,7 @@ export default async function ProjectDetailPage({
                       {row.assets ? ` ${row.assets?.name ?? ""}` : ""}
                     </span>
                     {row.assets?.ownership === "subrental" && (
-                      <span className="badge ml-2 bg-amber-50 text-amber-700">
+                      <span className="badge ml-2 bg-warning-soft text-warning">
                         subrent
                         {row.assets.suppliers?.name
                           ? ` · ${row.assets.suppliers.name}`
@@ -636,11 +636,11 @@ export default async function ProjectDetailPage({
                   </p>
                 </div>
                 {row.checked_in_at ? (
-                  <span className="badge bg-emerald-50 text-emerald-700">
+                  <span className="badge bg-positive-soft text-positive">
                     in {formatWhen(row.checked_in_at)}
                   </span>
                 ) : row.missing_at ? (
-                  <span className="badge bg-amber-50 text-amber-700">missing</span>
+                  <span className="badge bg-warning-soft text-warning">missing</span>
                 ) : (
                   <span className="badge bg-brand-soft text-brand">still out</span>
                 )}

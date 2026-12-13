@@ -278,7 +278,7 @@ export default async function CaseDetailPage({
           trigger={
             <TrashIcon />
           }
-          triggerClassName="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted transition-colors hover:bg-red-50 hover:text-red-600"
+          triggerClassName="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted transition-colors hover:bg-negative-soft hover:text-negative"
           title={`Delete ${unitCase.name}?`}
           description={`Removes the case (${unitCase.code}). The ${members.length} unit${members.length === 1 ? "" : "s"} inside are released back to the pool — gear is never deleted.`}
           confirmLabel="Delete case"

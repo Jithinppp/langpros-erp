@@ -135,7 +135,7 @@ export default async function PmDashboardPage() {
             <span className="section-label">{tile.label}</span>
             <p
               className={`text-[28px] leading-8 font-semibold tracking-[-0.035em] tabular-nums ${
-                tile.warn ? "text-amber-700" : "text-ink"
+                tile.warn ? "text-warning" : "text-ink"
               }`}
             >
               {tile.value}
@@ -180,7 +180,7 @@ export default async function PmDashboardPage() {
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
                       {people === 0 && (
-                        <span className="badge bg-amber-50 text-amber-700">
+                        <span className="badge bg-warning-soft text-warning">
                           No crew
                         </span>
                       )}
@@ -222,7 +222,7 @@ export default async function PmDashboardPage() {
                       {reasons.map((reason) => (
                         <span
                           key={reason}
-                          className="badge bg-amber-50 text-amber-700"
+                          className="badge bg-warning-soft text-warning"
                         >
                           {reason}
                         </span>

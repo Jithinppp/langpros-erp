@@ -98,7 +98,7 @@ export default function ConfirmAction({
           </p>
 
           {children ? <div className="mt-3">{children}</div> : null}
-          {error && <p role="alert" className="mt-3 text-[13px] text-red-600">{error}</p>}
+          {error && <p role="alert" className="mt-3 text-[13px] text-negative">{error}</p>}
 
           <ConfirmButtons danger={danger} confirmLabel={confirmLabel} close={close} />
         </form>

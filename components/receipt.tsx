@@ -167,7 +167,7 @@ export default function ReceiptBanner() {
   const tint = danger
     ? "#fff1f0_0%,#fff8f7_18%,#fff_40%"
     : "#e9f8f0_0%,#f7fcfa_18%,#fff_40%";
-  const bodyColor = danger ? "text-[#9A3D37]" : "text-[#3F6653]";
+  const bodyColor = danger ? "text-negative" : "text-positive";
   const dismiss = () => {
     setEventToast(null);
     setDismissedAt(params);

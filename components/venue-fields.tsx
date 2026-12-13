@@ -114,7 +114,7 @@ export default function VenueFields({ venue }: { venue?: Venue }) {
       </label>
 
       {state?.error && !state.field && (
-        <p role="alert" className="text-sm text-red-700">{state.error}</p>
+        <p role="alert" className="text-sm text-negative">{state.error}</p>
       )}
 
       <div className="form-actions">

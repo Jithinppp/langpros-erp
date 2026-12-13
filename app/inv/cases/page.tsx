@@ -127,7 +127,7 @@ export default async function CasesPage() {
                       action={deleteCase}
                       hidden={{ id: unitCase.id }}
                       trigger={TRASH}
-                      triggerClassName="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-red-50 hover:text-red-600"
+                      triggerClassName="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-negative-soft hover:text-negative"
                       triggerLabel={`Delete ${unitCase.name}`}
                       title={`Delete ${unitCase.name}?`}
                       description={`Removes the case (${unitCase.code}). The ${count} unit${count === 1 ? "" : "s"} inside are released back to the pool — gear is never deleted.`}

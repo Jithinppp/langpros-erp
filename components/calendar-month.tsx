@@ -277,7 +277,7 @@ export default async function CalendarMonth({
                           )}
                           {project.load_out_date?.slice(0, 10) ===
                             `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}` && (
-                            <span className="shrink-0 font-medium text-amber-700">out</span>
+                            <span className="shrink-0 font-medium text-warning">out</span>
                           )}
                           <ProjectHover
                             project={project}

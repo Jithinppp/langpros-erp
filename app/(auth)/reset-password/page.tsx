@@ -72,7 +72,7 @@ export default function ResetPasswordPage() {
                 {pending ? "Saving…" : "Save password"}
               </button>
               {state?.error && (
-                <p role="alert" className="text-sm text-red-700">
+                <p role="alert" className="text-sm text-negative">
                   {state.error}
                 </p>
               )}

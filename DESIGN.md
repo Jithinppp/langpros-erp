@@ -29,7 +29,10 @@ bands or decorative fills.
 | `--color-brand-dark` | `#0063D6` | Primary hover |
 | `--color-brand-soft` | `#E6F2FF` | Active nav fill, avatar fill |
 
-Semantic: positive `#149E61`, negative `#D92D20`, warning `#B45309`.
+Semantic (Tailwind 700 text/fill, 50 soft): positive `#047857` on
+`#ECFDF5`, negative `#DC2626` on `#FEF2F2`, warning `#B45309` on
+`#FFFBEB`. Use the tokens (`text-positive`, `bg-negative-soft`, …); never
+raw `emerald-*` / `amber-*` / `red-*` classes.
 
 Do not use `#9497A9` for text — it is 2.9:1 on white. It is a border/icon grey.
 

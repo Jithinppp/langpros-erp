@@ -77,7 +77,7 @@ export default function DeleteProject({
           </div>
 
           {state?.error && (
-            <p role="alert" className="mt-3 rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-sm text-red-700">
+            <p role="alert" className="mt-3 rounded-lg border border-negative/15 bg-negative-soft px-3 py-2 text-sm text-negative">
               {state.error}
             </p>
           )}

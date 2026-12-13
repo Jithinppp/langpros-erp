@@ -5,9 +5,9 @@ import { formatWhen } from "@/lib/when";
 import type { LogEntry } from "@/lib/types";
 
 const ACTION_STYLES: Record<string, string> = {
-  INSERT: "bg-emerald-50 text-emerald-700",
+  INSERT: "bg-positive-soft text-positive",
   UPDATE: "bg-brand-soft text-brand",
-  DELETE: "bg-red-50 text-red-700",
+  DELETE: "bg-negative-soft text-negative",
 };
 
 const ACTION_LABELS: Record<string, string> = {

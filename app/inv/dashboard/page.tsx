@@ -34,7 +34,7 @@ export default async function DashboardPage() {
             <span className="section-label">{card.label}</span>
             <p
               className={`text-[28px] leading-8 font-semibold tracking-[-0.035em] tabular-nums ${
-                card.warn ? "text-amber-700" : "text-ink"
+                card.warn ? "text-warning" : "text-ink"
               }`}
             >
               {card.value}
@@ -62,7 +62,7 @@ export default async function DashboardPage() {
                   className="flex items-center justify-between gap-3 py-3 text-sm"
                 >
                   <span className="text-ink">{item.name ?? "Unnamed item"}</span>
-                  <span className="font-medium text-amber-700">
+                  <span className="font-medium text-warning">
                     {item.quantity} left · min {item.min_stock}
                   </span>
                 </li>
@@ -95,7 +95,7 @@ export default async function DashboardPage() {
                     {" — "}
                     {schedule.name}
                   </span>
-                  <span className="shrink-0 font-medium text-amber-700">
+                  <span className="shrink-0 font-medium text-warning">
                     {formatWhen(schedule.next_due_date) ?? "—"}
                   </span>
                 </li>
