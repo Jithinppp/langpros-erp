@@ -14,6 +14,7 @@ import { formatMoney } from "@/lib/locale";
 import ConfirmAction from "@/components/confirm-action";
 import ModelEditor from "@/components/model-editor";
 import CategoryEditor from "@/components/category-editor";
+import CategoryFields from "@/components/category-fields";
 import { categoryOptions } from "@/lib/categories";
 import ModelFields from "@/components/model-fields";
 import { TrashIcon } from "@/components/icons";
@@ -43,10 +44,12 @@ function containsSelected(node: CatNode, selected?: string): boolean {
 async function CatTree({
   nodes,
   selected,
+  codes,
   depth = 0,
 }: {
   nodes: CatNode[];
   selected?: string;
+  codes: string[];
   depth?: number;
 }) {
   const area = await areaBase();
@@ -123,6 +126,7 @@ async function CatTree({
             </Link>
             <CategoryEditor
               category={{ id: node.id, name: node.name, code: node.code }}
+              codes={codes}
             />
             <ConfirmAction
               action={deleteCategory}
@@ -155,6 +159,7 @@ async function CatTree({
                 <CatTree
                   nodes={node.children}
                   selected={selected}
+                  codes={codes}
                   depth={depth + 1}
                 />
               </details>
@@ -178,9 +183,16 @@ export default async function CatalogPage({
   searchParams: Promise<{
     category?: string;
     parent?: string;
+    error?: string;
+    ok?: string;
   }>;
 }) {
-  const { category: categoryParam, parent } = await searchParams;
+  const {
+    category: categoryParam,
+    parent,
+    error,
+    ok,
+  } = await searchParams;
   const supabase = await createServerClient();
 
   const { data: categories } = await fetchAllRows<Category>((from, to) =>
@@ -194,6 +206,9 @@ export default async function CatalogPage({
   );
   const tree = buildTree(categories);
   const modelCategories = categoryOptions(categories);
+  const categoryCodes = categories
+    .map((cat) => cat.code)
+    .filter((code): code is string => Boolean(code));
   // Ignore an id that no longer exists (e.g. the category was just deleted).
   const category = categories.some((cat) => cat.id === categoryParam)
     ? categoryParam
@@ -225,10 +240,27 @@ export default async function CatalogPage({
         </p>
       </div>
 
+      {error && (
+        <p
+          role="alert"
+          className="rounded-lg border border-negative/15 bg-negative-soft px-4 py-3 text-sm text-negative"
+        >
+          {error}
+        </p>
+      )}
+      {ok && (
+        <p
+          role="status"
+          className="rounded-lg border border-positive/15 bg-positive-soft px-4 py-3 text-sm text-positive"
+        >
+          {ok}
+        </p>
+      )}
+
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="card">
           <h2 className="card-title mb-3">Categories</h2>
-          <CatTree nodes={tree} selected={category} />
+          <CatTree nodes={tree} selected={category} codes={categoryCodes} />
 
           <form
             action={createCategory}
@@ -237,24 +269,7 @@ export default async function CatalogPage({
             <p className="section-label">
               {parent ? "Add subcategory" : "New category"}
             </p>
-            <div className="flex gap-2">
-              <input
-                name="name"
-                placeholder="Name"
-                aria-label="Category name"
-                required
-                maxLength={80}
-                className="input"
-              />
-              <input
-                name="code"
-                placeholder="Code (AUD)"
-                aria-label="Category code"
-                maxLength={12}
-                pattern="[A-Za-z0-9_-]*"
-                className="input w-32 shrink-0"
-              />
-            </div>
+            <CategoryFields codes={categoryCodes} />
             <label>
               <span className="label">Parent</span>
               <select

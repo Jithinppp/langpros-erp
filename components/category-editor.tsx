@@ -7,13 +7,16 @@ import {
   type CategoryFormState,
 } from "@/app/inv/catalog/actions";
 import { useModalScrollLock } from "@/components/use-modal-scroll-lock";
+import CategoryFields from "@/components/category-fields";
 import { PencilIcon } from "@/components/icons";
 
 // Category name and code live in a small dialog, the same pattern as models.
 export default function CategoryEditor({
   category,
+  codes,
 }: {
   category: { id: string; name: string; code: string | null };
+  codes: string[];
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const router = useRouter();
@@ -63,32 +66,19 @@ export default function CategoryEditor({
         <form action={formAction} className="p-5">
           <h2 className="card-title">Edit {category.name}</h2>
           <input type="hidden" name="id" value={category.id} />
-          <div className="form-stack mt-4">
-            <label>
-              <span className="label">Name</span>
-              <input
-                name="name"
-                required
-                maxLength={80}
-                defaultValue={category.name}
-                className="input"
-              />
-            </label>
-            <label>
-              <span className="label">Code</span>
-              <input
-                name="code"
-                maxLength={12}
-                pattern="[A-Za-z0-9_-]*"
-                defaultValue={category.code ?? ""}
-                placeholder="e.g. AUD"
-                className="input"
-              />
-              <p className="mt-0.5 text-xs text-muted">
-                Prefix for new asset tags, e.g. AUD-00042. Existing tags keep
-                their code.
-              </p>
-            </label>
+          <div className="mt-4">
+            <CategoryFields
+              category={{ name: category.name, code: category.code }}
+              codes={codes.filter(
+                (code) =>
+                  code.trim().toUpperCase() !==
+                  (category.code ?? "").trim().toUpperCase(),
+              )}
+            />
+            <p className="mt-2 text-xs text-muted">
+              Prefix for new asset tags, e.g. AUD-00042. Existing tags keep
+              their code.
+            </p>
           </div>
 
           {state?.error && (

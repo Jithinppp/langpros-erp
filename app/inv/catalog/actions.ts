@@ -16,6 +16,23 @@ async function fail(message: string, path = "/inv/catalog"): Promise<never> {
 
 // --- categories ---
 
+// Codes become the tag prefix, so two categories must never share one.
+// Compare case-insensitively rather than with ilike: "_" is a LIKE wildcard.
+async function categoryCodeTaken(
+  supabase: Awaited<ReturnType<typeof createServerClient>>,
+  code: string,
+  exceptId?: string,
+) {
+  if (!code) return false;
+  const { data } = await supabase.from("categories").select("id, code");
+  return (data ?? []).some(
+    (row) =>
+      row.id !== exceptId &&
+      (row.code ?? "").trim().toUpperCase() === code.trim().toUpperCase(),
+  );
+}
+
+
 export async function createCategory(formData: FormData) {
   const supabase = await createServerClient();
   try {
@@ -23,6 +40,9 @@ export async function createCategory(formData: FormData) {
     const code = text(formData, "code", 12);
     if (code && !/^[A-Za-z0-9_-]+$/.test(code)) {
       throw new ValidationError("Code can only contain letters, numbers, - or _.");
+    }
+    if (code && (await categoryCodeTaken(supabase, code))) {
+      throw new ValidationError("That code is already used by another category.");
     }
     const { error } = await supabase.from("categories").insert({
       name,
@@ -52,6 +72,9 @@ export async function updateCategory(
     const code = text(formData, "code", 12);
     if (code && !/^[A-Za-z0-9_-]+$/.test(code)) {
       throw new ValidationError("Code can only contain letters, numbers, - or _.");
+    }
+    if (code && (await categoryCodeTaken(supabase, code, id))) {
+      return { error: "That code is already used by another category." };
     }
     const { error } = await supabase
       .from("categories")
