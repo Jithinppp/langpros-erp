@@ -76,7 +76,7 @@ export default function CaseFields({
       </label>
 
       {!unitCase && (
-        <p className="muted text-[12.5px]">
+        <p className="muted text-[13px]">
           The case code (FLC-00001) is assigned automatically.
         </p>
       )}

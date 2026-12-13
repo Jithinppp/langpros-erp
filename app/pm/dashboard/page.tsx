@@ -134,7 +134,7 @@ export default async function PmDashboardPage() {
           >
             <span className="section-label">{tile.label}</span>
             <p
-              className={`text-[28px] leading-8 font-semibold tracking-[-0.035em] ${
+              className={`text-[28px] leading-8 font-semibold tracking-[-0.035em] tabular-nums ${
                 tile.warn ? "text-amber-700" : "text-ink"
               }`}
             >

@@ -133,7 +133,7 @@ export default async function NewDevicesPage() {
             />
           </label>
 
-          <p className="muted text-[12.5px]">
+          <p className="muted text-[13px]">
             The category needs a code in Catalog. Codes are never reused, so a
             failed batch leaves a gap rather than a duplicate.
           </p>

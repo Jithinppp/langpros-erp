@@ -90,10 +90,10 @@ export default function ConfirmAction({
             <input key={name} type="hidden" name={name} value={value} />
           ))}
 
-          <h2 className="text-[15px] leading-5 font-semibold tracking-[-0.02em]">
+          <h2 className="card-title">
             {title}
           </h2>
-          <p className="mt-1.5 text-[13px] leading-[19.5px] text-muted">
+          <p className="mt-2 text-[13px] leading-[19.5px] text-muted">
             {description}
           </p>
 

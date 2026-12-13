@@ -85,12 +85,12 @@ export default async function MaintenancePage() {
           </section>
 
           <section className="card">
-            <h2 className="card-title mb-2">Upcoming</h2>
+            <h2 className="card-title mb-3">Upcoming</h2>
             <ScheduleList rows={upcoming} />
           </section>
 
           <section className="card">
-            <h2 className="card-title mb-2">Recent records</h2>
+            <h2 className="card-title mb-3">Recent records</h2>
             {(records.data ?? []).length === 0 ? (
               <p className="muted py-3">No records yet.</p>
             ) : (

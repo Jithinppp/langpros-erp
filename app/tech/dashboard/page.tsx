@@ -102,7 +102,7 @@ export default async function TechDashboardPage() {
             className="tile flex min-h-[92px] flex-col justify-between gap-3"
           >
             <span className="section-label">{card.label}</span>
-            <p className="text-[28px] leading-8 font-semibold tracking-[-0.035em] text-ink">
+            <p className="text-[28px] leading-8 font-semibold tracking-[-0.035em] tabular-nums text-ink">
               {card.value}
             </p>
           </div>
@@ -153,7 +153,7 @@ export default async function TechDashboardPage() {
       </section>
 
       <section className="card">
-        <h2 className="card-title mb-2">Still in your hands</h2>
+        <h2 className="card-title mb-3">Still in your hands</h2>
         {checkouts.length === 0 ? (
           <p className="muted py-4">Nothing outstanding.</p>
         ) : (

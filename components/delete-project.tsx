@@ -52,7 +52,7 @@ export default function DeleteProject({
         className="m-auto w-fit min-w-[min(20rem,calc(100vw-2rem))] max-w-[min(26rem,calc(100vw-2rem))] overscroll-contain rounded-2xl border border-line bg-white p-0 text-left whitespace-normal text-ink shadow-[0_16px_48px_rgba(16,17,20,0.16)] backdrop:bg-[#101114]/35"
       >
         <form action={formAction} className="p-5">
-          <h2 className="text-[15px] leading-5 font-semibold tracking-[-0.02em]">
+          <h2 className="card-title">
             Delete {jobId}?
           </h2>
           <p className="mt-1.5 text-[13px] leading-[19.5px] text-muted">

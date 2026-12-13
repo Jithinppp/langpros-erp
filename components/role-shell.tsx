@@ -44,7 +44,7 @@ export default function RoleShell({
 
       <div className="lg:pl-[248px]">
         <header className="sticky top-0 z-20 border-b border-line bg-white">
-          <div className="flex items-center justify-between gap-4 px-4 py-2.5 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
             <div className="lg:hidden">
               <OrgName />
             </div>

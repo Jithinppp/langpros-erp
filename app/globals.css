@@ -60,7 +60,7 @@ body {
   }
 
   .section-label {
-    @apply text-[10px] leading-[15px] font-semibold tracking-[0.12em] text-muted uppercase;
+    @apply text-[11px] leading-4 font-semibold tracking-[0.10em] text-muted uppercase;
   }
 
   .muted {
@@ -115,15 +115,15 @@ body {
   }
 
   .th {
-    @apply border-b border-line bg-page px-4 py-3 text-left text-[11px] leading-4 font-medium tracking-[0.08em] text-muted uppercase;
+    @apply border-b border-line bg-page px-4 py-3 text-left text-[12px] leading-4 font-medium tracking-[0.06em] text-muted uppercase tabular-nums;
   }
 
   .td {
-    @apply px-4 py-3.5 text-sm text-muted;
+    @apply px-4 py-3 text-sm text-muted tabular-nums;
   }
 
   .badge {
-    @apply inline-flex items-center rounded border border-transparent px-1.5 py-0.5 text-[11px] leading-4 font-semibold;
+    @apply inline-flex items-center rounded border border-transparent px-1.5 py-0.5 text-[12px] leading-4 font-semibold;
   }
 
   .link-quiet {

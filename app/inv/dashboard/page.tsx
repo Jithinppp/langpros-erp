@@ -33,7 +33,7 @@ export default async function DashboardPage() {
           >
             <span className="section-label">{card.label}</span>
             <p
-              className={`text-[28px] leading-8 font-semibold tracking-[-0.035em] ${
+              className={`text-[28px] leading-8 font-semibold tracking-[-0.035em] tabular-nums ${
                 card.warn ? "text-amber-700" : "text-ink"
               }`}
             >

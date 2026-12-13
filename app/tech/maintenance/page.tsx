@@ -142,7 +142,7 @@ export default async function TechMaintenancePage() {
       </section>
 
       <section className="card">
-        <h2 className="card-title mb-2">Recent records</h2>
+        <h2 className="card-title mb-3">Recent records</h2>
         {records.length === 0 ? (
           <p className="muted">No maintenance logged yet.</p>
         ) : (

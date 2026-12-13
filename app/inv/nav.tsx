@@ -166,7 +166,7 @@ export default function Nav({ variant = "sidebar" }: { variant?: "sidebar" | "mo
       <Link
         key={navItem.href}
         href={navItem.href}
-        className={`flex h-9 shrink-0 items-center gap-2.5 rounded-md px-2 text-[12.5px] font-medium transition-colors ${
+        className={`flex h-9 shrink-0 items-center gap-2.5 rounded-md px-2 text-[13px] font-medium transition-colors ${
           active
             ? "bg-brand-soft text-brand"
             : "text-ink hover:bg-page"

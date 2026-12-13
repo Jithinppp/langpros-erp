@@ -498,7 +498,7 @@ export default async function ProjectDetailPage({
             <div className="mt-2 space-y-3">
               {openAssets.length > 0 && (
                 <div>
-                  <p className="text-[11px] font-medium uppercase tracking-wide text-muted">
+                  <p className="section-label">
                     Items still out ({openAssets.length})
                   </p>
                   <ul className="mt-1 space-y-1">
@@ -522,7 +522,7 @@ export default async function ProjectDetailPage({
 
               {openUnits.length > 0 && (
                 <div>
-                  <p className="text-[11px] font-medium uppercase tracking-wide text-muted">
+                  <p className="section-label">
                     Units still out ({openUnits.length})
                   </p>
                   <p className="mt-1 text-sm text-muted">
@@ -537,7 +537,7 @@ export default async function ProjectDetailPage({
 
               {openCounts.length > 0 && (
                 <div>
-                  <p className="text-[11px] font-medium uppercase tracking-wide text-muted">
+                  <p className="section-label">
                     Counts never confirmed back ({openCounts.length})
                   </p>
                   <ul className="mt-1 space-y-1 text-sm">
@@ -552,7 +552,7 @@ export default async function ProjectDetailPage({
 
               {shortfalls.length > 0 && (
                 <div>
-                  <p className="text-[11px] font-medium uppercase tracking-wide text-muted">
+                  <p className="section-label">
                     Short returns ({shortfalls.length})
                   </p>
                   <ul className="mt-1 space-y-1 text-sm">

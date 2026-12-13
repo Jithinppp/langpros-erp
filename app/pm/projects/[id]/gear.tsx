@@ -744,7 +744,7 @@ export default async function GearSection({
       {isPM && !frozen && subrentInventory.length > 0 && (
         <section className="card">
           <h2 className="card-title mb-1">Add sub-rented gear</h2>
-          <p className="muted mb-3 text-[12.5px]">
+          <p className="muted mb-3 text-[13px]">
             Add overflow gear rented in from suppliers. Pick a sub-rented
             item from the inventory — no stock limits, no clash checks.
           </p>

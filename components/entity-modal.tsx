@@ -121,7 +121,7 @@ export default function DetailEditModal({
         >
           <div className="p-5">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="text-[15px] leading-5 font-semibold tracking-[-0.02em]">
+              <h2 className="card-title">
                 {title}
               </h2>
               <button
@@ -249,7 +249,7 @@ function FormModalWrapper({
   return (
     <div className="p-5">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-[15px] leading-5 font-semibold tracking-[-0.02em]">
+        <h2 className="card-title">
           {title}
         </h2>
         <button

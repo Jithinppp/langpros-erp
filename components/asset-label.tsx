@@ -58,7 +58,7 @@ export default function AssetLabel({
           <button
             type="button"
             onClick={() => setFormat("qr")}
-            className={`flex h-9 shrink-0 items-center gap-2 rounded-md px-2 text-[12.5px] font-medium transition-colors ${
+            className={`flex h-9 shrink-0 items-center gap-2 rounded-md px-2 text-[13px] font-medium transition-colors ${
               format === "qr" ? "bg-brand-soft text-brand" : "text-ink hover:bg-page"
             }`}
           >
@@ -67,7 +67,7 @@ export default function AssetLabel({
           <button
             type="button"
             onClick={() => setFormat("barcode")}
-            className={`flex h-9 shrink-0 items-center gap-2 rounded-md px-2 text-[12.5px] font-medium transition-colors ${
+            className={`flex h-9 shrink-0 items-center gap-2 rounded-md px-2 text-[13px] font-medium transition-colors ${
               format === "barcode" ? "bg-brand-soft text-brand" : "text-ink hover:bg-page"
             }`}
           >
