@@ -17,6 +17,7 @@ type LineRow = {
   notes: string | null;
   asset_id: string | null;
   model_id: string | null;
+  supplier_id: string | null;
   suppliers: { name: string | null } | null;
   assets: {
     asset_tag: string | null;
@@ -116,7 +117,7 @@ export default async function GearSection({
       supabase
         .from("project_items")
         .select(
-          "id, quantity, subrent, notes, asset_id, model_id, suppliers(name), assets(asset_tag, name, kind, quantity, status, models(name, make)), models(name, make)",
+          "id, quantity, subrent, notes, asset_id, model_id, supplier_id, suppliers(name), assets(asset_tag, name, kind, quantity, status, models(name, make)), models(name, make)",
         )
         .eq("project_id", project.id)
         .order("created_at"),
@@ -144,6 +145,30 @@ export default async function GearSection({
   const checkouts = checkoutData;
   const subrentInventory =
     ((subrentData ?? []) as unknown as SubrentInventoryItem[]) ?? [];
+
+  // What the project already booked, grouped by model + supplier (a project
+  // line has no link to the specific inventory row).
+  const subrentKey = (modelId: string | null, supplierId: string | null) =>
+    `${modelId ?? ""}|${supplierId ?? ""}`;
+  const taken = new Map<string, number>();
+  for (const line of lines) {
+    if (!line.subrent) continue;
+    const key = subrentKey(line.model_id, line.supplier_id);
+    taken.set(key, (taken.get(key) ?? 0) + line.quantity);
+  }
+  const rented = new Map<string, number>();
+  for (const item of subrentInventory) {
+    const key = subrentKey(item.model_id, item.supplier_id);
+    rented.set(key, (rented.get(key) ?? 0) + item.quantity);
+  }
+  const subrentChoices = subrentInventory.map((item) => ({
+    ...item,
+    remaining: Math.max(
+      0,
+      (rented.get(subrentKey(item.model_id, item.supplier_id)) ?? 0) -
+        (taken.get(subrentKey(item.model_id, item.supplier_id)) ?? 0),
+    ),
+  }));
 
   // Flat "Parent · Child" names for the category filter.
   const catById = new Map(
@@ -751,10 +776,10 @@ export default async function GearSection({
         <section className="card">
           <h2 className="card-title mb-1">Add sub-rented gear</h2>
           <p className="muted mb-3 text-[13px]">
-            Add overflow gear rented in from suppliers. Pick a sub-rented
-            item from the inventory — no stock limits, no clash checks.
+            Add overflow gear rented in from suppliers. You can add up to
+            the quantity that was rented in — no more.
           </p>
-          <SubrentAddForm projectId={project.id} items={subrentInventory} />
+          <SubrentAddForm projectId={project.id} items={subrentChoices} />
         </section>
       )}
     </>

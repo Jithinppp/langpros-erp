@@ -16,6 +16,8 @@ type SubrentItem = {
   status: string;
   models: { name: string | null; make: string | null } | null;
   suppliers: { name: string | null } | null;
+  /** Still addable on this project (rented in minus already booked). */
+  remaining?: number;
 };
 
 function money(value: number | null) {
@@ -66,16 +68,23 @@ export default function SubrentAddForm({
                 .filter(Boolean)
                 .join(" ") || "—";
             const supplierLabel = item.suppliers?.name ?? "No supplier";
+            const remaining = item.remaining ?? item.quantity;
+            const exhausted = remaining <= 0;
             return (
               <label
                 key={item.id}
-                className="flex cursor-pointer items-start gap-3 rounded-lg border border-line bg-page px-3 py-2 transition-colors hover:bg-soft/70 has-[:checked]:border-brand has-[:checked]:bg-brand-soft"
+                className={`flex items-start gap-3 rounded-lg border border-line bg-page px-3 py-2 transition-colors has-[:checked]:border-brand has-[:checked]:bg-brand-soft ${
+                  exhausted
+                    ? "cursor-not-allowed opacity-60"
+                    : "cursor-pointer hover:bg-soft/70"
+                }`}
               >
                 <input
                   type="radio"
                   name="subrent_item_id"
                   value={item.id}
                   required
+                  disabled={exhausted}
                   onChange={() => setSelectedId(item.id)}
                   className="mt-1 accent-brand"
                 />
@@ -86,6 +95,9 @@ export default function SubrentAddForm({
                   <span className="mt-0.5 block text-xs text-muted">
                     From {supplierLabel} · {money(item.rental_rate)} · qty{" "}
                     {item.quantity}
+                    {exhausted
+                      ? " · all on this project"
+                      : ` · ${remaining} left`}
                   </span>
                   {item.industry_details && (
                     <span className="mt-0.5 block text-xs italic text-muted">
@@ -106,14 +118,15 @@ export default function SubrentAddForm({
             name="quantity"
             type="number"
             min={1}
-            max={selected?.quantity ?? undefined}
+            max={selected ? (selected.remaining ?? selected.quantity) : undefined}
             defaultValue={1}
             required
             className="input"
           />
           {selected && (
             <p className="mt-0.5 text-xs text-muted">
-              {selected.quantity} rented in — no more can go on a project.
+              {(selected.remaining ?? selected.quantity)} of{" "}
+              {selected.quantity} left to add.
             </p>
           )}
         </label>
