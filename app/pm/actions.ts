@@ -820,8 +820,8 @@ export async function addProjectLine(
     return { error: "That project is completed or cancelled." };
   }
 
-  // Duplicates: an asset appears once; a model carries one own line (subrent
-  // lines may repeat).
+  // Duplicates: an asset appears once and a model carries one own line. A
+  // sub-rented item merges into its existing line instead (below).
   if (assetId) {
     const { data: dup } = await supabase
       .from("project_items")
@@ -934,15 +934,41 @@ export async function addProjectLine(
     }
   }
 
-  const { error } = await supabase.from("project_items").insert({
-    project_id: projectId,
-    asset_id: assetId ?? null,
-    model_id: modelId ?? null,
-    supplier_id: subrent ? supplierId : null,
-    quantity,
-    subrent,
-    notes,
-  });
+  // Adding the same sub-rented item again grows its existing line rather than
+  // creating a second one, so the list reads "2 x transmitter", not two rows.
+  let mergeInto: { id: string; quantity: number; notes: string | null } | null =
+    null;
+  if (subrent && modelId) {
+    let query = supabase
+      .from("project_items")
+      .select("id, quantity, notes")
+      .eq("project_id", projectId)
+      .eq("subrent", true)
+      .eq("model_id", modelId);
+    query = supplierId
+      ? query.eq("supplier_id", supplierId)
+      : query.is("supplier_id", null);
+    const { data } = await query.order("created_at").limit(1);
+    mergeInto = data?.[0] ?? null;
+  }
+
+  const { error } = mergeInto
+    ? await supabase
+        .from("project_items")
+        .update({
+          quantity: mergeInto.quantity + quantity,
+          notes: [mergeInto.notes, notes].filter(Boolean).join(" · ").slice(0, 200),
+        })
+        .eq("id", mergeInto.id)
+    : await supabase.from("project_items").insert({
+        project_id: projectId,
+        asset_id: assetId ?? null,
+        model_id: modelId ?? null,
+        supplier_id: subrent ? supplierId : null,
+        quantity,
+        subrent,
+        notes,
+      });
   if (error) {
     logServerError("projectItems.create", error);
     return { error: friendlyDbError(error) ?? "Could not add that line." };
