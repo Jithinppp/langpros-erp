@@ -265,7 +265,9 @@ export default async function CatalogPage({
               </select>
             </label>
             <div className="form-actions">
-              <button className="btn-primary">Add category</button>
+              <button className={category ? "btn-ghost" : "btn-primary"}>
+                Add category
+              </button>
             </div>
           </form>
         </section>

@@ -278,7 +278,7 @@ export default async function ProjectDetailPage({
           <form action={setProjectStatus}>
             <input type="hidden" name="id" value={project.id} />
             <input type="hidden" name="status" value="on_site" />
-            <button className="btn-primary">Set on site</button>
+            <button className="btn-ghost">Set on site</button>
           </form>
         </div>
       )}
@@ -289,7 +289,7 @@ export default async function ProjectDetailPage({
           <form action={setProjectStatus}>
             <input type="hidden" name="id" value={project.id} />
             <input type="hidden" name="status" value="completed" />
-            <button className="btn-primary">Mark completed</button>
+            <button className="btn-ghost">Mark completed</button>
           </form>
         </div>
       )}
@@ -327,7 +327,7 @@ export default async function ProjectDetailPage({
                       aria-label="Note for this item"
                       className="input w-40"
                     />
-                    <button className="btn-primary btn-sm">Mark missing</button>
+                    <button className="btn-small">Mark missing</button>
                   </form>
                 </li>
               );
@@ -458,7 +458,7 @@ export default async function ProjectDetailPage({
             <AddModal
               title="Add crew"
               trigger={
-                <span className="btn-primary">
+                <span className="btn-ghost">
                   <PlusIcon />
                   Add crew
                 </span>

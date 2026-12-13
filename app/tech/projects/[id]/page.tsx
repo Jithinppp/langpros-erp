@@ -351,7 +351,7 @@ export default async function TechProjectPage({
                       >
                         <input type="hidden" name="project_id" value={project.id} />
                         <input type="hidden" name="checkout_id" value={open.id} />
-                        <button className="btn-primary shrink-0">Check in</button>
+                        <button className="btn-ghost shrink-0">Check in</button>
                       </form>
                     )}
                     {assigned && !frozen && !open && !back && (
@@ -372,7 +372,7 @@ export default async function TechProjectPage({
                           aria-label="Note"
                           className="input w-40"
                         />
-                        <button className="btn-primary shrink-0">Check out</button>
+                        <button className="btn-ghost shrink-0">Check out</button>
                       </form>
                     )}
                   </div>
@@ -483,7 +483,7 @@ export default async function TechProjectPage({
               aria-label="Case code"
               className="input"
             />
-            <button className="btn-primary shrink-0">Search</button>
+            <button className="btn-ghost shrink-0">Search</button>
           </form>
 
           {cleanCaseQ && (
@@ -512,14 +512,15 @@ export default async function TechProjectPage({
                           <form action={techCheckoutCase} className="inline">
                             <input type="hidden" name="project_id" value={project.id} />
                             <input type="hidden" name="case_id" value={hit.id} />
-                            <button className="btn-primary">Check case out</button>
+                            <button className="btn-ghost">Check case out</button>
                           </form>
                           <ConfirmAction
                             action={techCheckinCase}
                             hidden={{ project_id: project.id, case_id: hit.id }}
                             triggerLabel="Check case in"
                             trigger="Check case in"
-                            triggerClassName="btn-outline-danger"
+                            triggerClassName="btn-ghost"
+                            danger={false}
                             title={`Check ${hit.code} back in?`}
                             description={`Closes the open checkouts for the ${hit.count} units recorded in this case. Open the lid and count them first — a swapped unit simply stays out and stays visible.`}
                             confirmLabel="Check case in"
@@ -627,7 +628,7 @@ export default async function TechProjectPage({
                         aria-label="Quantity out"
                         className="input w-24"
                       />
-                      <button className="btn-primary shrink-0">Confirm out</button>
+                      <button className="btn-ghost shrink-0">Confirm out</button>
                     </form>
                   )}
                   {assigned && !frozen && openCount && !openCount.checked_in_at && (
@@ -648,7 +649,7 @@ export default async function TechProjectPage({
                         aria-label="Quantity back"
                         className="input w-24"
                       />
-                      <button className="btn-primary shrink-0">Confirm in</button>
+                      <button className="btn-ghost shrink-0">Confirm in</button>
                     </form>
                   )}
                 </li>
