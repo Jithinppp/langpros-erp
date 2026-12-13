@@ -85,3 +85,37 @@ cancel, Escape and backdrop close).
 - Focus is always visible: 2px purple outline, 2px offset.
 - Status colour stays semantic: available = green, checked out / in kit =
   purple, repair = amber, retired = muted grey.
+
+## 8. Anti-slop
+
+Tells that make an interface read as generated rather than designed. None
+belong here; reject them in review.
+
+- **No decorative arrows.** A button says what it does. `→` is allowed only as
+  a real value separator (a date range) or a link that moves in that direction
+  ("Older →").
+- **No interpunct decoration.** `·` separates real fields (client · event ·
+  date). Never use it to group words in a heading.
+- **One eyebrow per page.** `.section-label` names the area ("Inventory",
+  "Projects") and never restates the page title.
+- **No cream, beige or warm-paper backgrounds.** The canvas is `#F7F7FA`.
+- **No italic emphasis.** Italics are only for a quoted note or an aside, never
+  for one word in a heading.
+- **No sparkle, wand or "AI" icons.** Success is a check, danger is `!`.
+- **Cards group real objects.** A card holds a record, a form or a tool. Never
+  build a page as a stack of cards to look designed.
+- **No numbered section markers** unless the content is a real sequence
+  (steps, ranked list, invoice lines).
+- **No pulsing colour dots.** Motion is for loading skeletons only; status dots
+  are static and semantic.
+- **No glows, gradient washes, blur blobs or coloured left-border accents.**
+  Structure comes from 1px `--color-line` and space.
+- **No made-up numbers.** Every stat, count and percentage is read from the
+  database; an empty state says so rather than inventing a figure.
+- **No two-word headlines.** Headings are noun phrases naming the real object
+  ("Assets", "Projects in October"), not punchlines.
+- **No scroll-fade or reveal animations.** Content is present on load.
+- **No "quiet", "real" or "effortless" brand words** in UI copy. Say what the
+  thing is.
+
+If a section exists only to look designed, delete it.
