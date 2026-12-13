@@ -9,6 +9,7 @@ import { isPmLike } from "@/lib/roles";
 import { setProjectStatus, markCheckoutMissing, removeTech } from "../../actions";
 import AssignTechForm from "@/components/assign-tech-form";
 import { formatWhen, companyNow } from "@/lib/when";
+import { initials } from "@/lib/initials";
 import DetailGrid from "@/components/detail-grid";
 import ProjectDetailsForm from "@/components/project-details-form";
 import ConfirmAction from "@/components/confirm-action";
@@ -436,20 +437,27 @@ export default async function ProjectDetailPage({
         {crew.length === 0 ? (
           <p className="muted">No technicians assigned yet.</p>
         ) : (
-          <ul className="row-divide">
+          <ul className="-mx-1 border-t border-line">
             {crew.map((member) => (
               <li
                 key={member.id}
-                className="flex items-center justify-between gap-3 py-2.5"
+                className="flex items-center justify-between gap-3 border-b border-line px-1 py-3 last:border-0"
               >
-                <span className="text-sm text-ink">{member.name ?? "—"}</span>
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[11px] font-semibold text-brand">
+                    {initials(member.name)}
+                  </span>
+                  <span className="min-w-0 truncate text-sm font-medium text-ink">
+                    {member.name ?? "Unnamed crew member"}
+                  </span>
+                </div>
                 {isPM && !frozen && (
                   <ConfirmAction
                     action={removeTech}
                     hidden={{ project_id: project.id, user_id: member.id }}
-                    triggerLabel="Remove crew member"
+                    triggerLabel={`Remove ${member.name ?? "crew member"} from this project`}
                     trigger="Remove"
-                    triggerClassName="btn-small"
+                    triggerClassName="btn-small shrink-0"
                     toast="tech-removed"
                     title={`Remove ${member.name ?? "this technician"}?`}
                     description="They can no longer scan for this project. Their recorded scans stay."
