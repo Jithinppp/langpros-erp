@@ -437,7 +437,7 @@ export default async function ProjectDetailPage({
         {crew.length === 0 ? (
           <p className="muted">No technicians assigned yet.</p>
         ) : (
-          <ul className="-mx-1 border-t border-line">
+          <ul className="-mx-1">
             {crew.map((member) => (
               <li
                 key={member.id}
