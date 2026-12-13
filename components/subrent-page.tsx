@@ -101,13 +101,13 @@ export default async function SubrentPage({
       ) : (
         <section className="card overflow-x-auto p-0">
           <div className="min-w-[860px]">
-            <div className="grid grid-cols-[1.5fr_1.1fr_0.55fr_0.75fr_1.1fr_0.75fr_4.5rem] items-center bg-page text-sm">
-              <span className="px-4 py-2 font-medium">Model</span>
-              <span className="px-4 py-2 font-medium">Category</span>
-              <span className="px-4 py-2 font-medium">Qty</span>
-              <span className="px-4 py-2 font-medium">Rate</span>
-              <span className="px-4 py-2 font-medium">Supplier</span>
-              <span className="px-4 py-2 font-medium">Status</span>
+            <div className="grid grid-cols-[1.5fr_1.1fr_0.55fr_0.75fr_1.1fr_0.75fr_4.5rem] items-center text-sm">
+              <span className="px-4 py-3 font-medium text-muted">Model</span>
+              <span className="px-4 py-3 font-medium text-muted">Category</span>
+              <span className="px-4 py-3 font-medium text-muted">Qty</span>
+              <span className="px-4 py-3 font-medium text-muted">Rate</span>
+              <span className="px-4 py-3 font-medium text-muted">Supplier</span>
+              <span className="px-4 py-3 font-medium text-muted">Status</span>
               <span />
             </div>
             {items.map((item) => {
@@ -128,7 +128,7 @@ export default async function SubrentPage({
                     title={modelName}
                     trigger={
                       <div className="grid grid-cols-[1.5fr_1.1fr_0.55fr_0.75fr_1.1fr_0.75fr] items-center transition-colors hover:bg-soft/70">
-                        <div className="min-w-0 px-4 py-2.5">
+                        <div className="min-w-0 px-4 py-3">
                           <p className="truncate font-medium text-ink">
                             {modelName}
                           </p>

@@ -304,7 +304,7 @@ export default async function CatalogPage({
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[640px] text-sm">
-                <thead className="border-b border-line bg-page">
+                <thead className="border-b border-line">
                   <tr>
                     <th className="th">Model</th>
                     <th className="th">Make</th>

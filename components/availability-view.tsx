@@ -63,7 +63,7 @@ export default async function AvailabilityView({
       ) : (
         <div className="card overflow-x-auto p-0">
           <table className="w-full min-w-[760px] text-sm">
-            <thead className="border-b border-line bg-page">
+            <thead className="border-b border-line">
               <tr className="text-left">
                 <th className="px-4 py-2 font-medium">Item</th>
                 <th className="px-4 py-2 font-medium">Claims in period</th>

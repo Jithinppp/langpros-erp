@@ -46,7 +46,7 @@ One family: Google Sans (400/500/600), loaded via `next/font` as
 - Body: 14/22.75 regular; supporting text 14 in `muted`
 - Label: 13/19.5 medium
 - Section label: 11/16 semibold, uppercase, tracking 0.10em, `muted`
-- Table head: 12/16 medium, uppercase, tracking 0.06em, `muted`
+- Table head: 12/16 medium, sentence case, `muted` on white
 - Small link: 13 medium, underlined, `muted`, purple on hover
 
 ## 4. Shape and elevation

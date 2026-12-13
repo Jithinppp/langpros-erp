@@ -51,11 +51,11 @@ export default async function ClientsPage() {
       ) : (
         <section className="card overflow-x-auto p-0">
           <div className="min-w-[680px]">
-            <div className="grid grid-cols-[1.3fr_1fr_0.8fr_0.4fr_4.5rem] items-center bg-page text-sm">
-              <span className="px-4 py-2 font-medium">Client</span>
-              <span className="px-4 py-2 font-medium">Contacts</span>
-              <span className="px-4 py-2 font-medium">Email</span>
-              <span className="px-4 py-2 font-medium">Website</span>
+            <div className="grid grid-cols-[1.3fr_1fr_0.8fr_0.4fr_4.5rem] items-center text-sm">
+              <span className="px-4 py-3 font-medium text-muted">Client</span>
+              <span className="px-4 py-3 font-medium text-muted">Contacts</span>
+              <span className="px-4 py-3 font-medium text-muted">Email</span>
+              <span className="px-4 py-3 font-medium text-muted">Website</span>
               <span />
             </div>
             {clients.map((client) => (
@@ -69,7 +69,7 @@ export default async function ClientsPage() {
                   title={client.name}
                   trigger={
                     <div className="grid grid-cols-[1.3fr_1fr_0.8fr_0.4fr] items-center transition-colors hover:bg-soft/70">
-                      <div className="min-w-0 px-4 py-2.5">
+                      <div className="min-w-0 px-4 py-3">
                         <p className="truncate font-medium text-ink">{client.name}</p>
                         {client.notes && (
                           <p className="mt-0.5 truncate text-xs italic text-muted">

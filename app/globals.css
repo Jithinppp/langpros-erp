@@ -122,11 +122,11 @@ body {
   }
 
   .th {
-    @apply border-b border-line bg-page px-4 py-3 text-left text-[12px] leading-4 font-medium tracking-[0.06em] text-muted uppercase tabular-nums;
+    @apply border-b border-line px-4 py-3 text-left text-[12px] leading-4 font-medium text-muted tabular-nums;
   }
 
   .td {
-    @apply px-4 py-3 text-sm text-muted tabular-nums;
+    @apply px-4 py-4 text-sm text-muted tabular-nums;
   }
 
   .badge {

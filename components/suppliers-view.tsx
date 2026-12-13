@@ -69,11 +69,11 @@ export default async function SuppliersView({
       ) : (
         <section className="card overflow-x-auto p-0">
           <div className="min-w-[680px]">
-            <div className="grid grid-cols-[1.3fr_1fr_0.8fr_0.4fr_4.5rem] items-center bg-page text-sm">
-              <span className="px-4 py-2 font-medium">Supplier</span>
-              <span className="px-4 py-2 font-medium">Contacts</span>
-              <span className="px-4 py-2 font-medium">Email</span>
-              <span className="px-4 py-2 font-medium">Website</span>
+            <div className="grid grid-cols-[1.3fr_1fr_0.8fr_0.4fr_4.5rem] items-center text-sm">
+              <span className="px-4 py-3 font-medium text-muted">Supplier</span>
+              <span className="px-4 py-3 font-medium text-muted">Contacts</span>
+              <span className="px-4 py-3 font-medium text-muted">Email</span>
+              <span className="px-4 py-3 font-medium text-muted">Website</span>
               {canManage && <span className="px-3" />}
             </div>
             {suppliers.map((supplier) => (
@@ -87,7 +87,7 @@ export default async function SuppliersView({
                   title={supplier.name}
                   trigger={
                     <div className="grid grid-cols-[1.3fr_1fr_0.8fr_0.4fr] items-center transition-colors hover:bg-soft/70">
-                      <div className="min-w-0 px-4 py-2.5">
+                      <div className="min-w-0 px-4 py-3">
                         <p className="truncate font-medium text-ink">
                           {supplier.name}
                         </p>

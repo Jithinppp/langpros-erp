@@ -78,7 +78,7 @@ export default async function AuditPage({
       <section className="card-flush">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[680px] text-sm">
-            <thead className="border-b border-line bg-page">
+            <thead className="border-b border-line">
               <tr>
                 <th className="th">When</th>
                 <th className="th">Action</th>

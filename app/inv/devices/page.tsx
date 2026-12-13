@@ -269,7 +269,7 @@ export default async function DevicesPage({
           ) : (
             <div className="card overflow-x-auto p-0">
               <table className="w-full min-w-[720px] text-sm">
-                <thead className="border-b border-line bg-page">
+                <thead className="border-b border-line">
                   <tr className="text-left">
                     <th className="px-4 py-2 font-medium">Code</th>
                     <th className="px-4 py-2 font-medium">Model</th>

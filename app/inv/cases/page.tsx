@@ -84,10 +84,10 @@ export default async function CasesPage() {
       ) : (
         <section className="card overflow-x-auto p-0">
           <div className="min-w-[640px]">
-            <div className="grid grid-cols-[1fr_5rem_3rem] items-center bg-page text-sm">
-              <span className="px-4 py-2 font-medium">Case</span>
-              <span className="px-4 py-2 text-right font-medium">Units</span>
-              <span className="px-4 py-2 text-right font-medium"></span>
+            <div className="grid grid-cols-[1fr_5rem_3rem] items-center text-sm">
+              <span className="px-4 py-3 font-medium text-muted">Case</span>
+              <span className="px-4 py-3 text-right font-medium text-muted">Units</span>
+              <span className="px-4 py-3 text-right font-medium text-muted"></span>
             </div>
             {cases.map((unitCase) => {
               const count = countByCase.get(unitCase.id) ?? 0;
@@ -98,7 +98,7 @@ export default async function CasesPage() {
                 >
                   <Link
                     href={areaLink(`/inv/cases/${unitCase.id}`)}
-                    className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-soft/70"
+                    className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-soft/70"
                   >
                     <span className="badge bg-page font-mono text-muted">
                       {unitCase.code}
@@ -119,10 +119,10 @@ export default async function CasesPage() {
                       )}
                     </div>
                   </Link>
-                  <p className="px-4 py-2.5 text-right text-sm font-medium text-muted">
+                  <p className="px-4 py-3 text-right text-sm font-medium text-muted">
                     {count.toLocaleString()}
                   </p>
-                  <div className="flex items-center justify-end px-4 py-2.5">
+                  <div className="flex items-center justify-end px-4 py-3">
                     <ConfirmAction
                       action={deleteCase}
                       hidden={{ id: unitCase.id }}

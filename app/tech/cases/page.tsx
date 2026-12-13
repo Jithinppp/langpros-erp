@@ -56,10 +56,10 @@ export default async function TechCasesPage() {
       ) : (
         <section className="card overflow-x-auto p-0">
           <div className="min-w-[560px]">
-            <div className="grid grid-cols-[1fr_1fr_5rem] items-center bg-page text-sm">
-              <span className="px-4 py-2 font-medium">Case</span>
-              <span className="px-4 py-2 font-medium">Units</span>
-              <span className="px-4 py-2 text-right font-medium">Count</span>
+            <div className="grid grid-cols-[1fr_1fr_5rem] items-center text-sm">
+              <span className="px-4 py-3 font-medium text-muted">Case</span>
+              <span className="px-4 py-3 font-medium text-muted">Units</span>
+              <span className="px-4 py-3 text-right font-medium text-muted">Count</span>
             </div>
             {cases.map((unitCase) => {
               const codes = byCase.get(unitCase.id) ?? [];
@@ -74,7 +74,7 @@ export default async function TechCasesPage() {
                     title={unitCase.code}
                     trigger={
                       <div className="grid grid-cols-[1fr_1fr] items-center transition-colors hover:bg-soft/70">
-                        <div className="min-w-0 px-4 py-2.5">
+                        <div className="min-w-0 px-4 py-3">
                           <p className="font-mono text-[13px] font-medium text-ink">
                             {unitCase.code}
                           </p>
@@ -114,7 +114,7 @@ export default async function TechCasesPage() {
                       </div>
                     }
                   />
-                  <p className="px-4 py-2.5 text-right text-sm font-medium text-muted">
+                  <p className="px-4 py-3 text-right text-sm font-medium text-muted">
                     {codes.length}
                   </p>
                 </div>

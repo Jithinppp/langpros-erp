@@ -8,9 +8,21 @@ const STYLES: Record<AssetStatus, string> = {
   missing: "bg-negative-soft text-negative font-medium",
 };
 
+const DOTS: Record<AssetStatus, string> = {
+  available: "bg-positive",
+  checked_out: "bg-brand",
+  in_repair: "bg-warning",
+  retired: "bg-muted",
+  missing: "bg-negative",
+};
+
 export default function StatusBadge({ status }: { status: AssetStatus }) {
   return (
-    <span className={`badge ${STYLES[status]}`}>
+    <span className={`badge rounded-full pr-2 ${STYLES[status]}`}>
+      <span
+        aria-hidden="true"
+        className={`mr-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${DOTS[status]}`}
+      />
       {status.replace("_", " ")}
     </span>
   );
