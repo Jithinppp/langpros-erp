@@ -274,6 +274,7 @@ export default async function CaseDetailPage({
         <ConfirmAction
           action={deleteCase}
           hidden={{ id: unitCase.id }}
+          triggerLabel="Delete case"
           trigger={
             <TrashIcon />
           }

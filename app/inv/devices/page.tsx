@@ -178,6 +178,7 @@ export default async function DevicesPage({
             name="q"
             defaultValue={q ?? ""}
             placeholder="Search code or serial"
+            aria-label="Search numbered units"
             className="input w-64"
           />
           <button className="btn-ghost">Search</button>
@@ -187,6 +188,7 @@ export default async function DevicesPage({
             <ConfirmAction
               action={deleteDevices}
               hidden={{ model_id: activeModel.id }}
+              triggerLabel="Delete units"
               trigger={
                 <TrashIcon />
               }

@@ -480,6 +480,7 @@ export default async function TechProjectPage({
               name="caseq"
               defaultValue={caseq ?? ""}
               placeholder="Type or scan a case code (FLC-00001)"
+              aria-label="Case code"
               className="input"
             />
             <button className="btn-primary shrink-0">Search</button>
@@ -516,6 +517,7 @@ export default async function TechProjectPage({
                           <ConfirmAction
                             action={techCheckinCase}
                             hidden={{ project_id: project.id, case_id: hit.id }}
+                            triggerLabel="Check case in"
                             trigger="Check case in"
                             triggerClassName="btn-outline-danger"
                             title={`Check ${hit.code} back in?`}

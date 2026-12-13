@@ -7,6 +7,7 @@ import DetailGrid from "@/components/detail-grid";
 import GearSection from "@/app/pm/projects/[id]/gear";
 import { formatWhen } from "@/lib/when";
 import type { ProjectStatus } from "@/lib/types";
+import { STATUS_STYLES } from "@/lib/project-status";
 
 type ProjectRow = {
   id: string;
@@ -27,15 +28,6 @@ type ProjectRow = {
   clients: { name: string | null } | null;
   venues: { name: string | null; gmap_url: string | null } | null;
   project_types: { name: string | null } | null;
-};
-
-const STATUS_STYLES: Record<ProjectStatus, string> = {
-  draft: "bg-page text-muted",
-  confirmed: "bg-brand-soft text-brand",
-  prep: "bg-amber-50 text-amber-700",
-  on_site: "bg-emerald-50 text-emerald-700",
-  completed: "bg-page text-muted",
-  cancelled: "bg-red-50 text-red-700",
 };
 
 // The simple project detail every role opens from the calendar. The PM's

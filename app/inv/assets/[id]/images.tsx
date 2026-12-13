@@ -43,6 +43,7 @@ function PhotoZoom({ src }: { src: string }) {
 
       <dialog
         ref={dialog}
+        aria-label="Photo"
         onClick={(event) => {
           if (event.target === dialog.current) dialog.current?.close();
         }}
@@ -96,7 +97,7 @@ export default function AssetImages({
                   name="make_primary"
                   value={img.is_primary ? "0" : "1"}
                 />
-                <button className="font-medium text-muted hover:text-brand">
+                <button className="inline-flex min-h-6 items-center rounded px-1 font-medium text-muted hover:text-brand">
                   {img.is_primary ? "Unset" : "Set cover"}
                 </button>
               </form>
@@ -106,6 +107,7 @@ export default function AssetImages({
                   id: img.id,
                   asset_id: assetId,
                 }}
+                triggerLabel="Delete image"
                 trigger={
                   <TrashIcon />
                 }

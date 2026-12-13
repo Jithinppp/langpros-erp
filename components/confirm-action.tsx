@@ -25,7 +25,8 @@ export default function ConfirmAction({
   hidden: Record<string, string>;
   trigger: ReactNode;
   triggerClassName?: string;
-  triggerLabel?: string;
+  /** Accessible name for the trigger. Required: icon-only triggers have no text. */
+  triggerLabel: string;
   title: string;
   description: string;
   confirmLabel?: string;

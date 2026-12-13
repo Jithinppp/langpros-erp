@@ -66,6 +66,7 @@ export default function ModelEditor({
 
       <dialog
         ref={dialog}
+        aria-label="Model details"
         onClick={(event) => {
           if (event.target === dialog.current) dialog.current?.close();
         }}

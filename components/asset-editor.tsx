@@ -48,6 +48,7 @@ export default function AssetEditor({
 
       <dialog
         ref={dialog}
+        aria-label="Asset details"
         onClick={(event) => {
           if (event.target === dialog.current) dialog.current?.close();
         }}

@@ -36,6 +36,7 @@ export default function ContactRows({
               value={row.name}
               onChange={(event) => update(index, "name", event.target.value)}
               placeholder="Contact name"
+              aria-label="Contact name"
               maxLength={120}
               className="input flex-1"
             />
@@ -43,6 +44,7 @@ export default function ContactRows({
               value={row.phone}
               onChange={(event) => update(index, "phone", event.target.value)}
               placeholder="Phone"
+              aria-label="Phone"
               maxLength={60}
               className="input flex-1"
             />
@@ -51,6 +53,7 @@ export default function ContactRows({
                 value={row.role ?? ""}
                 onChange={(event) => update(index, "role", event.target.value)}
                 placeholder="Role (sales, tech…)"
+                aria-label="Role"
                 maxLength={80}
                 className="input flex-1"
               />

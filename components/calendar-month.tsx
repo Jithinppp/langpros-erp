@@ -6,6 +6,7 @@ import { isPmInv } from "@/lib/roles";
 import { companyDay, formatWhen } from "@/lib/when";
 import { monthGrid, coversDay } from "@/lib/calendar";
 import type { ProjectStatus } from "@/lib/types";
+import { STATUS_FALLBACK } from "@/lib/project-status";
 
 type ProjectRow = {
   id: string;
@@ -39,14 +40,6 @@ const MONTHS = [
 ];
 
 // Projects without a picked colour fall back to a status shade.
-const STATUS_FALLBACK: Record<ProjectStatus, string> = {
-  draft: "#9aa0b0",
-  confirmed: "#5b6ee1",
-  prep: "#e6a23c",
-  on_site: "#3aa76d",
-  completed: "#b3b8c4",
-  cancelled: "#e05252",
-};
 
 const dotColor = (project: { status: ProjectStatus; color: string | null }) =>
   project.color ?? STATUS_FALLBACK[project.status];

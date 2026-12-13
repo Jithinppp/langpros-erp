@@ -193,6 +193,7 @@ export default async function AssetDetailPage({
             <ConfirmAction
               action={deleteAsset}
               hidden={{ id: a.id }}
+              triggerLabel="Delete asset"
               trigger={
                 <TrashIcon />
               }

@@ -84,6 +84,7 @@ export default function LoginPage() {
               autoComplete="email"
               className="input"
               placeholder="you@company.com"
+              aria-label="Email"
             />
             <button
               type="submit"

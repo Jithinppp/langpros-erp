@@ -80,7 +80,7 @@ export default async function KitsPage() {
                     <Link
                       href={areaLink(`/inv/assets/${kit.id}`)}
                       aria-label={`Open ${kit.name ?? kit.asset_tag ?? "kit"}`}
-                      className="absolute inset-0 rounded-sm focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:ring-inset focus-visible:outline-none"
+                      className="absolute inset-0 rounded-sm focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-inset focus-visible:outline-none"
                     />
                     {kit.asset_tag ?? "—"}
                   </td>

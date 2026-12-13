@@ -3,6 +3,7 @@ import { createServerClient } from "@/lib/supabase/server";
 import { companyDay, companyDayPlus, formatWhen } from "@/lib/when";
 import { windowsOverlap } from "@/lib/schedule";
 import type { ProjectStatus } from "@/lib/types";
+import { STATUS_STYLES } from "@/lib/project-status";
 
 type ProjectRow = {
   id: string;
@@ -12,15 +13,6 @@ type ProjectRow = {
   load_in_date: string | null;
   load_out_date: string | null;
   clients: { name: string | null } | null;
-};
-
-const STATUS_STYLES: Record<ProjectStatus, string> = {
-  draft: "bg-page text-muted",
-  confirmed: "bg-brand-soft text-brand",
-  prep: "bg-amber-50 text-amber-700",
-  on_site: "bg-emerald-50 text-emerald-700",
-  completed: "bg-page text-muted",
-  cancelled: "bg-red-50 text-red-700",
 };
 
 const where = (project: ProjectRow) =>

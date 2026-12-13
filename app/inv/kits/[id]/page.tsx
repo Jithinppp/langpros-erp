@@ -91,6 +91,7 @@ export default async function KitDetailPage({
             <ConfirmAction
               action={dismantleKit}
               hidden={{ kit_id: k.id }}
+              triggerLabel="Dismantle kit"
               trigger="Dismantle"
               triggerClassName="btn-ghost"
               title={`Dismantle ${k.name ?? k.asset_tag}?`}
@@ -138,7 +139,7 @@ export default async function KitDetailPage({
                 <form action={removeFromKit}>
                   <input type="hidden" name="child_id" value={item.id} />
                   <input type="hidden" name="kit_id" value={k.id} />
-                  <button className="text-xs font-medium text-muted transition-colors hover:text-red-600">
+                  <button className="inline-flex min-h-6 items-center rounded px-1 text-xs font-medium text-muted transition-colors hover:text-red-600">
                     Remove
                   </button>
                 </form>

@@ -6,6 +6,7 @@ import { getProfile } from "@/lib/auth";
 import { isPmLike } from "@/lib/roles";
 import { formatWhen } from "@/lib/when";
 import type { ProjectStatus } from "@/lib/types";
+import { STATUS_FALLBACK, STATUS_STYLES } from "@/lib/project-status";
 import { PlusIcon } from "@/components/icons";
 import AreaLink from "@/components/area-link";
 
@@ -21,25 +22,7 @@ type ProjectRow = {
   clients: { name: string | null } | null;
 };
 
-const STATUS_STYLES: Record<ProjectStatus, string> = {
-  draft: "bg-page text-muted",
-  confirmed: "bg-brand-soft text-brand",
-  prep: "bg-amber-50 text-amber-700",
-  on_site: "bg-emerald-50 text-emerald-700",
-  completed: "bg-page text-muted",
-  cancelled: "bg-red-50 text-red-700",
-};
-
 const PAGE = 50;
-
-const STATUS_FALLBACK: Record<ProjectStatus, string> = {
-  draft: "#9aa0b0",
-  confirmed: "#5b6ee1",
-  prep: "#e6a23c",
-  on_site: "#3aa76d",
-  completed: "#b3b8c4",
-  cancelled: "#e05252",
-};
 
 export default async function ProjectsPage({
   searchParams,
@@ -119,6 +102,7 @@ export default async function ProjectsPage({
             name="q"
             defaultValue={q ?? ""}
             placeholder="Search job, event or client"
+            aria-label="Search projects"
             className="input w-64"
           />
           <button className="btn-ghost">Search</button>

@@ -97,6 +97,7 @@ export default async function DeviceDetailPage({
           <ConfirmAction
             action={setDeviceStatus}
             hidden={{ id: device.id, status: retired ? "available" : "retired" }}
+            triggerLabel={retired ? "Reinstate unit" : "Retire unit"}
             trigger={retired ? "Reinstate unit" : "Retire unit"}
             triggerClassName="btn-outline-danger"
             title={`${retired ? "Reinstate" : "Retire"} ${device.code}?`}

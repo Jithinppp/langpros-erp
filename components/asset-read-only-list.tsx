@@ -170,7 +170,7 @@ export default async function AssetReadOnlyList({
                       <Link
                         href={`${basePath}/${asset.id}`}
                         aria-label={`Open ${asset.name ?? asset.asset_tag ?? "asset"}`}
-                        className="absolute inset-0 rounded-sm focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:outline-none focus-visible:ring-inset"
+                        className="absolute inset-0 rounded-sm focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none focus-visible:ring-inset"
                       />
                       {asset.asset_tag ?? "—"}
                     </td>

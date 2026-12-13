@@ -30,7 +30,7 @@ export default function SearchBox({
         defaultValue={defaultValue}
         placeholder={placeholder}
         aria-label={label}
-        className={`w-full rounded-xl border border-line bg-white py-2 pr-3 pl-9 text-sm text-ink placeholder:text-muted focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none ${inputClassName}`.trim()}
+        className={`w-full rounded-xl border border-line bg-white py-2 pr-3 pl-9 text-sm text-ink placeholder:text-muted focus:border-brand ${inputClassName}`.trim()}
       />
       <svg
         viewBox="0 0 24 24"

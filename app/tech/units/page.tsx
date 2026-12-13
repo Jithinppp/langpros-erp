@@ -63,6 +63,7 @@ export default async function TechUnitsPage({
           <SearchBox
             action="/tech/units"
             placeholder="Search code or model"
+            aria-label="Search numbered units"
             label="Search units"
             defaultValue={q ?? ""}
             className="w-full sm:w-64"

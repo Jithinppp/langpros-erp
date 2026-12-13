@@ -99,7 +99,7 @@ async function CatTree({
             {node.code && (
               <span
                 className={`shrink-0 font-mono text-xs ${
-                  active ? "text-brand/70" : "text-muted"
+                  active ? "text-brand" : "text-muted"
                 }`}
               >
                 {node.code}
@@ -235,6 +235,7 @@ export default async function CatalogPage({
               <input
                 name="name"
                 placeholder="Name"
+                aria-label="Category name"
                 required
                 maxLength={80}
                 className="input"
@@ -242,6 +243,7 @@ export default async function CatalogPage({
               <input
                 name="code"
                 placeholder="Code (AUD)"
+                aria-label="Category code"
                 maxLength={12}
                 pattern="[A-Za-z0-9_-]*"
                 className="input w-32 shrink-0"
@@ -307,7 +309,9 @@ export default async function CatalogPage({
                     <th className="th">Weight</th>
                     <th className="th">Dimensions</th>
                     <th className="th">Replacement cost</th>
-                    <th className="th" />
+                    <th className="th">
+                      <span className="sr-only">Actions</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="row-divide">

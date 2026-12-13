@@ -619,6 +619,7 @@ export default async function GearSection({
                       <ConfirmAction
                         action={removeProjectLine}
                         hidden={{ id: line.id, project_id: project.id }}
+                        triggerLabel="Remove gear line"
                         trigger="Remove"
                         triggerClassName="btn-small"
                         toast="gear-removed"
