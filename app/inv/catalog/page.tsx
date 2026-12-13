@@ -13,6 +13,8 @@ import type { Category, Model } from "@/lib/types";
 import { formatMoney } from "@/lib/locale";
 import ConfirmAction from "@/components/confirm-action";
 import ModelEditor from "@/components/model-editor";
+import CategoryEditor from "@/components/category-editor";
+import { categoryOptions } from "@/lib/categories";
 import ModelFields from "@/components/model-fields";
 import { TrashIcon } from "@/components/icons";
 
@@ -119,6 +121,9 @@ async function CatTree({
             >
               +
             </Link>
+            <CategoryEditor
+              category={{ id: node.id, name: node.name, code: node.code }}
+            />
             <ConfirmAction
               action={deleteCategory}
               toast="removed"
@@ -188,6 +193,7 @@ export default async function CatalogPage({
       .range(from, to),
   );
   const tree = buildTree(categories);
+  const modelCategories = categoryOptions(categories);
   // Ignore an id that no longer exists (e.g. the category was just deleted).
   const category = categories.some((cat) => cat.id === categoryParam)
     ? categoryParam
@@ -339,7 +345,11 @@ export default async function CatalogPage({
                         {formatMoney(model.replacement_cost)}
                       </td>
                       <td className="td text-right whitespace-nowrap">
-                        <ModelEditor model={model} categoryId={category} />
+                        <ModelEditor
+                          model={model}
+                          categoryId={category}
+                          categories={modelCategories}
+                        />
                         <ConfirmAction
                           action={deleteModel}
                           toast="removed"

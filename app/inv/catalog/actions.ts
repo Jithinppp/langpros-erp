@@ -8,6 +8,7 @@ import { logServerError } from "@/lib/errors";
 import { areaPath } from "@/lib/area.server";
 
 export type ModelFormState = { error?: string } | undefined;
+export type CategoryFormState = { error?: string } | undefined;
 
 async function fail(message: string, path = "/inv/catalog"): Promise<never> {
   redirect(await areaPath(`${path}?error=${encodeURIComponent(message)}`));
@@ -37,6 +38,35 @@ export async function createCategory(formData: FormData) {
     throw e;
   }
   redirect(await areaPath(`/inv/catalog?ok=${encodeURIComponent(`Category saved · ${name}`)}`));
+}
+
+export async function updateCategory(
+  _prev: CategoryFormState,
+  formData: FormData,
+): Promise<CategoryFormState> {
+  const supabase = await createServerClient();
+  const id = text(formData, "id");
+  if (!id) return { error: "Missing category." };
+  try {
+    const name = requiredText(formData, "name", "Category name", 80);
+    const code = text(formData, "code", 12);
+    if (code && !/^[A-Za-z0-9_-]+$/.test(code)) {
+      throw new ValidationError("Code can only contain letters, numbers, - or _.");
+    }
+    const { error } = await supabase
+      .from("categories")
+      .update({ name, code })
+      .eq("id", id);
+    if (error) {
+      logServerError("catalog.updateCategory", error);
+      return { error: "Could not save the category." };
+    }
+  } catch (e) {
+    if (e instanceof ValidationError) return { error: e.message };
+    throw e;
+  }
+  revalidatePath("/inv/catalog");
+  return {};
 }
 
 export async function deleteCategory(
@@ -110,9 +140,11 @@ export async function updateModel(
   if (!id) return { error: "Missing model id." };
   try {
     const name = requiredText(formData, "name", "Model name", 120);
+    const categoryId = text(formData, "category_id");
     const { error } = await supabase
       .from("models")
       .update({
+        ...(categoryId ? { category_id: categoryId } : {}),
         name,
         make: text(formData, "make", 80),
         description: text(formData, "description", 500),

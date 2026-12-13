@@ -5,13 +5,37 @@ import type { Model } from "@/lib/types";
 export default function ModelFields({
   model,
   layout = "grid",
+  categories,
+  categoryId,
 }: {
   model: Model | null;
   layout?: "grid" | "stack";
+  /** Pass to let the model move between categories (edit only). */
+  categories?: { id: string; path: string }[];
+  categoryId?: string | null;
 }) {
   return (
     <>
       <div className={layout === "grid" ? "form-grid" : "flex flex-col gap-4"}>
+        {categories && categories.length > 0 && (
+          <label className="sm:col-span-2">
+            <span className="label">Category</span>
+            <select
+              name="category_id"
+              defaultValue={categoryId ?? model?.category_id ?? ""}
+              className="input select"
+            >
+              {categories.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.path}
+                </option>
+              ))}
+            </select>
+            <p className="mt-0.5 text-xs text-muted">
+              Changing the category changes the tag prefix for new units.
+            </p>
+          </label>
+        )}
         <label>
           <span className="label">Name</span>
           <input

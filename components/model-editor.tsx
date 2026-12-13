@@ -12,9 +12,11 @@ import type { Model } from "@/lib/types";
 export default function ModelEditor({
   model,
   categoryId,
+  categories,
 }: {
   model: Model;
   categoryId: string;
+  categories: { id: string; path: string }[];
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const router = useRouter();
@@ -77,10 +79,14 @@ export default function ModelEditor({
             Edit {model.name}
           </h2>
           <input type="hidden" name="id" value={model.id} />
-          <input type="hidden" name="category_id" value={categoryId} />
 
           <div className="form-stack mt-4">
-            <ModelFields model={model} layout="stack" />
+            <ModelFields
+              model={model}
+              layout="stack"
+              categoryId={categoryId}
+              categories={categories}
+            />
           </div>
 
           {state?.error && (
