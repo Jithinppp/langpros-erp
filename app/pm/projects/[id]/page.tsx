@@ -393,7 +393,13 @@ export default async function ProjectDetailPage({
 
       {isPM && !frozen && (
         <section className="card">
-          <h2 className="card-title mb-3">Edit details</h2>
+          <details className="group">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-md [&::-webkit-details-marker]:hidden">
+              <span className="card-title">Edit details</span>
+              <span className="link-quiet group-open:hidden">Edit</span>
+              <span className="link-quiet hidden group-open:inline">Close</span>
+            </summary>
+            <div className="mt-4">
           <ProjectDetailsForm
             project={{
               id: project.id,
@@ -414,6 +420,8 @@ export default async function ProjectDetailPage({
             clients={clients ?? []}
             venues={venues ?? []}
           />
+            </div>
+          </details>
         </section>
       )}
 

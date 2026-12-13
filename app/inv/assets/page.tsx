@@ -1,3 +1,4 @@
+import EmptyState from "@/components/empty-state";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
@@ -56,6 +57,7 @@ export default async function AssetsPage({
     q?: string;
     category?: string;
     model?: string;
+    page?: string;
   }>;
 }) {
   const {
@@ -66,9 +68,11 @@ export default async function AssetsPage({
     q,
     category: categoryParam,
     model: modelParam,
+    page: pageParam,
   } = await searchParams;
   const area = await areaBase();
   const areaLink = (path: string) => areaHref(path, area);
+  const pageNumber = Math.max(1, Math.floor(Number(pageParam)) || 1);
   const supabase = await createServerClient();
 
   const low = lowParam === "1";
@@ -122,6 +126,10 @@ export default async function AssetsPage({
   const hasFilters = Boolean(
     q?.trim() || kind || status || low || location || category || model,
   );
+  const pageHref = (page: number) => {
+    const base = assetFiltersHref({ ...filter, page: undefined } as AssetFilters);
+    return areaLink(`${base}${base.includes("?") ? "&" : "?"}page=${page}`);
+  };
 
   let query = supabase
     .from("assets")
@@ -187,11 +195,23 @@ export default async function AssetsPage({
     query = query.is("parent_kit_id", null);
   }
 
-  const { data } = await fetchAllRows<AssetRow>((from, to) =>
-    query.range(from, to),
-  );
-  let rows = data;
-  if (low) rows = rows.filter(isLowStock);
+  // One page of rows. The low-stock filter compares two columns, which
+  // PostgREST cannot express, so that view keeps the full scan.
+  const PAGE = 50;
+  let rows: AssetRow[];
+  let hasMore = false;
+  if (low) {
+    const { data } = await fetchAllRows<AssetRow>((from, to) =>
+      query.range(from, to),
+    );
+    rows = data.filter(isLowStock);
+  } else {
+    const from = (pageNumber - 1) * PAGE;
+    const { data } = await query.range(from, from + PAGE);
+    const pageRows = (data ?? []) as unknown as AssetRow[];
+    rows = pageRows.slice(0, PAGE);
+    hasMore = pageRows.length > PAGE;
+  }
 
   // A hit inside a kit is shown as its kit, not as a loose item.
   const matchedIn = new Map<string, string>();
@@ -247,6 +267,7 @@ export default async function AssetsPage({
           {rows.length} {low ? "low-stock " : ""}
           {rows.length === 1 ? "item" : "items"}
           {q ? ` matching “${q}”` : ""}
+          {!low && pageNumber > 1 ? ` · page ${pageNumber}` : ""}
         </p>
       </div>
 
@@ -329,34 +350,62 @@ export default async function AssetsPage({
               ))}
               {rows.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-4 py-10 text-center">
-                    <p className="text-sm font-medium text-ink">
-                      {hasFilters ? "Nothing matches these filters" : "No assets yet"}
-                    </p>
-                    <p className="muted mt-1">
-                      {hasFilters ? (
-                        <>
-                          Try a different search or{" "}
-                          <Link href={areaLink("/inv/assets")} className="text-brand">
-                            clear the filters
+                  <td colSpan={7} className="p-0">
+                    <EmptyState
+                      title={
+                        hasFilters
+                          ? "Nothing matches these filters"
+                          : "No assets yet"
+                      }
+                      hint={
+                        hasFilters
+                          ? "Try a different search."
+                          : "Add an asset to get started."
+                      }
+                      action={
+                        hasFilters ? (
+                          <Link
+                            href={areaLink("/inv/assets")}
+                            className="btn-small"
+                          >
+                            Clear filters
                           </Link>
-                          .
-                        </>
-                      ) : (
-                        <>
-                          <Link href={areaLink("/inv/assets/new")} className="text-brand">
+                        ) : (
+                          <Link
+                            href={areaLink("/inv/assets/new")}
+                            className="btn-small"
+                          >
                             Add an asset
-                          </Link>{" "}
-                          to get started.
-                        </>
-                      )}
-                    </p>
+                          </Link>
+                        )
+                      }
+                    />
                   </td>
                 </tr>
               )}
             </tbody>
           </table>
         </div>
+
+        {!low && (pageNumber > 1 || hasMore) && (
+          <div className="flex items-center justify-between gap-3 border-t border-line px-5 py-3 sm:px-6">
+            {pageNumber > 1 ? (
+              <Link href={pageHref(pageNumber - 1)} className="btn-small">
+                Previous
+              </Link>
+            ) : (
+              <span />
+            )}
+            <span className="muted">Page {pageNumber}</span>
+            {hasMore ? (
+              <Link href={pageHref(pageNumber + 1)} className="btn-small">
+                Next
+              </Link>
+            ) : (
+              <span />
+            )}
+          </div>
+        )}
       </section>
     </div>
   );

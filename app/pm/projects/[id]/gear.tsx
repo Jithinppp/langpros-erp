@@ -1,3 +1,4 @@
+import EmptyState from "@/components/empty-state";
 import { createServerClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import ConfirmAction from "@/components/confirm-action";
@@ -525,7 +526,10 @@ export default async function GearSection({
         </div>
 
         {lines.length === 0 ? (
-          <p className="muted">Nothing on the gear list yet.</p>
+          <EmptyState
+            title="Nothing on the gear list yet"
+            hint="Add gear from the catalog below."
+          />
         ) : (
           <ul className="row-divide">
             {lines.map((line) => {
@@ -659,11 +663,13 @@ export default async function GearSection({
 
           <div className="mt-4 space-y-2">
             {assetHits.length === 0 && modelHits.length === 0 && (
-              <p className="muted">
-                {cat || kindFilter || cleanQ
-                  ? "Nothing matches those filters."
-                  : "Browse or filter to add gear."}
-              </p>
+              <EmptyState
+                title={
+                  cat || kindFilter || cleanQ
+                    ? "Nothing matches those filters"
+                    : "Browse or filter to add gear"
+                }
+              />
             )}
 
             {assetHits

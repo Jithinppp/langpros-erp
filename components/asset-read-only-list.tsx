@@ -1,3 +1,4 @@
+import EmptyState from "@/components/empty-state";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
@@ -146,7 +147,10 @@ export default async function AssetReadOnlyList({
         </div>
 
         {rows.length === 0 ? (
-          <p className="muted px-6 pb-6">Nothing matches.</p>
+          <EmptyState
+            title="Nothing matches"
+            hint="Try a different search or clear the filters."
+          />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-sm">

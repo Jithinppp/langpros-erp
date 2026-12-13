@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 function Icon({ children }: { children: ReactNode }) {
   return (
@@ -214,6 +214,10 @@ export default function Nav({
   variant?: "sidebar" | "mobile";
 }) {
   const pathname = usePathname();
+  const activeRef = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    activeRef.current?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [pathname]);
 
   const link = (navItem: NavItem) => {
     const active = navItem.isActive
@@ -222,8 +226,9 @@ export default function Nav({
     return (
       <Link
         key={navItem.href}
+        ref={active && variant === "mobile" ? activeRef : undefined}
         href={navItem.href}
-        className={`flex h-9 shrink-0 items-center gap-2.5 rounded-md px-2 text-[13px] font-medium transition-colors ${
+        className={`flex ${variant === "mobile" ? "h-11" : "h-9"} shrink-0 items-center gap-2.5 rounded-md px-2 text-[13px] font-medium transition-colors ${
           active ? "bg-brand-soft text-brand" : "text-ink hover:bg-page"
         }`}
       >

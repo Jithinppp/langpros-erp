@@ -56,6 +56,17 @@ export default function AssetFilterBar({
   const areaLink = useAreaHref();
   const router = useRouter();
   const [filters, setFilters] = useState(initial);
+  // Start open when the URL already carries an advanced filter, so the
+  // active filter is never hidden.
+  const [showMore, setShowMore] = useState(
+    Boolean(
+      initial.kind ||
+        initial.category ||
+        initial.model ||
+        initial.location ||
+        initial.low,
+    ),
+  );
   const hasFilters = Boolean(
     filters.q?.trim() ||
       filters.kind ||
@@ -103,6 +114,8 @@ export default function AssetFilterBar({
         ))}
       </select>
 
+      {showMore && (
+        <>
       <select
         aria-label="Filter by type"
         value={filters.low ? "" : (filters.kind ?? "")}
@@ -181,6 +194,8 @@ export default function AssetFilterBar({
           </option>
         ))}
       </select>
+        </>
+      )}
 
       <div className="col-span-2 flex min-w-0 flex-1 items-center gap-2">
         <SearchBox
@@ -214,6 +229,15 @@ export default function AssetFilterBar({
           </Link>
         )}
       </div>
+
+      <button
+        type="button"
+        onClick={() => setShowMore((open) => !open)}
+        aria-expanded={showMore}
+        className="btn-small col-span-2 sm:col-auto"
+      >
+        {showMore ? "Fewer filters" : "More filters"}
+      </button>
     </div>
   );
 }

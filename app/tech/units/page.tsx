@@ -1,3 +1,4 @@
+import EmptyState from "@/components/empty-state";
 import Link from "next/link";
 import { createServerClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
@@ -63,7 +64,6 @@ export default async function TechUnitsPage({
           <SearchBox
             action="/tech/units"
             placeholder="Search code or model"
-            aria-label="Search numbered units"
             label="Search units"
             defaultValue={q ?? ""}
             className="w-full sm:w-64"
@@ -71,7 +71,10 @@ export default async function TechUnitsPage({
         </div>
 
         {rows.length === 0 ? (
-          <p className="muted px-6 pb-6">Nothing matches.</p>
+          <EmptyState
+            title="Nothing matches"
+            hint="Try a different search or clear the filters."
+          />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[560px] text-sm">
