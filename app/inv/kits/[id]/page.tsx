@@ -178,7 +178,7 @@ export default async function KitDetailPage({
                       type="checkbox"
                       name="child_id"
                       value={item.id}
-                      className="h-4 w-4 rounded border-[#9497a9] text-brand focus:ring-brand"
+                      className="h-4 w-4 rounded border-line-strong text-brand focus:ring-brand"
                     />
                     <span className="font-mono text-xs text-muted">
                       {item.asset_tag}

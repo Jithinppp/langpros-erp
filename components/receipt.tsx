@@ -184,7 +184,7 @@ export default function ReceiptBanner() {
       />
       <span
         aria-hidden="true"
-        className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white ${danger ? "bg-[#D92D20]" : "bg-[#149E61]"}`}
+        className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white ${danger ? "bg-negative" : "bg-positive"}`}
       >
         <ToastIcon icon={icon} />
       </span>

@@ -13,7 +13,7 @@ export const STATUS_STYLES: Record<ProjectStatus, string> = {
 
 export const STATUS_FALLBACK: Record<ProjectStatus, string> = {
   draft: "#6b7280",
-  confirmed: "#5b6ee1",
+  confirmed: "#005cff",
   prep: "#b45309",
   on_site: "#15803d",
   completed: "#4b5563",

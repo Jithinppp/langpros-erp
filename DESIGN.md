@@ -6,32 +6,36 @@ that keep it coherent.
 
 ## 1. Look
 
-Quiet neutral surfaces, hairline structure, one small accent. The page is a
-cool off-white canvas; content sits on white cards with 16px corners, a 1px
-`#ECECF2` edge and an almost invisible lift. Most of the page is white and
-off-white; purple appears in small areas only — one primary button, the active
-nav item, the active filter, links on hover.
+Neutral surfaces, hairline structure, one small accent. The page is a cool
+grey canvas (Metal); content sits on white cards with 16px corners, a 1px
+Cinza edge and an almost invisible lift. Azul appears in small areas only —
+one primary button, the active nav item, the active filter, links on hover.
+Carbon carries all text.
 
 Reference: `asharibook.vercel.app` design system (PikSpec extraction), adopted
-2026-11-15. Structure comes from thin lines and space, not from shadows, colour
+2026-11-15. Palette replaced 2026-12-13 with Carbon / Azul / Metal / Cinza /
+Onix. Structure comes from thin lines and space, not from shadows, colour
 bands or decorative fills.
 
 ## 2. Tokens
 
 | Token | Value | Role |
 |---|---|---|
-| `--color-page` | `#F7F7FA` | Canvas, table head, chips |
-| `--color-line` | `#ECECF2` | Borders, dividers, control edges |
-| `--color-soft` | `#ECECF2` | Legacy alias of the line/surface grey |
-| `--color-ink` | `#101114` | Text, headings |
-| `--color-muted` | `#686B82` | Secondary text, labels, icons (5.2:1 on white) |
-| `--color-brand` | `#7132F5` | Primary button, active nav/filter, focus |
-| `--color-brand-dark` | `#5B1ECF` | Primary hover |
-| `--color-brand-soft` | `#F1ECFF` | Active nav fill, avatar fill |
+| `--color-page` | `#E6E6ED` (Metal) | Canvas, table head, chips |
+| `--color-line` | `#DCDCDE` (Cinza) | Card edges, dividers |
+| `--color-line-strong` | `#8E8B85` | Input and control edges (3.4:1) |
+| `--color-soft` | `#DCDCDE` | Legacy alias of the line/surface grey |
+| `--color-ink` | `#343434` (Carbon) | Text, headings |
+| `--color-muted` | `#605D58` | Secondary text, labels, icons (5.3:1 on Metal, 6.6:1 on white) |
+| `--color-onix` | `#A8A5A0` (Onix) | Disabled / decorative only, never text |
+| `--color-brand` | `#005CFF` (Azul) | Primary button, active nav/filter, focus |
+| `--color-brand-dark` | `#0046C7` | Primary hover |
+| `--color-brand-soft` | `#E8F0FF` | Active nav fill, avatar fill |
 
-Semantic: positive `#149E61`, negative `#D92D20`, warning `#B45309`.
+Semantic: positive `#15803D`, negative `#D92D20`, warning `#B45309`.
 
-Do not use `#9497A9` for text — it is 2.9:1 on white. It is a border/icon grey.
+Onix `#A8A5A0` is 2.4:1 on white — borders, disabled states and charts only,
+never body text. Control edges use `--color-line-strong` so they clear 3:1.
 
 ## 3. Type
 
@@ -44,7 +48,7 @@ One family: Google Sans (400/500/600), loaded via `next/font` as
 - Label: 13/19.5 medium
 - Section label: 11/16 semibold, uppercase, tracking 0.10em, `muted`
 - Table head: 12/16 medium, uppercase, tracking 0.06em, `muted`
-- Small link: 13 medium, underlined, `muted`, purple on hover
+- Small link: 13 medium, underlined, `muted`, azul on hover
 
 ## 4. Shape and elevation
 
@@ -59,7 +63,7 @@ One family: Google Sans (400/500/600), loaded via `next/font` as
 
 `.card` (padded surface), `.card-flush` (full-bleed table surface), `.tile`
 (stat cell), `.page-title`, `.card-title`, `.section-label`, `.label`, `.input`,
-`.btn-primary` (purple), `.btn-ghost` / `.btn-small` (translucent grey fill, ink
+`.btn-primary` (azul), `.btn-ghost` / `.btn-small` (translucent grey fill, ink
 text), `.btn-danger` (red, confirm-only), `.pill` / `.pill-active`, `.th`, `.td`,
 `.badge`, `.link-quiet`, `.row-divide`.
 
@@ -70,21 +74,21 @@ cancel, Escape and backdrop close).
 ## 6. Shell
 
 - Sidebar 248px, white, hairline right edge; 36px nav rows at 13px (44px in
-  the mobile strip), active row = `#F1ECFF` fill with purple text and icon.
+  the mobile strip), active row = `#E8F0FF` fill with azul text and icon.
 - Top bar: white, hairline bottom, sticky; search is a 12px-radius field.
 - Content: `max-w-6xl`, 16–32px gutters.
 
 ## 7. Rules
 
-- Purple is an accent, not a surface: small fills only. Large purple areas are
+- Azul is an accent, not a surface: small fills only. Large azul areas are
   a regression.
 - Structure from 1px lines and space; no colour bands, no grey page sections,
   no heavy shadows.
 - One primary action per view; everything else uses the translucent grey fill.
 - Every text colour clears 4.5:1 on its background; icons may use 3:1.
-- Focus is always visible: 2px purple outline, 2px offset.
+- Focus is always visible: 2px azul outline, 2px offset.
 - Status colour stays semantic: available = green, checked out / in kit =
-  purple, repair = amber, retired = muted grey.
+  azul, repair = amber, retired = muted grey.
 
 ## 8. Anti-slop
 
@@ -98,7 +102,7 @@ belong here; reject them in review.
   date). Never use it to group words in a heading.
 - **One eyebrow per page.** `.section-label` names the area ("Inventory",
   "Projects") and never restates the page title.
-- **No cream, beige or warm-paper backgrounds.** The canvas is `#F7F7FA`.
+- **No cream, beige or warm-paper backgrounds.** The canvas is `#E6E6ED` (Metal).
 - **No italic emphasis.** Italics are only for a quoted note or an aside, never
   for one word in a heading.
 - **No sparkle, wand or "AI" icons.** Success is a check, danger is `!`.

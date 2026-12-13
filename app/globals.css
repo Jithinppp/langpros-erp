@@ -1,15 +1,21 @@
 @import "tailwindcss";
 
 @theme {
-  --color-brand: #7132f5;
-  --color-brand-dark: #5b1ecf;
-  --color-brand-soft: #f1ecff;
-  --color-ink: #101114;
-  --color-page: #f7f7fa;
-  --color-line: #ececf2;
-  --color-soft: #ececf2;
-  --color-muted: #686b82;
-  --color-positive: #149e61;
+  /* Carbon / Azul / Metal / Cinza / Onix. Muted is a darker Onix so text
+     clears 4.5:1 on both the Metal canvas and white cards. */
+  --color-brand: #005cff;
+  --color-brand-dark: #0046c7;
+  --color-brand-soft: #e8f0ff;
+  --color-ink: #343434;
+  --color-page: #e6e6ed;
+  --color-line: #dcdcde;
+  --color-line-strong: #8e8b85;
+  --color-soft: #dcdcde;
+  --color-muted: #605d58;
+  --color-onix: #a8a5a0;
+
+  /* Semantic states: standard accessible green / red / amber. */
+  --color-positive: #15803d;
   --color-negative: #d92d20;
   --color-negative-dark: #b42318;
   --color-warning: #b45309;
@@ -76,7 +82,7 @@ body {
   }
 
   .input {
-    @apply block min-h-11 w-full rounded-xl border border-line bg-white px-3.5 py-2 text-sm text-ink caret-brand placeholder:text-muted focus:border-brand disabled:bg-page disabled:text-muted;
+    @apply block min-h-11 w-full rounded-xl border border-line-strong bg-white px-3.5 py-2 text-sm text-ink caret-brand placeholder:text-muted focus:border-brand disabled:bg-page disabled:text-muted;
   }
 
   /* Native select arrows sit too close to the edge; draw our own chevron so
@@ -84,7 +90,7 @@ body {
   .select {
     appearance: none;
     padding-right: 2.25rem;
-    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23686B82' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23605D58' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 0.75rem center;
     background-size: 1rem 1rem;
@@ -95,7 +101,7 @@ body {
   }
 
   .btn-ghost {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[rgba(148,151,169,0.11)] px-4 text-sm leading-5 font-medium text-ink transition-colors hover:bg-[rgba(148,151,169,0.18)] disabled:opacity-50;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[rgba(168,165,160,0.16)] px-4 text-sm leading-5 font-medium text-ink transition-colors hover:bg-[rgba(168,165,160,0.24)] disabled:opacity-50;
   }
 
   .btn-danger {
@@ -107,11 +113,11 @@ body {
   }
 
   .btn-small {
-    @apply inline-flex min-h-9 items-center justify-center gap-1.5 rounded-[10px] bg-[rgba(148,151,169,0.11)] px-3 text-[13px] leading-[19.5px] font-medium text-ink transition-colors hover:bg-[rgba(148,151,169,0.18)] disabled:opacity-50;
+    @apply inline-flex min-h-9 items-center justify-center gap-1.5 rounded-[10px] bg-[rgba(168,165,160,0.16)] px-3 text-[13px] leading-[19.5px] font-medium text-ink transition-colors hover:bg-[rgba(168,165,160,0.24)] disabled:opacity-50;
   }
 
   .pill {
-    @apply inline-flex min-h-8 items-center rounded-[10px] bg-[rgba(148,151,169,0.11)] px-3 text-[13px] font-medium text-ink transition-colors hover:bg-[rgba(148,151,169,0.18)];
+    @apply inline-flex min-h-8 items-center rounded-[10px] bg-[rgba(168,165,160,0.16)] px-3 text-[13px] font-medium text-ink transition-colors hover:bg-[rgba(168,165,160,0.24)];
   }
 
   .pill-active {
@@ -131,7 +137,7 @@ body {
   }
 
   .link-quiet {
-    @apply text-[13px] font-medium text-muted underline decoration-[#d5d5e2] underline-offset-[3px] transition-colors hover:text-brand hover:decoration-brand;
+    @apply text-[13px] font-medium text-muted underline decoration-[#c9c6c0] underline-offset-[3px] transition-colors hover:text-brand hover:decoration-brand;
   }
 
   .row-divide {
