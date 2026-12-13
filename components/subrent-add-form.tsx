@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { pushGearReceipt } from "@/components/receipt";
 import { addProjectLine, type FormState } from "@/app/pm/actions";
@@ -35,6 +35,8 @@ export default function SubrentAddForm({
 }) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = items.find((item) => item.id === selectedId) ?? null;
   const [state, formAction, pending] = useActionState<FormState, FormData>(
     addProjectLine,
     undefined,
@@ -74,6 +76,7 @@ export default function SubrentAddForm({
                   name="subrent_item_id"
                   value={item.id}
                   required
+                  onChange={() => setSelectedId(item.id)}
                   className="mt-1 accent-brand"
                 />
                 <span className="min-w-0 flex-1">
@@ -103,11 +106,16 @@ export default function SubrentAddForm({
             name="quantity"
             type="number"
             min={1}
-            max={10000}
+            max={selected?.quantity ?? undefined}
             defaultValue={1}
             required
             className="input"
           />
+          {selected && (
+            <p className="mt-0.5 text-xs text-muted">
+              {selected.quantity} rented in — no more can go on a project.
+            </p>
+          )}
         </label>
         <label>
           <span className="label">Notes</span>

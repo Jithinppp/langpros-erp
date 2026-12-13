@@ -13,6 +13,7 @@ import { companyDay, formatDate } from "@/lib/when";
 import { areaPath } from "@/lib/area.server";
 import { isPmLike } from "@/lib/roles";
 import { logServerError, friendlyDbError } from "@/lib/errors";
+import { subrentLimitError } from "@/lib/subrent";
 import { text, dateTime, ValidationError } from "@/lib/validate";
 import {
   clientFormSchema,
@@ -727,15 +728,17 @@ export async function addProjectLine(
   // A sub-rented line is picked from the sub-rent inventory by its row id;
   // the model and supplier come from that row so the two can never drift.
   const subrentItemId = text(formData, "subrent_item_id", 36);
+  let subrentAvailable: number | null = null;
   if (subrent && subrentItemId) {
     const { data: subrentItem } = await supabase
       .from("subrent_inventory")
-      .select("model_id, supplier_id")
+      .select("model_id, supplier_id, quantity")
       .eq("id", subrentItemId)
       .maybeSingle();
     if (!subrentItem) return { error: "That sub-rented item was not found." };
     modelId = subrentItem.model_id;
     supplierId = subrentItem.supplier_id;
+    subrentAvailable = subrentItem.quantity ?? 0;
   }
 
   if (!projectId) return { error: "Missing project." };
@@ -749,6 +752,12 @@ export async function addProjectLine(
     }),
   );
   if (lineIssue) return { error: lineIssue.error };
+
+  // Never promise more sub-rented gear than was actually rented in.
+  if (subrent && subrentAvailable !== null) {
+    const limit = subrentLimitError(quantity, subrentAvailable);
+    if (limit) return { error: limit };
+  }
 
   const { data: project } = await supabase
     .from("projects")
@@ -941,7 +950,7 @@ export async function updateProjectLine(
 
   const { data: line } = await supabase
     .from("project_items")
-    .select("id, asset_id, model_id, subrent, quantity")
+    .select("id, asset_id, model_id, supplier_id, subrent, quantity")
     .eq("id", id)
     .eq("project_id", projectId)
     .maybeSingle();
@@ -967,6 +976,27 @@ export async function updateProjectLine(
   }
 
   const notes = text(formData, "notes", 200);
+
+  // A sub-rented line cannot be raised past what is rented in. The row has
+  // no link to its inventory item, so match on model + supplier.
+  // shortcut: model + supplier is not unique; add subrent_item_id to
+  // project_items if two rentals can share both.
+  if (line.subrent && line.model_id && quantity !== line.quantity) {
+    let query = supabase
+      .from("subrent_inventory")
+      .select("quantity")
+      .eq("model_id", line.model_id);
+    query = line.supplier_id
+      ? query.eq("supplier_id", line.supplier_id)
+      : query.is("supplier_id", null);
+    const { data: rented } = await query;
+    const available = Math.max(
+      0,
+      ...(rented ?? []).map((row) => row.quantity ?? 0),
+    );
+    const limit = subrentLimitError(quantity, available);
+    if (limit) return { field: "quantity", error: limit };
+  }
 
   if (line.asset_id && !line.subrent) {
     const { data: asset } = await supabase

@@ -159,6 +159,7 @@ export default async function SubrentPage({
                     }
                     detail={
                       <DetailGrid
+                        columns={2}
                         rows={[
                           {
                             label: "Model",
