@@ -51,11 +51,12 @@ export default function CategoryFields({
           <input
             name="code"
             value={code}
-            onChange={(event) => setCode(event.target.value.toUpperCase())}
+            onChange={(event) => setCode(event.target.value)}
+            onBlur={() => setCode((current) => current.toUpperCase())}
             maxLength={12}
             pattern="[A-Za-z0-9_-]*"
             placeholder="e.g. AUD"
-            className="input"
+            className="input uppercase"
           />
           <button
             type="button"
