@@ -35,8 +35,9 @@ async function categoryCodeTaken(
 
 export async function createCategory(formData: FormData) {
   const supabase = await createServerClient();
+  let name = "";
   try {
-    const name = requiredText(formData, "name", "Category name", 80);
+    name = requiredText(formData, "name", "Category name", 80);
     const code = text(formData, "code", 12);
     if (code && !/^[A-Za-z0-9_-]+$/.test(code)) {
       throw new ValidationError("Code can only contain letters, numbers, - or _.");
@@ -119,8 +120,9 @@ export async function createModel(formData: FormData) {
   const supabase = await createServerClient();
   const categoryId = text(formData, "category_id");
   if (!categoryId) return fail("Pick a category first.");
+  let name = "";
   try {
-    const name = requiredText(formData, "name", "Model name", 120);
+    name = requiredText(formData, "name", "Model name", 120);
     const { error } = await supabase.from("models").insert({
       category_id: categoryId,
       name,
