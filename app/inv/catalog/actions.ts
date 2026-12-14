@@ -195,6 +195,26 @@ export async function updateModel(
   return {};
 }
 
+export async function deleteModels(
+  formData: FormData,
+): Promise<{ error?: string; receipt?: string }> {
+  const supabase = await createServerClient();
+  const ids = (formData.get("ids")?.toString() ?? "")
+    .split(",")
+    .map((id) => id.trim())
+    .filter(Boolean);
+  if (ids.length === 0) return { error: "Select at least one model." };
+  const { error } = await supabase.from("models").delete().in("id", ids);
+  if (error) {
+    logServerError("catalog.deleteModels", error);
+    return {
+      error: "Could not delete the selected models. Assets may still use them.",
+    };
+  }
+  revalidatePath("/inv/catalog");
+  return { receipt: `${ids.length} model${ids.length === 1 ? "" : "s"}` };
+}
+
 export async function deleteModel(
   formData: FormData,
 ): Promise<{ error?: string; receipt?: string }> {

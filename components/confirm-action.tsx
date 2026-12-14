@@ -19,6 +19,7 @@ export default function ConfirmAction({
   confirmLabel = "Delete",
   danger = true,
   toast,
+  refreshHref,
   children,
 }: {
   action: (formData: FormData) => void | Promise<void | Result>;
@@ -33,6 +34,8 @@ export default function ConfirmAction({
   danger?: boolean;
   /** Show this toast with the action's returned item name, without a redirect. */
   toast?: "gear-removed" | "tech-removed" | "removed";
+  /** Navigate here before refreshing, e.g. to keep ?category= after a delete. */
+  refreshHref?: string;
   children?: ReactNode;
 }) {
   const router = useRouter();
@@ -60,6 +63,7 @@ export default function ConfirmAction({
     }
     close();
     pushNamedReceipt(toast, result?.receipt ?? "");
+    if (refreshHref) router.replace(refreshHref);
     router.refresh();
   };
 

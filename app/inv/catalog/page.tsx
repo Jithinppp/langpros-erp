@@ -7,16 +7,14 @@ import {
   createCategory,
   deleteCategory,
   createModel,
-  deleteModel,
 } from "./actions";
 import type { Category, Model } from "@/lib/types";
-import { formatMoney } from "@/lib/locale";
 import ConfirmAction from "@/components/confirm-action";
-import ModelEditor from "@/components/model-editor";
 import CategoryEditor from "@/components/category-editor";
 import CategoryFields from "@/components/category-fields";
 import { categoryOptions } from "@/lib/categories";
 import ModelFields from "@/components/model-fields";
+import ModelTable from "@/components/model-table";
 import { TrashIcon } from "@/components/icons";
 
 type CatNode = Category & { children: CatNode[] };
@@ -323,66 +321,11 @@ export default async function CatalogPage({
           {models.length === 0 ? (
             <p className="muted py-2">No models in this category yet.</p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[640px] text-sm">
-                <thead className="border-b border-line">
-                  <tr>
-                    <th className="th">Model</th>
-                    <th className="th">Make</th>
-                    <th className="th">Weight</th>
-                    <th className="th">Dimensions</th>
-                    <th className="th">Replacement cost</th>
-                    <th className="th">
-                      <span className="sr-only">Actions</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="row-divide">
-                  {models.map((model) => (
-                    <tr
-                      key={model.id}
-                      className="transition-colors hover:bg-soft/70"
-                    >
-                      <td className="td font-medium text-ink">
-                        {model.name}
-                        {model.is_numbered && (
-                          <span className="badge ml-2 bg-page text-muted">
-                            numbered
-                          </span>
-                        )}
-                      </td>
-                      <td className="td">{model.make ?? "—"}</td>
-                      <td className="td">
-                        {model.weight_kg != null ? `${model.weight_kg} kg` : "—"}
-                      </td>
-                      <td className="td">{model.dimensions ?? "—"}</td>
-                      <td className="td">
-                        {formatMoney(model.replacement_cost)}
-                      </td>
-                      <td className="td text-right whitespace-nowrap">
-                        <ModelEditor
-                          model={model}
-                          categoryId={category}
-                          categories={modelCategories}
-                        />
-                        <ConfirmAction
-                          action={deleteModel}
-                          toast="removed"
-                          hidden={{ id: model.id, category_id: category }}
-                          trigger={
-                            <TrashIcon />
-                          }
-                          triggerClassName="ml-1 inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-negative-soft hover:text-negative"
-                          triggerLabel="Delete model"
-                          title={`Delete ${model.name ?? "this model"}?`}
-                          description="Removes the model from the catalog. Assets still assigned to it block the delete."
-                        />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <ModelTable
+              models={models}
+              category={category}
+              categories={modelCategories}
+            />
           )}
         </section>
       )}
