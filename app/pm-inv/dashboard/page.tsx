@@ -9,6 +9,8 @@ import {
 import { windowsOverlap } from "@/lib/schedule";
 import type { ProjectStatus } from "@/lib/types";
 import { STATUS_STYLES } from "@/lib/project-status";
+import { eventEndDay, isPastEvent } from "@/lib/past-events";
+import PastEventsAlert from "@/components/past-events-alert";
 import { PlusIcon } from "@/components/icons";
 
 type ProjectRow = {
@@ -69,6 +71,11 @@ export default async function PmInvDashboardPage() {
     (project) =>
       project.status !== "completed" && project.status !== "cancelled",
   );
+  const pastEvents = active
+    .filter((project) => isPastEvent(project, today))
+    .sort((a, b) =>
+      (eventEndDay(a) ?? "").localeCompare(eventEndDay(b) ?? ""),
+    );
   const loadingSoon = active.filter((project) => {
     const day = project.load_in_date?.slice(0, 10);
     return Boolean(day && day >= today && day <= week);
@@ -151,6 +158,13 @@ export default async function PmInvDashboardPage() {
           </Link>
         </div>
       </div>
+
+      <PastEventsAlert
+        events={pastEvents.slice(0, 6)}
+        total={pastEvents.length}
+        projectBase="/pm-inv/projects"
+        listHref="/pm-inv/projects"
+      />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {tiles.map((tile) => (

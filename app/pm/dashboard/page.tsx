@@ -4,6 +4,8 @@ import { companyDay, companyDayPlus, formatWhen } from "@/lib/when";
 import { windowsOverlap } from "@/lib/schedule";
 import type { ProjectStatus } from "@/lib/types";
 import { STATUS_STYLES } from "@/lib/project-status";
+import { eventEndDay, isPastEvent } from "@/lib/past-events";
+import PastEventsAlert from "@/components/past-events-alert";
 
 type ProjectRow = {
   id: string;
@@ -65,6 +67,11 @@ export default async function PmDashboardPage() {
     (project) =>
       project.status !== "completed" && project.status !== "cancelled",
   );
+  const pastEvents = active
+    .filter((project) => isPastEvent(project, today))
+    .sort((a, b) =>
+      (eventEndDay(a) ?? "").localeCompare(eventEndDay(b) ?? ""),
+    );
 
   const loadingSoon = active.filter((project) => {
     const day = project.load_in_date?.slice(0, 10);
@@ -125,6 +132,13 @@ export default async function PmDashboardPage() {
           The next two weeks, and what needs a hand.
         </p>
       </div>
+
+      <PastEventsAlert
+        events={pastEvents.slice(0, 6)}
+        total={pastEvents.length}
+        projectBase="/pm/projects"
+        listHref="/pm"
+      />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {tiles.map((tile) => (
