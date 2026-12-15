@@ -75,7 +75,7 @@ export async function searchAssets(query: string): Promise<AssetHit[]> {
 
   if (q.length >= 2) {
     result = result.or(
-      `name.ilike.%${q}%,asset_tag.ilike.%${q}%,serial_number.ilike.%${q}%`,
+      `name.ilike.%${q}%,asset_tag.ilike.%${q}%,serial_number.ilike.%${q}%,barcode.ilike.%${q}%,supplier_serial.ilike.%${q}%`,
     );
   }
 
@@ -113,6 +113,8 @@ function editableFields(formData: FormData, kind: AssetKind) {
     model_id: text(formData, "model_id"),
     serial_number:
       kind === "serialized" ? text(formData, "serial_number", 80) : null,
+    barcode: text(formData, "barcode", 80),
+    supplier_serial: text(formData, "supplier_serial", 80),
     quantity:
       kind === "bulk"
         ? (number(formData, "quantity", "Quantity", { min: 0, max: 100000, integer: true }) ??

@@ -90,6 +90,32 @@ export default function ModelFields({
             className="input"
           />
         </label>
+        <label>
+          <span className="label">Hire rate / day</span>
+          <input
+            name="day_rate"
+            type="number"
+            step="0.01"
+            min={0}
+            max={100000000}
+            placeholder="0.00"
+            defaultValue={model?.day_rate ?? ""}
+            className="input"
+          />
+        </label>
+        <label>
+          <span className="label">Hire rate / week</span>
+          <input
+            name="week_rate"
+            type="number"
+            step="0.01"
+            min={0}
+            max={100000000}
+            placeholder="0.00"
+            defaultValue={model?.week_rate ?? ""}
+            className="input"
+          />
+        </label>
       </div>
       <label>
         <span className="label">Description</span>

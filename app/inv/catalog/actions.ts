@@ -137,6 +137,14 @@ export async function createModel(formData: FormData) {
         min: 0,
         max: 100000000,
       }),
+      day_rate: number(formData, "day_rate", "Hire rate / day", {
+        min: 0,
+        max: 100000000,
+      }),
+      week_rate: number(formData, "week_rate", "Hire rate / week", {
+        min: 0,
+        max: 100000000,
+      }),
       is_numbered: formData.get("is_numbered") === "on",
     });
     if (error) {
@@ -179,6 +187,14 @@ export async function updateModel(
         }),
         dimensions: text(formData, "dimensions", 120),
         replacement_cost: number(formData, "replacement_cost", "Replacement cost", {
+          min: 0,
+          max: 100000000,
+        }),
+        day_rate: number(formData, "day_rate", "Hire rate / day", {
+          min: 0,
+          max: 100000000,
+        }),
+        week_rate: number(formData, "week_rate", "Hire rate / week", {
           min: 0,
           max: 100000000,
         }),

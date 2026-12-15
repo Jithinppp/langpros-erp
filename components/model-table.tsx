@@ -71,7 +71,7 @@ export default function ModelTable({
       )}
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[680px] text-sm">
+        <table className="w-full min-w-[820px] text-sm">
           <thead className="border-b border-line">
             <tr>
               <th className="th w-10">
@@ -94,6 +94,7 @@ export default function ModelTable({
               <th className="th">Make</th>
               <th className="th">Weight</th>
               <th className="th">Dimensions</th>
+              <th className="th">Hire rate / day</th>
               <th className="th">Replacement cost</th>
               <th className="th">
                 <span className="sr-only">Actions</span>
@@ -128,6 +129,11 @@ export default function ModelTable({
                   {model.weight_kg != null ? `${model.weight_kg} kg` : "—"}
                 </td>
                 <td className="td">{model.dimensions ?? "—"}</td>
+                <td className="td">
+                  {model.day_rate != null
+                    ? formatMoney(model.day_rate)
+                    : "—"}
+                </td>
                 <td className="td">{formatMoney(model.replacement_cost)}</td>
                 <td className="td text-right whitespace-nowrap">
                   <ModelEditor

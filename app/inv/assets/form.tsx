@@ -123,6 +123,28 @@ export default function AssetForm({
             </label>
           )}
 
+          <label>
+            <span className="label">Barcode</span>
+            <input
+              name="barcode"
+              defaultValue={initial?.barcode ?? ""}
+              placeholder="e.g. 5012345678900"
+              maxLength={80}
+              className="input"
+            />
+          </label>
+
+          <label>
+            <span className="label">Supplier serial</span>
+            <input
+              name="supplier_serial"
+              defaultValue={initial?.supplier_serial ?? ""}
+              placeholder="e.g. vendor SN"
+              maxLength={80}
+              className="input"
+            />
+          </label>
+
           {kind === "bulk" && (
             <>
               <label>

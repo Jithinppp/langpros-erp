@@ -68,6 +68,8 @@ export type Model = {
   image_url: string | null;
   manual_url: string | null;
   replacement_cost: number | null;
+  day_rate: number | null;
+  week_rate: number | null;
   custom_fields: Record<string, unknown>;
   is_numbered: boolean;
   created_at: string;
@@ -89,6 +91,8 @@ export type Asset = {
   name: string | null;
   asset_tag: string | null;
   serial_number: string | null;
+  barcode: string | null;
+  supplier_serial: string | null;
   quantity: number;
   min_stock: number;
   status: AssetStatus;
@@ -304,6 +308,35 @@ export type Profile = {
   updated_at: string;
 };
 
+export type StockMovement = {
+  id: string;
+  asset_id: string;
+  delta: number;
+  reason: string;
+  note: string | null;
+  created_by: string | null;
+  created_at: string;
+};
+
+export type DamageReport = {
+  id: string;
+  asset_id: string;
+  project_id: string | null;
+  note: string;
+  cost: number | null;
+  created_by: string | null;
+  created_at: string;
+};
+
+export type AssetDocument = {
+  id: string;
+  asset_id: string;
+  name: string;
+  kind: "invoice" | "manual" | "certificate" | "other";
+  storage_path: string;
+  created_at: string;
+};
+
 // Numbered units that keep their own table so they never show up in Assets.
 export type NumberedUnit = {
   id: string;
@@ -372,6 +405,9 @@ export interface Database {
         ]
       >;
       asset_images: Table<AssetImage>;
+      asset_documents: Table<AssetDocument>;
+      stock_movements: Table<StockMovement>;
+      damage_reports: Table<DamageReport>;
       project_types: Table<ProjectType>;
       clients: Table<Client>;
       projects: Table<
