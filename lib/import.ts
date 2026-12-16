@@ -1,7 +1,7 @@
 // Pure CSV-row parsing/validation for asset import. No DB access here, so it
 // is unit-testable; the server action maps the typed rows onto Supabase.
 
-import { CSV_COLUMNS, parseCsv } from "./csv";
+import { CSV_COLUMNS, OPTIONAL_CSV_COLUMNS, parseCsv } from "./csv";
 import {
   ASSET_KINDS,
   ASSET_STATUSES,
@@ -53,6 +53,8 @@ export type AssetImportRow = {
   case_number: string;
   warranty_until: string;
   notes: string;
+  barcode: string;
+  supplier_serial: string;
 };
 
 function enumOrDefault<T extends string>(
@@ -118,7 +120,11 @@ export function parseAssetCsv(text: string): {
   }
 
   // A partial sheet would blank the columns it omits on every matched row.
-  const missing = CSV_COLUMNS.filter((column) => !headers.includes(column));
+  const missing = CSV_COLUMNS.filter(
+    (column) =>
+      !(OPTIONAL_CSV_COLUMNS as readonly string[]).includes(column) &&
+      !headers.includes(column),
+  );
   if (missing.length > 0) {
     return {
       rows: [],
@@ -211,6 +217,8 @@ export function parseAssetCsv(text: string): {
         case_number: get("case_number"),
         warranty_until: warrantyUntil,
         notes: get("notes"),
+        barcode: get("barcode"),
+        supplier_serial: get("supplier_serial"),
       });
     } catch (e) {
       errors.push(`row ${line}: ${(e as Error).message}`);

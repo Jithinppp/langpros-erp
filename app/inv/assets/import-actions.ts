@@ -343,6 +343,8 @@ const ensureLocation = async (name: string): Promise<string | null> => {
         case_number: row.case_number || null,
         warranty_until: row.warranty_until || null,
         notes: row.notes || null,
+        barcode: row.barcode || null,
+        supplier_serial: row.supplier_serial || null,
       };
 
       if (existing) {

@@ -23,6 +23,8 @@ type ExportRow = {
   case_number: string | null;
   warranty_until: string | null;
   notes: string | null;
+  barcode: string | null;
+  supplier_serial: string | null;
   models: {
     name: string | null;
     make: string | null;
@@ -67,6 +69,8 @@ export async function GET(request: Request) {
       "FLC-00042",
       "2027-01-15",
       "Example row — replace or delete before importing",
+      "5012345678900",
+      "VENDOR-SN-7788",
     ]);
   }
 
@@ -76,7 +80,7 @@ export async function GET(request: Request) {
       supabase
         .from("assets")
         .select(
-          "asset_tag, kind, name, serial_number, quantity, min_stock, status, condition, ownership, purchase_date, purchase_cost, invoice_no, case_number, warranty_until, notes, models(name, make, categories(name)), locations(name), suppliers(name), parent:assets!parent_kit_id(asset_tag)",
+          "asset_tag, kind, name, serial_number, quantity, min_stock, status, condition, ownership, purchase_date, purchase_cost, invoice_no, case_number, warranty_until, notes, barcode, supplier_serial, models(name, make, categories(name)), locations(name), suppliers(name), parent:assets!parent_kit_id(asset_tag)",
         )
         .order("asset_tag")
         // Bulk rows share a null tag; id keeps paging stable so no row is
@@ -112,6 +116,8 @@ export async function GET(request: Request) {
         a.case_number ?? "",
         a.warranty_until ?? "",
         a.notes ?? "",
+        a.barcode ?? "",
+        a.supplier_serial ?? "",
       ]);
     }
   }

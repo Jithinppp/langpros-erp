@@ -23,7 +23,12 @@ export const CSV_COLUMNS = [
   "case_number",
   "warranty_until",
   "notes",
+  "barcode",
+  "supplier_serial",
 ] as const;
+
+// Added in 0043; older sheets without these columns still import.
+export const OPTIONAL_CSV_COLUMNS = ["barcode", "supplier_serial"] as const;
 
 export function parseCsv(input: string): string[][] {
   const rows: string[][] = [];
