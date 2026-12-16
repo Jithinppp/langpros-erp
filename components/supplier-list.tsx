@@ -7,7 +7,7 @@ import SupplierFields from "@/components/supplier-fields";
 import { removeSupplier, removeSuppliers } from "@/app/inv/suppliers/actions";
 import { useAreaHref } from "@/components/use-area-href";
 import type { Supplier } from "@/lib/types";
-import { PencilIcon, TrashIcon } from "@/components/icons";
+import { EyeIcon, TrashIcon } from "@/components/icons";
 
 // Supplier rows with tick selection for a bulk delete, like the models table.
 export default function SupplierList({
@@ -225,7 +225,7 @@ export default function SupplierList({
                       title={supplier.name}
                       trigger={
                         <>
-                          <PencilIcon />
+                          <EyeIcon />
                           <span className="sr-only">View {supplier.name}</span>
                         </>
                       }

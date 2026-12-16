@@ -7,7 +7,7 @@ import ClientFields from "@/components/client-fields";
 import { removeClient, removeClients } from "@/app/pm/actions";
 import { useAreaHref } from "@/components/use-area-href";
 import type { Client } from "@/lib/types";
-import { PencilIcon, TrashIcon } from "@/components/icons";
+import { EyeIcon, TrashIcon } from "@/components/icons";
 
 // Client rows with tick selection for a bulk delete, like the models table.
 export default function ClientList({ clients }: { clients: Client[] }) {
@@ -199,7 +199,7 @@ export default function ClientList({ clients }: { clients: Client[] }) {
                       title={client.name}
                       trigger={
                         <>
-                          <PencilIcon />
+                          <EyeIcon />
                           <span className="sr-only">View {client.name}</span>
                         </>
                       }
