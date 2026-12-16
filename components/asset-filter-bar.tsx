@@ -45,7 +45,7 @@ export default function AssetFilterBar({
   resultCount,
 }: {
   initial: AssetFilters;
-  /** Total matches for the current search, not just the visible page. */
+  /** Total matches for the active filters, not just the visible page. */
   resultCount?: number;
   locations: { id: string; label: string }[];
   categories: Pick<Category, "id" | "parent_id" | "name">[];
@@ -265,10 +265,11 @@ export default function AssetFilterBar({
           Exact match
         </button>
 
-        {resultCount != null && search && (
+        {resultCount != null && hasFilters && (
           <p className="text-base text-ink">
             <span className="text-lg font-semibold">{resultCount}</span>{" "}
-            {resultCount === 1 ? "result" : "results"} for “{search}”
+            {resultCount === 1 ? "result" : "results"}
+            {search ? ` for “${search}”` : ""}
           </p>
         )}
       </div>

@@ -320,7 +320,7 @@ export default async function AssetsPage({
             locations={locations.options}
             categories={categories}
             models={models}
-            resultCount={q?.trim() ? (total ?? rows.length) : undefined}
+            resultCount={total ?? rows.length}
           />
         </div>
 
