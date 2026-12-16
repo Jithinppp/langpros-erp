@@ -622,6 +622,26 @@ export interface Database {
         Args: { p_checkout: string; p_notes?: string | null };
         Returns: string;
       };
+      list_archived_assets: {
+        Args: Record<string, never>;
+        Returns: {
+          id: string;
+          asset_tag: string | null;
+          name: string | null;
+          kind: AssetKind;
+          status: AssetStatus;
+          serial_number: string | null;
+          purchase_cost: number | null;
+          deleted_at: string;
+          model_name: string | null;
+          category_name: string | null;
+          location_name: string | null;
+        }[];
+      };
+      hard_delete_asset: {
+        Args: { p_asset: string };
+        Returns: undefined;
+      };
     };
     Enums: {
       role: Role;

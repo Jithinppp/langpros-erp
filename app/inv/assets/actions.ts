@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { createServerClient } from "@/lib/supabase/server";
 import { generateAssetTag, rootCategoryCode } from "@/lib/assets";
 import { categoryScope } from "@/lib/categories";
@@ -308,4 +309,24 @@ export async function deleteAsset(formData: FormData) {
         }.`
       : "Deleted the asset.";
   redirect(await areaPath(`/inv/assets?ok=${encodeURIComponent(message)}`));
+}
+
+// Permanent delete from the Archived page: only rows already soft-deleted
+// can go, so a live asset still needs its normal delete first.
+export async function hardDeleteAsset(
+  formData: FormData,
+): Promise<{ error?: string; receipt?: string }> {
+  const supabase = await createServerClient();
+  const id = text(formData, "id");
+  if (!id) return { error: "Missing asset id." };
+
+  const { error } = await supabase.rpc("hard_delete_asset", { p_asset: id });
+  if (error) {
+    logServerError("assets.hardDelete", error);
+    return { error: error.message || "Could not delete the asset." };
+  }
+
+  revalidatePath("/inv/assets/archived");
+  revalidatePath("/inv/assets");
+  return { receipt: "asset" };
 }

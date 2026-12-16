@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, type ReactNode } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   importAssets,
@@ -45,6 +46,9 @@ export default function AssetCsv({ action }: { action?: ReactNode }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           {/* Route handlers stream a download; Link would client-navigate. */}
+          <Link href={areaLink("/inv/assets/archived")} className="btn-ghost">
+            Archived
+          </Link>
           <a href={areaLink("/inv/assets/export?template=1")} className="btn-ghost">
             Template
           </a>
