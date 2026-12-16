@@ -138,7 +138,7 @@ export default async function AssetsPage({
 
   let query = supabase
     .from("assets")
-    .select(SELECT)
+    .select(SELECT, { count: "exact" })
     .order("created_at", { ascending: false })
     .order("id");
 
@@ -183,6 +183,7 @@ export default async function AssetsPage({
   const PAGE = 50;
   let rows: AssetRow[];
   let hasMore = false;
+  let total: number | null = null;
 
   if (cleanQ && exact) {
     // shortcut: whole-token matching runs in JS over the filtered rows
@@ -205,6 +206,7 @@ export default async function AssetsPage({
     const from = (pageNumber - 1) * PAGE;
     rows = visible.slice(from, from + PAGE);
     hasMore = visible.length > from + PAGE;
+    total = visible.length;
   } else {
     if (cleanQ) {
       // Model names are matched via their ids; PostgREST won't filter parents on a
@@ -233,12 +235,14 @@ export default async function AssetsPage({
         query.range(from, to),
       );
       rows = data.filter(isLowStock);
+      total = rows.length;
     } else {
       const from = (pageNumber - 1) * PAGE;
-      const { data } = await query.range(from, from + PAGE);
+      const { data, count } = await query.range(from, from + PAGE);
       const pageRows = (data ?? []) as unknown as AssetRow[];
       rows = pageRows.slice(0, PAGE);
       hasMore = pageRows.length > PAGE;
+      total = count ?? rows.length;
     }
   }
 
@@ -317,6 +321,7 @@ export default async function AssetsPage({
             locations={locations.options}
             categories={categories}
             models={models}
+            resultCount={q?.trim() ? (total ?? rows.length) : undefined}
           />
         </div>
 

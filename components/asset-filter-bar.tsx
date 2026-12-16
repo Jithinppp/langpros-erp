@@ -42,8 +42,11 @@ export default function AssetFilterBar({
   locations,
   categories,
   models,
+  resultCount,
 }: {
   initial: AssetFilters;
+  /** Total matches for the current search, not just the visible page. */
+  resultCount?: number;
   locations: { id: string; label: string }[];
   categories: Pick<Category, "id" | "parent_id" | "name">[];
   models: {
@@ -67,6 +70,7 @@ export default function AssetFilterBar({
         initial.low,
     ),
   );
+  const search = filters.q?.trim();
   const hasFilters = Boolean(
     filters.q?.trim() ||
       filters.kind ||
@@ -260,6 +264,12 @@ export default function AssetFilterBar({
             ))}
           </select>
         </div>
+      )}
+
+      {resultCount != null && search && (
+        <p className="text-sm text-muted">
+          {resultCount} {resultCount === 1 ? "result" : "results"} for “{search}”
+        </p>
       )}
     </div>
   );
