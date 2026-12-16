@@ -60,6 +60,7 @@ export default function DetailEditModal({
   actions,
   wrapperClassName,
   triggerClassName,
+  buttonClassName,
 }: {
   trigger: ReactNode;
   title: ReactNode;
@@ -72,6 +73,8 @@ export default function DetailEditModal({
   wrapperClassName?: string;
   /** Extra classes for the trigger button (e.g. a col-span). */
   triggerClassName?: string;
+  /** Replaces the default full-width row trigger, e.g. for an icon button. */
+  buttonClassName?: string;
 }) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -105,7 +108,7 @@ export default function DetailEditModal({
             lock();
             dialog.current?.showModal();
           }}
-          className={`block w-full text-left ${triggerClassName ?? ""}`}
+          className={`${buttonClassName ?? "block w-full text-left"} ${triggerClassName ?? ""}`}
           aria-haspopup="dialog"
         >
           {trigger}

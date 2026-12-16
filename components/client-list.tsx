@@ -195,7 +195,7 @@ export default function ClientList({ clients }: { clients: Client[] }) {
                   <td className="td text-right whitespace-nowrap">
                     <DetailEditModal
                       wrapperClassName="contents"
-                      triggerClassName="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-soft hover:text-brand"
+                      buttonClassName="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-soft hover:text-brand"
                       title={client.name}
                       trigger={
                         <>
