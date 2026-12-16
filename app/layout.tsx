@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Google_Sans } from "next/font/google";
 import { orgName } from "@/lib/org";
+import PlainCopy from "@/components/plain-copy";
 import "./globals.css";
 
 const googleSans = Google_Sans({
@@ -17,7 +18,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${googleSans.variable} h-full antialiased`}>
-      <body className="min-h-full font-sans">{children}</body>
+      <body className="min-h-full font-sans">
+        <PlainCopy />
+        {children}
+      </body>
     </html>
   );
 }
