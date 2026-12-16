@@ -2,6 +2,7 @@ import type { AssetKind, AssetStatus } from "./types";
 
 export type AssetFilters = {
   q?: string;
+  exact?: boolean;
   kind?: AssetKind;
   status?: AssetStatus;
   low: boolean;
@@ -16,7 +17,8 @@ export type AssetFilterChange =
   | { location: string | undefined }
   | { category: string | undefined }
   | { model: string | undefined }
-  | { low: boolean };
+  | { low: boolean }
+  | { exact: boolean };
 
 // Type and low stock are mutually exclusive: low stock is a bulk-only view, so
 // picking a type leaves it, and picking low stock drops the type.
@@ -37,6 +39,7 @@ export function applyAssetFilter(
 export function assetFiltersHref(filters: AssetFilters): string {
   const params = new URLSearchParams();
   if (filters.q) params.set("q", filters.q);
+  if (filters.exact) params.set("exact", "1");
   if (filters.kind) params.set("kind", filters.kind);
   if (filters.status) params.set("status", filters.status);
   if (filters.low) params.set("low", "1");

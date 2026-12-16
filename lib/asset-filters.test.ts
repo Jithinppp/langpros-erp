@@ -27,6 +27,12 @@ describe("assetFiltersHref", () => {
       "/inv/assets?q=a+b&low=1",
     );
   });
+
+  it("writes exact as 1 and keeps it with the other filters", () => {
+    expect(assetFiltersHref({ q: "CCU", exact: true, low: false })).toBe(
+      "/inv/assets?q=CCU&exact=1",
+    );
+  });
 });
 
 describe("applyAssetFilter", () => {

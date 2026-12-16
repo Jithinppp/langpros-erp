@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { exactLike } from "@/lib/validate";
+import { matchesExact } from "@/lib/asset-search";
 import StatusBadge from "@/components/status-badge";
 import AssetCsv from "@/components/asset-csv";
 import AssetFilterBar from "@/components/asset-filter-bar";
@@ -55,6 +56,7 @@ export default async function AssetsPage({
     low?: string;
     location?: string;
     q?: string;
+    exact?: string;
     category?: string;
     model?: string;
     page?: string;
@@ -66,6 +68,7 @@ export default async function AssetsPage({
     low: lowParam,
     location: locationParam,
     q,
+    exact: exactParam,
     category: categoryParam,
     model: modelParam,
     page: pageParam,
@@ -76,6 +79,7 @@ export default async function AssetsPage({
   const supabase = await createServerClient();
 
   const low = lowParam === "1";
+  const exact = exactParam === "1";
   const kind = ASSET_KINDS.includes(kindParam as AssetKind)
     ? (kindParam as AssetKind)
     : undefined;
@@ -120,11 +124,12 @@ export default async function AssetsPage({
     low,
     location,
     q,
+    exact,
     category,
     model,
   };
   const hasFilters = Boolean(
-    q?.trim() || kind || status || low || location || category || model,
+    q?.trim() || exact || kind || status || low || location || category || model,
   );
   const pageHref = (page: number) => {
     const base = assetFiltersHref({ ...filter, page: undefined } as AssetFilters);
@@ -173,44 +178,68 @@ export default async function AssetsPage({
   }
   if (model) query = query.eq("model_id", model);
 
-  if (cleanQ) {
-    // Model names are matched via their ids; PostgREST won't filter parents on a
-    // joined column.
-    const modelIds = models
-      .filter((item) => item.name.toLowerCase().includes(cleanQ.toLowerCase()))
-      .map((item) => item.id);
-
-    query = query.or(
-      [
-        `name.ilike.%${cleanQ}%`,
-        `asset_tag.ilike.%${cleanQ}%`,
-        `serial_number.ilike.%${cleanQ}%`,
-        ...(modelIds.length > 0
-          ? [`model_id.in.(${modelIds.join(",")})`]
-          : []),
-      ].join(","),
-    );
-  } else {
-    // Top level only: kit contents live with their kit (search still reaches them).
-    query = query.is("parent_kit_id", null);
-  }
-
   // One page of rows. The low-stock filter compares two columns, which
   // PostgREST cannot express, so that view keeps the full scan.
   const PAGE = 50;
   let rows: AssetRow[];
   let hasMore = false;
-  if (low) {
-    const { data } = await fetchAllRows<AssetRow>((from, to) =>
+
+  if (cleanQ && exact) {
+    // shortcut: whole-token matching runs in JS over the filtered rows
+    // (PostgREST cannot express it in an ilike filter); move to an RPC if
+    // the inventory grows past a few thousand assets.
+    const { data: all } = await fetchAllRows<AssetRow>((from, to) =>
       query.range(from, to),
     );
-    rows = data.filter(isLowStock);
-  } else {
+    const exactModelIds = models
+      .filter((item) => matchesExact(item.name, cleanQ))
+      .map((item) => item.id);
+    const matched = all.filter(
+      (asset) =>
+        matchesExact(asset.name ?? "", cleanQ) ||
+        matchesExact(asset.asset_tag ?? "", cleanQ) ||
+        matchesExact(asset.serial_number ?? "", cleanQ) ||
+        (asset.model_id != null && exactModelIds.includes(asset.model_id)),
+    );
+    const visible = low ? matched.filter(isLowStock) : matched;
     const from = (pageNumber - 1) * PAGE;
-    const { data } = await query.range(from, from + PAGE);
-    const pageRows = (data ?? []) as unknown as AssetRow[];
-    rows = pageRows.slice(0, PAGE);
-    hasMore = pageRows.length > PAGE;
+    rows = visible.slice(from, from + PAGE);
+    hasMore = visible.length > from + PAGE;
+  } else {
+    if (cleanQ) {
+      // Model names are matched via their ids; PostgREST won't filter parents on a
+      // joined column.
+      const modelIds = models
+        .filter((item) => item.name.toLowerCase().includes(cleanQ.toLowerCase()))
+        .map((item) => item.id);
+
+      query = query.or(
+        [
+          `name.ilike.%${cleanQ}%`,
+          `asset_tag.ilike.%${cleanQ}%`,
+          `serial_number.ilike.%${cleanQ}%`,
+          ...(modelIds.length > 0
+            ? [`model_id.in.(${modelIds.join(",")})`]
+            : []),
+        ].join(","),
+      );
+    } else {
+      // Top level only: kit contents live with their kit (search still reaches them).
+      query = query.is("parent_kit_id", null);
+    }
+
+    if (low) {
+      const { data } = await fetchAllRows<AssetRow>((from, to) =>
+        query.range(from, to),
+      );
+      rows = data.filter(isLowStock);
+    } else {
+      const from = (pageNumber - 1) * PAGE;
+      const { data } = await query.range(from, from + PAGE);
+      const pageRows = (data ?? []) as unknown as AssetRow[];
+      rows = pageRows.slice(0, PAGE);
+      hasMore = pageRows.length > PAGE;
+    }
   }
 
   // A hit inside a kit is shown as its kit, not as a loose item.

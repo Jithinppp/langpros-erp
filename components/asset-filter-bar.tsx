@@ -74,7 +74,8 @@ export default function AssetFilterBar({
       filters.low ||
       filters.location ||
       filters.category ||
-      filters.model,
+      filters.model ||
+      filters.exact,
   );
 
   const categoryList = categoryOptions(categories);
@@ -94,150 +95,172 @@ export default function AssetFilterBar({
   };
 
   return (
-    <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
-      <select
-        aria-label="Filter by status"
-        value={filters.status ?? ""}
-        onChange={(event) =>
-          apply({
-            status: (event.target.value || undefined) as
-              | AssetStatus
-              | undefined,
-          })
-        }
-        className="input select w-full sm:w-40"
-      >
-        {STATUSES.map((option) => (
-          <option key={option.value || "all"} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-
-      {showMore && (
-        <>
-      <select
-        aria-label="Filter by type"
-        value={filters.low ? "" : (filters.kind ?? "")}
-        onChange={(event) =>
-          apply({
-            kind: (event.target.value || undefined) as AssetKind | undefined,
-          })
-        }
-        className="input select w-full sm:w-36"
-      >
-        {KINDS.map((option) => (
-          <option key={option.value || "all"} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-
-      <select
-        aria-label="Filter by category"
-        value={filters.category ?? ""}
-        onChange={(event) =>
-          apply({ category: event.target.value || undefined })
-        }
-        className="input select col-span-2 w-full sm:col-auto sm:w-56"
-      >
-        <option value="">All categories</option>
-        {categoryList.map((option) => (
-          <option key={option.id} value={option.id}>
-            {option.path}
-          </option>
-        ))}
-      </select>
-
-      <select
-        aria-label="Filter by model"
-        value={filters.model ?? ""}
-        onChange={(event) => apply({ model: event.target.value || undefined })}
-        className="input select col-span-2 w-full sm:col-auto sm:w-56"
-      >
-        <option value="">All models</option>
-        {modelList.map((item) => (
-          <option key={item.id} value={item.id}>
-            {[item.make, item.name].filter(Boolean).join(" ")}
-          </option>
-        ))}
-      </select>
-
-      <select
-        aria-label="Filter by location"
-        value={filters.location ?? ""}
-        onChange={(event) =>
-          apply({ location: event.target.value || undefined })
-        }
-        className="input select col-span-2 w-full sm:col-auto sm:w-56"
-      >
-        <option value="">All locations</option>
-        <option value="none">No location</option>
-        {locations.map((option) => (
-          <option key={option.id} value={option.id}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-
-      <select
-        aria-label="Filter by stock level"
-        value={filters.low ? "1" : ""}
-        onChange={(event) =>
-          apply({ low: event.target.value === "1" })
-        }
-        className="input select col-span-2 w-full sm:col-auto sm:w-36"
-      >
-        {STOCK.map((option) => (
-          <option key={option.value || "all"} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-        </>
-      )}
-
-      <div className="col-span-2 flex min-w-0 flex-1 items-center gap-2">
-        <SearchBox
-          action={areaLink("/inv/assets")}
-          placeholder="Search tag, name, serial"
-          label="Search assets"
-          defaultValue={filters.q ?? ""}
-          className="min-w-0 flex-1"
-          inputClassName="min-h-11"
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <select
+          aria-label="Filter by status"
+          value={filters.status ?? ""}
+          onChange={(event) =>
+            apply({
+              status: (event.target.value || undefined) as
+                | AssetStatus
+                | undefined,
+            })
+          }
+          className="input select w-full sm:w-40"
         >
-          {filters.kind && (
-            <input type="hidden" name="kind" value={filters.kind} />
+          {STATUSES.map((option) => (
+            <option key={option.value || "all"} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <SearchBox
+            action={areaLink("/inv/assets")}
+            placeholder="Search tag, name, serial"
+            label="Search assets"
+            defaultValue={filters.q ?? ""}
+            className="min-w-0 flex-1"
+            inputClassName="min-h-11"
+          >
+            {filters.exact && <input type="hidden" name="exact" value="1" />}
+            {filters.kind && (
+              <input type="hidden" name="kind" value={filters.kind} />
+            )}
+            {filters.status && (
+              <input type="hidden" name="status" value={filters.status} />
+            )}
+            {filters.low && <input type="hidden" name="low" value="1" />}
+            {filters.location && (
+              <input type="hidden" name="location" value={filters.location} />
+            )}
+            {filters.category && (
+              <input type="hidden" name="category" value={filters.category} />
+            )}
+            {filters.model && (
+              <input type="hidden" name="model" value={filters.model} />
+            )}
+          </SearchBox>
+          {hasFilters && (
+            <Link href={areaLink("/inv/assets")} className="link-quiet shrink-0">
+              Clear
+            </Link>
           )}
-          {filters.status && (
-            <input type="hidden" name="status" value={filters.status} />
-          )}
-          {filters.low && <input type="hidden" name="low" value="1" />}
-          {filters.location && (
-            <input type="hidden" name="location" value={filters.location} />
-          )}
-          {filters.category && (
-            <input type="hidden" name="category" value={filters.category} />
-          )}
-          {filters.model && (
-            <input type="hidden" name="model" value={filters.model} />
-          )}
-        </SearchBox>
-        {hasFilters && (
-          <Link href={areaLink("/inv/assets")} className="link-quiet shrink-0">
-            Clear
-          </Link>
-        )}
+        </div>
       </div>
 
-      <button
-        type="button"
-        onClick={() => setShowMore((open) => !open)}
-        aria-expanded={showMore}
-        className="btn-small col-span-2 sm:col-auto"
-      >
-        {showMore ? "Fewer filters" : "More filters"}
-      </button>
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          role="switch"
+          aria-checked={Boolean(filters.exact)}
+          title="Only match whole words: CCU won't match CCU2"
+          onClick={() => apply({ exact: !filters.exact })}
+          className="inline-flex items-center gap-2 rounded-lg text-sm text-muted transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        >
+          <span
+            aria-hidden="true"
+            className={`inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors ${
+              filters.exact ? "justify-end bg-brand" : "justify-start bg-muted/30"
+            }`}
+          >
+            <span className="h-4 w-4 rounded-full bg-white shadow-sm" />
+          </span>
+          Exact match
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setShowMore((open) => !open)}
+          aria-expanded={showMore}
+          className="btn-small"
+        >
+          {showMore ? "Fewer filters" : "More filters"}
+        </button>
+      </div>
+
+      {showMore && (
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            aria-label="Filter by type"
+            value={filters.low ? "" : (filters.kind ?? "")}
+            onChange={(event) =>
+              apply({
+                kind: (event.target.value || undefined) as AssetKind | undefined,
+              })
+            }
+            className="input select w-full sm:w-36"
+          >
+            {KINDS.map((option) => (
+              <option key={option.value || "all"} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Filter by category"
+            value={filters.category ?? ""}
+            onChange={(event) =>
+              apply({ category: event.target.value || undefined })
+            }
+            className="input select w-full sm:w-56"
+          >
+            <option value="">All categories</option>
+            {categoryList.map((option) => (
+              <option key={option.id} value={option.id}>
+                {option.path}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Filter by model"
+            value={filters.model ?? ""}
+            onChange={(event) => apply({ model: event.target.value || undefined })}
+            className="input select w-full sm:w-56"
+          >
+            <option value="">All models</option>
+            {modelList.map((item) => (
+              <option key={item.id} value={item.id}>
+                {[item.make, item.name].filter(Boolean).join(" ")}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Filter by location"
+            value={filters.location ?? ""}
+            onChange={(event) =>
+              apply({ location: event.target.value || undefined })
+            }
+            className="input select w-full sm:w-56"
+          >
+            <option value="">All locations</option>
+            <option value="none">No location</option>
+            {locations.map((option) => (
+              <option key={option.id} value={option.id}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Filter by stock level"
+            value={filters.low ? "1" : ""}
+            onChange={(event) => apply({ low: event.target.value === "1" })}
+            className="input select w-full sm:w-36"
+          >
+            {STOCK.map((option) => (
+              <option key={option.value || "all"} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
     </div>
   );
 }
