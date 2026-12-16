@@ -43,6 +43,33 @@ export async function GET(request: Request) {
   const template = new URL(request.url).searchParams.get("template") === "1";
   const rows: string[][] = [];
 
+  if (template) {
+    // One example row so the column order is obvious; delete it before import.
+    rows.push([
+      "EXAMPLE-00001",
+      "serialized",
+      "Wireless mic handheld",
+      "Audio",
+      "ULXD2",
+      "Shure",
+      "SN-123456",
+      "1",
+      "0",
+      "available",
+      "good",
+      "owned",
+      "Warehouse A",
+      "",
+      "2026-01-15",
+      "1250.00",
+      "Gulf Audio Supplies",
+      "INV-2026-041",
+      "FLC-00042",
+      "2027-01-15",
+      "Example row — replace or delete before importing",
+    ]);
+  }
+
   if (!template) {
     const supabase = await createServerClient();
     const { data, error } = await fetchAllRows<ExportRow>((from, to) =>
