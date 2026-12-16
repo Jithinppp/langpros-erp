@@ -66,6 +66,9 @@ One family: Google Sans (400/500/600), loaded via `next/font` as
 text), `.btn-danger` (red, confirm-only), `.pill` / `.pill-active`, `.th`, `.td`,
 `.badge`, `.link-quiet`, `.row-divide`.
 
+The filter disclosure is an icon-only `.btn-small` sized to the inputs
+(`min-h-11 w-11`, funnel glyph, `aria-label`/`title` naming the action).
+
 The exact-match switch is a 20px pill track with a 16px white knob: brand
 fill when on, `muted/30` when off, 14px muted label to its right.
 

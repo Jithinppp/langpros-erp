@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import SearchBox from "@/components/search-box";
+import { FilterIcon } from "@/components/icons";
 import { useAreaHref } from "@/components/use-area-href";
 import {
   applyAssetFilter,
@@ -158,14 +159,19 @@ export default function AssetFilterBar({
           type="button"
           onClick={() => setShowMore((open) => !open)}
           aria-expanded={showMore}
-          className="btn-small"
+          aria-controls="asset-advanced-filters"
+          aria-label={showMore ? "Fewer filters" : "More filters"}
+          title={showMore ? "Fewer filters" : "More filters"}
+          className="btn-small min-h-11 w-11 px-0"
         >
-          {showMore ? "Fewer filters" : "More filters"}
+          <FilterIcon />
         </button>
       </div>
 
       {showMore && (
-        <div className="grid gap-2 border-t border-line pt-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        <div
+          id="asset-advanced-filters"
+          className="grid gap-2 border-t border-line pt-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           <select
             aria-label="Filter by type"
             value={filters.low ? "" : (filters.kind ?? "")}
