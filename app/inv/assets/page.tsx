@@ -297,10 +297,9 @@ export default async function AssetsPage({
         <p className="section-label">Inventory</p>
         <h1 className="page-title mt-1">Assets</h1>
         <p className="muted mt-1">
-          {rows.length} {low ? "low-stock " : ""}
-          {rows.length === 1 ? "item" : "items"}
-          {q ? ` matching “${q}”` : ""}
-          {!low && pageNumber > 1 ? ` · page ${pageNumber}` : ""}
+          {low
+            ? "Bulk stock at or below its minimum."
+            : "Tagged units, kits and bulk stock across the inventory."}
         </p>
       </div>
 
