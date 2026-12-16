@@ -66,6 +66,9 @@ One family: Google Sans (400/500/600), loaded via `next/font` as
 text), `.btn-danger` (red, confirm-only), `.pill` / `.pill-active`, `.th`, `.td`,
 `.badge`, `.link-quiet`, `.row-divide`.
 
+The exact-match switch is a 20px pill track with a 16px white knob: brand
+fill when on, `muted/30` when off, 14px muted label to its right.
+
 Destructive actions never fire from a bare button: `components/confirm-action.tsx`
 wraps the server action in a native `<dialog>` (16px card, red confirm, grey
 cancel, Escape and backdrop close).
