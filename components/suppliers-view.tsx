@@ -66,7 +66,7 @@ export default async function SuppliersView({
           </p>
         </div>
       ) : (
-        <section className="card overflow-x-auto p-0">
+        <section className="card">
           <SupplierList
             suppliers={suppliers}
             canManage={canManage}

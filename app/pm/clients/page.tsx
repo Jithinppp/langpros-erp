@@ -48,7 +48,7 @@ export default async function ClientsPage() {
           <p className="muted">No clients yet.</p>
         </div>
       ) : (
-        <section className="card overflow-x-auto p-0">
+        <section className="card">
           <ClientList clients={clients} />
         </section>
       )}
