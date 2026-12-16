@@ -1335,6 +1335,35 @@ export async function removeClient(formData: FormData) {
   );
 }
 
+// Bulk delete from the tick-selection toolbar; same pattern as models.
+export async function removeClients(
+  formData: FormData,
+): Promise<{ error?: string; receipt?: string }> {
+  const profile = await getProfile();
+  if (!profile || !isPmLike(profile.role)) {
+    redirect("/no-access");
+  }
+  const supabase = await createServerClient();
+
+  const ids = (formData.get("ids")?.toString() ?? "")
+    .split(",")
+    .map((id) => id.trim())
+    .filter(Boolean);
+  if (ids.length === 0) return { error: "Select at least one client." };
+
+  const { error } = await supabase.from("clients").delete().in("id", ids);
+  if (error) {
+    logServerError("clients.removeMany", error);
+    return {
+      error: friendlyDbError(error) ?? "Could not remove the selected clients.",
+    };
+  }
+
+  revalidatePath("/pm/clients");
+  revalidatePath("/pm/new");
+  return { receipt: `${ids.length} client${ids.length === 1 ? "" : "s"}` };
+}
+
 export async function createVenue(
   _prev: FormState,
   formData: FormData,

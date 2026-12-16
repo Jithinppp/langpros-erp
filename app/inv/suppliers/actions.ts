@@ -115,3 +115,30 @@ export async function removeSupplier(formData: FormData) {
   revalidatePath("/pm/suppliers");
   redirect(await areaPath(`${back}?ok=${encodeURIComponent(`Supplier removed · ${supplierName}`)}`));
 }
+
+// Bulk delete from the tick-selection toolbar; same all-or-nothing as models.
+export async function removeSuppliers(
+  formData: FormData,
+): Promise<{ error?: string; receipt?: string }> {
+  const supabase = await createServerClient();
+
+  const ids = (formData.get("ids")?.toString() ?? "")
+    .split(",")
+    .map((id) => id.trim())
+    .filter(Boolean);
+  if (ids.length === 0) return { error: "Select at least one supplier." };
+
+  const { error } = await supabase.from("suppliers").delete().in("id", ids);
+  if (error) {
+    logServerError("suppliers.removeMany", error);
+    return {
+      error: friendlyDbError(error) ?? "Could not remove the selected suppliers.",
+    };
+  }
+
+  revalidatePath("/inv/suppliers");
+  revalidatePath("/pm/suppliers");
+  return {
+    receipt: `${ids.length} supplier${ids.length === 1 ? "" : "s"}`,
+  };
+}
