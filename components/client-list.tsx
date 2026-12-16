@@ -59,10 +59,10 @@ export default function ClientList({ clients }: { clients: Client[] }) {
       )}
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[720px] text-sm">
+        <table className="w-full table-fixed text-sm">
           <thead className="border-b border-line">
             <tr>
-              <th className="th w-10">
+              <th className="th w-14">
                 <input
                   type="checkbox"
                   checked={allChosen}
@@ -79,10 +79,10 @@ export default function ClientList({ clients }: { clients: Client[] }) {
                 />
               </th>
               <th className="th">Client</th>
-              <th className="th">Contacts</th>
-              <th className="th">Email</th>
-              <th className="th">Website</th>
-              <th className="th">
+              <th className="th w-[22%]">Contacts</th>
+              <th className="th w-[20%]">Email</th>
+              <th className="th w-[9%]">Website</th>
+              <th className="th w-24">
                 <span className="sr-only">Actions</span>
               </th>
             </tr>
@@ -168,7 +168,7 @@ export default function ClientList({ clients }: { clients: Client[] }) {
                   key={client.id}
                   className="transition-colors hover:bg-soft/70"
                 >
-                  <td className="td w-10">
+                  <td className="td w-14">
                     <input
                       type="checkbox"
                       checked={chosen.includes(client.id)}
@@ -178,20 +178,20 @@ export default function ClientList({ clients }: { clients: Client[] }) {
                     />
                   </td>
                   <td className="td font-medium text-ink">
-                    {client.name}
+                    <span className="block truncate">{client.name}</span>
                     {client.notes && (
-                      <span className="mt-0.5 block max-w-[22rem] truncate text-xs font-normal italic text-muted">
+                      <span className="mt-0.5 block truncate text-xs font-normal italic text-muted">
                         {client.notes}
                       </span>
                     )}
                   </td>
-                  <td className="td">
+                  <td className="td truncate">
                     {client.contacts.length === 0
                       ? "—"
                       : client.contacts.map((c) => c.name ?? "—").join(", ")}
                   </td>
-                  <td className="td">{client.email ?? "—"}</td>
-                  <td className="td">{client.website ? "site" : "—"}</td>
+                  <td className="td truncate">{client.email ?? "—"}</td>
+                  <td className="td truncate">{client.website ? "site" : "—"}</td>
                   <td className="td text-right whitespace-nowrap">
                     <DetailEditModal
                       wrapperClassName="contents"

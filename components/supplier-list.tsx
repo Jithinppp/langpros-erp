@@ -67,11 +67,11 @@ export default function SupplierList({
       )}
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[720px] text-sm">
+        <table className="w-full table-fixed text-sm">
           <thead className="border-b border-line">
             <tr>
               {canManage && (
-                <th className="th w-10">
+                <th className="th w-14">
                   <input
                     type="checkbox"
                     checked={allChosen}
@@ -89,11 +89,11 @@ export default function SupplierList({
                 </th>
               )}
               <th className="th">Supplier</th>
-              <th className="th">Contacts</th>
-              <th className="th">Email</th>
-              <th className="th">Website</th>
+              <th className="th w-[22%]">Contacts</th>
+              <th className="th w-[20%]">Email</th>
+              <th className="th w-[9%]">Website</th>
               {canManage && (
-                <th className="th">
+                <th className="th w-24">
                   <span className="sr-only">Actions</span>
                 </th>
               )}
@@ -188,7 +188,7 @@ export default function SupplierList({
                   className="transition-colors hover:bg-soft/70"
                 >
                   {canManage && (
-                    <td className="td w-10">
+                    <td className="td w-14">
                       <input
                         type="checkbox"
                         checked={chosen.includes(supplier.id)}
@@ -199,14 +199,14 @@ export default function SupplierList({
                     </td>
                   )}
                   <td className="td font-medium text-ink">
-                    {supplier.name}
+                    <span className="block truncate">{supplier.name}</span>
                     {supplier.notes && (
-                      <span className="mt-0.5 block max-w-[22rem] truncate text-xs font-normal italic text-muted">
+                      <span className="mt-0.5 block truncate text-xs font-normal italic text-muted">
                         {supplier.notes}
                       </span>
                     )}
                   </td>
-                  <td className="td">
+                  <td className="td truncate">
                     {supplier.contacts.length === 0
                       ? "—"
                       : supplier.contacts
@@ -216,8 +216,8 @@ export default function SupplierList({
                           )
                           .join(", ")}
                   </td>
-                  <td className="td">{supplier.email ?? "—"}</td>
-                  <td className="td">{supplier.website ? "site" : "—"}</td>
+                  <td className="td truncate">{supplier.email ?? "—"}</td>
+                  <td className="td truncate">{supplier.website ? "site" : "—"}</td>
                   <td className="td text-right whitespace-nowrap">
                     <DetailEditModal
                       wrapperClassName="contents"
