@@ -181,16 +181,9 @@ export default async function CatalogPage({
   searchParams: Promise<{
     category?: string;
     parent?: string;
-    error?: string;
-    ok?: string;
   }>;
 }) {
-  const {
-    category: categoryParam,
-    parent,
-    error,
-    ok,
-  } = await searchParams;
+  const { category: categoryParam, parent } = await searchParams;
   const supabase = await createServerClient();
 
   const { data: categories } = await fetchAllRows<Category>((from, to) =>
@@ -237,23 +230,6 @@ export default async function CatalogPage({
           Categories, subcategories and the models behind every asset.
         </p>
       </div>
-
-      {error && (
-        <p
-          role="alert"
-          className="rounded-lg border border-negative/15 bg-negative-soft px-4 py-3 text-sm text-negative"
-        >
-          {error}
-        </p>
-      )}
-      {ok && (
-        <p
-          role="status"
-          className="rounded-lg border border-positive/15 bg-positive-soft px-4 py-3 text-sm text-positive"
-        >
-          {ok}
-        </p>
-      )}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="card">

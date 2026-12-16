@@ -53,12 +53,10 @@ export default async function AssetDetailPage({
   searchParams: Promise<{
     edit?: string;
     maint?: string;
-    error?: string;
-    ok?: string;
   }>;
 }) {
   const { id } = await params;
-  const { maint, error, ok } = await searchParams;
+  const { maint } = await searchParams;
   const area = await areaBase();
   const areaLink = (path: string) => areaHref(path, area);
   const supabase = await createServerClient();
@@ -279,23 +277,6 @@ export default async function AssetDetailPage({
           </div>
         </div>
       </div>
-
-      {error && (
-        <p
-          role="alert"
-          className="rounded-lg border border-negative/15 bg-negative-soft px-4 py-3 text-sm text-negative"
-        >
-          {error}
-        </p>
-      )}
-      {ok && (
-        <p
-          role="status"
-          className="rounded-lg border border-positive/15 bg-positive-soft px-4 py-3 text-sm text-positive"
-        >
-          {ok}
-        </p>
-      )}
 
       {a.asset_tag && (
         <AssetLabel
