@@ -105,7 +105,11 @@ export function parseAssetCsv(text: string): {
   rows: AssetImportRow[];
   errors: string[];
 } {
-  const table = parseCsv(text);
+  // Lines starting with "#" are notes (the template puts its format hints
+  // there), not data; drop them before the header is read.
+  const table = parseCsv(text).filter(
+    (cells) => !(cells[0] ?? "").trim().startsWith("#"),
+  );
   if (table.length === 0) return { rows: [], errors: ["The file is empty."] };
 
   const headers = table[0].map((h) =>

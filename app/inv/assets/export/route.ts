@@ -126,7 +126,17 @@ export async function GET(request: Request) {
     ? "assets-template.csv"
     : `assets-${companyDay()}.csv`;
 
-  return new Response(toCsv([[...CSV_COLUMNS], ...rows]), {
+  // The template opens with a note row; the importer skips "#" lines.
+  const header = template
+    ? [
+        [
+          '# Dates (purchase_date, warranty_until) must be yyyy-mm-dd. Category and location must already exist in the app. Blank kind/status/condition/ownership default to serialized/available/good/owned. Delete the EXAMPLE row before importing.',
+        ],
+        [...CSV_COLUMNS],
+      ]
+    : [[...CSV_COLUMNS]];
+
+  return new Response(toCsv([...header, ...rows]), {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
       "Content-Disposition": `attachment; filename="${filename}"`,

@@ -105,6 +105,22 @@ describe("parseAssetCsv", () => {
     expect(errors[0]).toMatch(/missing column/i);
   });
 
+  it("ignores # note lines such as the template header notes", () => {
+    const text =
+      "# Dates must be yyyy-mm-dd. Delete the EXAMPLE row.\n" +
+      csv({
+        asset_tag: "A1",
+        kind: "serialized",
+        category: "Audio",
+        model: "M",
+        serial_number: "S1",
+      });
+    const { rows, errors } = parseAssetCsv(text);
+    expect(errors).toEqual([]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].status).toBe("available");
+  });
+
   it("skips blank lines instead of reporting them as bad rows", () => {
     const text =
       csv({ asset_tag: "A1", kind: "serialized", category: "Audio", model: "M" }) +

@@ -178,34 +178,27 @@ export async function importAssets(
   let created = 0;
   let updated = 0;
 
-  const ensureCategory = async (name: string): Promise<CategoryRow> => {
+  const findCategory = async (name: string): Promise<CategoryRow> => {
     const found = byCategoryName.get(name.toLowerCase());
-    if (found?.code) return found;
-
-    const code = derivedCode(name, takenCodes);
-    if (found) {
-      // A category typed into the catalog can have no code, and blank-tag rows
-      // need one to build a tag. Fill it in on first use.
-      const { data, error } = await supabase
-        .from("categories")
-        .update({ code })
-        .eq("id", found.id)
-        .select("id, name, parent_id, code")
-        .single();
-      if (error || !data) throw new Error("Could not assign a category code.");
-      categories[categories.findIndex((c) => c.id === found.id)] =
-        data as CategoryRow;
-      byCategoryName = categoryByName();
-      return data as CategoryRow;
+    if (!found) {
+      throw new Error(
+        `Category "${name}" does not exist. Add it in the Catalog first.`,
+      );
     }
+    if (found.code) return found;
 
+    // A category typed into the catalog can have no code, and blank-tag rows
+    // need one to build a tag. Fill it in on first use.
+    const code = derivedCode(name, takenCodes);
     const { data, error } = await supabase
       .from("categories")
-      .insert({ name, code })
+      .update({ code })
+      .eq("id", found.id)
       .select("id, name, parent_id, code")
       .single();
-    if (error || !data) throw new Error("Could not create the category.");
-    categories.push(data as CategoryRow);
+    if (error || !data) throw new Error("Could not assign a category code.");
+    categories[categories.findIndex((c) => c.id === found.id)] =
+      data as CategoryRow;
     byCategoryName = categoryByName();
     return data as CategoryRow;
   };
@@ -259,27 +252,23 @@ export async function importAssets(
     return data.id as string;
   };
 
-const ensureLocation = async (name: string): Promise<string | null> => {
-    if (!name) return null;
+  const findLocation = (name: string): string => {
     const found = locations.get(name.toLowerCase());
-    if (found) return found;
-    const { data, error } = await supabase
-      .from("locations")
-      .insert({ name })
-      .select("id")
-      .single();
-    if (error || !data) throw new Error("Could not create the location.");
-    locations.set(name.toLowerCase(), data.id as string);
-    return data.id as string;
+    if (!found) {
+      throw new Error(
+        `Location "${name}" does not exist. Add it in Locations first.`,
+      );
+    }
+    return found;
   };
 
   for (const row of parsed.rows) {
     try {
       const category = row.category
-        ? await ensureCategory(row.category)
+        ? await findCategory(row.category)
         : null;
       const modelId = await ensureModel(row, category);
-      const locationId = await ensureLocation(row.location);
+      const locationId = row.location ? findLocation(row.location) : null;
 
       let parentKitId: string | null = null;
       if (row.parent_kit) {
