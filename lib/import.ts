@@ -1,6 +1,7 @@
 // Pure CSV-row parsing/validation for asset import. No DB access here, so it
 // is unit-testable; the server action maps the typed rows onto Supabase.
 
+import { categoryScope } from "./categories";
 import { CSV_COLUMNS, OPTIONAL_CSV_COLUMNS, parseCsv } from "./csv";
 import {
   ASSET_KINDS,
@@ -9,6 +10,7 @@ import {
   OWNERSHIPS,
   type AssetKind,
   type AssetStatus,
+  type Category,
   type Condition,
   type Ownership,
 } from "./types";
@@ -28,6 +30,30 @@ export function bulkKey(
   locationId: string | null,
 ): string {
   return `${modelId ?? ""}::${name.trim().toLowerCase()}::${locationId ?? ""}`;
+}
+
+// A row names its model; if that model already lives in this category or a
+// branch of it, reuse it. Keying models by (category, name) forked a second
+// copy of every model whenever a sheet imported under a parent category, and
+// the copies pulled the assets out of their real subcategory.
+export function findModelForImport(
+  existing: { id: string; name: string; category_id: string }[],
+  categories: Pick<Category, "id" | "parent_id">[],
+  categoryId: string,
+  name: string,
+): string | null {
+  const key = name.trim().toLowerCase();
+  const same = existing.filter((m) => m.name.trim().toLowerCase() === key);
+  const exact = same.find((m) => m.category_id === categoryId);
+  if (exact) return exact.id;
+
+  const below = new Set(categoryScope(categories, categoryId));
+  const inBranch = same.find(
+    (m) =>
+      below.has(m.category_id) ||
+      categoryScope(categories, m.category_id).includes(categoryId),
+  );
+  return inBranch?.id ?? null;
 }
 
 export type AssetImportRow = {

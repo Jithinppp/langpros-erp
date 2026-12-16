@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { bulkKey, parseAssetCsv } from "./import";
+import { bulkKey, findModelForImport, parseAssetCsv } from "./import";
 
 const COLS = [
   "asset_tag",
@@ -184,6 +184,66 @@ describe("bulkKey", () => {
     );
     expect(bulkKey("XLR Cables", "m1", "l1")).not.toBe(
       bulkKey("XLR Cables", "m1", "l2"),
+    );
+  });
+});
+
+describe("findModelForImport", () => {
+  const cats = [
+    { id: "int", parent_id: null },
+    { id: "floor", parent_id: "int" },
+    { id: "ir", parent_id: "int" },
+    { id: "audio", parent_id: null },
+    { id: "mic", parent_id: "audio" },
+  ];
+  const models = [
+    { id: "m-floor", name: "Radiator stand", category_id: "floor" },
+    { id: "m-int", name: "Radiator stand", category_id: "int" },
+    { id: "m-mic", name: "Radiator stand", category_id: "mic" },
+  ];
+
+  it("reuses a model filed in the category itself", () => {
+    expect(findModelForImport(models, cats, "floor", "Radiator stand")).toBe(
+      "m-floor",
+    );
+  });
+
+  it("reuses a model filed under a subcategory of the row's category", () => {
+    expect(
+      findModelForImport(
+        [{ id: "m-floor", name: "Radiator stand", category_id: "floor" }],
+        cats,
+        "int",
+        "Radiator stand",
+      ),
+    ).toBe("m-floor");
+  });
+
+  it("reuses a model filed in a parent of the row's category", () => {
+    expect(
+      findModelForImport(
+        [{ id: "m-int", name: "Radiator stand", category_id: "int" }],
+        cats,
+        "ir",
+        "Radiator stand",
+      ),
+    ).toBe("m-int");
+  });
+
+  it("ignores a same-named model in another branch", () => {
+    expect(
+      findModelForImport(
+        [{ id: "m-mic", name: "Radiator stand", category_id: "mic" }],
+        cats,
+        "ir",
+        "Radiator stand",
+      ),
+    ).toBeNull();
+  });
+
+  it("matches the name case- and space-insensitively", () => {
+    expect(findModelForImport(models, cats, "floor", "  radiator STAND ")).toBe(
+      "m-floor",
     );
   });
 });

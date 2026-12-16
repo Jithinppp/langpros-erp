@@ -6,6 +6,7 @@ import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { generateAssetTag, rootCategoryCode } from "@/lib/assets";
 import {
   bulkKey,
+  findModelForImport,
   parseAssetCsv,
   type AssetImportRow,
 } from "@/lib/import";
@@ -214,6 +215,19 @@ export async function importAssets(
     const key = `${category.id}::${row.model.toLowerCase()}`;
     const found = models.get(key);
     if (found) return found;
+
+    // Same model filed deeper in this branch: use it instead of forking a copy
+    // under the parent category.
+    const existing = findModelForImport(
+      modelsRes.data,
+      categories,
+      category.id,
+      row.model,
+    );
+    if (existing) {
+      models.set(key, existing);
+      return existing;
+    }
 
     const { data, error } = await supabase
       .from("models")
