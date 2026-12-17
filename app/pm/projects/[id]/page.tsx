@@ -12,6 +12,7 @@ import { formatWhen, companyNow } from "@/lib/when";
 import { initials } from "@/lib/initials";
 import DetailGrid from "@/components/detail-grid";
 import ProjectDetailsForm from "@/components/project-details-form";
+import ProjectDetailsCard from "@/components/project-details-card";
 import SelectMenu from "@/components/select-menu";
 import ConfirmAction from "@/components/confirm-action";
 import { AddModal } from "@/components/entity-modal";
@@ -343,66 +344,36 @@ export default async function ProjectDetailPage({
         </section>
       )}
 
-      <section className="card">
-        <h2 className="card-title mb-3">Details</h2>
-        <DetailGrid rows={rows} />
-        {mapUrl && (
-          <a
-            href={mapUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="link-quiet mt-3 inline-flex items-center gap-1.5"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-              className="h-4 w-4"
-            >
-              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0zM12 10m-3 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0" />
-            </svg>
-            Open in Google Maps
-          </a>
-        )}
-      </section>
-
-      {isPM && (
-        <section className="card">
-          <h2 className="card-title mb-3">Status</h2>
-          <form action={setProjectStatus} className="flex flex-wrap items-end gap-3">
-            <input type="hidden" name="id" value={project.id} />
-            <div>
-              <span className="label">Set status</span>
-              <SelectMenu
-                name="status"
-                ariaLabel="Set status"
-                defaultValue={project.status}
-                className="w-40"
-                capitalize
-                options={STATUSES.map((status) => ({
-                  value: status,
-                  label: status.replace("_", " "),
-                }))}
-              />
-            </div>
-            <button className="btn-primary">Save status</button>
-          </form>
-        </section>
-      )}
-
-      {isPM && !frozen && (
-        <section className="card">
-          <details className="group">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-md [&::-webkit-details-marker]:hidden">
-              <span className="card-title">Edit details</span>
-              <span className="link-quiet group-open:hidden">Edit</span>
-              <span className="link-quiet hidden group-open:inline">Close</span>
-            </summary>
-            <div className="mt-4">
+      <ProjectDetailsCard
+        canEdit={isPM && !frozen}
+        details={
+          <>
+            <DetailGrid rows={rows} />
+            {mapUrl && (
+              <a
+                href={mapUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="link-quiet mt-3 inline-flex items-center gap-1.5"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                  className="h-4 w-4"
+                >
+                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0zM12 10m-3 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0" />
+                </svg>
+                Open in Google Maps
+              </a>
+            )}
+          </>
+        }
+        edit={
           <ProjectDetailsForm
             project={{
               id: project.id,
@@ -423,8 +394,39 @@ export default async function ProjectDetailPage({
             clients={clients ?? []}
             venues={venues ?? []}
           />
+        }
+      />
+
+      {isPM && (
+        <section className="card">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-2">
+              <h2 className="card-title">Status</h2>
+              <span className={`badge ${STATUS_STYLES[project.status]}`}>
+                {project.status.replace("_", " ")}
+              </span>
             </div>
-          </details>
+            {!frozen && (
+              <form
+                action={setProjectStatus}
+                className="flex flex-wrap items-center gap-2"
+              >
+                <input type="hidden" name="id" value={project.id} />
+                <SelectMenu
+                  name="status"
+                  ariaLabel="Change status"
+                  defaultValue={project.status}
+                  className="w-44"
+                  capitalize
+                  options={STATUSES.map((status) => ({
+                    value: status,
+                    label: status.replace("_", " "),
+                  }))}
+                />
+                <button className="btn-ghost">Update</button>
+              </form>
+            )}
+          </div>
         </section>
       )}
 
