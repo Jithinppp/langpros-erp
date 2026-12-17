@@ -84,7 +84,11 @@ export default async function AssetDetailPage({
         .single(),
       supabase.from("categories").select("*").order("sort_order").order("name"),
       supabase.from("locations").select("id, name").order("name"),
-      supabase.from("suppliers").select("id, name").order("name"),
+      supabase
+        .from("suppliers")
+        .select("id, name")
+        .is("deleted_at", null)
+        .order("name"),
       supabase
         .from("purchases")
         .select("id, invoice_no, purchase_date, suppliers(name)")

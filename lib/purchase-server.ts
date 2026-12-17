@@ -22,6 +22,7 @@ export async function savePurchase(
         .from("suppliers")
         .select("id")
         .eq("name", supplierName)
+        .is("deleted_at", null)
         .limit(1);
       if (match && match.length > 0) {
         supplierId = match[0].id as string;

@@ -319,14 +319,17 @@ export async function deleteAsset(formData: FormData) {
 
 // Permanent delete from the Archived page: only rows already soft-deleted
 // can go, so a live asset still needs its normal delete first.
-export async function hardDeleteAsset(
+export async function hardDeleteAssets(
   formData: FormData,
 ): Promise<{ error?: string; receipt?: string }> {
   const supabase = await createServerClient();
-  const id = text(formData, "id");
-  if (!id) return { error: "Missing asset id." };
+  const ids = (formData.get("ids")?.toString() ?? "")
+    .split(",")
+    .map((id) => id.trim())
+    .filter(Boolean);
+  if (ids.length === 0) return { error: "Select at least one asset." };
 
-  const { error } = await supabase.rpc("hard_delete_asset", { p_asset: id });
+  const { error } = await supabase.rpc("hard_delete_assets", { p_ids: ids });
   if (error) {
     logServerError("assets.hardDelete", error);
     return { error: error.message || "Could not delete the asset." };
@@ -334,5 +337,7 @@ export async function hardDeleteAsset(
 
   revalidatePath("/inv/assets/archived");
   revalidatePath("/inv/assets");
-  return { receipt: "asset" };
+  return {
+    receipt: `${ids.length} ${ids.length === 1 ? "asset" : "assets"}`,
+  };
 }

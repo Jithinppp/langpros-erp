@@ -114,7 +114,12 @@ export async function importAssets(
       supabase.from("locations").select("id, name").order("id").range(from, to),
     ),
     fetchAllRows<{ id: string; name: string }>((from, to) =>
-      supabase.from("suppliers").select("id, name").order("id").range(from, to),
+      supabase
+        .from("suppliers")
+        .select("id, name")
+        .is("deleted_at", null)
+        .order("id")
+        .range(from, to),
     ),
     fetchAllRows<{
       id: string;

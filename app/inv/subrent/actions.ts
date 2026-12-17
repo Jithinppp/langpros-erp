@@ -105,7 +105,8 @@ export async function updateSubrentItem(
         status,
         updated_at: new Date().toISOString(),
       })
-      .eq("id", id);
+      .eq("id", id)
+      .is("deleted_at", null);
     if (error) {
       logServerError("subrent.update", error);
       return { error: "Could not save the changes." };
@@ -120,7 +121,7 @@ export async function updateSubrentItem(
   return {};
 }
 
-export async function deleteSubrentItem(formData: FormData) {
+export async function archiveSubrentItem(formData: FormData) {
   const profile = await getProfile();
   if (!isInvLike(profile?.role)) {
     redirect("/no-access");
@@ -133,18 +134,85 @@ export async function deleteSubrentItem(formData: FormData) {
 
   const { error } = await supabase
     .from("subrent_inventory")
-    .delete()
-    .eq("id", id);
+    .update({ deleted_at: new Date().toISOString() })
+    .eq("id", id)
+    .is("deleted_at", null);
   if (error) {
-    logServerError("subrent.delete", error);
+    logServerError("subrent.archive", error);
     redirect(
       await areaPath(
         `/inv/subrent?error=${encodeURIComponent(
-          "Could not delete the sub-rented item.",
+          "Could not archive the sub-rented item.",
         )}`,
       ),
     );
   }
 
-  redirect(await areaPath(`/inv/subrent?ok=${encodeURIComponent("Sub-rented item removed")}`));
+  revalidatePath("/inv/subrent/archived");
+  redirect(await areaPath(`/inv/subrent?ok=${encodeURIComponent("Sub-rented item archived")}`));
+}
+
+// Bulk archive from the tick-selection toolbar; same all-or-nothing as suppliers.
+export async function archiveSubrentItems(
+  formData: FormData,
+): Promise<{ error?: string; receipt?: string }> {
+  const profile = await getProfile();
+  if (!isInvLike(profile?.role)) {
+    return { error: "Only the inventory manager can archive sub-rented items." };
+  }
+
+  const supabase = await createServerClient();
+  const ids = (formData.get("ids")?.toString() ?? "")
+    .split(",")
+    .map((id) => id.trim())
+    .filter(Boolean);
+  if (ids.length === 0) return { error: "Select at least one item." };
+
+  const { data, error } = await supabase
+    .from("subrent_inventory")
+    .update({ deleted_at: new Date().toISOString() })
+    .in("id", ids)
+    .is("deleted_at", null)
+    .select("id");
+  if (error) {
+    logServerError("subrent.archiveMany", error);
+    return { error: "Could not archive the selected sub-rented items." };
+  }
+
+  revalidatePath("/inv/subrent");
+  revalidatePath("/pm/subrent");
+  revalidatePath("/inv/subrent/archived");
+  const count = data?.length ?? ids.length;
+  return {
+    receipt: `${count} ${count === 1 ? "item" : "items"}`,
+  };
+}
+
+// Permanent delete from the Archived page: only already-archived items go.
+export async function hardDeleteSubrent(
+  formData: FormData,
+): Promise<{ error?: string; receipt?: string }> {
+  const profile = await getProfile();
+  if (!isInvLike(profile?.role)) {
+    return { error: "Only the inventory manager can delete sub-rented items." };
+  }
+
+  const supabase = await createServerClient();
+  const ids = (formData.get("ids")?.toString() ?? "")
+    .split(",")
+    .map((id) => id.trim())
+    .filter(Boolean);
+  if (ids.length === 0) return { error: "Select at least one item." };
+
+  const { error } = await supabase.rpc("hard_delete_subrent", { p_ids: ids });
+  if (error) {
+    logServerError("subrent.hardDelete", error);
+    return { error: error.message || "Could not delete the sub-rented item." };
+  }
+
+  revalidatePath("/inv/subrent/archived");
+  revalidatePath("/inv/subrent");
+  return {
+    receipt: `${ids.length} ${ids.length === 1 ? "item" : "items"}`,
+  };
 }

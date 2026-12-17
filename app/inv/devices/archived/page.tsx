@@ -3,9 +3,8 @@ import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { areaHref } from "@/lib/area";
 import { areaBase } from "@/lib/area.server";
 import { formatWhen } from "@/lib/when";
-import ConfirmAction from "@/components/confirm-action";
-import { TrashIcon } from "@/components/icons";
-import { hardDeleteUnit } from "../actions";
+import ArchivedTable from "@/components/archived-table";
+import { hardDeleteUnits } from "../actions";
 
 type ArchivedUnit = {
   id: string;
@@ -61,63 +60,48 @@ export default async function ArchivedUnitsPage() {
         <p className="card muted">Nothing archived.</p>
       ) : (
         !loadError && (
-          <section className="card-flush overflow-x-auto">
-            <table className="w-full min-w-[860px] text-sm">
-              <thead className="border-b border-line">
-                <tr>
-                  <th className="th">Code</th>
-                  <th className="th">Model</th>
-                  <th className="th">Serial</th>
-                  <th className="th">Location</th>
-                  <th className="th">Purchase</th>
-                  <th className="th">Deleted</th>
-                  <th className="th">
-                    <span className="sr-only">Actions</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="row-divide">
-                {rows.map((unit) => (
-                  <tr key={unit.id}>
-                    <td className="td font-mono text-xs text-muted">
-                      {unit.code}
-                    </td>
-                    <td className="td font-medium text-ink">
-                      {[unit.models?.make, unit.models?.name]
+          <section className="card">
+            <ArchivedTable
+              columns={[
+                "Code",
+                "Model",
+                "Serial",
+                "Location",
+                "Purchase",
+                "Deleted",
+              ]}
+              noun="unit"
+              deleteDescription="This removes the archived record for good, including its checkout history. It cannot be undone."
+              bulkAction={hardDeleteUnits}
+              refreshHref={areaHref("/inv/devices/archived", area)}
+              rows={rows.map((unit) => ({
+                id: unit.id,
+                label: unit.code,
+                cells: [
+                  {
+                    content: unit.code,
+                    className: "font-mono text-xs text-muted",
+                  },
+                  {
+                    content:
+                      [unit.models?.make, unit.models?.name]
                         .filter(Boolean)
-                        .join(" ") || "—"}
-                    </td>
-                    <td className="td font-mono text-xs text-muted">
-                      {unit.serial_number ?? "—"}
-                    </td>
-                    <td className="td">{unit.locations?.name ?? "—"}</td>
-                    <td className="td">{unit.purchases?.invoice_no ?? "—"}</td>
-                    <td className="td whitespace-nowrap text-muted">
-                      {formatWhen(unit.deleted_at) ?? "—"}
-                    </td>
-                    <td className="td text-right whitespace-nowrap">
-                      <ConfirmAction
-                        action={hardDeleteUnit}
-                        hidden={{ id: unit.id }}
-                        trigger={
-                          <>
-                            <TrashIcon />
-                            Delete permanently
-                          </>
-                        }
-                        triggerClassName="btn-small text-negative hover:bg-negative-soft"
-                        triggerLabel={`Permanently delete ${unit.code}`}
-                        title={`Permanently delete ${unit.code}?`}
-                        description="This removes the archived record for good, including its checkout history. It cannot be undone."
-                        confirmLabel="Delete permanently"
-                        toast="removed"
-                        refreshHref={areaHref("/inv/devices/archived", area)}
-                      />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                        .join(" ") || "—",
+                    className: "font-medium text-ink",
+                  },
+                  {
+                    content: unit.serial_number ?? "—",
+                    className: "font-mono text-xs text-muted",
+                  },
+                  { content: unit.locations?.name ?? "—" },
+                  { content: unit.purchases?.invoice_no ?? "—" },
+                  {
+                    content: formatWhen(unit.deleted_at) ?? "—",
+                    className: "whitespace-nowrap text-muted",
+                  },
+                ],
+              }))}
+            />
           </section>
         )
       )}

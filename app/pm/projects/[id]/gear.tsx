@@ -139,7 +139,8 @@ export default async function GearSection({
         .select(
           "*, models(name, make), suppliers(name)",
         )
-        .eq("status", "active"),
+        .eq("status", "active")
+        .is("deleted_at", null),
     ]);
   const lines = (items ?? []) as unknown as LineRow[];
   const checkouts = checkoutData;

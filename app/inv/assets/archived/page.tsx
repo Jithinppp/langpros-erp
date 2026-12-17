@@ -3,9 +3,8 @@ import { areaHref } from "@/lib/area";
 import { areaBase } from "@/lib/area.server";
 import { formatMoney } from "@/lib/locale";
 import { formatWhen } from "@/lib/when";
-import ConfirmAction from "@/components/confirm-action";
-import { TrashIcon } from "@/components/icons";
-import { hardDeleteAsset } from "../actions";
+import ArchivedTable from "@/components/archived-table";
+import { hardDeleteAssets } from "../actions";
 
 // Assets removed from the live inventory. Soft delete hides them everywhere
 // else; here they can be permanently removed once nobody needs the record.
@@ -39,74 +38,63 @@ export default async function ArchivedAssetsPage() {
         <p className="card muted">Nothing archived.</p>
       ) : (
         !error && (
-          <section className="card-flush overflow-x-auto">
-            <table className="w-full min-w-[820px] text-sm">
-              <thead className="border-b border-line">
-                <tr>
-                  <th className="th">Tag</th>
-                  <th className="th">Name</th>
-                  <th className="th">Kind</th>
-                  <th className="th">Category / Model</th>
-                  <th className="th">Location</th>
-                  <th className="th">Deleted</th>
-                  <th className="th">Purchase cost</th>
-                  <th className="th">
-                    <span className="sr-only">Actions</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="row-divide">
-                {rows.map((asset) => (
-                  <tr key={asset.id}>
-                    <td className="td font-mono text-xs text-muted">
-                      {asset.asset_tag ?? "—"}
-                    </td>
-                    <td className="td font-medium text-ink">
-                      {asset.name ?? "—"}
-                      {asset.serial_number && (
-                        <span className="mt-0.5 block font-mono text-[11px] font-normal text-muted">
-                          {asset.serial_number}
-                        </span>
-                      )}
-                    </td>
-                    <td className="td capitalize">{asset.kind}</td>
-                    <td className="td">
-                      {[asset.category_name, asset.model_name]
+          <section className="card">
+            <ArchivedTable
+              columns={[
+                "Tag",
+                "Name",
+                "Kind",
+                "Category / Model",
+                "Location",
+                "Deleted",
+                "Purchase cost",
+              ]}
+              noun="asset"
+              deleteDescription="This removes the archived record for good, including its checkout history. It cannot be undone."
+              bulkAction={hardDeleteAssets}
+              refreshHref={areaHref("/inv/assets/archived", area)}
+              rows={rows.map((asset) => ({
+                id: asset.id,
+                label: asset.name ?? asset.asset_tag ?? "asset",
+                cells: [
+                  {
+                    content: asset.asset_tag ?? "—",
+                    className: "font-mono text-xs text-muted",
+                  },
+                  {
+                    content: (
+                      <>
+                        {asset.name ?? "—"}
+                        {asset.serial_number && (
+                          <span className="mt-0.5 block font-mono text-[11px] font-normal text-muted">
+                            {asset.serial_number}
+                          </span>
+                        )}
+                      </>
+                    ),
+                    className: "font-medium text-ink",
+                  },
+                  { content: asset.kind, className: "capitalize" },
+                  {
+                    content:
+                      [asset.category_name, asset.model_name]
                         .filter(Boolean)
-                        .join(" / ") || "—"}
-                    </td>
-                    <td className="td">{asset.location_name ?? "—"}</td>
-                    <td className="td whitespace-nowrap text-muted">
-                      {formatWhen(asset.deleted_at) ?? "—"}
-                    </td>
-                    <td className="td">
-                      {asset.purchase_cost != null
+                        .join(" / ") || "—",
+                  },
+                  { content: asset.location_name ?? "—" },
+                  {
+                    content: formatWhen(asset.deleted_at) ?? "—",
+                    className: "whitespace-nowrap text-muted",
+                  },
+                  {
+                    content:
+                      asset.purchase_cost != null
                         ? formatMoney(asset.purchase_cost)
-                        : "—"}
-                    </td>
-                    <td className="td text-right whitespace-nowrap">
-                      <ConfirmAction
-                        action={hardDeleteAsset}
-                        hidden={{ id: asset.id }}
-                        trigger={
-                          <>
-                            <TrashIcon />
-                            Delete permanently
-                          </>
-                        }
-                        triggerClassName="btn-small text-negative hover:bg-negative-soft"
-                        triggerLabel={`Permanently delete ${asset.name ?? asset.asset_tag ?? "asset"}`}
-                        title={`Permanently delete ${asset.name ?? asset.asset_tag ?? "this asset"}?`}
-                        description="This removes the archived record for good, including its checkout history. It cannot be undone."
-                        confirmLabel="Delete permanently"
-                        toast="removed"
-                        refreshHref={areaHref("/inv/assets/archived", area)}
-                      />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                        : "—",
+                  },
+                ],
+              }))}
+            />
           </section>
         )
       )}

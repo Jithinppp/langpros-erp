@@ -67,7 +67,8 @@ export async function updateSupplier(
       email: text(formData, "email", 160),
       notes: text(formData, "notes", 500),
     })
-    .eq("id", id);
+    .eq("id", id)
+    .is("deleted_at", null);
   if (error) {
     logServerError("suppliers.update", error);
     return {
@@ -79,11 +80,11 @@ export async function updateSupplier(
   return {};
 }
 
-export async function removeSupplier(formData: FormData) {
+export async function archiveSupplier(formData: FormData) {
   const supabase = await createServerClient();
 
   const id = formData.get("id")?.toString().trim();
-  // Either area's page may host the remove; same-app paths only.
+  // Either area's page may host the archive; same-app paths only.
   const back =
     formData.get("return_to")?.toString() === "/pm/suppliers"
       ? "/pm/suppliers"
@@ -101,23 +102,24 @@ export async function removeSupplier(formData: FormData) {
     .single();
   const supplierName = existing?.name ?? "supplier";
 
-  const { error } = await supabase.from("suppliers").delete().eq("id", id);
+  const { error } = await supabase
+    .from("suppliers")
+    .update({ deleted_at: new Date().toISOString() })
+    .eq("id", id)
+    .is("deleted_at", null);
   if (error) {
-    logServerError("suppliers.remove", error);
-    return fail(
-      error.code === "23503"
-        ? "Assets still name this supplier — they keep the reference."
-        : friendlyDbError(error) ?? "Could not remove the supplier.",
-    );
+    logServerError("suppliers.archive", error);
+    return fail(friendlyDbError(error) ?? "Could not archive the supplier.");
   }
 
   revalidatePath("/inv/suppliers");
   revalidatePath("/pm/suppliers");
-  redirect(await areaPath(`${back}?ok=${encodeURIComponent(`Supplier removed · ${supplierName}`)}`));
+  revalidatePath("/inv/suppliers/archived");
+  redirect(await areaPath(`${back}?ok=${encodeURIComponent(`Supplier archived · ${supplierName}`)}`));
 }
 
-// Bulk delete from the tick-selection toolbar; same all-or-nothing as models.
-export async function removeSuppliers(
+// Bulk archive from the tick-selection toolbar; same all-or-nothing as models.
+export async function archiveSuppliers(
   formData: FormData,
 ): Promise<{ error?: string; receipt?: string }> {
   const supabase = await createServerClient();
@@ -128,14 +130,48 @@ export async function removeSuppliers(
     .filter(Boolean);
   if (ids.length === 0) return { error: "Select at least one supplier." };
 
-  const { error } = await supabase.from("suppliers").delete().in("id", ids);
+  const { data, error } = await supabase
+    .from("suppliers")
+    .update({ deleted_at: new Date().toISOString() })
+    .in("id", ids)
+    .is("deleted_at", null)
+    .select("id");
   if (error) {
-    logServerError("suppliers.removeMany", error);
+    logServerError("suppliers.archiveMany", error);
     return {
-      error: friendlyDbError(error) ?? "Could not remove the selected suppliers.",
+      error: friendlyDbError(error) ?? "Could not archive the selected suppliers.",
     };
   }
 
+  revalidatePath("/inv/suppliers");
+  revalidatePath("/pm/suppliers");
+  revalidatePath("/inv/suppliers/archived");
+  const count = data?.length ?? ids.length;
+  return {
+    receipt: `${count} supplier${count === 1 ? "" : "s"}`,
+  };
+}
+
+// Permanent delete from the Archived page: only already-archived suppliers go.
+export async function hardDeleteSuppliers(
+  formData: FormData,
+): Promise<{ error?: string; receipt?: string }> {
+  const supabase = await createServerClient();
+  const ids = (formData.get("ids")?.toString() ?? "")
+    .split(",")
+    .map((id) => id.trim())
+    .filter(Boolean);
+  if (ids.length === 0) return { error: "Select at least one supplier." };
+
+  const { error } = await supabase.rpc("hard_delete_suppliers", {
+    p_ids: ids,
+  });
+  if (error) {
+    logServerError("suppliers.hardDelete", error);
+    return { error: error.message || "Could not delete the supplier." };
+  }
+
+  revalidatePath("/inv/suppliers/archived");
   revalidatePath("/inv/suppliers");
   revalidatePath("/pm/suppliers");
   return {

@@ -40,6 +40,7 @@ export default async function NewAssetPage({
       supabase
         .from("suppliers")
         .select("id, name")
+        .is("deleted_at", null)
         .order("name")
         .order("id")
         .range(from, to),

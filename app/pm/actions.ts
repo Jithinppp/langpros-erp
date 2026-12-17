@@ -718,7 +718,8 @@ async function subrentRentedIn(
     .from("subrent_inventory")
     .select("quantity")
     .eq("model_id", modelId)
-    .eq("status", "active");
+    .eq("status", "active")
+    .is("deleted_at", null);
   query = supplierId
     ? query.eq("supplier_id", supplierId)
     : query.is("supplier_id", null);
@@ -773,6 +774,7 @@ export async function addProjectLine(
       .from("subrent_inventory")
       .select("model_id, supplier_id")
       .eq("id", subrentItemId)
+      .is("deleted_at", null)
       .maybeSingle();
     if (!subrentItem) return { error: "That sub-rented item was not found." };
     modelId = subrentItem.model_id;

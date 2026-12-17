@@ -1,5 +1,8 @@
+import Link from "next/link";
 import { createServerClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
+import { areaHref } from "@/lib/area";
+import { areaBase } from "@/lib/area.server";
 import { AddModal } from "@/components/entity-modal";
 import SupplierFields from "@/components/supplier-fields";
 import SupplierList from "@/components/supplier-list";
@@ -17,11 +20,13 @@ export default async function SuppliersView({
   basePath?: string;
 }) {
   const supabase = await createServerClient();
+  const area = await areaBase();
 
   const { data } = await fetchAllRows<Supplier>((from, to) =>
     supabase
       .from("suppliers")
       .select("*")
+      .is("deleted_at", null)
       .order("name")
       .order("id")
       .range(from, to),
@@ -42,7 +47,10 @@ export default async function SuppliersView({
       </div>
 
       {canManage && (
-        <div className="flex justify-end">
+        <div className="flex items-center justify-between gap-3">
+          <Link href={areaHref("/inv/suppliers/archived", area)} className="btn-ghost">
+            Archived
+          </Link>
           <AddModal
             title="Add supplier"
             trigger={

@@ -668,8 +668,48 @@ export interface Database {
         Args: { p_asset: string };
         Returns: undefined;
       };
+      hard_delete_assets: {
+        Args: { p_ids: string[] };
+        Returns: undefined;
+      };
       hard_delete_numbered_unit: {
         Args: { p_unit: string };
+        Returns: undefined;
+      };
+      hard_delete_numbered_units: {
+        Args: { p_ids: string[] };
+        Returns: undefined;
+      };
+      list_archived_suppliers: {
+        Args: Record<string, never>;
+        Returns: {
+          id: string;
+          name: string;
+          email: string | null;
+          website: string | null;
+          deleted_at: string;
+        }[];
+      };
+      list_archived_subrent: {
+        Args: Record<string, never>;
+        Returns: {
+          id: string;
+          model_name: string | null;
+          make: string | null;
+          category_name: string | null;
+          quantity: number;
+          rental_rate: number | null;
+          supplier_name: string | null;
+          status: string;
+          deleted_at: string;
+        }[];
+      };
+      hard_delete_suppliers: {
+        Args: { p_ids: string[] };
+        Returns: undefined;
+      };
+      hard_delete_subrent: {
+        Args: { p_ids: string[] };
         Returns: undefined;
       };
     };

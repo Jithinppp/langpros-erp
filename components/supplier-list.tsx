@@ -4,7 +4,7 @@ import { useState } from "react";
 import ConfirmAction from "@/components/confirm-action";
 import DetailEditModal from "@/components/entity-modal";
 import SupplierFields from "@/components/supplier-fields";
-import { removeSupplier, removeSuppliers } from "@/app/inv/suppliers/actions";
+import { archiveSupplier, archiveSuppliers } from "@/app/inv/suppliers/actions";
 import { useAreaHref } from "@/components/use-area-href";
 import type { Supplier } from "@/lib/types";
 import { EyeIcon, TrashIcon } from "@/components/icons";
@@ -46,21 +46,21 @@ export default function SupplierList({
               Clear
             </button>
             <ConfirmAction
-              action={removeSuppliers}
+              action={archiveSuppliers}
               toast="removed"
               refreshHref={refreshHref}
               hidden={{ ids: chosen.join(",") }}
               trigger={
                 <>
                   <TrashIcon />
-                  Delete selected
+                  Archive selected
                 </>
               }
               triggerClassName="btn-small"
-              triggerLabel={`Delete ${chosen.length} selected suppliers`}
-              title={`Delete ${chosen.length} supplier${chosen.length === 1 ? "" : "s"}?`}
-              description="Removes the selected suppliers. Assets and sub-rents keep their records with the supplier link cleared; the Log keeps the history."
-              confirmLabel="Delete suppliers"
+              triggerLabel={`Archive ${chosen.length} selected suppliers`}
+              title={`Archive ${chosen.length} supplier${chosen.length === 1 ? "" : "s"}?`}
+              description="Moves the selected suppliers to Archived and hides them from pickers. Existing purchases and sub-rents keep the name; permanent delete is on the Archived page."
+              confirmLabel="Archive suppliers"
             />
           </div>
         </div>
@@ -238,13 +238,13 @@ export default function SupplierList({
                     />
                     {canManage && (
                       <ConfirmAction
-                        action={removeSupplier}
+                        action={archiveSupplier}
                         hidden={{ id: supplier.id, return_to: basePath }}
                         trigger={<TrashIcon />}
                         triggerClassName="ml-1 inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-negative-soft hover:text-negative"
-                        triggerLabel={`Delete ${supplier.name}`}
-                        title={`Remove ${supplier.name}?`}
-                        description="Assets naming this supplier keep their reference; the Log keeps the record."
+                        triggerLabel={`Archive ${supplier.name}`}
+                        title={`Archive ${supplier.name}?`}
+                        description="Moves the supplier to Archived and hides it from pickers. Existing purchases and sub-rents keep the name; permanent delete is on the Archived page."
                       />
                     )}
                   </td>
