@@ -5,7 +5,7 @@ export type PurchaseChoice =
   | { kind: "existing"; id: string }
   | {
       kind: "new";
-      vendor: string | null;
+      supplier_id: string | null;
       invoice_no: string | null;
       purchase_date: string | null;
       total_cost: number | null;
@@ -15,31 +15,31 @@ export type PurchaseChoice =
 // to record a new one; the picker wins when both are filled.
 export function purchaseChoice(input: {
   existing: string | null;
-  vendor: string | null;
+  supplier_id: string | null;
   invoice_no: string | null;
   purchase_date: string | null;
   total_cost: number | null;
 }): PurchaseChoice {
   if (input.existing) return { kind: "existing", id: input.existing };
-  const { vendor, invoice_no, purchase_date, total_cost } = input;
+  const { supplier_id, invoice_no, purchase_date, total_cost } = input;
   if (
-    vendor === null &&
+    supplier_id === null &&
     invoice_no === null &&
     purchase_date === null &&
     total_cost === null
   ) {
     return { kind: "none" };
   }
-  return { kind: "new", vendor, invoice_no, purchase_date, total_cost };
+  return { kind: "new", supplier_id, invoice_no, purchase_date, total_cost };
 }
 
 // "INV-1 · Bosch · 12/03/2026" with missing parts left out.
 export function purchaseLine(p: {
   invoice_no: string | null;
-  vendor: string | null;
+  supplier_name: string | null;
   purchase_date: string | null;
 }): string {
-  const line = [p.invoice_no, p.vendor, formatDate(p.purchase_date)]
+  const line = [p.invoice_no, p.supplier_name, formatDate(p.purchase_date)]
     .filter(Boolean)
     .join(" · ");
   return line || "Purchase";

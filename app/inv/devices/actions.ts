@@ -70,9 +70,33 @@ export async function createDevices(formData: FormData) {
 
   let purchaseId: string | null = null;
   try {
+    const existingPurchase = text(formData, "purchase_id", 36);
+    let supplierId = text(formData, "purchase_supplier_id", 36);
+    const supplierName = text(formData, "purchase_supplier_new", 120);
+    if (!existingPurchase && supplierName) {
+      const { data: match } = await supabase
+        .from("suppliers")
+        .select("id")
+        .eq("name", supplierName)
+        .limit(1);
+      if (match && match.length > 0) {
+        supplierId = match[0].id as string;
+      } else {
+        const { data: created, error: supplierError } = await supabase
+          .from("suppliers")
+          .insert({ name: supplierName })
+          .select("id")
+          .single();
+        if (supplierError || !created) {
+          logServerError("devices.createSupplier", supplierError);
+          return fail("Could not save the supplier. Nothing was added.");
+        }
+        supplierId = created.id as string;
+      }
+    }
     const choice = purchaseChoice({
-      existing: text(formData, "purchase_id", 36),
-      vendor: text(formData, "purchase_vendor", 120),
+      existing: existingPurchase,
+      supplier_id: supplierId,
       invoice_no: text(formData, "purchase_invoice", 60),
       purchase_date: date(formData, "purchase_date", "Purchase date"),
       total_cost: number(formData, "purchase_cost", "Total cost", { min: 0 }),
@@ -82,7 +106,7 @@ export async function createDevices(formData: FormData) {
       const { data, error } = await supabase
         .from("purchases")
         .insert({
-          vendor: choice.vendor,
+          supplier_id: choice.supplier_id,
           invoice_no: choice.invoice_no,
           purchase_date: choice.purchase_date,
           total_cost: choice.total_cost,

@@ -28,7 +28,7 @@ export default async function PurchasePage({
   const [{ data: purchase }, { data: unitData }] = await Promise.all([
     supabase
       .from("purchases")
-      .select("id, vendor, invoice_no, purchase_date, total_cost")
+      .select("id, invoice_no, purchase_date, total_cost, suppliers(name)")
       .eq("id", id)
       .single(),
     fetchAllRows<UnitRow>((from, to) =>
@@ -47,7 +47,7 @@ export default async function PurchasePage({
   if (!purchase) notFound();
   const rows = unitData;
   const meta = [
-    purchase.vendor,
+    purchase.suppliers?.name,
     formatDate(purchase.purchase_date),
     purchase.total_cost == null ? null : formatMoney(purchase.total_cost),
   ]

@@ -253,7 +253,7 @@ export default function AssetForm({
         <p className="section-label">Purchase & documents</p>
         <div className="form-grid">
           <label>
-            <span className="label">Supplier</span>
+            <span className="label">Supplier / vendor</span>
             <select
               name="supplier_id"
               defaultValue={initial?.supplier_id ?? ""}

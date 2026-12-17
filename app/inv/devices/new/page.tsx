@@ -22,21 +22,31 @@ export default async function NewDevicesPage({
   const areaLink = (path: string) => areaHref(path, area);
   const supabase = await createServerClient();
 
-  const [{ data: models }, { data: locations }, { data: recentPurchases }] =
-    await Promise.all([
+  const [
+    { data: models },
+    { data: locations },
+    { data: suppliers },
+    { data: recentPurchases },
+  ] = await Promise.all([
       supabase
         .from("models")
         .select("id, name, make, categories(id, name, code)")
         .eq("is_numbered", true)
         .order("name"),
       supabase.from("locations").select("id, name").order("name"),
+      supabase.from("suppliers").select("id, name").order("name"),
       supabase
         .from("purchases")
-        .select("id, vendor, invoice_no, purchase_date")
+        .select("id, invoice_no, purchase_date, suppliers(name)")
         .order("created_at", { ascending: false })
         .limit(50),
     ]);
-  const purchases = recentPurchases ?? [];
+  const purchases = (recentPurchases ?? []) as unknown as {
+    id: string;
+    invoice_no: string | null;
+    purchase_date: string | null;
+    suppliers: { name: string | null } | null;
+  }[];
 
   const options = (models ?? []) as unknown as ModelOption[];
 
@@ -162,7 +172,11 @@ export default async function NewDevicesPage({
                     <option value="">— none —</option>
                     {purchases.map((purchase) => (
                       <option key={purchase.id} value={purchase.id}>
-                        {purchaseLine(purchase)}
+                        {purchaseLine({
+                          invoice_no: purchase.invoice_no,
+                          supplier_name: purchase.suppliers?.name ?? null,
+                          purchase_date: purchase.purchase_date,
+                        })}
                       </option>
                     ))}
                   </select>
@@ -170,11 +184,22 @@ export default async function NewDevicesPage({
               )}
               <div className="grid gap-3 sm:grid-cols-2">
                 <label>
-                  <span className="label">Vendor</span>
+                  <span className="label">Supplier / vendor</span>
+                  <select name="purchase_supplier_id" className="input select">
+                    <option value="">— none —</option>
+                    {(suppliers ?? []).map((supplier) => (
+                      <option key={supplier.id} value={supplier.id}>
+                        {supplier.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  <span className="label">Or new supplier / vendor</span>
                   <input
-                    name="purchase_vendor"
+                    name="purchase_supplier_new"
                     maxLength={120}
-                    placeholder="e.g. Bosch"
+                    placeholder="Type a name to add it"
                     className="input"
                   />
                 </label>
@@ -209,7 +234,7 @@ export default async function NewDevicesPage({
               </div>
               <p className="muted text-[13px]">
                 Pick an invoice, or fill the fields to record a new one. Leave
-                both blank to skip.
+                both blank to skip. A new supplier name is added to Suppliers.
               </p>
             </div>
           </fieldset>

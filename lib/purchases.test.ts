@@ -6,7 +6,7 @@ describe("purchaseChoice", () => {
     expect(
       purchaseChoice({
         existing: null,
-        vendor: null,
+        supplier_id: null,
         invoice_no: null,
         purchase_date: null,
         total_cost: null,
@@ -18,7 +18,7 @@ describe("purchaseChoice", () => {
     expect(
       purchaseChoice({
         existing: "p1",
-        vendor: "Bosch",
+        supplier_id: "s1",
         invoice_no: "INV-1",
         purchase_date: "2026-03-12",
         total_cost: 10,
@@ -30,14 +30,14 @@ describe("purchaseChoice", () => {
     expect(
       purchaseChoice({
         existing: null,
-        vendor: "Bosch",
+        supplier_id: "s1",
         invoice_no: null,
         purchase_date: null,
         total_cost: null,
       }),
     ).toEqual({
       kind: "new",
-      vendor: "Bosch",
+      supplier_id: "s1",
       invoice_no: null,
       purchase_date: null,
       total_cost: null,
@@ -45,14 +45,14 @@ describe("purchaseChoice", () => {
     expect(
       purchaseChoice({
         existing: null,
-        vendor: null,
+        supplier_id: null,
         invoice_no: "INV-1",
         purchase_date: null,
         total_cost: 12.5,
       }),
     ).toEqual({
       kind: "new",
-      vendor: null,
+      supplier_id: null,
       invoice_no: "INV-1",
       purchase_date: null,
       total_cost: 12.5,
@@ -65,7 +65,7 @@ describe("purchaseLine", () => {
     expect(
       purchaseLine({
         invoice_no: "INV-1",
-        vendor: "Bosch",
+        supplier_name: "Bosch",
         purchase_date: "2026-03-12",
       }),
     ).toBe("INV-1 · Bosch · 12/03/2026");
@@ -75,21 +75,21 @@ describe("purchaseLine", () => {
     expect(
       purchaseLine({
         invoice_no: null,
-        vendor: "Bosch",
+        supplier_name: "Bosch",
         purchase_date: null,
       }),
     ).toBe("Bosch");
     expect(
       purchaseLine({
         invoice_no: "INV-1",
-        vendor: null,
+        supplier_name: null,
         purchase_date: null,
       }),
     ).toBe("INV-1");
     expect(
       purchaseLine({
         invoice_no: null,
-        vendor: null,
+        supplier_name: null,
         purchase_date: null,
       }),
     ).toBe("Purchase");

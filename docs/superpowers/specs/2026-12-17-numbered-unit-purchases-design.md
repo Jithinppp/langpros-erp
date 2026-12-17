@@ -31,7 +31,7 @@ query hides them, with no page to review them or remove the record for good.
 - No `purchase_id` on `assets` yet; they keep their own purchase fields.
 - No restore from archive (matches archived assets: permanent delete only).
 - No per-unit cost split, freight, tax or currency handling; one total per invoice.
-- No supplier FK: `vendor` is free text, matching `assets.vendor`.
+- Purchase vendor is a `suppliers` link (migration 0047), matching assets; a new name typed on the form is added to Suppliers.
 
 ## Constraints
 
@@ -58,7 +58,7 @@ cross-model invoices only group by matching text); modelling the batch as a kit 
 ```
 purchases
   id uuid pk default gen_random_uuid()
-  vendor text
+  supplier_id uuid references suppliers(id) on delete set null
   invoice_no text
   purchase_date date
   total_cost numeric(12,2) check (total_cost >= 0)

@@ -237,7 +237,7 @@ export type ProjectAssignment = {
 
 export type Purchase = {
   id: string;
-  vendor: string | null;
+  supplier_id: string | null;
   invoice_no: string | null;
   purchase_date: string | null;
   total_cost: number | null;
@@ -519,7 +519,17 @@ export interface Database {
           },
         ]
       >;
-      purchases: Table<Purchase>;
+      purchases: Table<
+        Purchase,
+        [
+          {
+            foreignKeyName: "purchases_supplier_id_fkey";
+            columns: ["supplier_id"];
+            referencedRelation: "suppliers";
+            referencedColumns: ["id"];
+          },
+        ]
+      >;
       unit_cases: Table<UnitCase>;
       venues: Table<Venue>;
       suppliers: Table<Supplier>;

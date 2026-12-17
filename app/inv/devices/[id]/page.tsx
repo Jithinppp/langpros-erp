@@ -26,9 +26,9 @@ type Device = {
   models: { name: string | null; make: string | null } | null;
   purchases: {
     id: string;
-    vendor: string | null;
     invoice_no: string | null;
     purchase_date: string | null;
+    suppliers: { name: string | null } | null;
   } | null;
 };
 
@@ -46,7 +46,7 @@ export default async function DeviceDetailPage({
     supabase
       .from("numbered_units")
       .select(
-        "id, code, serial_number, status, notes, location_id, case_id, created_at, models(name, make), purchases(id, vendor, invoice_no, purchase_date)",
+        "id, code, serial_number, status, notes, location_id, case_id, created_at, models(name, make), purchases(id, invoice_no, purchase_date, suppliers(name))",
       )
       .eq("id", id)
       .is("deleted_at", null)
@@ -91,7 +91,11 @@ export default async function DeviceDetailPage({
           href={areaLink(`/inv/purchases/${device.purchases.id}`)}
           className="link-quiet"
         >
-          {purchaseLine(device.purchases)}
+          {purchaseLine({
+            invoice_no: device.purchases.invoice_no,
+            supplier_name: device.purchases.suppliers?.name ?? null,
+            purchase_date: device.purchases.purchase_date,
+          })}
         </Link>
       ) : null,
       icon: I("M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6"),
