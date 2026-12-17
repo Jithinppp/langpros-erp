@@ -82,7 +82,7 @@ export default async function AvailabilityView({
                     key={`${row.kind}:${row.id}`}
                     className="border-b border-line last:border-0 align-top"
                   >
-                    <td className="px-4 py-3">
+                    <td className="td">
                       <p className="text-ink">
                         {row.label}
                         <span className="badge ml-2 bg-page text-muted">
@@ -100,7 +100,7 @@ export default async function AvailabilityView({
                         </p>
                       )}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="td">
                       {row.claims.length === 0 ? (
                         <span className="text-muted">—</span>
                       ) : (
@@ -121,7 +121,7 @@ export default async function AvailabilityView({
                         </ul>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-right font-mono text-muted">
+                    <td className="td text-right font-mono text-muted">
                       {row.total.toLocaleString()}
                       {row.unavailable > 0 && (
                         <span className="block text-xs text-warning">
@@ -134,7 +134,7 @@ export default async function AvailabilityView({
                         </span>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="td text-right">
                       {row.free < 0 ? (
                         <span className="badge bg-warning-soft text-warning">
                           short {Math.abs(row.free).toLocaleString()}
