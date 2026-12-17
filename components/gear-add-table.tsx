@@ -303,6 +303,7 @@ export default function GearAddTable({
                           ? { asset_id: row.asset_id }
                           : { model_id: row.model_id! }
                       }
+                      label={row.label}
                       maxQty={row.maxQty}
                       fixedQty={row.fixedQty}
                       quantity={qtyFor(row)}

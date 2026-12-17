@@ -4,6 +4,7 @@ import { useActionState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { pushGearReceipt } from "@/components/receipt";
 import { addProjectLine, type FormState } from "@/app/pm/actions";
+import { PlusIcon } from "@/components/icons";
 
 // One Add button per gear-list row. Errors land right under the row, and a
 // success refreshes the list in place — no scroll jump, no lost search.
@@ -14,9 +15,12 @@ export default function LineForm({
   fixedQty,
   quantity,
   onQuantityChange,
+  label,
 }: {
   projectId: string;
   hidden: Record<string, string>;
+  /** Item name for the icon button's accessible label. */
+  label?: string;
   /** Cap for count lines (bulk stock, unit models). */
   maxQty?: number;
   /** Serialized items and kits come as exactly one — no quantity input. */
@@ -66,8 +70,13 @@ export default function LineForm({
             className="input w-20"
           />
         )}
-        <button disabled={pending} className="btn-primary shrink-0">
-          {pending ? "Adding…" : "Add"}
+        <button
+          disabled={pending}
+          aria-label={label ? `Add ${label}` : "Add gear"}
+          title={label ? `Add ${label}` : "Add gear"}
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-soft hover:text-brand disabled:opacity-50"
+        >
+          <PlusIcon />
         </button>
       </div>
       {state?.error && (
