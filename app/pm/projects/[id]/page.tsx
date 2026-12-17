@@ -348,36 +348,64 @@ export default async function ProjectDetailPage({
         canEdit={isPM && !frozen}
         details={
           <>
-            <dl className="grid gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
-              {rows
-                .filter(
-                  (row) =>
-                    row.value !== null &&
-                    row.value !== undefined &&
-                    row.value !== "",
+            {(() => {
+              const has = (value: string | null) =>
+                value !== null && value !== undefined && value !== "";
+              const groups = [
+                ["Client", "Type", "Event", "PM in charge"],
+                ["Show times", "Load in", "Load out"],
+                ["Venue", "Address", "Notes"],
+              ]
+                .map((labels) =>
+                  rows.filter(
+                    (row) => labels.includes(row.label) && has(row.value),
+                  ),
                 )
-                .map((row) => (
-                  <div
-                    key={row.label}
-                    className={`bg-white px-4 py-3 ${
-                      row.label === "Notes"
-                        ? "sm:col-span-2 lg:col-span-3"
-                        : ""
-                    }`}
-                  >
-                    <dt className="text-xs font-medium text-muted">
-                      {row.label}
-                    </dt>
-                    <dd
-                      className={`mt-1 text-sm font-medium text-ink break-words ${
-                        row.label === "Notes" ? "whitespace-pre-line" : ""
-                      }`}
+                .filter((group) => group.length > 0);
+              return (
+                <div className="space-y-5">
+                  {groups.map((group, index) => (
+                    <section
+                      key={group[0].label}
+                      className={
+                        index > 0 ? "border-t border-line pt-5" : undefined
+                      }
                     >
-                      {row.value}
-                    </dd>
-                  </div>
-                ))}
-            </dl>
+                      <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+                        {group.map((row) => (
+                          <div
+                            key={row.label}
+                            className={`flex items-start gap-3 ${
+                              row.label === "Notes"
+                                ? "sm:col-span-2 lg:col-span-3"
+                                : ""
+                            }`}
+                          >
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-page text-muted">
+                              {row.icon}
+                            </span>
+                            <div className="min-w-0">
+                              <dt className="text-xs leading-4 text-muted">
+                                {row.label}
+                              </dt>
+                              <dd
+                                className={`mt-0.5 text-sm leading-5 break-words text-ink ${
+                                  row.label === "Notes"
+                                    ? "font-normal whitespace-pre-line"
+                                    : "font-medium"
+                                }`}
+                              >
+                                {row.value}
+                              </dd>
+                            </div>
+                          </div>
+                        ))}
+                      </dl>
+                    </section>
+                  ))}
+                </div>
+              );
+            })()}
             {mapUrl && (
               <a
                 href={mapUrl}
