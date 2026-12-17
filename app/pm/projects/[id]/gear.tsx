@@ -667,106 +667,136 @@ export default async function GearSection({
             hint="Add gear from the catalog below."
           />
         ) : (
-          <ul className="row-divide">
-            {visibleLines.map((line) => {
-              const label = line.assets
-                ? [
-                    line.assets.asset_tag,
-                    line.assets.name ?? line.assets.models?.name,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")
-                : [line.models?.make, line.models?.name]
-                    .filter(Boolean)
-                    .join(" ");
-              const isCount =
-                (line.assets?.kind === "bulk" || Boolean(line.model_id)) &&
-                !line.subrent;
-              const free = lineFree.get(line.id) ?? 0;
-              const short = isCount ? Math.max(0, line.quantity - free) : 0;
-              return (
-                <li
-                  key={line.id}
-                  className="flex flex-wrap items-center justify-between gap-3 py-2.5"
-                >
-                  <div className="min-w-0">
-                    <p className="text-sm text-ink">
-                      {label}
-                      {line.assets?.kind === "kit" && " (kit)"}
-                    </p>
-                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                      {line.assets?.models?.make && (
-                        <span className="text-xs text-muted">
-                          {line.assets.models.make}
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[720px] text-sm">
+              <thead className="border-b border-line">
+                <tr>
+                  <th className="th">Gear</th>
+                  <th className="th">Make</th>
+                  <th className="th">Qty</th>
+                  <th className="th">Status</th>
+                  <th className="th">
+                    <span className="sr-only">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="row-divide">
+                {visibleLines.map((line) => {
+                  const label = line.assets
+                    ? [
+                        line.assets.asset_tag,
+                        line.assets.name ?? line.assets.models?.name,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")
+                    : [line.models?.make, line.models?.name]
+                        .filter(Boolean)
+                        .join(" ");
+                  const make =
+                    line.assets?.models?.make ?? line.models?.make ?? null;
+                  const isCount =
+                    (line.assets?.kind === "bulk" ||
+                      Boolean(line.model_id)) &&
+                    !line.subrent;
+                  const free = lineFree.get(line.id) ?? 0;
+                  const short = isCount ? Math.max(0, line.quantity - free) : 0;
+                  const scan = scanBadge(line);
+                  const hasStatus =
+                    scan ||
+                    line.subrent ||
+                    isCount;
+                  return (
+                    <tr
+                      key={line.id}
+                      className="align-middle transition-colors hover:bg-soft/70"
+                    >
+                      <td className="td font-medium text-ink">
+                        {label}
+                        {line.assets?.kind === "kit" && (
+                          <span className="font-normal text-muted"> (kit)</span>
+                        )}
+                        {line.notes && (
+                          <span className="mt-0.5 block text-xs font-normal text-muted">
+                            {line.notes}
+                          </span>
+                        )}
+                      </td>
+                      <td className="td text-muted">{make ?? "—"}</td>
+                      <td className="td">
+                        <span className="badge bg-page font-mono text-muted">
+                          ×{line.quantity}
                         </span>
-                      )}
-                      <span className="badge bg-page font-mono text-muted">
-                        ×{line.quantity}
-                      </span>
-                      {isCount && (
-                        <span
-                          className={`badge ${
-                            short > 0
-                              ? "bg-warning-soft text-warning"
-                              : "bg-page text-muted"
-                          }`}
-                        >
-                          {short > 0
-                            ? `short ${short} — sub-rent the rest`
-                            : `${free} free`}
-                        </span>
-                      )}
-                      {line.notes && (
-                        <span className="truncate text-xs italic text-muted">
-                          {line.notes}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {scanBadge(line) && (
-                      <span className="badge bg-page text-muted">
-                        {scanBadge(line)}
-                      </span>
-                    )}
-                    {line.subrent && (
-                      <span className="badge bg-warning-soft text-warning">
-                        sub-rented
-                      </span>
-                    )}
-                    {line.subrent && line.suppliers?.name && (
-                      <span className="badge bg-page text-muted">
-                        from {line.suppliers.name}
-                      </span>
-                    )}
-                    {/* Only count lines are editable: kits and individual
-                        items are one line each, forever. */}
-                    {(line.assets?.kind === "bulk" || Boolean(line.model_id)) &&
-                      isPM &&
-                      !frozen && (
-                        <LineEditor
-                          line={{
-                            id: line.id,
-                            project_id: project.id,
-                            label: label.split(" · ")[0] ?? label,
-                            quantity: line.quantity,
-                            notes: line.notes,
-                            subrent: line.subrent,
-                          }}
-                        />
-                      )}
-                    {isPM && !frozen && (
-                      <GearRemoveButton
-                        lineId={line.id}
-                        projectId={project.id}
-                        label={label}
-                      />
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+                      </td>
+                      <td className="td">
+                        {hasStatus ? (
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {isCount && (
+                              <span
+                                className={`badge ${
+                                  short > 0
+                                    ? "bg-warning-soft text-warning"
+                                    : "bg-positive-soft text-positive"
+                                }`}
+                              >
+                                {short > 0
+                                  ? `short ${short} — sub-rent the rest`
+                                  : `${free} free`}
+                              </span>
+                            )}
+                            {scan && (
+                              <span className="badge bg-page text-muted">
+                                {scan}
+                              </span>
+                            )}
+                            {line.subrent && (
+                              <span className="badge bg-warning-soft text-warning">
+                                sub-rented
+                              </span>
+                            )}
+                            {line.subrent && line.suppliers?.name && (
+                              <span className="badge bg-page text-muted">
+                                from {line.suppliers.name}
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-muted">—</span>
+                        )}
+                      </td>
+                      <td className="td">
+                        <div className="flex items-center justify-end gap-1">
+                          {/* Only count lines are editable: kits and individual
+                              items are one line each, forever. */}
+                          {(line.assets?.kind === "bulk" ||
+                            Boolean(line.model_id)) &&
+                            isPM &&
+                            !frozen && (
+                              <LineEditor
+                                line={{
+                                  id: line.id,
+                                  project_id: project.id,
+                                  label: label.split(" · ")[0] ?? label,
+                                  quantity: line.quantity,
+                                  notes: line.notes,
+                                  subrent: line.subrent,
+                                }}
+                              />
+                            )}
+                          {isPM && !frozen && (
+                            <GearRemoveButton
+                              lineId={line.id}
+                              projectId={project.id}
+                              label={label}
+                            />
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
 
         {linePages > 1 && (

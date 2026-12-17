@@ -35,7 +35,7 @@ export default function GearRemoveButton({
       <button
         disabled={pending}
         aria-label={`Remove ${label}`}
-        className="btn-small"
+        className="inline-flex h-8 items-center rounded-lg px-2.5 text-xs font-medium text-muted transition-colors hover:bg-negative-soft hover:text-negative disabled:opacity-50"
       >
         {pending ? "Removing…" : "Remove"}
       </button>
