@@ -174,6 +174,7 @@ export async function createAsset(
       ASSET_KINDS,
     );
     const fields = editableFields(formData, kind);
+    if (!fields.name) return { error: "Name is required." };
     const savedPurchase = await savePurchase(supabase, formData);
     if ("error" in savedPurchase) return { error: savedPurchase.error };
     assetName = fields.name;
@@ -241,6 +242,7 @@ export async function updateAsset(
     const kind = existing.kind;
 
     const fields = editableFields(formData, kind);
+    if (!fields.name) return { error: "Name is required." };
     const savedPurchase = await savePurchase(supabase, formData);
     if ("error" in savedPurchase) return { error: savedPurchase.error };
     // While a checkout is open, the checkout owns the status. Letting the

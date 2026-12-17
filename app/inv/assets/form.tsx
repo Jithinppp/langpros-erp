@@ -96,6 +96,7 @@ export default function AssetForm({
               defaultValue={initial?.name ?? ""}
               placeholder="e.g. ULXD2 #1"
               maxLength={120}
+              required
               className="input"
             />
           </label>

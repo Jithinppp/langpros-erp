@@ -1000,6 +1000,49 @@ export async function addProjectLine(
   return { receipt: item };
 }
 
+// Bulk add: tick rows in the Add gear table. Each row goes through the same
+// addProjectLine rules (availability, clashes, duplicates) one at a time so
+// the two paths can never disagree.
+export async function addProjectLines(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const projectId = text(formData, "project_id", 36);
+  let items: { asset_id?: string; model_id?: string }[] = [];
+  try {
+    items = JSON.parse(formData.get("items")?.toString() ?? "[]");
+  } catch {
+    items = [];
+  }
+  if (!projectId || !Array.isArray(items) || items.length === 0) {
+    return { error: "Select at least one gear item." };
+  }
+  let added = 0;
+  let firstError: string | null = null;
+  for (const item of items.slice(0, 100)) {
+    const fd = new FormData();
+    fd.set("project_id", projectId);
+    fd.set("quantity", "1");
+    if (item.asset_id) fd.set("asset_id", String(item.asset_id));
+    else if (item.model_id) fd.set("model_id", String(item.model_id));
+    else continue;
+    const result = await addProjectLine(undefined, fd);
+    if (result?.error) firstError ??= result.error;
+    else added++;
+  }
+  if (added === 0) {
+    return { error: firstError ?? "Could not add that gear." };
+  }
+  revalidatePath(`/pm/projects/${projectId}`);
+  return {
+    receipt: added === 1 ? "Gear added" : `${added} gear items added`,
+    error:
+      firstError && added < items.length
+        ? `${added} of ${items.length} added — ${firstError}`
+        : undefined,
+  };
+}
+
 // Edit an existing gear line: quantity and notes. Serialized items and
 // kits stay at one; own count lines must still fit the window.
 export async function updateProjectLine(

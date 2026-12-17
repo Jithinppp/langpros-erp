@@ -1,11 +1,14 @@
+import Link from "next/link";
 import EmptyState from "@/components/empty-state";
 import { createServerClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import ConfirmAction from "@/components/confirm-action";
 import LineEditor from "@/components/line-editor";
-import LineForm from "@/components/line-form";
 import SubrentAddForm from "@/components/subrent-add-form";
 import GearFilters from "@/components/gear-filters";
+import GearAddTable, { type GearAddRow } from "@/components/gear-add-table";
+import { areaHref } from "@/lib/area";
+import { areaBase } from "@/lib/area.server";
 import { removeProjectLine } from "../../actions";
 import { windowsOverlap } from "@/lib/schedule";
 import type { ProjectStatus } from "@/lib/types";
@@ -39,7 +42,14 @@ type AssetHit = {
   quantity: number;
   status: string;
   category_id: string | null;
-  models: { name: string | null; make: string | null } | null;
+  models: {
+    name: string | null;
+    make: string | null;
+    weight_kg: number | null;
+    dimensions: string | null;
+    day_rate: number | null;
+    replacement_cost: number | null;
+  } | null;
 };
 
 type ModelHit = {
@@ -47,6 +57,10 @@ type ModelHit = {
   name: string;
   make: string | null;
   category_id: string;
+  weight_kg: number | null;
+  dimensions: string | null;
+  day_rate: number | null;
+  replacement_cost: number | null;
 };
 
 type CheckoutRow = {
@@ -93,6 +107,7 @@ export default async function GearSection({
   cat,
   kind,
   lineq,
+  page,
 }: {
   project: {
     id: string;
@@ -104,8 +119,10 @@ export default async function GearSection({
   cat?: string;
   kind?: string;
   lineq?: string;
+  page?: string;
 }) {
   const supabase = await createServerClient();
+  const area = await areaBase();
   const cleanQ = lineq?.trim().replace(/[,%()]/g, " ") || "";
   const frozen = !active(project.status);
   const kindFilter = KINDS.some((option) => option.value === kind)
@@ -325,7 +342,7 @@ export default async function GearSection({
           supabase
             .from("assets")
             .select(
-              "id, asset_tag, name, kind, parent_kit_id, quantity, status, models(name, make, category_id)",
+              "id, asset_tag, name, kind, parent_kit_id, quantity, status, models(name, make, category_id, weight_kg, dimensions, day_rate, replacement_cost)",
             )
             .order("name")
             .order("id")
@@ -336,7 +353,7 @@ export default async function GearSection({
       ? fetchAllRows<ModelHit>((from, to) =>
           supabase
             .from("models")
-            .select("id, name, make, category_id")
+            .select("id, name, make, category_id, weight_kg, dimensions, day_rate, replacement_cost")
             .order("name")
             .order("id")
             .range(from, to),
@@ -344,7 +361,7 @@ export default async function GearSection({
       : Promise.resolve({ data: [] as ModelHit[], error: null }),
   ]);
 
-  let assetHits = assetBrowse.data.filter((hit) => {
+  const assetMatches = assetBrowse.data.filter((hit) => {
     // Kit members are not individually addable — they leave stock only
     // when INV dismantles the kit. Kits themselves have no parent.
     if (hit.parent_kit_id) return false;
@@ -362,9 +379,8 @@ export default async function GearSection({
       return false;
     return true;
   });
-  assetHits = assetHits.slice(0, 25);
 
-  let modelHits = modelBrowse.data.filter((hit) => {
+  const modelMatches = modelBrowse.data.filter((hit) => {
     if (cat && hit.category_id !== cat) return false;
     if (
       cleanQ &&
@@ -377,7 +393,35 @@ export default async function GearSection({
       return false;
     return true;
   });
-  modelHits = modelHits.slice(0, 15);
+
+  // Browse rows paginate together: assets first, then numbered-unit models.
+  const PAGE = 25;
+  const total = assetMatches.length + modelMatches.length;
+  const pages = Math.max(1, Math.ceil(total / PAGE));
+  const requested = Number.parseInt(page ?? "1", 10);
+  const pageNumber = Math.min(
+    Math.max(Number.isFinite(requested) ? requested : 1, 1),
+    pages,
+  );
+  const start = (pageNumber - 1) * PAGE;
+  const assetHits = assetMatches.slice(start, start + PAGE);
+  const modelHits = modelMatches.slice(
+    Math.max(0, start - assetMatches.length),
+    Math.max(0, start + PAGE - assetMatches.length),
+  );
+
+  const pageParams = new URLSearchParams();
+  if (cat) pageParams.set("cat", cat);
+  if (kindFilter) pageParams.set("kind", kindFilter);
+  if (lineq) pageParams.set("lineq", lineq);
+  const pageHref = (n: number) => {
+    const params = new URLSearchParams(pageParams);
+    if (n > 1) params.set("page", String(n));
+    return areaHref(
+      `/pm/projects/${project.id}${params.size ? `?${params}` : ""}`,
+      area,
+    );
+  };
 
   // Which browsed assets are already booked on an overlapping job (kits
   // through their children as well as themselves)?
@@ -541,6 +585,52 @@ export default async function GearSection({
     }
   }
 
+  const addRows: GearAddRow[] = [
+    ...assetHits
+      .filter((hit) => hit.kind !== "bulk" || (bulkFree.get(hit.id) ?? 0) > 0)
+      .map((hit) => ({
+        key: `a:${hit.id}`,
+        asset_id: hit.id,
+        label:
+          [hit.asset_tag, hit.name ?? hit.models?.name]
+            .filter(Boolean)
+            .join(" · ") || "Unnamed",
+        sublabel:
+          hit.kind === "kit"
+            ? "kit"
+            : hit.kind === "bulk"
+              ? "bulk stock"
+              : null,
+        make: hit.models?.make ?? null,
+        weight_kg: hit.models?.weight_kg ?? null,
+        dimensions: hit.models?.dimensions ?? null,
+        day_rate: hit.models?.day_rate ?? null,
+        replacement_cost: hit.models?.replacement_cost ?? null,
+        free: hit.kind === "bulk" ? (bulkFree.get(hit.id) ?? 0) : null,
+        fixedQty: hit.kind !== "bulk",
+        maxQty:
+          hit.kind === "bulk" ? (bulkFree.get(hit.id) ?? 0) : undefined,
+        clash: clashByCandidate.get(hit.id) ?? null,
+      })),
+    ...modelHits
+      .filter((model) => (unitFree.get(model.id) ?? 0) > 0)
+      .map((model) => ({
+        key: `m:${model.id}`,
+        model_id: model.id,
+        label: model.name,
+        sublabel: null,
+        make: model.make,
+        weight_kg: model.weight_kg,
+        dimensions: model.dimensions,
+        day_rate: model.day_rate,
+        replacement_cost: model.replacement_cost,
+        free: unitFree.get(model.id) ?? 0,
+        fixedQty: false,
+        maxQty: unitFree.get(model.id) ?? 0,
+        clash: null,
+      })),
+  ];
+
   return (
     <>
       <section className="card">
@@ -687,8 +777,8 @@ export default async function GearSection({
             lineq={lineq}
           />
 
-          <div className="mt-4 space-y-2">
-            {assetHits.length === 0 && modelHits.length === 0 && (
+          <div className="mt-4">
+            {addRows.length === 0 ? (
               <EmptyState
                 title={
                   cat || kindFilter || cleanQ
@@ -696,80 +786,32 @@ export default async function GearSection({
                     : "Browse or filter to add gear"
                 }
               />
+            ) : (
+              <GearAddTable projectId={project.id} rows={addRows} />
             )}
-
-            {assetHits
-              .filter((hit) => hit.kind !== "bulk" || (bulkFree.get(hit.id) ?? 0) > 0)
-              .map((hit) => {
-              const clash = clashByCandidate.get(hit.id) ?? null;
-              const modelLabel = hit.models
-                ? [hit.models.make, hit.models.name].filter(Boolean).join(" ")
-                : null;
-              return (
-                <div
-                  key={hit.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-page px-3 py-2"
-                >
-                  <div className="min-w-0 text-sm">
-                    <span className="font-mono text-[13px] text-ink">
-                      {hit.asset_tag ?? "—"}
-                    </span>{" "}
-                    <span className="text-muted">
-                      {hit.name ?? hit.models?.name ?? ""}
-                      {hit.kind === "kit" ? " (kit)" : ""}
-                      {hit.kind === "bulk" ? ` · ${bulkFree.get(hit.id) ?? 0} free` : ""}
-                    </span>
-                    {modelLabel && (
-                      <span className="block text-[11px] text-muted">{modelLabel}</span>
-                    )}
-                  </div>
-                  {clash ? (
-                    <span className="badge bg-negative-soft text-negative">
-                      On {clash}
-                    </span>
-                  ) : hit.kind === "bulk" ? (
-                    <LineForm
-                      projectId={project.id}
-                      hidden={{ asset_id: hit.id }}
-                      maxQty={bulkFree.get(hit.id) ?? 0}
-                    />
-                  ) : (
-                    <LineForm
-                      projectId={project.id}
-                      hidden={{ asset_id: hit.id }}
-                      fixedQty
-                    />
-                  )}
-                </div>
-              );
-            })}
-
-            {modelHits
-              .filter((model) => (unitFree.get(model.id) ?? 0) > 0)
-              .map((model) => {
-              const free = unitFree.get(model.id) ?? 0;
-              return (
-                <div
-                  key={model.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-page px-3 py-2"
-                >
-                  <div className="min-w-0 text-sm">
-                    <span className="text-ink">
-                      {[model.make, model.name].filter(Boolean).join(" ")}
-                    </span>{" "}
-                    <span className="text-xs text-muted">
-                      {free} {free === 1 ? "unit" : "units"} free on these dates
-                    </span>
-                  </div>
-                  <LineForm
-                    projectId={project.id}
-                    hidden={{ model_id: model.id }}
-                    maxQty={free}
-                  />
-                </div>
-              );
-            })}
           </div>
+
+          {pages > 1 && (
+            <div className="mt-4 flex items-center justify-between">
+              {pageNumber > 1 ? (
+                <Link href={pageHref(pageNumber - 1)} className="btn-ghost">
+                  Previous
+                </Link>
+              ) : (
+                <span />
+              )}
+              <span className="muted">
+                Page {pageNumber} of {pages}
+              </span>
+              {pageNumber < pages ? (
+                <Link href={pageHref(pageNumber + 1)} className="btn-ghost">
+                  Next
+                </Link>
+              ) : (
+                <span />
+              )}
+            </div>
+          )}
         </section>
       )}
 
