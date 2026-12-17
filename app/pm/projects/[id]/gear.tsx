@@ -107,6 +107,7 @@ export default async function GearSection({
   kind,
   lineq,
   page,
+  lpage,
 }: {
   project: {
     id: string;
@@ -119,6 +120,7 @@ export default async function GearSection({
   kind?: string;
   lineq?: string;
   page?: string;
+  lpage?: string;
 }) {
   const supabase = await createServerClient();
   const area = await areaBase();
@@ -393,8 +395,20 @@ export default async function GearSection({
     return true;
   });
 
+  // The gear list and the browse rows paginate separately, 15 each.
+  const PAGE = 15;
+  const linePages = Math.max(1, Math.ceil(lines.length / PAGE));
+  const lineRequested = Number.parseInt(lpage ?? "1", 10);
+  const linePageNumber = Math.min(
+    Math.max(Number.isFinite(lineRequested) ? lineRequested : 1, 1),
+    linePages,
+  );
+  const visibleLines = lines.slice(
+    (linePageNumber - 1) * PAGE,
+    linePageNumber * PAGE,
+  );
+
   // Browse rows paginate together: assets first, then numbered-unit models.
-  const PAGE = 25;
   const total = assetMatches.length + modelMatches.length;
   const pages = Math.max(1, Math.ceil(total / PAGE));
   const requested = Number.parseInt(page ?? "1", 10);
@@ -409,18 +423,22 @@ export default async function GearSection({
     Math.max(0, start + PAGE - assetMatches.length),
   );
 
-  const pageParams = new URLSearchParams();
-  if (cat) pageParams.set("cat", cat);
-  if (kindFilter) pageParams.set("kind", kindFilter);
-  if (lineq) pageParams.set("lineq", lineq);
-  const pageHref = (n: number) => {
-    const params = new URLSearchParams(pageParams);
-    if (n > 1) params.set("page", String(n));
+  const pageHrefFor = (next: { page?: number; lpage?: number }) => {
+    const params = new URLSearchParams();
+    if (cat) params.set("cat", cat);
+    if (kindFilter) params.set("kind", kindFilter);
+    if (lineq) params.set("lineq", lineq);
+    const p = next.page ?? pageNumber;
+    const lp = next.lpage ?? linePageNumber;
+    if (p > 1) params.set("page", String(p));
+    if (lp > 1) params.set("lpage", String(lp));
     return areaHref(
       `/pm/projects/${project.id}${params.size ? `?${params}` : ""}`,
       area,
     );
   };
+  const pageHref = (n: number) => pageHrefFor({ page: n });
+  const lineHref = (n: number) => pageHrefFor({ lpage: n });
 
   // Which browsed assets are already booked on an overlapping job (kits
   // through their children as well as themselves)?
@@ -647,7 +665,7 @@ export default async function GearSection({
           />
         ) : (
           <ul className="row-divide">
-            {lines.map((line) => {
+            {visibleLines.map((line) => {
               const label = line.assets
                 ? [
                     line.assets.asset_tag,
@@ -746,6 +764,36 @@ export default async function GearSection({
               );
             })}
           </ul>
+        )}
+
+        {linePages > 1 && (
+          <div className="mt-4 flex items-center justify-between">
+            {linePageNumber > 1 ? (
+              <Link
+                href={lineHref(linePageNumber - 1)}
+                scroll={false}
+                className="btn-ghost"
+              >
+                Previous
+              </Link>
+            ) : (
+              <span />
+            )}
+            <span className="muted">
+              Page {linePageNumber} of {linePages}
+            </span>
+            {linePageNumber < linePages ? (
+              <Link
+                href={lineHref(linePageNumber + 1)}
+                scroll={false}
+                className="btn-ghost"
+              >
+                Next
+              </Link>
+            ) : (
+              <span />
+            )}
+          </div>
         )}
       </section>
 
