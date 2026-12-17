@@ -12,7 +12,12 @@ type ModelOption = {
   categories: { id: string; name: string; code: string | null } | null;
 };
 
-export default async function NewDevicesPage() {
+export default async function NewDevicesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ purchase_id?: string }>;
+}) {
+  const { purchase_id: presetPurchaseId } = await searchParams;
   const area = await areaBase();
   const areaLink = (path: string) => areaHref(path, area);
   const supabase = await createServerClient();
@@ -149,7 +154,11 @@ export default async function NewDevicesPage() {
               {purchases.length > 0 && (
                 <label>
                   <span className="label">Add to an invoice</span>
-                  <select name="purchase_id" className="input select">
+                  <select
+                    name="purchase_id"
+                    defaultValue={presetPurchaseId ?? ""}
+                    className="input select"
+                  >
                     <option value="">— none —</option>
                     {purchases.map((purchase) => (
                       <option key={purchase.id} value={purchase.id}>

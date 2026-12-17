@@ -1,4 +1,5 @@
 import { createServerClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { areaHref } from "@/lib/area";
 import { areaBase } from "@/lib/area.server";
 import { formatWhen } from "@/lib/when";
@@ -22,14 +23,19 @@ type ArchivedUnit = {
 export default async function ArchivedUnitsPage() {
   const supabase = await createServerClient();
   const area = await areaBase();
-  const { data, error } = await supabase
-    .from("numbered_units")
-    .select(
-      "id, code, serial_number, deleted_at, models(name, make), locations(name), purchases(invoice_no)",
-    )
-    .not("deleted_at", "is", null)
-    .order("deleted_at", { ascending: false });
-  const rows = (data ?? []) as unknown as ArchivedUnit[];
+  const { data: rows, error } = await fetchAllRows<ArchivedUnit>(
+    (from, to) =>
+      supabase
+        .from("numbered_units")
+        .select(
+          "id, code, serial_number, deleted_at, models(name, make), locations(name), purchases(invoice_no)",
+        )
+        .not("deleted_at", "is", null)
+        .order("deleted_at", { ascending: false })
+        .order("id")
+        .range(from, to),
+  );
+  const loadError = error ? "Could not load archived units." : null;
 
   return (
     <div className="space-y-6">
@@ -42,19 +48,19 @@ export default async function ArchivedUnitsPage() {
         </p>
       </div>
 
-      {error && (
+      {loadError && (
         <p
           role="alert"
           className="rounded-lg border border-negative/15 bg-negative-soft px-4 py-3 text-sm text-negative"
         >
-          Could not load archived units.
+          {loadError}
         </p>
       )}
 
-      {!error && rows.length === 0 ? (
+      {!loadError && rows.length === 0 ? (
         <p className="card muted">Nothing archived.</p>
       ) : (
-        !error && (
+        !loadError && (
           <section className="card-flush overflow-x-auto">
             <table className="w-full min-w-[860px] text-sm">
               <thead className="border-b border-line">

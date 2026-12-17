@@ -11,8 +11,13 @@ import { purchaseChoice } from "@/lib/purchases";
 
 const CHUNK = 500;
 
-async function fail(message: string, path = "/inv/devices/new"): Promise<never> {
-  redirect(await areaPath(`${path}?error=${encodeURIComponent(message)}`));
+async function fail(
+  message: string,
+  path = "/inv/devices/new",
+  params: Record<string, string> = {},
+): Promise<never> {
+  const query = new URLSearchParams({ ...params, error: message });
+  redirect(await areaPath(`${path}?${query}`));
 }
 
 // A code is the category code plus a run of numbers, e.g. REC-00001.
@@ -123,6 +128,16 @@ export async function createDevices(formData: FormData) {
     if (error) {
       logServerError("devices.create", error);
       revalidatePath("/inv/devices");
+      // Retry on the form with the invoice picked, so the retry does not
+      // create a second purchase row for the same invoice.
+      if (purchaseId) {
+        revalidatePath("/inv/devices/new");
+        return fail(
+          `Saved ${i} of ${quantity} units, then the database refused the rest. Check the list before retrying.`,
+          "/inv/devices/new",
+          { purchase_id: purchaseId },
+        );
+      }
       return fail(
         `Saved ${i} of ${quantity} units, then the database refused the rest. Check the list before retrying.`,
         "/inv/devices",

@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { formatDate } from "@/lib/when";
 import { formatMoney } from "@/lib/locale";
 import StatusBadge from "@/components/status-badge";
@@ -30,21 +31,25 @@ export default async function PurchasePage({
       .select("id, vendor, invoice_no, purchase_date, total_cost")
       .eq("id", id)
       .single(),
-    supabase
-      .from("numbered_units")
-      .select(
-        "id, code, serial_number, status, deleted_at, models(name, make), locations(name)",
-      )
-      .eq("purchase_id", id)
-      .order("code"),
+    fetchAllRows<UnitRow>((from, to) =>
+      supabase
+        .from("numbered_units")
+        .select(
+          "id, code, serial_number, status, deleted_at, models(name, make), locations(name)",
+        )
+        .eq("purchase_id", id)
+        .order("code")
+        .order("id")
+        .range(from, to),
+    ),
   ]);
 
   if (!purchase) notFound();
-  const rows = (unitData ?? []) as unknown as UnitRow[];
+  const rows = unitData;
   const meta = [
     purchase.vendor,
     formatDate(purchase.purchase_date),
-    formatMoney(purchase.total_cost),
+    purchase.total_cost == null ? null : formatMoney(purchase.total_cost),
   ]
     .filter(Boolean)
     .join(" · ");
