@@ -348,7 +348,7 @@ export default async function ProjectDetailPage({
         canEdit={isPM && !frozen}
         details={
           <>
-            <dl className="grid gap-x-10 sm:grid-cols-2">
+            <dl className="grid gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
               {rows
                 .filter(
                   (row) =>
@@ -359,12 +359,20 @@ export default async function ProjectDetailPage({
                 .map((row) => (
                   <div
                     key={row.label}
-                    className="flex items-start gap-4 border-b border-line py-2.5"
+                    className={`bg-white px-4 py-3 ${
+                      row.label === "Notes"
+                        ? "sm:col-span-2 lg:col-span-3"
+                        : ""
+                    }`}
                   >
-                    <dt className="w-28 shrink-0 text-[13px] leading-5 text-muted">
+                    <dt className="text-xs font-medium text-muted">
                       {row.label}
                     </dt>
-                    <dd className="min-w-0 flex-1 break-words text-sm leading-5 font-medium text-ink">
+                    <dd
+                      className={`mt-1 text-sm font-medium text-ink break-words ${
+                        row.label === "Notes" ? "whitespace-pre-line" : ""
+                      }`}
+                    >
                       {row.value}
                     </dd>
                   </div>
