@@ -10,7 +10,6 @@ import { setProjectStatus, markCheckoutMissing, removeTech } from "../../actions
 import AssignTechForm from "@/components/assign-tech-form";
 import { formatWhen, companyNow } from "@/lib/when";
 import { initials } from "@/lib/initials";
-import DetailGrid from "@/components/detail-grid";
 import ProjectDetailsForm from "@/components/project-details-form";
 import ProjectDetailsCard from "@/components/project-details-card";
 import SelectMenu from "@/components/select-menu";
@@ -349,7 +348,28 @@ export default async function ProjectDetailPage({
         canEdit={isPM && !frozen}
         details={
           <>
-            <DetailGrid rows={rows} />
+            <dl className="grid gap-x-10 sm:grid-cols-2">
+              {rows
+                .filter(
+                  (row) =>
+                    row.value !== null &&
+                    row.value !== undefined &&
+                    row.value !== "",
+                )
+                .map((row) => (
+                  <div
+                    key={row.label}
+                    className="flex items-start gap-4 border-b border-line py-2.5"
+                  >
+                    <dt className="w-28 shrink-0 text-[13px] leading-5 text-muted">
+                      {row.label}
+                    </dt>
+                    <dd className="min-w-0 flex-1 break-words text-sm leading-5 font-medium text-ink">
+                      {row.value}
+                    </dd>
+                  </div>
+                ))}
+            </dl>
             {mapUrl && (
               <a
                 href={mapUrl}
