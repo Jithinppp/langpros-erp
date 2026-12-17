@@ -69,7 +69,7 @@ type CheckoutRow = {
     asset_tag: string | null;
     name: string | null;
     ownership: string | null;
-    suppliers: { name: string | null } | null;
+    purchases: { suppliers: { name: string | null } | null } | null;
   } | null;
   models: { name: string | null } | null;
   numbered_units: { code: string | null } | null;
@@ -127,7 +127,7 @@ export default async function TechProjectPage({
         supabase
           .from("checkouts")
           .select(
-            "id, asset_id, unit_id, model_id, quantity, quantity_in, checked_out_at, checked_in_at, notes, user_id, assets(asset_tag, name, ownership, suppliers(name)), models(name), numbered_units(code)",
+            "id, asset_id, unit_id, model_id, quantity, quantity_in, checked_out_at, checked_in_at, notes, user_id, assets(asset_tag, name, ownership, purchases(suppliers(name))), models(name), numbered_units(code)",
           )
           .eq("project_id", id)
           .order("checked_out_at", { ascending: false })
@@ -832,8 +832,8 @@ export default async function TechProjectPage({
                     {row.assets?.ownership === "subrental" && (
                       <span className="badge ml-2 bg-warning-soft text-warning">
                         subrent
-                        {row.assets.suppliers?.name
-                          ? ` · ${row.assets.suppliers.name}`
+                        {row.assets.purchases?.suppliers?.name
+                          ? ` · ${row.assets.purchases.suppliers.name}`
                           : ""}
                       </span>
                     )}

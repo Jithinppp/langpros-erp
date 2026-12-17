@@ -100,10 +100,8 @@ export type Asset = {
   ownership: Ownership;
   location_id: string | null;
   parent_kit_id: string | null;
-  purchase_date: string | null;
+  purchase_id: string | null;
   purchase_cost: number | null;
-  supplier_id: string | null;
-  invoice_no: string | null;
   case_number: string | null;
   warranty_until: string | null;
   notes: string | null;
@@ -408,9 +406,9 @@ export interface Database {
             referencedColumns: ["id"];
           },
           {
-            foreignKeyName: "assets_supplier_id_fkey";
-            columns: ["supplier_id"];
-            referencedRelation: "suppliers";
+            foreignKeyName: "assets_purchase_id_fkey";
+            columns: ["purchase_id"];
+            referencedRelation: "purchases";
             referencedColumns: ["id"];
           },
         ]

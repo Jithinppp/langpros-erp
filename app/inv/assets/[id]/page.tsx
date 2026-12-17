@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { formatMoney } from "@/lib/locale";
-import { areaHref } from "@/lib/area";
+import { areaHref, purchasesHref } from "@/lib/area";
+import { purchaseLine } from "@/lib/purchases";
 import { areaBase } from "@/lib/area.server";
 import { companyDay, formatDate, formatWhen } from "@/lib/when";
 import StatusBadge from "@/components/status-badge";
@@ -66,6 +67,7 @@ export default async function AssetDetailPage({
     categories,
     locations,
     suppliers,
+    purchases,
     images,
     schedules,
     records,
@@ -75,12 +77,19 @@ export default async function AssetDetailPage({
   ] = await Promise.all([
       supabase
         .from("assets")
-        .select("*, models(id, name), locations(id, name), suppliers(name)")
+        .select(
+          "*, models(id, name), locations(id, name), purchases(id, invoice_no, purchase_date, suppliers(name))",
+        )
         .eq("id", id)
         .single(),
       supabase.from("categories").select("*").order("sort_order").order("name"),
       supabase.from("locations").select("id, name").order("name"),
       supabase.from("suppliers").select("id, name").order("name"),
+      supabase
+        .from("purchases")
+        .select("id, invoice_no, purchase_date, suppliers(name)")
+        .order("created_at", { ascending: false })
+        .limit(50),
       supabase
         .from("asset_images")
         .select("*")
@@ -118,6 +127,33 @@ export default async function AssetDetailPage({
 
   if (!asset.data) notFound();
   const a = asset.data;
+  const purchaseOptions = ((purchases.data ?? []) as unknown as {
+    id: string;
+    invoice_no: string | null;
+    purchase_date: string | null;
+    suppliers: { name: string | null } | null;
+  }[]).map((purchase) => ({
+    id: purchase.id,
+    label: purchaseLine({
+      invoice_no: purchase.invoice_no,
+      supplier_name: purchase.suppliers?.name ?? null,
+      purchase_date: purchase.purchase_date,
+    }),
+  }));
+  const currentPurchase = a.purchases;
+  if (
+    currentPurchase &&
+    !purchaseOptions.some((o) => o.id === currentPurchase.id)
+  ) {
+    purchaseOptions.unshift({
+      id: currentPurchase.id,
+      label: purchaseLine({
+        invoice_no: currentPurchase.invoice_no,
+        supplier_name: currentPurchase.suppliers?.name ?? null,
+        purchase_date: currentPurchase.purchase_date,
+      }),
+    });
+  }
 
   let parentKit: {
     id: string;
@@ -183,7 +219,7 @@ export default async function AssetDetailPage({
   const I = (d: string) => (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d={d} /></svg>
   );
-  const rows: { label: string; value: string | null; icon?: ReactNode }[] = [
+  const rows: { label: string; value: ReactNode; icon?: ReactNode }[] = [
     { label: "Model", value: modelName, icon: I("M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z") },
     a.kind === "bulk"
       ? {
@@ -214,10 +250,23 @@ export default async function AssetDetailPage({
     { label: "Condition", value: a.condition, icon: I("M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z") },
     { label: "Ownership", value: a.ownership, icon: I("M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z") },
     { label: "Location", value: locationName, icon: I("M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0zM12 10m-3 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0") },
-    { label: "Supplier / vendor", value: a.suppliers?.name ?? null, icon: I("M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75") },
-    { label: "Invoice no", value: a.invoice_no, icon: I("M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8") },
+    {
+      label: "Purchase",
+      value: a.purchases ? (
+        <Link
+          href={purchasesHref(area, a.purchases.id)}
+          className="link-quiet"
+        >
+          {purchaseLine({
+            invoice_no: a.purchases.invoice_no,
+            supplier_name: a.purchases.suppliers?.name ?? null,
+            purchase_date: a.purchases.purchase_date,
+          })}
+        </Link>
+      ) : null,
+      icon: I("M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8"),
+    },
     { label: "Case number", value: a.case_number, icon: I("M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16zM3.27 6.96L12 12.01l8.73-5.05M12 22.08V12") },
-    { label: "Purchase date", value: formatDate(a.purchase_date), icon: I("M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z") },
     {
       label: "Purchase cost",
       value: a.purchase_cost != null ? formatMoney(a.purchase_cost) : null,
@@ -262,6 +311,7 @@ export default async function AssetDetailPage({
               modelName={modelName}
               locations={locations.data ?? []}
               suppliers={suppliers.data ?? []}
+              purchases={purchaseOptions}
             />
             <ConfirmAction
               action={deleteAsset}

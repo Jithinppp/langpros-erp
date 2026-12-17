@@ -6,8 +6,8 @@ import { createServerClient } from "@/lib/supabase/server";
 import { generateAssetTag, rootCategoryCode } from "@/lib/assets";
 import { logServerError } from "@/lib/errors";
 import { areaPath } from "@/lib/area.server";
-import { date, number, text } from "@/lib/validate";
-import { purchaseChoice } from "@/lib/purchases";
+import { text } from "@/lib/validate";
+import { savePurchase } from "@/lib/purchase-server";
 
 const CHUNK = 500;
 
@@ -68,64 +68,11 @@ export async function createDevices(formData: FormData) {
     return fail("Give this model's category a code in Catalog first (e.g. REC).");
   }
 
-  let purchaseId: string | null = null;
-  try {
-    const existingPurchase = text(formData, "purchase_id", 36);
-    let supplierId = text(formData, "purchase_supplier_id", 36);
-    const supplierName = text(formData, "purchase_supplier_new", 120);
-    if (!existingPurchase && supplierName) {
-      const { data: match } = await supabase
-        .from("suppliers")
-        .select("id")
-        .eq("name", supplierName)
-        .limit(1);
-      if (match && match.length > 0) {
-        supplierId = match[0].id as string;
-      } else {
-        const { data: created, error: supplierError } = await supabase
-          .from("suppliers")
-          .insert({ name: supplierName })
-          .select("id")
-          .single();
-        if (supplierError || !created) {
-          logServerError("devices.createSupplier", supplierError);
-          return fail("Could not save the supplier. Nothing was added.");
-        }
-        supplierId = created.id as string;
-      }
-    }
-    const choice = purchaseChoice({
-      existing: existingPurchase,
-      supplier_id: supplierId,
-      invoice_no: text(formData, "purchase_invoice", 60),
-      purchase_date: date(formData, "purchase_date", "Purchase date"),
-      total_cost: number(formData, "purchase_cost", "Total cost", { min: 0 }),
-    });
-    if (choice.kind === "existing") purchaseId = choice.id;
-    if (choice.kind === "new") {
-      const { data, error } = await supabase
-        .from("purchases")
-        .insert({
-          supplier_id: choice.supplier_id,
-          invoice_no: choice.invoice_no,
-          purchase_date: choice.purchase_date,
-          total_cost: choice.total_cost,
-        })
-        .select("id")
-        .single();
-      if (error || !data) {
-        logServerError("devices.createPurchase", error);
-        return fail("Could not save the purchase. Nothing was added.");
-      }
-      purchaseId = data.id as string;
-    }
-  } catch (error) {
-    return fail(
-      error instanceof Error
-        ? error.message
-        : "Could not read the purchase details.",
-    );
+  const savedPurchase = await savePurchase(supabase, formData);
+  if ("error" in savedPurchase) {
+    return fail(`${savedPurchase.error} Nothing was added.`);
   }
+  const purchaseId = savedPurchase.id;
 
   const { data: numbers, error: seqError } = await supabase.rpc(
     "next_numbered_unit_numbers",

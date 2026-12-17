@@ -223,7 +223,7 @@ export default async function NewDevicesPage({
                 <label>
                   <span className="label">Total cost</span>
                   <input
-                    name="purchase_cost"
+                    name="purchase_total"
                     type="number"
                     min={0}
                     step="0.01"

@@ -87,8 +87,14 @@ export async function importAssets(
 
   const supabase = await createServerClient();
 
-  const [categoriesRes, modelsRes, locationsRes, suppliersRes, assetsRes] =
-    await Promise.all([
+  const [
+    categoriesRes,
+    modelsRes,
+    locationsRes,
+    suppliersRes,
+    assetsRes,
+    purchasesRes,
+  ] = await Promise.all([
     fetchAllRows<CategoryRow>((from, to) =>
       supabase
         .from("categories")
@@ -124,11 +130,30 @@ export async function importAssets(
         .order("id")
         .range(from, to),
     ),
+    fetchAllRows<{
+      id: string;
+      supplier_id: string | null;
+      invoice_no: string | null;
+      purchase_date: string | null;
+    }>((from, to) =>
+      supabase
+        .from("purchases")
+        .select("id, supplier_id, invoice_no, purchase_date")
+        .order("id")
+        .range(from, to),
+    ),
   ]);
 
   // Without the catalog, every lookup misses and the import would create
   // duplicate categories, models, locations and assets. Stop before writing.
-  const lookupError = [categoriesRes, modelsRes, locationsRes, suppliersRes, assetsRes].find(
+  const lookupError = [
+    categoriesRes,
+    modelsRes,
+    locationsRes,
+    suppliersRes,
+    assetsRes,
+    purchasesRes,
+  ].find(
     (result) => result.error,
   );
   if (lookupError) {
@@ -266,6 +291,47 @@ export async function importAssets(
     return data.id as string;
   };
 
+  // One purchase per supplier + invoice + date, shared with the form.
+  const purchaseBy = new Map<string, string>();
+  const purchaseKey = (
+    supplierId: string | null,
+    invoice: string | null,
+    purchaseDate: string | null,
+  ) => `${supplierId ?? ""}|${invoice ?? ""}|${purchaseDate ?? ""}`;
+  for (const row of (purchasesRes.data ?? []) as {
+    id: string;
+    supplier_id: string | null;
+    invoice_no: string | null;
+    purchase_date: string | null;
+  }[]) {
+    purchaseBy.set(
+      purchaseKey(row.supplier_id, row.invoice_no, row.purchase_date),
+      row.id,
+    );
+  }
+  const ensurePurchase = async (
+    supplierId: string | null,
+    invoice: string | null,
+    purchaseDate: string | null,
+  ): Promise<string | null> => {
+    if (!supplierId && !invoice && !purchaseDate) return null;
+    const key = purchaseKey(supplierId, invoice, purchaseDate);
+    const found = purchaseBy.get(key);
+    if (found) return found;
+    const { data, error } = await supabase
+      .from("purchases")
+      .insert({
+        supplier_id: supplierId,
+        invoice_no: invoice,
+        purchase_date: purchaseDate,
+      })
+      .select("id")
+      .single();
+    if (error || !data) throw new Error("Could not create the purchase.");
+    purchaseBy.set(key, data.id as string);
+    return data.id as string;
+  };
+
   const findLocation = (name: string): string => {
     const found = locations.get(name.toLowerCase());
     if (!found) {
@@ -327,6 +393,13 @@ export async function importAssets(
         assetTag = generateAssetTag(prefix, data as number);
       }
 
+      const supplierId = await ensureSupplier(row.vendor);
+      const purchaseId = await ensurePurchase(
+        supplierId,
+        row.invoice_no || null,
+        row.purchase_date || null,
+      );
+
       const payload = {
         model_id: modelId,
         name: row.name || null,
@@ -339,10 +412,8 @@ export async function importAssets(
         ownership: row.ownership,
         location_id: locationId,
         parent_kit_id: parentKitId,
-        purchase_date: row.purchase_date || null,
+        purchase_id: purchaseId,
         purchase_cost: row.purchase_cost,
-        supplier_id: await ensureSupplier(row.vendor),
-        invoice_no: row.invoice_no || null,
         case_number: row.case_number || null,
         warranty_until: row.warranty_until || null,
         notes: row.notes || null,

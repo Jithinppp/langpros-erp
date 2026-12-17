@@ -16,10 +16,12 @@ type ExportRow = {
   status: string;
   condition: string;
   ownership: string;
-  purchase_date: string | null;
   purchase_cost: number | null;
-  suppliers: { name: string | null } | null;
-  invoice_no: string | null;
+  purchases: {
+    purchase_date: string | null;
+    invoice_no: string | null;
+    suppliers: { name: string | null } | null;
+  } | null;
   case_number: string | null;
   warranty_until: string | null;
   notes: string | null;
@@ -80,7 +82,7 @@ export async function GET(request: Request) {
       supabase
         .from("assets")
         .select(
-          "asset_tag, kind, name, serial_number, quantity, min_stock, status, condition, ownership, purchase_date, purchase_cost, invoice_no, case_number, warranty_until, notes, barcode, supplier_serial, models(name, make, categories(name)), locations(name), suppliers(name), parent:assets!parent_kit_id(asset_tag)",
+          "asset_tag, kind, name, serial_number, quantity, min_stock, status, condition, ownership, purchase_cost, case_number, warranty_until, notes, barcode, supplier_serial, models(name, make, categories(name)), locations(name), purchases(purchase_date, invoice_no, suppliers(name)), parent:assets!parent_kit_id(asset_tag)",
         )
         .order("asset_tag")
         // Bulk rows share a null tag; id keeps paging stable so no row is
@@ -109,10 +111,10 @@ export async function GET(request: Request) {
         a.ownership,
         a.locations?.name ?? "",
         a.parent?.[0]?.asset_tag ?? "",
-        a.purchase_date ?? "",
+        a.purchases?.purchase_date ?? "",
         a.purchase_cost != null ? String(a.purchase_cost) : "",
-        a.suppliers?.name ?? "",
-        a.invoice_no ?? "",
+        a.purchases?.suppliers?.name ?? "",
+        a.purchases?.invoice_no ?? "",
         a.case_number ?? "",
         a.warranty_until ?? "",
         a.notes ?? "",

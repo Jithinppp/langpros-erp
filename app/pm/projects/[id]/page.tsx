@@ -85,7 +85,7 @@ export default async function ProjectDetailPage({
     checked_in_at: string | null;
     missing_at: string | null;
     user_id: string | null;
-    assets: { name: string | null; asset_tag: string | null; ownership: string | null; suppliers: { name: string | null } | null } | null;
+    assets: { name: string | null; asset_tag: string | null; ownership: string | null; purchases: { suppliers: { name: string | null } | null } | null } | null;
     numbered_units: { code: string | null } | null;
     models: { name: string | null } | null;
   };
@@ -120,7 +120,7 @@ export default async function ProjectDetailPage({
         supabase
           .from("checkouts")
           .select(
-            "id, asset_id, unit_id, model_id, quantity, quantity_in, checked_out_at, checked_in_at, missing_at, user_id, assets(name, asset_tag, ownership, suppliers(name)), numbered_units(code), models(name)",
+            "id, asset_id, unit_id, model_id, quantity, quantity_in, checked_out_at, checked_in_at, missing_at, user_id, assets(name, asset_tag, ownership, purchases(suppliers(name))), numbered_units(code), models(name)",
           )
           .eq("project_id", id)
           .order("checked_out_at", { ascending: false })
@@ -631,8 +631,8 @@ export default async function ProjectDetailPage({
                     {row.assets?.ownership === "subrental" && (
                       <span className="badge ml-2 bg-warning-soft text-warning">
                         subrent
-                        {row.assets.suppliers?.name
-                          ? ` · ${row.assets.suppliers.name}`
+                        {row.assets.purchases?.suppliers?.name
+                          ? ` · ${row.assets.purchases.suppliers.name}`
                           : ""}
                       </span>
                     )}

@@ -5,12 +5,18 @@ import { createServerClient } from "@/lib/supabase/server";
 import DetailGrid from "@/components/detail-grid";
 import StatusBadge from "@/components/status-badge";
 import { companyDay, formatWhen } from "@/lib/when";
+import { purchaseLine } from "@/lib/purchases";
 import type { Asset } from "@/lib/types";
 
 type AssetRow = Asset & {
   models: { name: string | null } | null;
   locations: { name: string | null } | null;
-  suppliers: { name: string | null } | null;
+  purchases: {
+    id: string;
+    invoice_no: string | null;
+    purchase_date: string | null;
+    suppliers: { name: string | null } | null;
+  } | null;
 };
 
 type ImageRow = { id: string; storage_path: string };
@@ -33,18 +39,23 @@ export default async function AssetReadOnlyDetail({
   id,
   basePath,
   sectionLabel,
+  purchasesBase,
 }: {
   id: string;
   /** Where this copy lives, e.g. /pm/assets or /tech/assets. */
   basePath: string;
   sectionLabel: string;
+  /** Where this role reads purchases, if it has a purchases page. */
+  purchasesBase?: string;
 }) {
   const supabase = await createServerClient();
 
   const [asset, images, schedules, records] = await Promise.all([
     supabase
       .from("assets")
-      .select("*, models(name), locations(name), suppliers(name)")
+      .select(
+        "*, models(name), locations(name), purchases(id, invoice_no, purchase_date, suppliers(name))",
+      )
       .eq("id", id)
       .single(),
     supabase
@@ -118,7 +129,29 @@ export default async function AssetReadOnlyDetail({
             },
             { label: "Model", value: a.models?.name ?? "—", icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" /></svg> },
             { label: "Location", value: a.locations?.name ?? "—", icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0zM12 10m-3 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0" /></svg> },
-            { label: "Supplier", value: a.suppliers?.name ?? "—", icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></svg> },
+            {
+              label: "Purchase",
+              value: a.purchases
+                ? (() => {
+                    const line = purchaseLine({
+                      invoice_no: a.purchases.invoice_no,
+                      supplier_name: a.purchases.suppliers?.name ?? null,
+                      purchase_date: a.purchases.purchase_date,
+                    });
+                    return purchasesBase ? (
+                      <Link
+                        href={`${purchasesBase}/${a.purchases.id}`}
+                        className="text-brand hover:underline"
+                      >
+                        {line}
+                      </Link>
+                    ) : (
+                      line
+                    );
+                  })()
+                : "—",
+              icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8" /></svg>,
+            },
             {
               label: "In kit",
               value: parentKit ? (

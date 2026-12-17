@@ -46,3 +46,10 @@ export function areaHref(path: string, area: Area): string {
 
   return `${href}${suffix}`;
 }
+
+// Purchases live under the inventory area; planners read them at /pm.
+export function purchasesHref(area: Area, id?: string): string {
+  const base =
+    area === "pm" ? "/pm/purchases" : areaHref("/inv/purchases", area);
+  return id ? `${base}/${id}` : base;
+}

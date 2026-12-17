@@ -34,6 +34,7 @@ export default function AssetForm({
   modelName,
   locations,
   suppliers,
+  purchases,
   submitLabel,
   cancelHref = "/inv/assets",
   onCancel,
@@ -49,6 +50,8 @@ export default function AssetForm({
   modelName?: string | null;
   locations: Option[];
   suppliers: Option[];
+  /** Recent invoices plus this asset's own, already formatted. */
+  purchases: { id: string; label: string }[];
   submitLabel: string;
   cancelHref?: string;
   onCancel?: () => void;
@@ -252,13 +255,27 @@ export default function AssetForm({
       <div className="form-section">
         <p className="section-label">Purchase & documents</p>
         <div className="form-grid">
+          {purchases.length > 0 && (
+            <label>
+              <span className="label">Add to an existing invoice</span>
+              <select
+                name="purchase_id"
+                defaultValue={initial?.purchase_id ?? ""}
+                className="input select"
+              >
+                <option value="">— none —</option>
+                {purchases.map((purchase) => (
+                  <option key={purchase.id} value={purchase.id}>
+                    {purchase.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
           <label>
             <span className="label">Supplier / vendor</span>
-            <select
-              name="supplier_id"
-              defaultValue={initial?.supplier_id ?? ""}
-              className="input select"
-            >
+            <select name="purchase_supplier_id" className="input select">
               <option value="">— none —</option>
               {suppliers.map((supplier) => (
                 <option key={supplier.id} value={supplier.id}>
@@ -269,12 +286,38 @@ export default function AssetForm({
           </label>
 
           <label>
+            <span className="label">Or new supplier / vendor</span>
+            <input
+              name="purchase_supplier_new"
+              maxLength={120}
+              placeholder="Type a name to add it"
+              className="input"
+            />
+          </label>
+
+          <label>
             <span className="label">Invoice no</span>
             <input
-              name="invoice_no"
-              defaultValue={initial?.invoice_no ?? ""}
+              name="purchase_invoice"
               placeholder="e.g. INV-2026-041"
               maxLength={60}
+              className="input"
+            />
+          </label>
+
+          <label>
+            <span className="label">Purchase date</span>
+            <DateField name="purchase_date" type="date" />
+          </label>
+
+          <label>
+            <span className="label">Invoice total</span>
+            <input
+              name="purchase_total"
+              type="number"
+              step="0.01"
+              min={0}
+              placeholder="0.00"
               className="input"
             />
           </label>
@@ -287,15 +330,6 @@ export default function AssetForm({
               placeholder="e.g. FLC-00042"
               maxLength={60}
               className="input"
-            />
-          </label>
-
-          <label>
-            <span className="label">Purchase date</span>
-            <DateField
-              name="purchase_date"
-              type="date"
-              defaultValue={initial?.purchase_date ?? ""}
             />
           </label>
 
@@ -321,6 +355,10 @@ export default function AssetForm({
             />
           </label>
         </div>
+        <p className="muted mt-2 text-[13px]">
+          Pick an existing invoice, or fill the fields to record a new one.
+          Leave both blank to skip. A new supplier name is added to Suppliers.
+        </p>
       </div>
 
       <div className="pt-6">

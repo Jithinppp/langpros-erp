@@ -24,6 +24,7 @@ import {
 } from "@/lib/validate";
 import { logServerError } from "@/lib/errors";
 import { areaPath } from "@/lib/area.server";
+import { savePurchase } from "@/lib/purchase-server";
 
 export type AssetFormState = { error?: string } | undefined;
 
@@ -148,13 +149,10 @@ function editableFields(formData: FormData, kind: AssetKind) {
       "owned",
     ),
     location_id: text(formData, "location_id"),
-    purchase_date: date(formData, "purchase_date", "Purchase date"),
     purchase_cost: number(formData, "purchase_cost", "Purchase cost", {
       min: 0,
       max: 100000000,
     }),
-    supplier_id: text(formData, "supplier_id", 36),
-    invoice_no: text(formData, "invoice_no", 60),
     case_number: text(formData, "case_number", 60),
     warranty_until: date(formData, "warranty_until", "Warranty until"),
     notes: text(formData, "notes", 2000),
@@ -176,6 +174,8 @@ export async function createAsset(
       ASSET_KINDS,
     );
     const fields = editableFields(formData, kind);
+    const savedPurchase = await savePurchase(supabase, formData);
+    if ("error" in savedPurchase) return { error: savedPurchase.error };
     assetName = fields.name;
     assetTag = null;
     if (kind !== "bulk") {
@@ -196,7 +196,11 @@ export async function createAsset(
 
     const { error } = await supabase
       .from("assets")
-      .insert({ ...fields, asset_tag: assetTag });
+      .insert({
+        ...fields,
+        purchase_id: savedPurchase.id,
+        asset_tag: assetTag,
+      });
 
     if (error) {
       if (error.code === "23505") {
@@ -237,6 +241,8 @@ export async function updateAsset(
     const kind = existing.kind;
 
     const fields = editableFields(formData, kind);
+    const savedPurchase = await savePurchase(supabase, formData);
+    if ("error" in savedPurchase) return { error: savedPurchase.error };
     // While a checkout is open, the checkout owns the status. Letting the
     // form free the item here would put the same gear on two jobs.
     if (fields.status !== existing.status) {
@@ -250,7 +256,7 @@ export async function updateAsset(
 
     const { error } = await supabase
       .from("assets")
-      .update(fields)
+      .update({ ...fields, purchase_id: savedPurchase.id })
       .eq("id", id);
 
     if (error) {

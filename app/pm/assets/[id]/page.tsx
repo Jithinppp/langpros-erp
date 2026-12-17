@@ -11,6 +11,7 @@ export default async function PmAssetPage({
       id={id}
       basePath="/pm/assets"
       sectionLabel="Inventory"
+      purchasesBase="/pm/purchases"
     />
   );
 }

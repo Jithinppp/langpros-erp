@@ -3,6 +3,7 @@ import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { categoryOptions } from "@/lib/categories";
 import { areaHref } from "@/lib/area";
 import { areaBase } from "@/lib/area.server";
+import { purchaseLine } from "@/lib/purchases";
 import AssetForm from "../form";
 import { createAsset } from "../actions";
 import type { AssetKind, Category } from "@/lib/types";
@@ -17,7 +18,7 @@ export default async function NewAssetPage({
   const initialKind: AssetKind =
     kind === "kit" ? "kit" : "serialized";
   const supabase = await createServerClient();
-  const [categories, locations, suppliers] = await Promise.all([
+  const [categories, locations, suppliers, purchases] = await Promise.all([
     fetchAllRows<Category>((from, to) =>
       supabase
         .from("categories")
@@ -43,7 +44,25 @@ export default async function NewAssetPage({
         .order("id")
         .range(from, to),
     ),
+    supabase
+      .from("purchases")
+      .select("id, invoice_no, purchase_date, suppliers(name)")
+      .order("created_at", { ascending: false })
+      .limit(50),
   ]);
+  const purchaseOptions = ((purchases.data ?? []) as unknown as {
+    id: string;
+    invoice_no: string | null;
+    purchase_date: string | null;
+    suppliers: { name: string | null } | null;
+  }[]).map((purchase) => ({
+    id: purchase.id,
+    label: purchaseLine({
+      invoice_no: purchase.invoice_no,
+      supplier_name: purchase.suppliers?.name ?? null,
+      purchase_date: purchase.purchase_date,
+    }),
+  }));
 
   return (
     <div className="space-y-6">
@@ -59,6 +78,7 @@ export default async function NewAssetPage({
           categories={categoryOptions(categories.data ?? [])}
           locations={locations.data ?? []}
           suppliers={suppliers.data ?? []}
+          purchases={purchaseOptions}
           submitLabel={initialKind === "kit" ? "Create kit" : "Create asset"}
           cancelHref={areaHref("/inv/assets", area)}
           initialKind={initialKind}
