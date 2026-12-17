@@ -9,6 +9,7 @@ type Option = { value: string; label: string };
 export default function SelectMenu({
   name,
   value,
+  defaultValue = "",
   options,
   onChange,
   onBlur,
@@ -17,18 +18,22 @@ export default function SelectMenu({
   ariaLabel,
 }: {
   name?: string;
-  value: string;
+  /** Controlled value; omit to let the menu track its own value. */
+  value?: string;
+  defaultValue?: string;
   options: Option[];
-  onChange: (event: { target: { value: string } }) => void;
+  onChange?: (event: { target: { value: string } }) => void;
   onBlur?: () => void;
   placeholder?: string;
   disabled?: boolean;
   ariaLabel?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [innerValue, setInnerValue] = useState(defaultValue);
   const box = useRef<HTMLDivElement>(null);
   const listId = useId();
-  const selected = options.find((option) => option.value === value);
+  const current = value !== undefined ? value : innerValue;
+  const selected = options.find((option) => option.value === current);
   const muted = !selected || selected.value === "";
 
   useEffect(() => {
@@ -44,7 +49,8 @@ export default function SelectMenu({
   }, [open, onBlur]);
 
   const choose = (next: string) => {
-    onChange({ target: { value: next } });
+    if (value === undefined) setInnerValue(next);
+    onChange?.({ target: { value: next } });
     setOpen(false);
     onBlur?.();
   };
@@ -62,7 +68,7 @@ export default function SelectMenu({
         }
       }}
     >
-      {name && <input type="hidden" name={name} value={value} />}
+      {name && <input type="hidden" name={name} value={current} />}
       <button
         type="button"
         disabled={disabled}
@@ -100,10 +106,10 @@ export default function SelectMenu({
               <button
                 type="button"
                 role="option"
-                aria-selected={option.value === value}
+                aria-selected={option.value === current}
                 onClick={() => choose(option.value)}
                 className={`block w-full px-3 py-2 text-left text-[13px] transition-colors hover:bg-page ${
-                  option.value === value
+                  option.value === current
                     ? "bg-page font-medium text-brand"
                     : "text-ink"
                 }`}

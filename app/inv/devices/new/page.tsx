@@ -4,6 +4,7 @@ import { areaHref } from "@/lib/area";
 import { areaBase } from "@/lib/area.server";
 import { purchaseLine } from "@/lib/purchases";
 import { createDevices } from "../actions";
+import SelectMenu from "@/components/select-menu";
 
 type ModelOption = {
   id: string;
@@ -164,40 +165,44 @@ export default async function NewDevicesPage({
             <legend className="px-1 text-sm font-medium text-ink">
               Purchase (optional)
             </legend>
-            <div className="space-y-3">
+            <div className="space-y-4">
               {purchases.length > 0 && (
-                <label>
+                <div>
                   <span className="label">Add to an invoice</span>
-                  <select
+                  <SelectMenu
                     name="purchase_id"
+                    ariaLabel="Add to an invoice"
                     defaultValue={presetPurchaseId ?? ""}
-                    className="input select"
-                  >
-                    <option value="">— none —</option>
-                    {purchases.map((purchase) => (
-                      <option key={purchase.id} value={purchase.id}>
-                        {purchaseLine({
+                    options={[
+                      { value: "", label: "— none —" },
+                      ...purchases.map((purchase) => ({
+                        value: purchase.id,
+                        label: purchaseLine({
                           invoice_no: purchase.invoice_no,
                           supplier_name: purchase.suppliers?.name ?? null,
                           purchase_date: purchase.purchase_date,
-                        })}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                        }),
+                      })),
+                    ]}
+                  />
+                </div>
               )}
-              <div className="grid gap-3 sm:grid-cols-2">
-                <label>
+              <div className="form-grid">
+                <div>
                   <span className="label">Supplier / vendor</span>
-                  <select name="purchase_supplier_id" className="input select">
-                    <option value="">— none —</option>
-                    {(suppliers ?? []).map((supplier) => (
-                      <option key={supplier.id} value={supplier.id}>
-                        {supplier.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                  <SelectMenu
+                    name="purchase_supplier_id"
+                    ariaLabel="Supplier / vendor"
+                    defaultValue=""
+                    options={[
+                      { value: "", label: "— none —" },
+                      ...(suppliers ?? []).map((supplier) => ({
+                        value: supplier.id,
+                        label: supplier.name,
+                      })),
+                    ]}
+                  />
+                </div>
                 <label>
                   <span className="label">Or new supplier / vendor</span>
                   <input

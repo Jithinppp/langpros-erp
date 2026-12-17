@@ -11,6 +11,7 @@ import type {
 } from "@/lib/types";
 import ModelPicker from "@/components/model-picker";
 import DateField from "@/components/date-field";
+import SelectMenu from "@/components/select-menu";
 import type { AssetFormState } from "./actions";
 
 const KINDS: AssetKind[] = ["serialized", "bulk", "kit"];
@@ -256,34 +257,38 @@ export default function AssetForm({
         <p className="section-label">Purchase & documents</p>
         <div className="form-grid">
           {purchases.length > 0 && (
-            <label>
+            <div>
               <span className="label">Add to an existing invoice</span>
-              <select
+              <SelectMenu
                 name="purchase_id"
+                ariaLabel="Add to an existing invoice"
                 defaultValue={initial?.purchase_id ?? ""}
-                className="input select"
-              >
-                <option value="">— none —</option>
-                {purchases.map((purchase) => (
-                  <option key={purchase.id} value={purchase.id}>
-                    {purchase.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+                options={[
+                  { value: "", label: "— none —" },
+                  ...purchases.map((purchase) => ({
+                    value: purchase.id,
+                    label: purchase.label,
+                  })),
+                ]}
+              />
+            </div>
           )}
 
-          <label>
+          <div>
             <span className="label">Supplier / vendor</span>
-            <select name="purchase_supplier_id" className="input select">
-              <option value="">— none —</option>
-              {suppliers.map((supplier) => (
-                <option key={supplier.id} value={supplier.id}>
-                  {supplier.name}
-                </option>
-              ))}
-            </select>
-          </label>
+            <SelectMenu
+              name="purchase_supplier_id"
+              ariaLabel="Supplier / vendor"
+              defaultValue=""
+              options={[
+                { value: "", label: "— none —" },
+                ...suppliers.map((supplier) => ({
+                  value: supplier.id,
+                  label: supplier.name,
+                })),
+              ]}
+            />
+          </div>
 
           <label>
             <span className="label">Or new supplier / vendor</span>
