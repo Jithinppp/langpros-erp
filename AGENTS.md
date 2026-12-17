@@ -21,5 +21,5 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Follow `DESIGN.md` §8 (Anti-slop): no decorative arrows, no interpunct decoration, one eyebrow per page, no cream/warm backgrounds, no italic emphasis, no sparkle icons, no pulsing colour dots, no glows or coloured left borders, no made-up stats, no scroll reveal animations.
 - One primary action per view; everything else uses `.btn-ghost` / `.btn-small`.
 - Reuse the classes in `app/globals.css` (`.card`, `.input`, `.th`, `.td`, `.badge`, `.form-*`) instead of new arbitrary values.
-- Every dropdown uses `components/select-menu.tsx` (`SelectMenu`) — never a native `<select>` anywhere in the app.
+- Every dropdown uses `components/select-menu.tsx` (`SelectMenu`) — never a native `<select>` anywhere in the app. Keep triggers readable (≥~10rem) and let the list fit its longest option (≥ trigger, ≥12rem, cap 24rem) so labels never clip; see `DESIGN.md` §5.
 - Never invent copy that claims a capability the app does not have.

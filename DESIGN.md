@@ -71,6 +71,11 @@ native `<select>`. It renders the `.input` pill button with a chevron and an
 in-app listbox (grouped options supported), holding the value in a hidden
 input so server actions read it like a form field.
 
+Dropdown width: give the trigger a readable width (at least ~10rem, wider for
+longer values) and let the open list be at least as wide as the trigger and at
+least 12rem, growing to fit its longest option up to 24rem (or the viewport);
+longer labels wrap, never clip.
+
 The filter disclosure is an icon-only `.btn-small` sized to the inputs
 (`min-h-11 w-11`, funnel glyph, `aria-label`/`title` naming the action).
 
