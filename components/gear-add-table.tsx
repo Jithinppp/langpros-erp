@@ -1,11 +1,18 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { addProjectLines, type FormState } from "@/app/pm/actions";
 import { pushGearReceipt } from "@/components/receipt";
 import LineForm from "@/components/line-form";
 import { formatMoney } from "@/lib/locale";
+import {
+  clampQuantity,
+  pickedPayload,
+  setPickedQuantity,
+  togglePicked,
+  type PickedGear,
+} from "@/lib/gear-selection";
 
 export type GearAddRow = {
   key: string;
@@ -25,6 +32,39 @@ export type GearAddRow = {
   clash: string | null;
 };
 
+// Picks live at module scope so they survive page turns (the table remounts
+// with each page of rows) and stay put until the bulk add or Clear.
+type SelectionStore = {
+  projectId: string;
+  picked: Record<string, PickedGear>;
+};
+let selection: SelectionStore = { projectId: "", picked: {} };
+const EMPTY: Record<string, PickedGear> = {};
+const listeners = new Set<() => void>();
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+function mutate(
+  projectId: string,
+  update: (picked: Record<string, PickedGear>) => Record<string, PickedGear>,
+) {
+  const base = selection.projectId === projectId ? selection.picked : {};
+  selection = { projectId, picked: update(base) };
+  listeners.forEach((listener) => listener());
+}
+
+function clearPicked(projectId: string) {
+  if (selection.projectId === projectId) {
+    selection = { projectId, picked: {} };
+    listeners.forEach((listener) => listener());
+  }
+}
+
 // The Add gear browser: same table shape as the catalog's model table, with
 // tick selection for adding several rows to the project at once.
 export default function GearAddTable({
@@ -35,52 +75,88 @@ export default function GearAddTable({
   rows: GearAddRow[];
 }) {
   const router = useRouter();
-  const [selected, setSelected] = useState<string[]>([]);
+  const picked = useSyncExternalStore(
+    subscribe,
+    () => (selection.projectId === projectId ? selection.picked : EMPTY),
+    () => EMPTY,
+  );
+  const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [state, formAction, pending] = useActionState<FormState, FormData>(
     addProjectLines,
     undefined,
   );
 
-  const present = new Set(rows.map((row) => row.key));
-  const chosen = selected.filter((key) => present.has(key));
-  const addable = rows.filter((row) => !row.clash);
-  const allChosen =
-    addable.length > 0 && addable.every((row) => chosen.includes(row.key));
-
-  const toggle = (key: string) =>
-    setSelected((prev) =>
-      prev.includes(key) ? prev.filter((item) => item !== key) : [...prev, key],
+  const qtyFor = (row: GearAddRow) =>
+    clampQuantity(
+      quantities[row.key] ?? picked[row.key]?.quantity ?? 1,
+      row.fixedQty ? 1 : row.maxQty,
     );
+
+  const changeQty = (row: GearAddRow, raw: number) => {
+    const next = clampQuantity(
+      Number.isFinite(raw) ? raw : 1,
+      row.fixedQty ? 1 : row.maxQty,
+    );
+    setQuantities((prev) => ({ ...prev, [row.key]: next }));
+    mutate(projectId, (current) =>
+      setPickedQuantity(current, row.key, next, row.fixedQty ? 1 : row.maxQty),
+    );
+  };
+
+  const addable = rows.filter((row) => !row.clash);
+  const pageChosen = addable.filter((row) => picked[row.key]).length;
+  const allChosen = addable.length > 0 && pageChosen === addable.length;
+  const selectedCount = Object.keys(picked).length;
+  const pickedAddable = pickedPayload(picked);
+
+  const toggle = (row: GearAddRow) =>
+    mutate(projectId, (current) =>
+      togglePicked(current, row, qtyFor(row)),
+    );
+
+  const toggleAll = () =>
+    mutate(projectId, (current) => {
+      if (allChosen) {
+        const next = { ...current };
+        for (const row of addable) delete next[row.key];
+        return next;
+      }
+      let next = current;
+      for (const row of addable) {
+        if (!next[row.key]) next = togglePicked(next, row, qtyFor(row));
+      }
+      return next;
+    });
 
   useEffect(() => {
     if (!state) return;
-    if (state.receipt) pushGearReceipt(state.receipt);
+    if (state.receipt) {
+      pushGearReceipt(state.receipt);
+      clearPicked(projectId);
+    }
     router.refresh();
-  }, [state, router]);
-
-  const picked = addable.filter((row) => chosen.includes(row.key));
-  const payload = JSON.stringify(
-    picked.map((row) =>
-      row.asset_id ? { asset_id: row.asset_id } : { model_id: row.model_id },
-    ),
-  );
+  }, [state, projectId, router]);
 
   return (
     <>
-      {chosen.length > 0 && (
+      {selectedCount > 0 && (
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-page px-3 py-2">
-          <span className="text-sm text-ink">{chosen.length} selected</span>
+          <span className="text-sm text-ink">{selectedCount} selected</span>
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setSelected([])}
+              onClick={() => clearPicked(projectId)}
               className="btn-small"
             >
               Clear
             </button>
             <form action={formAction}>
               <input type="hidden" name="project_id" value={projectId} />
-              <input type="hidden" name="items" value={payload} />
+              <input
+                type="hidden"
+                name="items"
+                value={JSON.stringify(pickedAddable)}
+              />
               <button disabled={pending} className="btn-primary">
                 {pending ? "Adding…" : "Add to project"}
               </button>
@@ -103,17 +179,13 @@ export default function GearAddTable({
                 <input
                   type="checkbox"
                   checked={allChosen}
-                  onChange={() =>
-                    setSelected(
-                      allChosen ? [] : addable.map((row) => row.key),
-                    )
-                  }
-                  aria-label="Select all gear"
+                  onChange={toggleAll}
+                  aria-label="Select all gear on this page"
                   className="h-4 w-4 accent-brand"
                   ref={(element) => {
                     if (element) {
                       element.indeterminate =
-                        chosen.length > 0 && !allChosen;
+                        pageChosen > 0 && !allChosen;
                     }
                   }}
                 />
@@ -136,8 +208,8 @@ export default function GearAddTable({
                 <td className="td w-10">
                   <input
                     type="checkbox"
-                    checked={chosen.includes(row.key)}
-                    onChange={() => toggle(row.key)}
+                    checked={Boolean(picked[row.key])}
+                    onChange={() => toggle(row)}
                     disabled={Boolean(row.clash)}
                     aria-label={`Select ${row.label}`}
                     className="h-4 w-4 accent-brand"
@@ -194,6 +266,8 @@ export default function GearAddTable({
                       }
                       maxQty={row.maxQty}
                       fixedQty={row.fixedQty}
+                      quantity={qtyFor(row)}
+                      onQuantityChange={(value) => changeQty(row, value)}
                     />
                   )}
                 </td>

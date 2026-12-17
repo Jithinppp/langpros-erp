@@ -1008,7 +1008,7 @@ export async function addProjectLines(
   formData: FormData,
 ): Promise<FormState> {
   const projectId = text(formData, "project_id", 36);
-  let items: { asset_id?: string; model_id?: string }[] = [];
+  let items: { asset_id?: string; model_id?: string; quantity?: number }[] = [];
   try {
     items = JSON.parse(formData.get("items")?.toString() ?? "[]");
   } catch {
@@ -1022,7 +1022,8 @@ export async function addProjectLines(
   for (const item of items.slice(0, 100)) {
     const fd = new FormData();
     fd.set("project_id", projectId);
-    fd.set("quantity", "1");
+    const qty = Number(item.quantity);
+    fd.set("quantity", String(Number.isFinite(qty) && qty >= 1 ? Math.floor(qty) : 1));
     if (item.asset_id) fd.set("asset_id", String(item.asset_id));
     else if (item.model_id) fd.set("model_id", String(item.model_id));
     else continue;

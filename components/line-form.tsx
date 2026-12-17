@@ -12,6 +12,8 @@ export default function LineForm({
   hidden,
   maxQty,
   fixedQty,
+  quantity,
+  onQuantityChange,
 }: {
   projectId: string;
   hidden: Record<string, string>;
@@ -19,6 +21,9 @@ export default function LineForm({
   maxQty?: number;
   /** Serialized items and kits come as exactly one — no quantity input. */
   fixedQty?: boolean;
+  /** Controlled quantity so the bulk add and the row Add share one value. */
+  quantity?: number;
+  onQuantityChange?: (value: number) => void;
 }) {
   const router = useRouter();
   const [state, formAction, pending] = useActionState<
@@ -48,7 +53,13 @@ export default function LineForm({
             type="number"
             min={1}
             max={maxQty}
-            defaultValue={1}
+            {...(quantity !== undefined && onQuantityChange
+              ? {
+                  value: quantity,
+                  onChange: (event: { target: { value: string } }) =>
+                    onQuantityChange(Number(event.target.value)),
+                }
+              : { defaultValue: 1 })}
             placeholder="e.g. 1"
             required
             aria-label="Quantity"
