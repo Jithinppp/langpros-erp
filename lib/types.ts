@@ -235,6 +235,16 @@ export type ProjectAssignment = {
   created_at: string;
 };
 
+export type Purchase = {
+  id: string;
+  vendor: string | null;
+  invoice_no: string | null;
+  purchase_date: string | null;
+  total_cost: number | null;
+  created_at: string;
+  updated_at: string;
+};
+
 export type UnitCase = {
   id: string;
   code: string;
@@ -347,6 +357,7 @@ export type NumberedUnit = {
   status: AssetStatus;
   notes: string | null;
   case_id: string | null;
+  purchase_id: string | null;
   deleted_at: string | null;
   created_at: string;
   updated_at: string;
@@ -508,6 +519,7 @@ export interface Database {
           },
         ]
       >;
+      purchases: Table<Purchase>;
       unit_cases: Table<UnitCase>;
       venues: Table<Venue>;
       suppliers: Table<Supplier>;
@@ -549,6 +561,12 @@ export interface Database {
             foreignKeyName: "numbered_units_location_id_fkey";
             columns: ["location_id"];
             referencedRelation: "locations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "numbered_units_purchase_id_fkey";
+            columns: ["purchase_id"];
+            referencedRelation: "purchases";
             referencedColumns: ["id"];
           },
         ]
@@ -640,6 +658,10 @@ export interface Database {
       };
       hard_delete_asset: {
         Args: { p_asset: string };
+        Returns: undefined;
+      };
+      hard_delete_numbered_unit: {
+        Args: { p_unit: string };
         Returns: undefined;
       };
     };
