@@ -1191,7 +1191,10 @@ export async function updateProjectLine(
   return {};
 }
 
-export async function removeProjectLine(formData: FormData): Promise<FormState> {
+export async function removeProjectLine(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
   const profile = await getProfile();
   if (!profile || !isPmLike(profile.role)) {
     redirect("/no-access");

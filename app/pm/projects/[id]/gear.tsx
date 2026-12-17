@@ -2,14 +2,13 @@ import Link from "next/link";
 import EmptyState from "@/components/empty-state";
 import { createServerClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
-import ConfirmAction from "@/components/confirm-action";
 import LineEditor from "@/components/line-editor";
 import SubrentAddForm from "@/components/subrent-add-form";
 import GearFilters from "@/components/gear-filters";
 import GearAddTable, { type GearAddRow } from "@/components/gear-add-table";
 import { areaHref } from "@/lib/area";
 import { areaBase } from "@/lib/area.server";
-import { removeProjectLine } from "../../actions";
+import GearRemoveButton from "@/components/gear-remove-button";
 import { windowsOverlap } from "@/lib/schedule";
 import type { ProjectStatus } from "@/lib/types";
 
@@ -736,15 +735,10 @@ export default async function GearSection({
                         />
                       )}
                     {isPM && !frozen && (
-                      <ConfirmAction
-                        action={removeProjectLine}
-                        hidden={{ id: line.id, project_id: project.id }}
-                        triggerLabel="Remove gear line"
-                        trigger="Remove"
-                        triggerClassName="btn-small"
-                        toast="gear-removed"
-                        title="Remove this gear line?"
-                        description="The line comes off the gear list. Scans already recorded stay in the project's history."
+                      <GearRemoveButton
+                        lineId={line.id}
+                        projectId={project.id}
+                        label={label}
                       />
                     )}
                   </div>
@@ -794,7 +788,11 @@ export default async function GearSection({
           {pages > 1 && (
             <div className="mt-4 flex items-center justify-between">
               {pageNumber > 1 ? (
-                <Link href={pageHref(pageNumber - 1)} className="btn-ghost">
+                <Link
+                  href={pageHref(pageNumber - 1)}
+                  scroll={false}
+                  className="btn-ghost"
+                >
                   Previous
                 </Link>
               ) : (
@@ -804,7 +802,11 @@ export default async function GearSection({
                 Page {pageNumber} of {pages}
               </span>
               {pageNumber < pages ? (
-                <Link href={pageHref(pageNumber + 1)} className="btn-ghost">
+                <Link
+                  href={pageHref(pageNumber + 1)}
+                  scroll={false}
+                  className="btn-ghost"
+                >
                   Next
                 </Link>
               ) : (

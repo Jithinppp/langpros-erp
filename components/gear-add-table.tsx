@@ -32,8 +32,9 @@ export type GearAddRow = {
   clash: string | null;
 };
 
-// Picks live at module scope so they survive page turns (the table remounts
-// with each page of rows) and stay put until the bulk add or Clear.
+// Picks live at module scope and mirror to sessionStorage, so they survive
+// page turns (the table re-renders per page of rows) and stay put until the
+// bulk add or Clear — even if the tab reloads.
 type SelectionStore = {
   projectId: string;
   picked: Record<string, PickedGear>;
@@ -41,6 +42,44 @@ type SelectionStore = {
 let selection: SelectionStore = { projectId: "", picked: {} };
 const EMPTY: Record<string, PickedGear> = {};
 const listeners = new Set<() => void>();
+
+function storageKey(projectId: string) {
+  return `gear-add:${projectId}`;
+}
+
+function readStored(projectId: string): Record<string, PickedGear> {
+  if (typeof window === "undefined") return EMPTY;
+  try {
+    const raw = window.sessionStorage.getItem(storageKey(projectId));
+    if (!raw) return EMPTY;
+    const parsed: unknown = JSON.parse(raw);
+    return parsed && typeof parsed === "object"
+      ? (parsed as Record<string, PickedGear>)
+      : EMPTY;
+  } catch {
+    return EMPTY;
+  }
+}
+
+function persist(projectId: string, picked: Record<string, PickedGear>) {
+  if (typeof window === "undefined") return;
+  try {
+    if (Object.keys(picked).length === 0) {
+      window.sessionStorage.removeItem(storageKey(projectId));
+    } else {
+      window.sessionStorage.setItem(storageKey(projectId), JSON.stringify(picked));
+    }
+  } catch {
+    // Private mode or full storage: in-memory picks still work this session.
+  }
+}
+
+function snapshot(projectId: string): Record<string, PickedGear> {
+  if (selection.projectId !== projectId) {
+    selection = { projectId, picked: readStored(projectId) };
+  }
+  return selection.picked;
+}
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
@@ -53,16 +92,16 @@ function mutate(
   projectId: string,
   update: (picked: Record<string, PickedGear>) => Record<string, PickedGear>,
 ) {
-  const base = selection.projectId === projectId ? selection.picked : {};
-  selection = { projectId, picked: update(base) };
+  const next = update(snapshot(projectId));
+  selection = { projectId, picked: next };
+  persist(projectId, next);
   listeners.forEach((listener) => listener());
 }
 
 function clearPicked(projectId: string) {
-  if (selection.projectId === projectId) {
-    selection = { projectId, picked: {} };
-    listeners.forEach((listener) => listener());
-  }
+  selection = { projectId, picked: {} };
+  persist(projectId, {});
+  listeners.forEach((listener) => listener());
 }
 
 // The Add gear browser: same table shape as the catalog's model table, with
@@ -77,7 +116,7 @@ export default function GearAddTable({
   const router = useRouter();
   const picked = useSyncExternalStore(
     subscribe,
-    () => (selection.projectId === projectId ? selection.picked : EMPTY),
+    () => snapshot(projectId),
     () => EMPTY,
   );
   const [quantities, setQuantities] = useState<Record<string, number>>({});
