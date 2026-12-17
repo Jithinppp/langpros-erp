@@ -69,7 +69,9 @@ numbered_units
 ```
 
 - RLS: `purchases_inv_all` for `is_inv()`, `purchases_read` for authenticated — the same
-  pair `suppliers` and `unit_cases` use.
+  pair `suppliers` and `unit_cases` use. `trg_log_purchases` writes inserts, edits and
+  deletes to `logs` like every other inventory table, and `"purchases"` joins
+  `LOG_ENTITIES` (`lib/queries/log.ts`) so the Log page filters by it.
 - `hard_delete_numbered_unit(p_unit uuid)`, security definer, mirrors
   `hard_delete_asset`: INV only, refuses a unit that is not archived, deletes that
   unit's `checkouts` rows, then the unit. Granted to authenticated.
@@ -100,7 +102,8 @@ This keeps the form a server component — no client-side show/hide state.
 ### Unit page — `/inv/devices/[id]`
 
 A **Purchase** detail row: `INV-2026-041 · Bosch · 12 Mar 2026`, linking to the purchase.
-Archived units say so instead of showing a live status.
+The page keeps its live-only filter (`deleted_at is null`): archived units are not
+viewable here, only on the archived list and the purchase page.
 
 ### Purchase page — `/inv/purchases/[id]`
 
@@ -114,7 +117,8 @@ Archived units say so instead of showing a live status.
 
 - `/inv/devices` header gains an **Archived** link.
 - `/inv/devices/archived` lists units with `deleted_at is not null`: code, model,
-  serial, location, purchase, deleted date, and a **Delete permanently** action.
+  serial, location, purchase, deleted date, and a **Delete permanently** action. Rows
+  do not link to the unit page (it 404s archived units).
 - The action calls `hard_delete_numbered_unit` and reports through the existing toast
   (`toast="removed"` on `ConfirmAction`, plus a refresh) so the row disappears in place.
 - The archived assets page has the same button without `toast`, so its dialog never

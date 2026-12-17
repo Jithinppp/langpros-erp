@@ -279,15 +279,20 @@ try {
 
 `date` and `number` both throw `ValidationError`, which the existing `try` turns into a `fail()`. Then add `purchase_id: purchaseId` to every row built for the unit insert.
 
-- [ ] **Step 4: Verify**
+- [ ] **Step 4: Add the Log filter pill**
+
+Add `"purchases"` to `LOG_ENTITIES` in `lib/queries/log.ts`, so the Log page lists what
+was recorded on an invoice (`trg_log_purchases` from Task 1 writes the rows).
+
+- [ ] **Step 5: Verify**
 
 Run: `npx tsc --noEmit && npx eslint app/inv/devices`
 Expected: clean.
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 6: Commit**
 
 ```bash
-git add app/inv/devices/new/page.tsx app/inv/devices/actions.ts
+git add app/inv/devices/new/page.tsx app/inv/devices/actions.ts lib/queries/log.ts
 git commit -m "feat(units): record the invoice once when adding a batch"
 ```
 
@@ -321,7 +326,9 @@ After "Location", before "Added":
 }
 ```
 
-`DetailGrid` hides null rows, so a unit without a purchase shows nothing.
+`DetailGrid` hides null rows, so a unit without a purchase shows nothing. Do not remove
+the page's `.is("deleted_at", null)` filter: archived units stay 404 here and appear only
+on the archived list and purchase page.
 
 - [ ] **Step 3: Verify**
 
@@ -390,7 +397,8 @@ export async function hardDeleteUnit(formData: FormData) {
 
 - [ ] **Step 2: Build `/inv/devices/archived`**
 
-Query `numbered_units` with `deleted_at` not null, joined `models(name, make)`, `locations(name)`, `purchases(invoice_no)`, ordered `deleted_at` desc. Table: code (mono), model, serial, location, purchase, deleted (`formatWhen`), and a `ConfirmAction` with `toast="removed"` and `refreshHref` set to the page path, trigger "Delete permanently", description noting the checkout history goes too. Title: "Archived units", subtitle `N archived units. Deleting one here removes the record for good.` Empty: "Nothing archived."
+Query `numbered_units` with `deleted_at` not null, joined `models(name, make)`, `locations(name)`, `purchases(invoice_no)`, ordered `deleted_at` desc. Table: code (mono), model, serial, location, purchase, deleted (`formatWhen`), and a `ConfirmAction` with `toast="removed"` and `refreshHref` set to the page path, trigger "Delete permanently", description noting the checkout history goes too. Rows are
+not links (the unit detail page 404s archived units). Title: "Archived units", subtitle `N archived units. Deleting one here removes the record for good.` Empty: "Nothing archived."
 
 - [ ] **Step 3: Link it from the units list**
 
