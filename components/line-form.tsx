@@ -74,7 +74,7 @@ export default function LineForm({
           disabled={pending}
           aria-label={label ? `Add ${label}` : "Add gear"}
           title={label ? `Add ${label}` : "Add gear"}
-          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-soft hover:text-brand disabled:opacity-50"
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-brand transition-colors hover:bg-brand-soft disabled:opacity-50"
         >
           <PlusIcon />
         </button>
