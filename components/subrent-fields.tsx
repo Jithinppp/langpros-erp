@@ -10,6 +10,7 @@ import { subrentFormSchema } from "@/lib/forms";
 import { useFormValidation } from "@/lib/use-form-validation";
 import FieldError from "@/components/field-error";
 import ModelPicker from "@/components/model-picker";
+import SelectMenu from "@/components/select-menu";
 import { useCloseOnSaved, useEntityModal } from "@/components/entity-modal";
 
 type CategoryOption = { id: string; path: string };
@@ -100,22 +101,23 @@ export default function SubrentFields({
       </div>
 
       <div className="form-grid">
-        <label>
+        <div>
           <span className="label">Rented from (supplier)</span>
-          <select
+          <SelectMenu
             {...form.bind("supplier_id")}
             name="supplier_id"
-            className="input select"
-          >
-            <option value="">— pick a supplier —</option>
-            {suppliers.map((supplier) => (
-              <option key={supplier.id} value={supplier.id}>
-                {supplier.name}
-              </option>
-            ))}
-          </select>
+            ariaLabel="Rented from (supplier)"
+            placeholder="— pick a supplier —"
+            options={[
+              { value: "", label: "— pick a supplier —" },
+              ...suppliers.map((supplier) => ({
+                value: supplier.id,
+                label: supplier.name,
+              })),
+            ]}
+          />
           <FieldError error={form.errors.supplier_id} />
-        </label>
+        </div>
         <label>
           <span className="label">Industry details</span>
           <input
@@ -133,18 +135,19 @@ export default function SubrentFields({
       </div>
 
       <div className="form-grid">
-        <label>
+        <div>
           <span className="label">Status</span>
-          <select
+          <SelectMenu
             {...form.bind("status")}
             name="status"
-            className="input select"
-          >
-            <option value="active">Active</option>
-            <option value="depleted">Depleted</option>
-            <option value="returned">Returned</option>
-          </select>
-        </label>
+            ariaLabel="Status"
+            options={[
+              { value: "active", label: "Active" },
+              { value: "depleted", label: "Depleted" },
+              { value: "returned", label: "Returned" },
+            ]}
+          />
+        </div>
       </div>
 
       {state?.error && <p role="alert" className="text-sm text-negative">{state.error}</p>}

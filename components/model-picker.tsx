@@ -2,11 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { modelsInCategory, type ModelHit } from "@/app/inv/assets/actions";
+import SelectMenu from "@/components/select-menu";
 
 type CategoryOption = { id: string; path: string };
 
 // Category first, then the models filed under it. A hidden input holds the
-// chosen id so a disabled or still-loading <select> never drops `model_id`
+// chosen id so a disabled or still-loading dropdown never drops `model_id`
 // from a form submission.
 export default function ModelPicker({
   name = "model_id",
@@ -45,16 +46,34 @@ export default function ModelPicker({
     };
   }, [categoryId]);
 
-  const hasCurrentInList = models.some((m) => m.id === modelId);
+  const hasCurrentInList = models.some((model) => model.id === modelId);
+  const modelOptions = [
+    { value: "", label: loading ? "Loading…" : "— none —" },
+    ...(modelId && !hasCurrentInList
+      ? [{ value: modelId, label: defaultLabel ?? "Current model" }]
+      : []),
+    ...models.map((model) => ({
+      value: model.id,
+      label: `${model.name}${model.make ? ` — ${model.make}` : ""}`,
+    })),
+  ];
 
   return (
     <div className="flex flex-col gap-4">
       <input type="hidden" name={name} value={modelId} />
 
-      <label>
+      <div>
         <span className="label">Category</span>
-        <select
+        <SelectMenu
+          ariaLabel="Category"
           value={categoryId}
+          options={[
+            { value: "", label: "Select a category…" },
+            ...categories.map((category) => ({
+              value: category.id,
+              label: category.path,
+            })),
+          ]}
           onChange={(event) => {
             const next = event.target.value;
             setCategoryId(next);
@@ -62,43 +81,24 @@ export default function ModelPicker({
             setModels([]);
             setLoading(next !== "");
           }}
-          className="input select"
-        >
-          <option value="">Select a category…</option>
-          {categories.map((category) => (
-            <option key={category.id} value={category.id}>
-              {category.path}
-            </option>
-          ))}
-        </select>
-      </label>
+        />
+      </div>
 
-      <label>
+      <div>
         <span className="label">{label}</span>
-        <select
+        <SelectMenu
+          ariaLabel={label}
           value={modelId}
+          options={modelOptions}
           onChange={(event) => setModelId(event.target.value)}
           disabled={!categoryId || loading}
-          className="input select"
-        >
-          <option value="">— none —</option>
-          {loading && <option value="">Loading…</option>}
-          {modelId && !hasCurrentInList && (
-            <option value={modelId}>{defaultLabel ?? "Current model"}</option>
-          )}
-          {models.map((model) => (
-            <option key={model.id} value={model.id}>
-              {model.name}
-              {model.make ? ` — ${model.make}` : ""}
-            </option>
-          ))}
-        </select>
+        />
         {!categoryId && (
           <span className="mt-1.5 block text-xs text-muted">
             Pick a category to choose a model.
           </span>
         )}
-      </label>
+      </div>
     </div>
   );
 }
