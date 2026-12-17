@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Pagination from "@/components/pagination";
 import { createServerClient } from "@/lib/supabase/server";
 import { areaBase } from "@/lib/area.server";
 import { purchasesHref } from "@/lib/area";
@@ -99,27 +100,7 @@ export default async function PurchasesPage({
         </section>
       )}
 
-      {pages > 1 && (
-        <div className="flex items-center justify-between">
-          {pageNumber > 1 ? (
-            <Link href={pageHref(pageNumber - 1)} className="btn-ghost">
-              Previous
-            </Link>
-          ) : (
-            <span />
-          )}
-          <span className="muted">
-            Page {pageNumber} of {pages}
-          </span>
-          {pageNumber < pages ? (
-            <Link href={pageHref(pageNumber + 1)} className="btn-ghost">
-              Next
-            </Link>
-          ) : (
-            <span />
-          )}
-        </div>
-      )}
+      <Pagination page={pageNumber} pages={pages} href={pageHref} />
     </div>
   );
 }

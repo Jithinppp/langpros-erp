@@ -9,6 +9,7 @@ import type { ProjectStatus } from "@/lib/types";
 import { STATUS_FALLBACK, STATUS_STYLES } from "@/lib/project-status";
 import { PlusIcon } from "@/components/icons";
 import AreaLink from "@/components/area-link";
+import Pagination from "@/components/pagination";
 
 type ProjectRow = {
   id: string;
@@ -174,39 +175,18 @@ export default async function ProjectsPage({
         </div>
       )}
 
-      {pages > 1 && (
-        <div className="flex items-center justify-between">
-          {pageNumber > 1 ? (
-            <Link
-              href={areaLink(`/pm?${new URLSearchParams({
-                ...(q ? { q } : {}),
-                page: String(pageNumber - 1),
-              })}`)}
-              className="btn-ghost"
-            >
-              Previous
-            </Link>
-          ) : (
-            <span />
-          )}
-          <span className="muted">
-            Page {pageNumber} of {pages}
-          </span>
-          {pageNumber < pages ? (
-            <Link
-              href={areaLink(`/pm?${new URLSearchParams({
-                ...(q ? { q } : {}),
-                page: String(pageNumber + 1),
-              })}`)}
-              className="btn-ghost"
-            >
-              Next
-            </Link>
-          ) : (
-            <span />
-          )}
-        </div>
-      )}
+      <Pagination
+        page={pageNumber}
+        pages={pages}
+        href={(target) =>
+          areaLink(
+            `/pm?${new URLSearchParams({
+              ...(q ? { q } : {}),
+              page: String(target),
+            })}`,
+          )
+        }
+      />
     </div>
   );
 }

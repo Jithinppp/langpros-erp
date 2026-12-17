@@ -1,4 +1,3 @@
-import Link from "next/link";
 import EmptyState from "@/components/empty-state";
 import { createServerClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
@@ -9,6 +8,7 @@ import GearAddTable, { type GearAddRow } from "@/components/gear-add-table";
 import { areaHref } from "@/lib/area";
 import { areaBase } from "@/lib/area.server";
 import GearRemoveButton from "@/components/gear-remove-button";
+import Pagination from "@/components/pagination";
 import { windowsOverlap } from "@/lib/schedule";
 import type { ProjectStatus } from "@/lib/types";
 
@@ -799,33 +799,12 @@ export default async function GearSection({
           </div>
         )}
 
-        {linePages > 1 && (
-          <div className="mt-4 flex items-center justify-between">
-            {linePageNumber > 1 ? (
-              <Link
-                href={lineHref(linePageNumber - 1)}
-                className="btn-ghost"
-              >
-                Previous
-              </Link>
-            ) : (
-              <span />
-            )}
-            <span className="muted">
-              Page {linePageNumber} of {linePages}
-            </span>
-            {linePageNumber < linePages ? (
-              <Link
-                href={lineHref(linePageNumber + 1)}
-                className="btn-ghost"
-              >
-                Next
-              </Link>
-            ) : (
-              <span />
-            )}
-          </div>
-        )}
+        <Pagination
+          page={linePageNumber}
+          pages={linePages}
+          href={lineHref}
+          className="mt-4 flex items-center justify-between gap-3"
+        />
       </section>
 
       {isPM && !frozen && (
@@ -864,35 +843,13 @@ export default async function GearSection({
             )}
           </div>
 
-          {pages > 1 && (
-            <div className="mt-4 flex items-center justify-between">
-              {pageNumber > 1 ? (
-                <Link
-                  href={pageHref(pageNumber - 1)}
-                  scroll={false}
-                  className="btn-ghost"
-                >
-                  Previous
-                </Link>
-              ) : (
-                <span />
-              )}
-              <span className="muted">
-                Page {pageNumber} of {pages}
-              </span>
-              {pageNumber < pages ? (
-                <Link
-                  href={pageHref(pageNumber + 1)}
-                  scroll={false}
-                  className="btn-ghost"
-                >
-                  Next
-                </Link>
-              ) : (
-                <span />
-              )}
-            </div>
-          )}
+          <Pagination
+            page={pageNumber}
+            pages={pages}
+            href={pageHref}
+            scroll={false}
+            className="mt-4 flex items-center justify-between gap-3"
+          />
         </section>
       )}
 

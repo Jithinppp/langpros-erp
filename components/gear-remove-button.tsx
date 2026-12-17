@@ -4,6 +4,7 @@ import { useActionState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { removeProjectLine, type FormState } from "@/app/pm/actions";
 import { pushNamedReceipt } from "@/components/receipt";
+import { CloseIcon } from "@/components/icons";
 
 // Remove straight from the gear list — no confirmation dialog. Server-side
 // checks (open checkout, frozen project) still refuse with an inline error.
@@ -35,9 +36,10 @@ export default function GearRemoveButton({
       <button
         disabled={pending}
         aria-label={`Remove ${label}`}
-        className="inline-flex h-8 items-center rounded-lg px-2.5 text-xs font-medium text-muted transition-colors hover:bg-negative-soft hover:text-negative disabled:opacity-50"
+        title={`Remove ${label}`}
+        className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-negative-soft hover:text-negative disabled:opacity-50"
       >
-        {pending ? "Removing…" : "Remove"}
+        <CloseIcon />
       </button>
       {state?.error && (
         <p role="alert" className="text-right text-xs text-negative">

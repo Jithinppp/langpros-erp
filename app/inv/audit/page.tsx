@@ -1,4 +1,5 @@
 import { getLog, LOG_ENTITIES } from "@/lib/queries/log";
+import Pagination from "@/components/pagination";
 import { areaHref } from "@/lib/area";
 import { areaBase } from "@/lib/area.server";
 import { formatWhen } from "@/lib/when";
@@ -40,7 +41,8 @@ export default async function AuditPage({
   const areaLink = (path: string) => areaHref(path, area);
   const PAGE = 100;
   const current = Math.max(1, Number(page) || 1);
-  const logs = await getLog(PAGE, entity, (current - 1) * PAGE);
+  const { logs, total } = await getLog(PAGE, entity, (current - 1) * PAGE);
+  const pages = Math.max(1, Math.ceil(total / PAGE));
 
   const href = (target: number) => {
     const params = new URLSearchParams();
@@ -136,22 +138,7 @@ export default async function AuditPage({
         </div>
       </section>
 
-      {(current > 1 || logs.length === PAGE) && (
-        <div className="flex items-center justify-between">
-          {current > 1 ? (
-            <a href={href(current - 1)} className="btn-ghost">
-              ← Newer
-            </a>
-          ) : (
-            <span />
-          )}
-          {logs.length === PAGE && (
-            <a href={href(current + 1)} className="btn-ghost">
-              Older →
-            </a>
-          )}
-        </div>
-      )}
+      <Pagination page={current} pages={pages} href={href} />
     </div>
   );
 }

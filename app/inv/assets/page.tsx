@@ -15,6 +15,7 @@ import { areaHref } from "@/lib/area";
 import { areaBase } from "@/lib/area.server";
 import { isLowStock } from "@/lib/stock";
 import { PlusIcon } from "@/components/icons";
+import Pagination from "@/components/pagination";
 import {
   ASSET_KINDS,
   ASSET_STATUSES,
@@ -182,7 +183,6 @@ export default async function AssetsPage({
   // PostgREST cannot express, so that view keeps the full scan.
   const PAGE = 50;
   let rows: AssetRow[];
-  let hasMore = false;
   let total: number | null = null;
 
   if (cleanQ && exact) {
@@ -205,7 +205,6 @@ export default async function AssetsPage({
     const visible = low ? matched.filter(isLowStock) : matched;
     const from = (pageNumber - 1) * PAGE;
     rows = visible.slice(from, from + PAGE);
-    hasMore = visible.length > from + PAGE;
     total = visible.length;
   } else {
     if (cleanQ) {
@@ -241,10 +240,11 @@ export default async function AssetsPage({
       const { data, count } = await query.range(from, from + PAGE);
       const pageRows = (data ?? []) as unknown as AssetRow[];
       rows = pageRows.slice(0, PAGE);
-      hasMore = pageRows.length > PAGE;
       total = count ?? rows.length;
     }
   }
+
+  const pages = Math.max(1, Math.ceil((total ?? rows.length) / PAGE));
 
   // A hit inside a kit is shown as its kit, not as a loose item.
   const matchedIn = new Map<string, string>();
@@ -420,24 +420,13 @@ export default async function AssetsPage({
           </table>
         </div>
 
-        {!low && (pageNumber > 1 || hasMore) && (
-          <div className="flex items-center justify-between gap-3 border-t border-line px-5 py-3 sm:px-6">
-            {pageNumber > 1 ? (
-              <Link href={pageHref(pageNumber - 1)} className="btn-small">
-                Previous
-              </Link>
-            ) : (
-              <span />
-            )}
-            <span className="muted">Page {pageNumber}</span>
-            {hasMore ? (
-              <Link href={pageHref(pageNumber + 1)} className="btn-small">
-                Next
-              </Link>
-            ) : (
-              <span />
-            )}
-          </div>
+        {!low && (
+          <Pagination
+            page={pageNumber}
+            pages={pages}
+            href={pageHref}
+            className="flex items-center justify-between gap-3 border-t border-line px-5 py-3 sm:px-6"
+          />
         )}
       </section>
     </div>

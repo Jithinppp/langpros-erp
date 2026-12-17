@@ -66,6 +66,9 @@ One family: Google Sans (400/500/600), loaded via `next/font` as
 text), `.btn-danger` (red, confirm-only), `.pill` / `.pill-active`, `.th`, `.td`,
 `.badge`, `.link-quiet`, `.row-divide`.
 
+Pagination uses `components/pagination.tsx` (`Pagination`): icon buttons for
+first / previous / next / last page around the `Page N of M` count.
+
 Every dropdown uses `components/select-menu.tsx` (`SelectMenu`), never a
 native `<select>`. It renders the `.input` pill button with a chevron and an
 in-app listbox (grouped options supported), holding the value in a hidden

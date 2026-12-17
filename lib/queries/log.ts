@@ -27,18 +27,18 @@ export async function getLog(
   limit = 100,
   entity?: string,
   offset = 0,
-): Promise<LogRow[]> {
+): Promise<{ logs: LogRow[]; total: number }> {
   const supabase = await createServerClient();
   let query = supabase
     .from("logs")
-    .select("*")
+    .select("*", { count: "exact" })
     .not("entity", "in", `("${PROJECT_ENTITIES.join('","')}")`)
     .order("created_at", { ascending: false })
     .order("id")
     .range(offset, offset + limit - 1);
   if (entity) query = query.eq("entity", entity);
 
-  const { data } = await query;
+  const { data, count } = await query;
   const logs = (data ?? []) as LogEntry[];
 
   const actorIds = [...new Set(logs.map((l) => l.actor_id).filter(Boolean))] as string[];
@@ -51,8 +51,11 @@ export async function getLog(
     for (const p of profiles ?? []) names.set(p.id, p.full_name);
   }
 
-  return logs.map((l) => ({
-    ...l,
-    actor_name: l.actor_id ? (names.get(l.actor_id) ?? null) : null,
-  }));
+  return {
+    logs: logs.map((l) => ({
+      ...l,
+      actor_name: l.actor_id ? (names.get(l.actor_id) ?? null) : null,
+    })),
+    total: count ?? logs.length,
+  };
 }

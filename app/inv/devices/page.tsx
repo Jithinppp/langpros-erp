@@ -8,6 +8,7 @@ import ConfirmAction from "@/components/confirm-action";
 import { deleteDevices } from "./actions";
 import type { AssetStatus } from "@/lib/types";
 import { TrashIcon, PlusIcon } from "@/components/icons";
+import Pagination from "@/components/pagination";
 
 type ModelOption = {
   id: string;
@@ -325,27 +326,7 @@ export default async function DevicesPage({
             </div>
           )}
 
-          {pages > 1 && (
-            <div className="flex items-center justify-between">
-              {pageNumber > 1 ? (
-                <Link href={pageHref(pageNumber - 1)} className="btn-ghost">
-                  Previous
-                </Link>
-              ) : (
-                <span />
-              )}
-              <span className="muted">
-                Page {pageNumber} of {pages}
-              </span>
-              {pageNumber < pages ? (
-                <Link href={pageHref(pageNumber + 1)} className="btn-ghost">
-                  Next
-                </Link>
-              ) : (
-                <span />
-              )}
-            </div>
-          )}
+          <Pagination page={pageNumber} pages={pages} href={pageHref} />
         </>
       ) : stocked.length === 0 ? (
         <div className="card">
