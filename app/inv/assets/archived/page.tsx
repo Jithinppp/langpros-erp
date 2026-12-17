@@ -1,4 +1,6 @@
 import { createServerClient } from "@/lib/supabase/server";
+import { areaHref } from "@/lib/area";
+import { areaBase } from "@/lib/area.server";
 import { formatMoney } from "@/lib/locale";
 import { formatWhen } from "@/lib/when";
 import ConfirmAction from "@/components/confirm-action";
@@ -9,6 +11,7 @@ import { hardDeleteAsset } from "../actions";
 // else; here they can be permanently removed once nobody needs the record.
 export default async function ArchivedAssetsPage() {
   const supabase = await createServerClient();
+  const area = await areaBase();
   const { data, error } = await supabase.rpc("list_archived_assets");
   const rows = data ?? [];
 
@@ -96,6 +99,8 @@ export default async function ArchivedAssetsPage() {
                         title={`Permanently delete ${asset.name ?? asset.asset_tag ?? "this asset"}?`}
                         description="This removes the archived record for good, including its checkout history. It cannot be undone."
                         confirmLabel="Delete permanently"
+                        toast="removed"
+                        refreshHref={areaHref("/inv/assets/archived", area)}
                       />
                     </td>
                   </tr>

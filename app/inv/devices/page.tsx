@@ -170,19 +170,24 @@ export default async function DevicesPage({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <form action={areaLink("/inv/devices")} className="flex items-center gap-2">
-          {activeModel && (
-            <input type="hidden" name="model" value={activeModel.id} />
-          )}
-          <input
-            name="q"
-            defaultValue={q ?? ""}
-            placeholder="Search code or serial"
-            aria-label="Search numbered units"
-            className="input w-64"
-          />
-          <button className="btn-ghost">Search</button>
-        </form>
+        <div className="flex flex-wrap items-center gap-2">
+          <form action={areaLink("/inv/devices")} className="flex items-center gap-2">
+            {activeModel && (
+              <input type="hidden" name="model" value={activeModel.id} />
+            )}
+            <input
+              name="q"
+              defaultValue={q ?? ""}
+              placeholder="Search code or serial"
+              aria-label="Search numbered units"
+              className="input w-64"
+            />
+            <button className="btn-ghost">Search</button>
+          </form>
+          <Link href={areaLink("/inv/devices/archived")} className="btn-ghost">
+            Archived
+          </Link>
+        </div>
         <div className="flex flex-wrap items-center gap-3">
           {activeModel && (
             <ConfirmAction
