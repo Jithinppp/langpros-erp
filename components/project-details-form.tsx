@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { updateProject, type FormState } from "@/app/pm/actions";
 import ColorPicker from "@/components/color-picker";
 import DateField from "@/components/date-field";
+import SelectMenu from "@/components/select-menu";
 
 function FieldError({ state, field }: { state: FormState; field: string }) {
   if (state?.field !== field) return null;
@@ -58,21 +59,21 @@ export default function ProjectDetailsForm({
             className="input"
           />
         </label>
-        <label>
+        <div>
           <span className="label">Client</span>
-          <select
+          <SelectMenu
             name="client_id"
+            ariaLabel="Client"
             defaultValue={project.client_id ?? ""}
-            className="input select"
-          >
-            <option value="">— none —</option>
-            {clients.map((client) => (
-              <option key={client.id} value={client.id}>
-                {client.name}
-              </option>
-            ))}
-          </select>
-        </label>
+            options={[
+              { value: "", label: "— none —" },
+              ...clients.map((client) => ({
+                value: client.id,
+                label: client.name,
+              })),
+            ]}
+          />
+        </div>
       </div>
       <div className="form-grid">
         <label>
@@ -131,10 +132,11 @@ export default function ProjectDetailsForm({
         </label>
       </div>
       <div className="form-grid">
-        <label>
+        <div>
           <span className="label">Venue</span>
-          <select
+          <SelectMenu
             name="venue_id"
+            ariaLabel="Venue"
             defaultValue={project.venue_id ?? ""}
             onChange={(event) => {
               // Autofill from the venue record, only into still-empty fields.
@@ -147,19 +149,18 @@ export default function ProjectDetailsForm({
                 setGmap(venue.gmap_url);
               }
             }}
-            className="input select"
-          >
-            <option value="">— none —</option>
-            {venues.map((venue) => (
-              <option key={venue.id} value={venue.id}>
-                {venue.name}
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: "", label: "— none —" },
+              ...venues.map((venue) => ({
+                value: venue.id,
+                label: venue.name,
+              })),
+            ]}
+          />
           <span className="mt-1 block text-xs text-muted">
             Picking a venue fills its address and map link when empty.
           </span>
-        </label>
+        </div>
         <label>
           <span className="label">Hall</span>
           <input

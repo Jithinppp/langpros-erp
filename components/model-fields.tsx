@@ -1,4 +1,5 @@
 import type { Model } from "@/lib/types";
+import SelectMenu from "@/components/select-menu";
 
 // Shared model fields: used by the "New model" form and by the edit modal,
 // so the two can never drift apart.
@@ -18,23 +19,21 @@ export default function ModelFields({
     <>
       <div className={layout === "grid" ? "form-grid" : "flex flex-col gap-4"}>
         {categories && categories.length > 0 && (
-          <label className="sm:col-span-2">
+          <div className="sm:col-span-2">
             <span className="label">Category</span>
-            <select
+            <SelectMenu
               name="category_id"
+              ariaLabel="Category"
               defaultValue={categoryId ?? model?.category_id ?? ""}
-              className="input select"
-            >
-              {categories.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.path}
-                </option>
-              ))}
-            </select>
+              options={categories.map((category) => ({
+                value: category.id,
+                label: category.path,
+              }))}
+            />
             <p className="mt-0.5 text-xs text-muted">
               Changing the category changes the tag prefix for new units.
             </p>
-          </label>
+          </div>
         )}
         <label>
           <span className="label">Name</span>

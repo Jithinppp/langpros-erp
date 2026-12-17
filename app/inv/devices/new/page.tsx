@@ -94,24 +94,22 @@ export default async function NewDevicesPage({
         </div>
       ) : (
         <form action={createDevices} className="card form-stack">
-          <label>
+          <div>
             <span className="label">Model</span>
-            <select name="model_id" required className="input select">
-              <option value="">— pick a model —</option>
-              {[...groups.entries()].map(([key, group]) => (
-                <optgroup
-                  key={key}
-                  label={`${group.name}${group.code ? ` (${group.code})` : " — no code"}`}
-                >
-                  {group.models.map((model) => (
-                    <option key={model.id} value={model.id}>
-                      {[model.make, model.name].filter(Boolean).join(" ")}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-          </label>
+            <SelectMenu
+              name="model_id"
+              ariaLabel="Model"
+              defaultValue=""
+              options={[{ value: "", label: "— pick a model —" }]}
+              groups={[...groups.values()].map((group) => ({
+                label: `${group.name}${group.code ? ` (${group.code})` : " — no code"}`,
+                options: group.models.map((model) => ({
+                  value: model.id,
+                  label: [model.make, model.name].filter(Boolean).join(" "),
+                })),
+              }))}
+            />
+          </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <label>
@@ -127,17 +125,21 @@ export default async function NewDevicesPage({
                 className="input"
               />
             </label>
-            <label>
+            <div>
               <span className="label">Location</span>
-              <select name="location_id" className="input select">
-                <option value="">— none —</option>
-                {(locations ?? []).map((location) => (
-                  <option key={location.id} value={location.id}>
-                    {location.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+              <SelectMenu
+                name="location_id"
+                ariaLabel="Location"
+                defaultValue=""
+                options={[
+                  { value: "", label: "— none —" },
+                  ...(locations ?? []).map((location) => ({
+                    value: location.id,
+                    label: location.name,
+                  })),
+                ]}
+              />
+            </div>
           </div>
 
           <label>

@@ -10,6 +10,7 @@ import StatusBadge from "@/components/status-badge";
 import ConfirmAction from "@/components/confirm-action";
 import AssetImages from "./images";
 import AssetLabel from "@/components/asset-label";
+import SelectMenu from "@/components/select-menu";
 
 import AssetEditor from "@/components/asset-editor";
 import DateField from "@/components/date-field";
@@ -436,34 +437,32 @@ export default async function AssetDetailPage({
                           className="input"
                         />
                       </label>
-                      <label>
+                      <div>
                         <span className="label">Type</span>
-                        <select
+                        <SelectMenu
                           name="type"
+                          ariaLabel="Type"
                           defaultValue={schedule.type}
-                          className="input select capitalize"
-                        >
-                          {MAINT_TYPES.map((type) => (
-                            <option key={type} value={type}>
-                              {type.replace("_", " ")}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <label>
+                          capitalize
+                          options={MAINT_TYPES.map((type) => ({
+                            value: type,
+                            label: type.replace("_", " "),
+                          }))}
+                        />
+                      </div>
+                      <div>
                         <span className="label">Frequency</span>
-                        <select
+                        <SelectMenu
                           name="frequency"
+                          ariaLabel="Frequency"
                           defaultValue={schedule.frequency}
-                          className="input select capitalize"
-                        >
-                          {FREQUENCIES.map((frequency) => (
-                            <option key={frequency} value={frequency}>
-                              {frequency}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
+                          capitalize
+                          options={FREQUENCIES.map((frequency) => ({
+                            value: frequency,
+                            label: frequency,
+                          }))}
+                        />
+                      </div>
                       <label>
                         <span className="label">Every (n)</span>
                         <input
@@ -717,15 +716,20 @@ export default async function AssetDetailPage({
               className="input"
             />
           </label>
-          <label>
+          <div>
             <span className="label">Type</span>
-            <select name="kind" defaultValue="other" className="input select">
-              <option value="invoice">Invoice</option>
-              <option value="manual">Manual</option>
-              <option value="certificate">Certificate</option>
-              <option value="other">Other</option>
-            </select>
-          </label>
+            <SelectMenu
+              name="kind"
+              ariaLabel="Type"
+              defaultValue="other"
+              options={[
+                { value: "invoice", label: "Invoice" },
+                { value: "manual", label: "Manual" },
+                { value: "certificate", label: "Certificate" },
+                { value: "other", label: "Other" },
+              ]}
+            />
+          </div>
           <label>
             <span className="label">File</span>
             <input

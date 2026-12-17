@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { createCase, updateCase } from "@/app/inv/cases/actions";
 import { useCloseOnSaved, useEntityModal } from "@/components/entity-modal";
+import SelectMenu from "@/components/select-menu";
 import type { UnitCase } from "@/lib/types";
 
 type LocationOption = { id: string; name: string };
@@ -59,21 +60,21 @@ export default function CaseFields({
         />
       </label>
 
-      <label>
+      <div>
         <span className="label">Location</span>
-        <select
+        <SelectMenu
           name="location_id"
+          ariaLabel="Location"
           defaultValue={unitCase?.location_id ?? ""}
-          className="input select"
-        >
-          <option value="">— none —</option>
-          {locations.map((location) => (
-            <option key={location.id} value={location.id}>
-              {location.name}
-            </option>
-          ))}
-        </select>
-      </label>
+          options={[
+            { value: "", label: "— none —" },
+            ...locations.map((location) => ({
+              value: location.id,
+              label: location.name,
+            })),
+          ]}
+        />
+      </div>
 
       {!unitCase && (
         <p className="muted text-[13px]">

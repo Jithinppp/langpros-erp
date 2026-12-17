@@ -12,6 +12,7 @@ import { formatWhen, companyNow } from "@/lib/when";
 import { initials } from "@/lib/initials";
 import DetailGrid from "@/components/detail-grid";
 import ProjectDetailsForm from "@/components/project-details-form";
+import SelectMenu from "@/components/select-menu";
 import ConfirmAction from "@/components/confirm-action";
 import { AddModal } from "@/components/entity-modal";
 import GearSection from "./gear";
@@ -373,20 +374,20 @@ export default async function ProjectDetailPage({
           <h2 className="card-title mb-3">Status</h2>
           <form action={setProjectStatus} className="flex flex-wrap items-end gap-3">
             <input type="hidden" name="id" value={project.id} />
-            <label>
+            <div>
               <span className="label">Set status</span>
-              <select
+              <SelectMenu
                 name="status"
+                ariaLabel="Set status"
                 defaultValue={project.status}
-                className="input select capitalize w-40"
-              >
-                {STATUSES.map((status) => (
-                  <option key={status} value={status}>
-                    {status.replace("_", " ")}
-                  </option>
-                ))}
-              </select>
-            </label>
+                className="w-40"
+                capitalize
+                options={STATUSES.map((status) => ({
+                  value: status,
+                  label: status.replace("_", " "),
+                }))}
+              />
+            </div>
             <button className="btn-primary">Save status</button>
           </form>
         </section>

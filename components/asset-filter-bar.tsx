@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import SearchBox from "@/components/search-box";
 import { FilterIcon } from "@/components/icons";
 import { useAreaHref } from "@/components/use-area-href";
+import SelectMenu from "@/components/select-menu";
 import {
   applyAssetFilter,
   assetFiltersHref,
@@ -136,8 +137,8 @@ export default function AssetFilterBar({
           )}
         </div>
 
-        <select
-          aria-label="Filter by status"
+        <SelectMenu
+          ariaLabel="Filter by status"
           value={filters.status ?? ""}
           onChange={(event) =>
             apply({
@@ -146,14 +147,12 @@ export default function AssetFilterBar({
                 | undefined,
             })
           }
-          className="input select w-full sm:w-40"
-        >
-          {STATUSES.map((option) => (
-            <option key={option.value || "all"} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
+          className="w-full sm:w-40"
+          options={STATUSES.map((option) => ({
+            value: option.value,
+            label: option.label,
+          }))}
+        />
 
         <button
           type="button"
@@ -172,82 +171,78 @@ export default function AssetFilterBar({
         <div
           id="asset-advanced-filters"
           className="grid gap-2 border-t border-line pt-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-          <select
-            aria-label="Filter by type"
+          <SelectMenu
+            ariaLabel="Filter by type"
             value={filters.low ? "" : (filters.kind ?? "")}
             onChange={(event) =>
               apply({
                 kind: (event.target.value || undefined) as AssetKind | undefined,
               })
             }
-            className="input select w-full"
-          >
-            {KINDS.map((option) => (
-              <option key={option.value || "all"} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+            className="w-full"
+            options={KINDS.map((option) => ({
+              value: option.value,
+              label: option.label,
+            }))}
+          />
 
-          <select
-            aria-label="Filter by category"
+          <SelectMenu
+            ariaLabel="Filter by category"
             value={filters.category ?? ""}
             onChange={(event) =>
               apply({ category: event.target.value || undefined })
             }
-            className="input select w-full"
-          >
-            <option value="">All categories</option>
-            {categoryList.map((option) => (
-              <option key={option.id} value={option.id}>
-                {option.path}
-              </option>
-            ))}
-          </select>
+            className="w-full"
+            options={[
+              { value: "", label: "All categories" },
+              ...categoryList.map((option) => ({
+                value: option.id,
+                label: option.path,
+              })),
+            ]}
+          />
 
-          <select
-            aria-label="Filter by model"
+          <SelectMenu
+            ariaLabel="Filter by model"
             value={filters.model ?? ""}
             onChange={(event) => apply({ model: event.target.value || undefined })}
-            className="input select w-full"
-          >
-            <option value="">All models</option>
-            {modelList.map((item) => (
-              <option key={item.id} value={item.id}>
-                {[item.make, item.name].filter(Boolean).join(" ")}
-              </option>
-            ))}
-          </select>
+            className="w-full"
+            options={[
+              { value: "", label: "All models" },
+              ...modelList.map((item) => ({
+                value: item.id,
+                label: [item.make, item.name].filter(Boolean).join(" "),
+              })),
+            ]}
+          />
 
-          <select
-            aria-label="Filter by location"
+          <SelectMenu
+            ariaLabel="Filter by location"
             value={filters.location ?? ""}
             onChange={(event) =>
               apply({ location: event.target.value || undefined })
             }
-            className="input select w-full"
-          >
-            <option value="">All locations</option>
-            <option value="none">No location</option>
-            {locations.map((option) => (
-              <option key={option.id} value={option.id}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+            className="w-full"
+            options={[
+              { value: "", label: "All locations" },
+              { value: "none", label: "No location" },
+              ...locations.map((option) => ({
+                value: option.id,
+                label: option.label,
+              })),
+            ]}
+          />
 
-          <select
-            aria-label="Filter by stock level"
+          <SelectMenu
+            ariaLabel="Filter by stock level"
             value={filters.low ? "1" : ""}
             onChange={(event) => apply({ low: event.target.value === "1" })}
-            className="input select w-full"
-          >
-            {STOCK.map((option) => (
-              <option key={option.value || "all"} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+            className="w-full"
+            options={STOCK.map((option) => ({
+              value: option.value,
+              label: option.label,
+            }))}
+          />
         </div>
       )}
 

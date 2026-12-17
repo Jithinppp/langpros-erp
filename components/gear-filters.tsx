@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAreaHref } from "@/components/use-area-href";
+import SelectMenu from "@/components/select-menu";
 
 const KINDS = [
   { value: "", label: "Everything" },
@@ -69,41 +70,39 @@ export default function GearFilters({
 
   return (
     <div className="flex flex-wrap items-end gap-3">
-      <label>
+      <div>
         <span className="label">Category</span>
-        <select
+        <SelectMenu
+          ariaLabel="Category"
           value={filters.cat}
           onChange={(event) => {
             setFilters((prev) => ({ ...prev, cat: event.target.value }));
             apply({ cat: event.target.value });
           }}
-          className="input select"
-        >
-          <option value="">All categories</option>
-          {categories.map((category) => (
-            <option key={category.id} value={category.id}>
-              {category.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
+          options={[
+            { value: "", label: "All categories" },
+            ...categories.map((category) => ({
+              value: category.id,
+              label: category.label,
+            })),
+          ]}
+        />
+      </div>
+      <div>
         <span className="label">Type</span>
-        <select
+        <SelectMenu
+          ariaLabel="Type"
           value={filters.kind}
           onChange={(event) => {
             setFilters((prev) => ({ ...prev, kind: event.target.value }));
             apply({ kind: event.target.value });
           }}
-          className="input select"
-        >
-          {KINDS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-      </label>
+          options={KINDS.map((option) => ({
+            value: option.value,
+            label: option.label,
+          }))}
+        />
+      </div>
       <div className="ml-auto flex items-end gap-2">
         <label>
           <span className="label">Search</span>

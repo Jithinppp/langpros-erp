@@ -7,6 +7,7 @@ import type { Location } from "@/lib/types";
 import ConfirmAction from "@/components/confirm-action";
 import { AddModal } from "@/components/entity-modal";
 import LocationNameForm from "@/components/location-name-form";
+import SelectMenu from "@/components/select-menu";
 import { TrashIcon, PencilIcon } from "@/components/icons";
 
 type LocNode = Location & { children: LocNode[] };
@@ -137,21 +138,21 @@ export default async function LocationsPage({
                 className="input"
               />
             </label>
-            <label>
+            <div>
               <span className="label">Parent</span>
-              <select
+              <SelectMenu
                 name="parent_id"
+                ariaLabel="Parent"
                 defaultValue={parent ?? ""}
-                className="input select"
-              >
-                <option value="">— top level —</option>
-                {locations?.map((location) => (
-                  <option key={location.id} value={location.id}>
-                    {location.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+                options={[
+                  { value: "", label: "— top level —" },
+                  ...(locations ?? []).map((location) => ({
+                    value: location.id,
+                    label: location.name,
+                  })),
+                ]}
+              />
+            </div>
             <div className="form-actions">
               <button className="btn-primary">Add location</button>
             </div>

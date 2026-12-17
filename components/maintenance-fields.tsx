@@ -8,6 +8,7 @@ import {
 } from "@/app/inv/maintenance/actions";
 import AssetPicker from "@/components/asset-picker";
 import DateField from "@/components/date-field";
+import SelectMenu from "@/components/select-menu";
 import { useCloseOnSaved, useEntityModal } from "@/components/entity-modal";
 
 const TYPES = ["repair", "service", "inspection", "safety_test"] as const;
@@ -34,16 +35,19 @@ export function LogMaintenanceFields() {
     <form action={formAction} className="form-stack">
       <AssetPicker name="asset_id" label="Asset" />
       <div className="form-grid">
-        <label>
+        <div>
           <span className="label">Type</span>
-          <select name="type" className="input select capitalize">
-            {TYPES.map((type) => (
-              <option key={type} value={type}>
-                {type.replace("_", " ")}
-              </option>
-            ))}
-          </select>
-        </label>
+          <SelectMenu
+            name="type"
+            ariaLabel="Type"
+            defaultValue="repair"
+            capitalize
+            options={TYPES.map((type) => ({
+              value: type,
+              label: type.replace("_", " "),
+            }))}
+          />
+        </div>
         <label>
           <span className="label">Date</span>
           <DateField name="date" type="date" />
@@ -101,26 +105,32 @@ export function RecurringScheduleFields() {
         />
       </label>
       <div className="form-grid">
-        <label>
+        <div>
           <span className="label">Type</span>
-          <select name="type" className="input select capitalize">
-            {TYPES.map((type) => (
-              <option key={type} value={type}>
-                {type.replace("_", " ")}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
+          <SelectMenu
+            name="type"
+            ariaLabel="Type"
+            defaultValue="repair"
+            capitalize
+            options={TYPES.map((type) => ({
+              value: type,
+              label: type.replace("_", " "),
+            }))}
+          />
+        </div>
+        <div>
           <span className="label">Frequency</span>
-          <select name="frequency" className="input select capitalize">
-            {FREQUENCIES.map((frequency) => (
-              <option key={frequency} value={frequency}>
-                {frequency}
-              </option>
-            ))}
-          </select>
-        </label>
+          <SelectMenu
+            name="frequency"
+            ariaLabel="Frequency"
+            defaultValue="monthly"
+            capitalize
+            options={FREQUENCIES.map((frequency) => ({
+              value: frequency,
+              label: frequency,
+            }))}
+          />
+        </div>
       </div>
       <div className="form-grid">
         <label>

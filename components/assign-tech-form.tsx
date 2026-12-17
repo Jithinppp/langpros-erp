@@ -4,6 +4,7 @@ import { useActionState, useEffect } from "react";
 import { pushTechReceipt } from "@/components/receipt";
 import { assignTech, type FormState } from "@/app/pm/actions";
 import { useEntityModal } from "@/components/entity-modal";
+import SelectMenu from "@/components/select-menu";
 
 // Crew assignment runs inside the Crew card's Add modal: the dialog closes on
 // success and the page refreshes in place, announcing the technician's name.
@@ -30,17 +31,18 @@ export default function AssignTechForm({
   return (
     <form action={formAction} className="form-stack">
       <input type="hidden" name="project_id" value={projectId} />
-      <label>
+      <div>
         <span className="label">Technician</span>
-        <select name="user_id" required defaultValue="" className="input select">
-          <option value="">— pick a technician —</option>
-          {techs.map((tech) => (
-            <option key={tech.id} value={tech.id}>
-              {tech.label}
-            </option>
-          ))}
-        </select>
-      </label>
+        <SelectMenu
+          name="user_id"
+          ariaLabel="Technician"
+          defaultValue=""
+          options={[
+            { value: "", label: "— pick a technician —" },
+            ...techs.map((tech) => ({ value: tech.id, label: tech.label })),
+          ]}
+        />
+      </div>
       {state?.error && <p role="alert" className="text-sm text-negative">{state.error}</p>}
       <div className="form-actions">
         <button type="button" onClick={close} className="btn-ghost">

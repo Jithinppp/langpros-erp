@@ -70,28 +70,24 @@ export default function AssetForm({
       <div className="form-stack">
         <p className="section-label">Basics</p>
         <div className="form-grid">
-          <label>
+          <div>
             <span className="label">Kind</span>
             {initial && <input type="hidden" name="kind" value={kind} />}
-            <select
+            <SelectMenu
               name="kind"
+              ariaLabel="Kind"
               value={kind}
               onChange={(event) => setKind(event.target.value as AssetKind)}
               disabled={!!initial}
-              className="input select capitalize"
-            >
-              {KINDS.map((option) => (
-                <option key={option} value={option}>
-                  {option}
-                </option>
-              ))}
-            </select>
+              capitalize
+              options={KINDS.map((option) => ({ value: option, label: option }))}
+            />
             {initial && (
               <span className="mt-1.5 block text-xs text-muted">
                 Kind can&apos;t be changed after creation.
               </span>
             )}
-          </label>
+          </div>
 
           <label>
             <span className="label">Name</span>
@@ -183,73 +179,62 @@ export default function AssetForm({
       <div className="form-section">
         <p className="section-label">Status & location</p>
         <div className="form-grid">
-          <label>
+          <div>
             <span className="label">Status</span>
-            <select
+            <SelectMenu
               name="status"
+              ariaLabel="Status"
               defaultValue={initial?.status ?? "available"}
-              className="input select capitalize"
-            >
-              {STATUSES.map((status) => (
-                <option key={status} value={status}>
-                  {status}
-                </option>
-              ))}
-            </select>
+              capitalize
+              options={STATUSES.map((status) => ({ value: status, label: status }))}
+            />
             {initial?.status === "checked_out" && (
               <span className="mt-1 block text-xs text-muted">
                 Status stays checked out until the gear is returned.
               </span>
             )}
-          </label>
+          </div>
 
-          <label>
+          <div>
             <span className="label">Condition</span>
-            <select
+            <SelectMenu
               name="condition"
+              ariaLabel="Condition"
               defaultValue={initial?.condition ?? "good"}
-              className="input select capitalize"
-            >
-              {CONDITIONS.map((condition) => (
-                <option key={condition} value={condition}>
-                  {condition}
-                </option>
-              ))}
-            </select>
-          </label>
+              capitalize
+              options={CONDITIONS.map((condition) => ({ value: condition, label: condition }))}
+            />
+          </div>
 
-          <label>
+          <div>
             <span className="label">Ownership</span>
-            <select
+            <SelectMenu
               name="ownership"
+              ariaLabel="Ownership"
               defaultValue={initial?.ownership ?? "owned"}
-              className="input select capitalize"
-            >
-              {OWNERSHIPS.filter((o) => o !== "subrental").map(
-                (ownership) => (
-                  <option key={ownership} value={ownership}>
-                    {ownership}
-                  </option>
-                ),
-              )}
-            </select>
-          </label>
+              capitalize
+              options={OWNERSHIPS.filter((o) => o !== "subrental").map((ownership) => ({
+                value: ownership,
+                label: ownership,
+              }))}
+            />
+          </div>
 
-          <label>
+          <div>
             <span className="label">Location</span>
-            <select
+            <SelectMenu
               name="location_id"
+              ariaLabel="Location"
               defaultValue={initial?.location_id ?? ""}
-              className="input select"
-            >
-              <option value="">— none —</option>
-              {locations.map((location) => (
-                <option key={location.id} value={location.id}>
-                  {location.name}
-                </option>
-              ))}
-            </select>
-          </label>
+              options={[
+                { value: "", label: "— none —" },
+                ...locations.map((location) => ({
+                  value: location.id,
+                  label: location.name,
+                })),
+              ]}
+            />
+          </div>
         </div>
       </div>
 

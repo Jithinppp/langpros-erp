@@ -15,6 +15,7 @@ import CategoryFields from "@/components/category-fields";
 import { categoryOptions } from "@/lib/categories";
 import ModelFields from "@/components/model-fields";
 import ModelTable from "@/components/model-table";
+import SelectMenu from "@/components/select-menu";
 import { TrashIcon } from "@/components/icons";
 
 type CatNode = Category & { children: CatNode[] };
@@ -244,21 +245,21 @@ export default async function CatalogPage({
               {parent ? "Add subcategory" : "New category"}
             </p>
             <CategoryFields codes={categoryCodes} />
-            <label>
+            <div>
               <span className="label">Parent</span>
-              <select
+              <SelectMenu
                 name="parent_id"
+                ariaLabel="Parent"
                 defaultValue={parent ?? ""}
-                className="input select"
-              >
-                <option value="">— top level —</option>
-                {categories?.map((cat) => (
-                  <option key={cat.id} value={cat.id}>
-                    {cat.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+                options={[
+                  { value: "", label: "— top level —" },
+                  ...(categories ?? []).map((cat) => ({
+                    value: cat.id,
+                    label: cat.name,
+                  })),
+                ]}
+              />
+            </div>
             <div className="form-actions">
               <button className={category ? "btn-ghost" : "btn-primary"}>
                 Add category

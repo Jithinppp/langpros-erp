@@ -5,6 +5,7 @@ import { areaHref } from "@/lib/area";
 import { areaBase } from "@/lib/area.server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import StatusBadge from "@/components/status-badge";
+import SelectMenu from "@/components/select-menu";
 import ConfirmAction from "@/components/confirm-action";
 import { updateCaseForm, setUnitCase, addUnitsToCase, deleteCase } from "../actions";
 import type { AssetStatus } from "@/lib/types";
@@ -150,17 +151,21 @@ export default async function CaseDetailPage({
             className="mt-3 flex flex-wrap items-end gap-3"
           >
             <input type="hidden" name="case_id" value={unitCase.id} />
-            <label className="flex-1 min-w-[12rem]">
+            <div className="flex-1 min-w-[12rem]">
               <span className="label">Model</span>
-              <select name="model_id" required className="input select">
-                <option value="">— pick a model —</option>
-                {(models ?? []).map((model) => (
-                  <option key={model.id} value={model.id}>
-                    {[model.make, model.name].filter(Boolean).join(" ")}
-                  </option>
-                ))}
-              </select>
-            </label>
+              <SelectMenu
+                name="model_id"
+                ariaLabel="Model"
+                defaultValue=""
+                options={[
+                  { value: "", label: "— pick a model —" },
+                  ...(models ?? []).map((model) => ({
+                    value: model.id,
+                    label: [model.make, model.name].filter(Boolean).join(" "),
+                  })),
+                ]}
+              />
+            </div>
             <label>
               <span className="label">Quantity</span>
               <input
@@ -209,21 +214,21 @@ export default async function CaseDetailPage({
                 className="input w-full"
               />
             </label>
-            <label className="block">
+            <div className="block">
               <span className="label">Location</span>
-              <select
+              <SelectMenu
                 name="location_id"
+                ariaLabel="Location"
                 defaultValue={unitCase.location_id ?? ""}
-                className="input select w-full"
-              >
-                <option value="">— none —</option>
-                {locations.map((location) => (
-                  <option key={location.id} value={location.id}>
-                    {location.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+                options={[
+                  { value: "", label: "— none —" },
+                  ...locations.map((location) => ({
+                    value: location.id,
+                    label: location.name,
+                  })),
+                ]}
+              />
+            </div>
           </div>
           <div className="flex justify-end">
             <button className="btn-primary">Save case</button>

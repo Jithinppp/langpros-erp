@@ -6,6 +6,7 @@ import { areaBase } from "@/lib/area.server";
 import StatusBadge from "@/components/status-badge";
 import ConfirmAction from "@/components/confirm-action";
 import AssetLabel from "@/components/asset-label";
+import SelectMenu from "@/components/select-menu";
 import { orgName } from "@/lib/org";
 import { formatDate } from "@/lib/when";
 import { purchaseLine } from "@/lib/purchases";
@@ -166,21 +167,21 @@ export default async function DeviceDetailPage({
                 className="input"
               />
             </label>
-            <label>
+            <div>
               <span className="label">Location</span>
-              <select
+              <SelectMenu
                 name="location_id"
+                ariaLabel="Location"
                 defaultValue={device.location_id ?? ""}
-                className="input select"
-              >
-                <option value="">— none —</option>
-                {(locations ?? []).map((location) => (
-                  <option key={location.id} value={location.id}>
-                    {location.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+                options={[
+                  { value: "", label: "— none —" },
+                  ...(locations ?? []).map((location) => ({
+                    value: location.id,
+                    label: location.name,
+                  })),
+                ]}
+              />
+            </div>
           </div>
           <label>
             <span className="label">Notes</span>

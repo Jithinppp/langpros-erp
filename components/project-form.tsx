@@ -9,6 +9,7 @@ import { projectFormSchema } from "@/lib/forms";
 import ColorPicker from "@/components/color-picker";
 import { useAreaHref } from "@/components/use-area-href";
 import DateField from "@/components/date-field";
+import SelectMenu from "@/components/select-menu";
 import FieldError from "@/components/field-error";
 
 // Dates validate as you pick them, text fields as you type — the same
@@ -67,29 +68,36 @@ export default function ProjectForm({
       className="card form-stack"
     >
       <div className="form-grid">
-        <label>
+        <div>
           <span className="label">Client</span>
-          <select name="client_id" className="input select">
-            <option value="">— none —</option>
-            {clients.map((client) => (
-              <option key={client.id} value={client.id}>
-                {client.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
+          <SelectMenu
+            name="client_id"
+            ariaLabel="Client"
+            defaultValue=""
+            options={[
+              { value: "", label: "— none —" },
+              ...clients.map((client) => ({
+                value: client.id,
+                label: client.name,
+              })),
+            ]}
+          />
+        </div>
+        <div>
           <span className="label">Type</span>
-          <select name="project_type_id" className="input select">
-            <option value="">— none —</option>
-            {types.map((type) => (
-              <option key={type.id} value={type.id}>
-                {type.name}
-                {type.code ? ` (${type.code})` : ""}
-              </option>
-            ))}
-          </select>
-        </label>
+          <SelectMenu
+            name="project_type_id"
+            ariaLabel="Type"
+            defaultValue=""
+            options={[
+              { value: "", label: "— none —" },
+              ...types.map((type) => ({
+                value: type.id,
+                label: `${type.name}${type.code ? ` (${type.code})` : ""}`,
+              })),
+            ]}
+          />
+        </div>
       </div>
 
       <label>
@@ -176,10 +184,12 @@ export default function ProjectForm({
       </div>
 
       <div className="form-grid">
-        <label>
+        <div>
           <span className="label">Venue</span>
-          <select
+          <SelectMenu
             name="venue_id"
+            ariaLabel="Venue"
+            defaultValue=""
             onChange={(event) => {
               // Autofill from the venue record, only into still-empty fields.
               const venue = venues.find((v) => v.id === event.target.value);
@@ -191,16 +201,15 @@ export default function ProjectForm({
                 form.set("gmap_url", venue.gmap_url);
               }
             }}
-            className="input select"
-          >
-            <option value="">— none —</option>
-            {venues.map((venue) => (
-              <option key={venue.id} value={venue.id}>
-                {venue.name}
-              </option>
-            ))}
-          </select>
-        </label>
+            options={[
+              { value: "", label: "— none —" },
+              ...venues.map((venue) => ({
+                value: venue.id,
+                label: venue.name,
+              })),
+            ]}
+          />
+        </div>
         <label>
           <span className="label">Hall</span>
           <input {...form.bind("hall_name")} name="hall_name" placeholder="e.g. Sheikh Rashid Hall" className="input" />
