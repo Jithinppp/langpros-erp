@@ -6,7 +6,8 @@ import { createServerClient } from "@/lib/supabase/server";
 import { generateAssetTag, rootCategoryCode } from "@/lib/assets";
 import { logServerError } from "@/lib/errors";
 import { areaPath } from "@/lib/area.server";
-import { text } from "@/lib/validate";
+import { date, number, text } from "@/lib/validate";
+import { purchaseChoice } from "@/lib/purchases";
 
 const CHUNK = 500;
 
@@ -62,6 +63,41 @@ export async function createDevices(formData: FormData) {
     return fail("Give this model's category a code in Catalog first (e.g. REC).");
   }
 
+  let purchaseId: string | null = null;
+  try {
+    const choice = purchaseChoice({
+      existing: text(formData, "purchase_id", 36),
+      vendor: text(formData, "purchase_vendor", 120),
+      invoice_no: text(formData, "purchase_invoice", 60),
+      purchase_date: date(formData, "purchase_date", "Purchase date"),
+      total_cost: number(formData, "purchase_cost", "Total cost", { min: 0 }),
+    });
+    if (choice.kind === "existing") purchaseId = choice.id;
+    if (choice.kind === "new") {
+      const { data, error } = await supabase
+        .from("purchases")
+        .insert({
+          vendor: choice.vendor,
+          invoice_no: choice.invoice_no,
+          purchase_date: choice.purchase_date,
+          total_cost: choice.total_cost,
+        })
+        .select("id")
+        .single();
+      if (error || !data) {
+        logServerError("devices.createPurchase", error);
+        return fail("Could not save the purchase. Nothing was added.");
+      }
+      purchaseId = data.id as string;
+    }
+  } catch (error) {
+    return fail(
+      error instanceof Error
+        ? error.message
+        : "Could not read the purchase details.",
+    );
+  }
+
   const { data: numbers, error: seqError } = await supabase.rpc(
     "next_numbered_unit_numbers",
     { p_category: model.category_id, p_count: quantity },
@@ -77,6 +113,7 @@ export async function createDevices(formData: FormData) {
     location_id: locationId,
     serial_number: serials[i] ?? null,
     notes,
+    purchase_id: purchaseId,
   }));
 
   for (let i = 0; i < rows.length; i += CHUNK) {

@@ -20,6 +20,7 @@ export const LOG_ENTITIES = [
   "locations",
   "maintenance_schedules",
   "maintenance_records",
+  "purchases",
 ] as const;
 
 export async function getLog(

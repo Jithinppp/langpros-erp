@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createServerClient } from "@/lib/supabase/server";
 import { areaHref } from "@/lib/area";
 import { areaBase } from "@/lib/area.server";
+import { purchaseLine } from "@/lib/purchases";
 import { createDevices } from "../actions";
 
 type ModelOption = {
@@ -16,14 +17,21 @@ export default async function NewDevicesPage() {
   const areaLink = (path: string) => areaHref(path, area);
   const supabase = await createServerClient();
 
-  const [{ data: models }, { data: locations }] = await Promise.all([
-    supabase
-      .from("models")
-      .select("id, name, make, categories(id, name, code)")
-      .eq("is_numbered", true)
-      .order("name"),
-    supabase.from("locations").select("id, name").order("name"),
-  ]);
+  const [{ data: models }, { data: locations }, { data: recentPurchases }] =
+    await Promise.all([
+      supabase
+        .from("models")
+        .select("id, name, make, categories(id, name, code)")
+        .eq("is_numbered", true)
+        .order("name"),
+      supabase.from("locations").select("id, name").order("name"),
+      supabase
+        .from("purchases")
+        .select("id, vendor, invoice_no, purchase_date")
+        .order("created_at", { ascending: false })
+        .limit(50),
+    ]);
+  const purchases = recentPurchases ?? [];
 
   const options = (models ?? []) as unknown as ModelOption[];
 
@@ -132,6 +140,70 @@ export default async function NewDevicesPage() {
               className="input"
             />
           </label>
+
+          <fieldset className="rounded-xl border border-line p-4">
+            <legend className="px-1 text-sm font-medium text-ink">
+              Purchase (optional)
+            </legend>
+            <div className="space-y-3">
+              {purchases.length > 0 && (
+                <label>
+                  <span className="label">Add to an invoice</span>
+                  <select name="purchase_id" className="input select">
+                    <option value="">— none —</option>
+                    {purchases.map((purchase) => (
+                      <option key={purchase.id} value={purchase.id}>
+                        {purchaseLine(purchase)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label>
+                  <span className="label">Vendor</span>
+                  <input
+                    name="purchase_vendor"
+                    maxLength={120}
+                    placeholder="e.g. Bosch"
+                    className="input"
+                  />
+                </label>
+                <label>
+                  <span className="label">Invoice no</span>
+                  <input
+                    name="purchase_invoice"
+                    maxLength={60}
+                    placeholder="e.g. INV-2026-041"
+                    className="input"
+                  />
+                </label>
+                <label>
+                  <span className="label">Purchase date</span>
+                  <input
+                    name="purchase_date"
+                    type="date"
+                    className="input"
+                  />
+                </label>
+                <label>
+                  <span className="label">Total cost</span>
+                  <input
+                    name="purchase_cost"
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    placeholder="e.g. 12400.00"
+                    className="input"
+                  />
+                </label>
+              </div>
+              <p className="muted text-[13px]">
+                Pick an invoice, or fill the fields to record a new one. Leave
+                both blank to skip.
+              </p>
+            </div>
+          </fieldset>
 
           <p className="muted text-[13px]">
             The category needs a code in Catalog. Codes are never reused, so a
