@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { createServerClient } from "@/lib/supabase/server";
-import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { areaBase } from "@/lib/area.server";
 import { purchasesHref } from "@/lib/area";
 import { formatDate } from "@/lib/when";
@@ -14,19 +13,34 @@ type PurchaseRow = {
   suppliers: { name: string | null } | null;
 };
 
+const PAGE = 50;
+
 // Every vendor invoice, newest first. INV manages them, PM and PM-INV read.
-export default async function PurchasesPage() {
+export default async function PurchasesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
+  const { page } = await searchParams;
   const supabase = await createServerClient();
   const area = await areaBase();
-  const { data: rows, error } = await fetchAllRows<PurchaseRow>((from, to) =>
-    supabase
-      .from("purchases")
-      .select("id, invoice_no, purchase_date, total_cost, suppliers(name)")
-      .order("purchase_date", { ascending: false, nullsFirst: false })
-      .order("created_at", { ascending: false })
-      .order("id")
-      .range(from, to),
-  );
+  const pageNumber = Math.max(1, Number(page) || 1);
+  const from = (pageNumber - 1) * PAGE;
+
+  const { data, count, error } = await supabase
+    .from("purchases")
+    .select("id, invoice_no, purchase_date, total_cost, suppliers(name)", {
+      count: "exact",
+    })
+    .order("purchase_date", { ascending: false, nullsFirst: false })
+    .order("created_at", { ascending: false })
+    .order("id")
+    .range(from, from + PAGE - 1);
+  const rows = (data ?? []) as unknown as PurchaseRow[];
+  const total = count ?? 0;
+  const pages = Math.max(1, Math.ceil(total / PAGE));
+  const pageHref = (target: number) =>
+    `${purchasesHref(area)}?page=${target}`;
 
   return (
     <div className="space-y-6">
@@ -34,7 +48,7 @@ export default async function PurchasesPage() {
         <p className="section-label">Inventory</p>
         <h1 className="page-title mt-1">Purchases</h1>
         <p className="muted mt-1">
-          {rows.length} {rows.length === 1 ? "purchase" : "purchases"}.
+          {total} {total === 1 ? "purchase" : "purchases"}.
         </p>
       </div>
 
@@ -83,6 +97,28 @@ export default async function PurchasesPage() {
             </tbody>
           </table>
         </section>
+      )}
+
+      {pages > 1 && (
+        <div className="flex items-center justify-between">
+          {pageNumber > 1 ? (
+            <Link href={pageHref(pageNumber - 1)} className="btn-ghost">
+              Previous
+            </Link>
+          ) : (
+            <span />
+          )}
+          <span className="muted">
+            Page {pageNumber} of {pages}
+          </span>
+          {pageNumber < pages ? (
+            <Link href={pageHref(pageNumber + 1)} className="btn-ghost">
+              Next
+            </Link>
+          ) : (
+            <span />
+          )}
+        </div>
       )}
     </div>
   );
