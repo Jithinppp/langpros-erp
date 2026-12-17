@@ -138,7 +138,7 @@ export default async function GearSection({
           "id, quantity, subrent, notes, asset_id, model_id, supplier_id, suppliers(name), assets(asset_tag, name, kind, quantity, status, models(name, make)), models(name, make)",
         )
         .eq("project_id", project.id)
-        .order("created_at"),
+        .order("created_at", { ascending: false }),
       fetchAllRows<CheckoutRow>((from, to) =>
         supabase
           .from("checkouts")
@@ -395,17 +395,18 @@ export default async function GearSection({
     return true;
   });
 
-  // The gear list and the browse rows paginate separately, 15 each.
+  // The gear list paginates 10 lines and the browse rows 15, separately.
   const PAGE = 15;
-  const linePages = Math.max(1, Math.ceil(lines.length / PAGE));
+  const LINE_PAGE = 10;
+  const linePages = Math.max(1, Math.ceil(lines.length / LINE_PAGE));
   const lineRequested = Number.parseInt(lpage ?? "1", 10);
   const linePageNumber = Math.min(
     Math.max(Number.isFinite(lineRequested) ? lineRequested : 1, 1),
     linePages,
   );
   const visibleLines = lines.slice(
-    (linePageNumber - 1) * PAGE,
-    linePageNumber * PAGE,
+    (linePageNumber - 1) * LINE_PAGE,
+    linePageNumber * LINE_PAGE,
   );
 
   // Browse rows paginate together: assets first, then numbered-unit models.
@@ -438,7 +439,9 @@ export default async function GearSection({
     );
   };
   const pageHref = (n: number) => pageHrefFor({ page: n });
-  const lineHref = (n: number) => pageHrefFor({ lpage: n });
+  // Jump back to the top of the gear list so page 2 opens where the list is,
+  // not down at the Add gear card.
+  const lineHref = (n: number) => `${pageHrefFor({ lpage: n })}#gear-list`;
 
   // Which browsed assets are already booked on an overlapping job (kits
   // through their children as well as themselves)?
@@ -650,7 +653,7 @@ export default async function GearSection({
 
   return (
     <>
-      <section className="card">
+      <section id="gear-list" className="card scroll-mt-4">
         <div className="mb-3 flex items-center justify-between gap-3">
           <h2 className="card-title">
             Gear
@@ -771,7 +774,6 @@ export default async function GearSection({
             {linePageNumber > 1 ? (
               <Link
                 href={lineHref(linePageNumber - 1)}
-                scroll={false}
                 className="btn-ghost"
               >
                 Previous
@@ -785,7 +787,6 @@ export default async function GearSection({
             {linePageNumber < linePages ? (
               <Link
                 href={lineHref(linePageNumber + 1)}
-                scroll={false}
                 className="btn-ghost"
               >
                 Next
