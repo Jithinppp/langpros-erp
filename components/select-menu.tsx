@@ -130,7 +130,7 @@ export default function SelectMenu({
           id={listId}
           role="listbox"
           aria-label={ariaLabel}
-          className="mt-1 max-h-64 w-full overflow-y-auto rounded-xl border border-line bg-white py-1 shadow-[0_12px_32px_rgba(16,17,20,0.12)]"
+          className="absolute top-full left-0 z-30 mt-1 max-h-64 w-full overflow-y-auto rounded-xl border border-line bg-white py-1 shadow-[0_12px_32px_rgba(16,17,20,0.12)]"
         >
           {options.map(renderOption)}
           {(groups ?? []).map((group) => (
