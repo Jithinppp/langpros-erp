@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { CloseIcon, PencilIcon } from "@/components/icons";
 
 // Details and its editor share one card: Edit swaps the summary for the form
 // in place, so the form never sits in a separate card below the status.
@@ -23,9 +24,11 @@ export default function ProjectDetailsCard({
           <button
             type="button"
             onClick={() => setEditing((open) => !open)}
-            className="btn-small"
+            aria-label={editing ? "Cancel editing details" : "Edit details"}
+            title={editing ? "Cancel editing details" : "Edit details"}
+            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-soft hover:text-brand"
           >
-            {editing ? "Cancel" : "Edit details"}
+            {editing ? <CloseIcon /> : <PencilIcon />}
           </button>
         )}
       </div>
