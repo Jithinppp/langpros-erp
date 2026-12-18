@@ -237,7 +237,6 @@ export default function GearAddTable({
               </th>
               <th className="th">Model</th>
               <th className="th">Make</th>
-              <th className="th">Weight</th>
               <th className="th">Dimensions</th>
               <th className="th">Hire rate / day</th>
               <th className="th">Replacement cost</th>
@@ -269,9 +268,6 @@ export default function GearAddTable({
                   )}
                 </td>
                 <td className="td">{row.make ?? "—"}</td>
-                <td className="td">
-                  {row.weight_kg != null ? `${row.weight_kg} kg` : "—"}
-                </td>
                 <td className="td">{row.dimensions ?? "—"}</td>
                 <td className="td">
                   {row.day_rate != null ? formatMoney(row.day_rate) : "—"}
