@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { groupGearLines, groupSerializedAssets } from "./serialized-grouping";
+import {
+  groupGearLines,
+  groupSerializedAssets,
+  serializedPartialError,
+} from "./serialized-grouping";
 
 const line = (id: string, asset_id: string | null, subrent: boolean, kind: string, model_id: string | null, asset_tag: string | null) => ({
   id, asset_id, subrent,
@@ -57,5 +61,23 @@ describe("groupSerializedAssets", () => {
       { kind: "bulk", model_id: "m2", status: "available", name: "Cables", models: { name: "Cables", make: null } },
     ];
     expect(groupSerializedAssets(assets).map((i) => i.kind)).toEqual(["single", "single"]);
+  });
+});
+
+describe("serializedPartialError", () => {
+  it("names a default reason instead of 'null' when candidates run out", () => {
+    expect(serializedPartialError(10, 30, null)).toBe(
+      "10 of 30 added — No more available units of that model.",
+    );
+  });
+
+  it("passes through a real first error", () => {
+    expect(serializedPartialError(10, 30, "Already on JOB-456")).toBe(
+      "10 of 30 added — Already on JOB-456",
+    );
+  });
+
+  it("is undefined when everything requested was added", () => {
+    expect(serializedPartialError(30, 30, null)).toBeUndefined();
   });
 });

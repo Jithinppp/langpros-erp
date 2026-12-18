@@ -14,6 +14,7 @@ import { areaPath } from "@/lib/area.server";
 import { isPmLike } from "@/lib/roles";
 import { logServerError, friendlyDbError } from "@/lib/errors";
 import { subrentLimitError } from "@/lib/subrent";
+import { serializedPartialError } from "@/lib/serialized-grouping";
 import { text, dateTime, ValidationError } from "@/lib/validate";
 import {
   clientFormSchema,
@@ -831,6 +832,9 @@ export async function addProjectLine(
   // — the same known race as a single add, widened by N. Upgrade to a per-model
   // lock if that ever happens.
   if (serializedModelId) {
+    // Cap the batch like addProjectLines: a group add never needs more than a
+    // hundred, and an uncapped loop is a timeout at an auth boundary.
+    const wanted = Math.min(quantity, 100);
     const { data: candidates } = await supabase
       .from("assets")
       .select("id")
@@ -840,7 +844,7 @@ export async function addProjectLine(
       .eq("status", "available")
       .order("asset_tag", { ascending: true })
       .order("id", { ascending: true })
-      .limit(quantity);
+      .limit(wanted);
     const ids = ((candidates ?? []) as { id: string }[]).map((c) => c.id);
     if (ids.length === 0) {
       return { error: "No available units of that model." };
@@ -883,10 +887,7 @@ export async function addProjectLine(
     revalidatePath(`/pm/projects/${projectId}`);
     return {
       receipt,
-      error:
-        added < quantity
-          ? `${added} of ${quantity} added — ${firstError}`
-          : undefined,
+      error: serializedPartialError(added, wanted, firstError),
     };
   }
 
@@ -1356,14 +1357,27 @@ export async function removeSerializedGroup(
     return { error: "That project is completed or cancelled." };
   }
 
-  const { data: lines } = await supabase
+  const { data: rows } = await supabase
     .from("project_items")
-    .select("id, asset_id")
+    .select("id, asset_id, assets(kind)")
     .eq("project_id", projectId)
     .in("id", ids);
-  const assetIds = ((lines ?? []) as { asset_id: string | null }[])
-    .map((l) => l.asset_id)
-    .filter(Boolean) as string[];
+  const lines = ((rows ?? []) as {
+    id: string;
+    asset_id: string | null;
+    assets: { kind: string } | null;
+  }[]);
+  // A group remove only ever covers serialized asset lines: they are the only
+  // lines that fold into a group, and their open-checkout guard keys on
+  // asset_id. Reject anything else so a count line cannot be deleted while its
+  // units are still out.
+  if (
+    lines.length !== ids.length ||
+    lines.some((l) => !l.asset_id || l.assets?.kind !== "serialized")
+  ) {
+    return { error: "That group has lines that cannot be removed together." };
+  }
+  const assetIds = lines.map((l) => l.asset_id as string);
 
   if (assetIds.length > 0) {
     const { data: open } = await supabase
