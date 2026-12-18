@@ -237,7 +237,7 @@ export default function GearAddTable({
               <th className="th">Hire rate / day</th>
               <th className="th">Replacement cost</th>
               <th className="th">Free</th>
-              <th className="th">
+              <th className="th min-w-[10rem]">
                 <span className="sr-only">Actions</span>
               </th>
             </tr>
@@ -291,7 +291,7 @@ export default function GearAddTable({
                     "—"
                   )}
                 </td>
-                <td className="td text-right whitespace-nowrap">
+                <td className="td min-w-[10rem] text-right whitespace-nowrap">
                   {row.clash ? (
                     <span className="badge bg-negative-soft text-negative">
                       On {row.clash}
