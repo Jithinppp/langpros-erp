@@ -10,7 +10,8 @@ import { areaBase } from "@/lib/area.server";
 import GearRemoveButton from "@/components/gear-remove-button";
 import Pagination from "@/components/pagination";
 import LineForm from "@/components/line-form";
-import { groupSerializedAssets } from "@/lib/serialized-grouping";
+import GearLineGroup from "@/components/gear-line-group";
+import { groupSerializedAssets, groupGearLines } from "@/lib/serialized-grouping";
 import { windowsOverlap } from "@/lib/schedule";
 import type { ProjectStatus } from "@/lib/types";
 
@@ -27,6 +28,7 @@ type LineRow = {
     asset_tag: string | null;
     name: string | null;
     kind: string;
+    model_id: string | null;
     quantity: number | null;
     status: string;
     models: { name: string | null; make: string | null } | null;
@@ -138,7 +140,7 @@ export default async function GearSection({
       supabase
         .from("project_items")
         .select(
-          "id, quantity, subrent, notes, asset_id, model_id, supplier_id, suppliers(name), assets(asset_tag, name, kind, quantity, status, models(name, make)), models(name, make)",
+          "id, quantity, subrent, notes, asset_id, model_id, supplier_id, suppliers(name), assets(asset_tag, name, kind, model_id, quantity, status, models(name, make)), models(name, make)",
         )
         .eq("project_id", project.id)
         .order("created_at", { ascending: false }),
@@ -408,13 +410,34 @@ export default async function GearSection({
   // The gear list paginates 10 lines and the browse rows 15, separately.
   const PAGE = 15;
   const LINE_PAGE = 10;
-  const linePages = Math.max(1, Math.ceil(lines.length / LINE_PAGE));
+
+  // Serialized lines collapse into groups, so paginate display items (a group
+  // is one row) rather than the raw lines. "returned" means checked in and not
+  // currently out again, matching the per-line badge.
+  const openAssetIds = new Set(
+    checkouts
+      .filter((c) => c.asset_id && !c.checked_in_at)
+      .map((c) => c.asset_id as string),
+  );
+  const returnedAssetIds = new Set(
+    checkouts
+      .filter(
+        (c) => c.asset_id && c.checked_in_at && !openAssetIds.has(c.asset_id),
+      )
+      .map((c) => c.asset_id as string),
+  );
+  const gearDisplayItems = groupGearLines(
+    lines,
+    openAssetIds,
+    returnedAssetIds,
+  );
+  const linePages = Math.max(1, Math.ceil(gearDisplayItems.length / LINE_PAGE));
   const lineRequested = Number.parseInt(lpage ?? "1", 10);
   const linePageNumber = Math.min(
     Math.max(Number.isFinite(lineRequested) ? lineRequested : 1, 1),
     linePages,
   );
-  const visibleLines = lines.slice(
+  const visibleDisplayItems = gearDisplayItems.slice(
     (linePageNumber - 1) * LINE_PAGE,
     linePageNumber * LINE_PAGE,
   );
@@ -701,7 +724,34 @@ export default async function GearSection({
                 </tr>
               </thead>
               <tbody className="row-divide">
-                {visibleLines.map((line) => {
+                {visibleDisplayItems.map((item) => {
+                  if (item.kind === "group") {
+                    return (
+                      <GearLineGroup
+                        key={item.group.modelId}
+                        projectId={project.id}
+                        isPM={isPM}
+                        frozen={frozen}
+                        label={item.group.label}
+                        make={item.group.make}
+                        lines={item.group.lines.map((l) => ({
+                          id: l.id,
+                          label:
+                            [
+                              l.assets?.asset_tag,
+                              l.assets?.name ?? l.assets?.models?.name,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ") || "Unnamed",
+                          make: l.assets?.models?.make ?? null,
+                          scan: scanBadge(l),
+                        }))}
+                        out={item.group.out}
+                        back={item.group.back}
+                      />
+                    );
+                  }
+                  const line = item.line;
                   const label = line.assets
                     ? [
                         line.assets.asset_tag,
