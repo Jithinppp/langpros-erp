@@ -9,6 +9,8 @@ import { areaHref } from "@/lib/area";
 import { areaBase } from "@/lib/area.server";
 import GearRemoveButton from "@/components/gear-remove-button";
 import Pagination from "@/components/pagination";
+import LineForm from "@/components/line-form";
+import { groupSerializedAssets } from "@/lib/serialized-grouping";
 import { windowsOverlap } from "@/lib/schedule";
 import type { ProjectStatus } from "@/lib/types";
 
@@ -37,6 +39,7 @@ type AssetHit = {
   asset_tag: string | null;
   name: string | null;
   kind: string;
+  model_id: string | null;
   parent_kit_id: string | null;
   quantity: number;
   status: string;
@@ -343,7 +346,7 @@ export default async function GearSection({
           supabase
             .from("assets")
             .select(
-              "id, asset_tag, name, kind, parent_kit_id, quantity, status, models(name, make, category_id, weight_kg, dimensions, day_rate, replacement_cost)",
+              "id, asset_tag, name, kind, model_id, parent_kit_id, quantity, status, models(name, make, category_id, weight_kg, dimensions, day_rate, replacement_cost)",
             )
             .order("name")
             .order("id")
@@ -395,6 +398,13 @@ export default async function GearSection({
     return true;
   });
 
+  // The "Serialized items" filter groups by model so a PM can add 30 iDesks in
+  // one count instead of ticking 30 rows; everything else keeps its row.
+  const serializedView = kindFilter === "serialized";
+  const serializedBrowseItems = serializedView
+    ? groupSerializedAssets(assetMatches)
+    : [];
+
   // The gear list paginates 10 lines and the browse rows 15, separately.
   const PAGE = 15;
   const LINE_PAGE = 10;
@@ -410,7 +420,10 @@ export default async function GearSection({
   );
 
   // Browse rows paginate together: assets first, then numbered-unit models.
-  const total = assetMatches.length + modelMatches.length;
+  // The serialized view paginates its grouped model rows instead.
+  const total = serializedView
+    ? serializedBrowseItems.length
+    : assetMatches.length + modelMatches.length;
   const pages = Math.max(1, Math.ceil(total / PAGE));
   const requested = Number.parseInt(page ?? "1", 10);
   const pageNumber = Math.min(
@@ -418,11 +431,18 @@ export default async function GearSection({
     pages,
   );
   const start = (pageNumber - 1) * PAGE;
-  const assetHits = assetMatches.slice(start, start + PAGE);
-  const modelHits = modelMatches.slice(
-    Math.max(0, start - assetMatches.length),
-    Math.max(0, start + PAGE - assetMatches.length),
-  );
+  const assetHits = serializedView
+    ? []
+    : assetMatches.slice(start, start + PAGE);
+  const modelHits = serializedView
+    ? []
+    : modelMatches.slice(
+        Math.max(0, start - assetMatches.length),
+        Math.max(0, start + PAGE - assetMatches.length),
+      );
+  const visibleBrowseItems = serializedView
+    ? serializedBrowseItems.slice(start, start + PAGE)
+    : [];
 
   const pageHrefFor = (next: { page?: number; lpage?: number }) => {
     const params = new URLSearchParams();
@@ -830,7 +850,97 @@ export default async function GearSection({
           />
 
           <div className="mt-4">
-            {addRows.length === 0 ? (
+            {serializedView ? (
+              visibleBrowseItems.length === 0 ? (
+                <EmptyState
+                  title={
+                    cat || cleanQ
+                      ? "Nothing matches those filters"
+                      : "No serialized items to add"
+                  }
+                />
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[560px] text-sm">
+                    <thead className="border-b border-line">
+                      <tr>
+                        <th className="th">Model</th>
+                        <th className="th">Make</th>
+                        <th className="th">Free</th>
+                        <th className="th">
+                          <span className="sr-only">Add</span>
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="row-divide">
+                      {visibleBrowseItems.map((item) =>
+                        item.kind === "model" ? (
+                          <tr
+                            key={`m:${item.row.modelId}`}
+                            className="transition-colors hover:bg-soft/70"
+                          >
+                            <td className="td font-medium text-ink">
+                              {item.row.label}
+                            </td>
+                            <td className="td text-muted">{item.row.make ?? "—"}</td>
+                            <td className="td">
+                              <span
+                                className={`badge ${
+                                  item.row.available > 0
+                                    ? "bg-page text-muted"
+                                    : "bg-warning-soft text-warning"
+                                }`}
+                              >
+                                {item.row.available}
+                              </span>
+                            </td>
+                            <td className="td text-right whitespace-nowrap">
+                              <LineForm
+                                projectId={project.id}
+                                hidden={{ serialized_model_id: item.row.modelId }}
+                                label={item.row.label}
+                                maxQty={item.row.available}
+                                fixedQty={false}
+                              />
+                            </td>
+                          </tr>
+                        ) : (
+                          <tr
+                            key={`a:${item.asset.id}`}
+                            className="transition-colors hover:bg-soft/70"
+                          >
+                            <td className="td font-medium text-ink">
+                              {[
+                                item.asset.asset_tag,
+                                item.asset.name ?? item.asset.models?.name,
+                              ]
+                                .filter(Boolean)
+                                .join(" · ") || "Unnamed"}
+                            </td>
+                            <td className="td text-muted">
+                              {item.asset.models?.make ?? "—"}
+                            </td>
+                            <td className="td">—</td>
+                            <td className="td text-right whitespace-nowrap">
+                              <LineForm
+                                projectId={project.id}
+                                hidden={{ asset_id: item.asset.id }}
+                                label={
+                                  item.asset.name ??
+                                  item.asset.models?.name ??
+                                  "item"
+                                }
+                                fixedQty
+                              />
+                            </td>
+                          </tr>
+                        ),
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              )
+            ) : addRows.length === 0 ? (
               <EmptyState
                 title={
                   cat || kindFilter || cleanQ
