@@ -1324,6 +1324,74 @@ export async function removeProjectLine(
   return { receipt: item };
 }
 
+// Remove a collapsed serialized group: every line in it, guarded like a single
+// remove so gear already out cannot vanish from the plan.
+export async function removeSerializedGroup(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const profile = await getProfile();
+  if (!profile || !isPmLike(profile.role)) {
+    redirect("/no-access");
+  }
+  const supabase = await createServerClient();
+
+  const projectId = text(formData, "project_id", 36);
+  let ids: string[] = [];
+  try {
+    const parsed: unknown = JSON.parse(formData.get("ids")?.toString() ?? "[]");
+    if (Array.isArray(parsed)) ids = parsed.map((v) => String(v));
+  } catch {
+    ids = [];
+  }
+  if (!projectId) return { error: "Missing project." };
+  if (ids.length === 0) return { error: "Select a group to remove." };
+
+  const { data: project } = await supabase
+    .from("projects")
+    .select("status")
+    .eq("id", projectId)
+    .single();
+  if (!project || !active(project)) {
+    return { error: "That project is completed or cancelled." };
+  }
+
+  const { data: lines } = await supabase
+    .from("project_items")
+    .select("id, asset_id")
+    .eq("project_id", projectId)
+    .in("id", ids);
+  const assetIds = ((lines ?? []) as { asset_id: string | null }[])
+    .map((l) => l.asset_id)
+    .filter(Boolean) as string[];
+
+  if (assetIds.length > 0) {
+    const { data: open } = await supabase
+      .from("checkouts")
+      .select("id")
+      .eq("project_id", projectId)
+      .is("checked_in_at", null)
+      .in("asset_id", assetIds)
+      .limit(1);
+    if ((open ?? []).length > 0) {
+      return { error: "Check the gear back in before removing." };
+    }
+  }
+
+  const { error } = await supabase
+    .from("project_items")
+    .delete()
+    .eq("project_id", projectId)
+    .in("id", ids);
+  if (error) {
+    logServerError("projectItems.removeGroup", error);
+    return { error: friendlyDbError(error) ?? "Could not remove that group." };
+  }
+
+  revalidatePath(`/pm/projects/${projectId}`);
+  return { receipt: `${ids.length} gear item${ids.length === 1 ? "" : "s"} removed` };
+}
+
 export async function createClient(
   _prev: FormState,
   formData: FormData,
