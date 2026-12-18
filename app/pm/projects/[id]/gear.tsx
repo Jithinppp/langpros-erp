@@ -98,6 +98,14 @@ const KINDS = [
 const active = (status: ProjectStatus) =>
   status !== "completed" && status !== "cancelled";
 
+function chunksOf<T>(items: T[], size: number): T[][] {
+  const chunks: T[][] = [];
+  for (let i = 0; i < items.length; i += size) {
+    chunks.push(items.slice(i, i + size));
+  }
+  return chunks;
+}
+
 type ClashingProject = {
   status: ProjectStatus;
   load_in_date: string | null;
@@ -359,6 +367,7 @@ export default async function GearSection({
           supabase
             .from("models")
             .select("id, name, make, category_id, weight_kg, dimensions, day_rate, replacement_cost")
+            .eq("is_numbered", true)
             .order("name")
             .order("id")
             .range(from, to),
@@ -473,10 +482,146 @@ export default async function GearSection({
     linePageNumber * LINE_PAGE,
   );
 
+  // Bulk stock and numbered-unit availability are computed for every matching
+  // row, not just the current page: rows with nothing addable are filtered out
+  // before pagination so no page is ever offered while empty.
+  const bulkFree = new Map<string, number>();
+  const availableBulkIds = singleAssets
+    .filter((hit) => hit.kind === "bulk" && hit.status === "available")
+    .map((hit) => hit.id);
+  if (availableBulkIds.length > 0 && isPM && !frozen) {
+    const used = new Map<string, number>();
+    for (const chunkIds of chunksOf(availableBulkIds, 100)) {
+      const { data: committed } = await fetchAllRows<{
+        asset_id: string;
+        quantity: number;
+        projects: ClashingProject | null;
+      }>((from, to) =>
+        supabase
+          .from("project_items")
+          .select(
+            "asset_id, quantity, projects(status, load_in_date, load_out_date)",
+          )
+          .neq("project_id", project.id)
+          .eq("subrent", false)
+          .in("asset_id", chunkIds)
+          .order("id")
+          .range(from, to),
+      );
+      for (const row of committed) {
+        if (
+          !row.projects ||
+          !active(row.projects.status) ||
+          !windowsOverlap(
+            project.load_in_date,
+            project.load_out_date,
+            row.projects.load_in_date,
+            row.projects.load_out_date,
+          )
+        ) {
+          continue;
+        }
+        used.set(row.asset_id, (used.get(row.asset_id) ?? 0) + row.quantity);
+      }
+    }
+    for (const hit of singleAssets) {
+      if (hit.kind !== "bulk") continue;
+      bulkFree.set(
+        hit.id,
+        hit.status === "available"
+          ? Math.max(
+              0,
+              (hit.quantity ?? 0) - (used.get(hit.id) ?? 0),
+            )
+          : 0,
+      );
+    }
+  }
+
+  // Free numbered units per matched model on this window.
+  const unitFree = new Map<string, number>();
+  if (modelMatches.length > 0 && isPM && !frozen) {
+    const modelIds = modelMatches.map((m) => m.id);
+    const unitsPer = new Map<string, number>();
+    const used = new Map<string, number>();
+    for (const chunkIds of chunksOf(modelIds, 100)) {
+      const [{ data: committed }, { data: units }] = await Promise.all([
+        fetchAllRows<{
+          model_id: string;
+          quantity: number;
+          projects: ClashingProject | null;
+        }>((from, to) =>
+          supabase
+            .from("project_items")
+            .select(
+              "model_id, quantity, projects(status, load_in_date, load_out_date)",
+            )
+            .neq("project_id", project.id)
+            .eq("subrent", false)
+            .in("model_id", chunkIds)
+            .order("id")
+            .range(from, to),
+        ),
+        fetchAllRows<{ model_id: string }>((from, to) =>
+          supabase
+            .from("numbered_units")
+            .select("model_id")
+            .in("model_id", chunkIds)
+            .in("status", ["available", "checked_out"])
+            .is("deleted_at", null)
+            .order("id")
+            .range(from, to),
+        ),
+      ]);
+      for (const unit of units) {
+        unitsPer.set(unit.model_id, (unitsPer.get(unit.model_id) ?? 0) + 1);
+      }
+      for (const row of committed) {
+        if (
+          !row.projects ||
+          !active(row.projects.status) ||
+          !windowsOverlap(
+            project.load_in_date,
+            project.load_out_date,
+            row.projects.load_in_date,
+            row.projects.load_out_date,
+          )
+        ) {
+          continue;
+        }
+        used.set(row.model_id, (used.get(row.model_id) ?? 0) + row.quantity);
+      }
+    }
+    for (const model of modelMatches) {
+      unitFree.set(
+        model.id,
+        Math.max(
+          0,
+          (unitsPer.get(model.id) ?? 0) - (used.get(model.id) ?? 0),
+        ),
+      );
+    }
+  }
+
+  // Only rows the table will actually show count toward pagination.
+  const displayableAssets = singleAssets.filter(
+    (hit) =>
+      hit.kind !== "bulk" ||
+      (bulkFree.get(hit.id) ?? 0) > 0 ||
+      onProjectAssetIds.has(hit.id),
+  );
+  const displayableModels = modelMatches.filter(
+    (model) =>
+      (unitFree.get(model.id) ?? 0) > 0 ||
+      onProjectNumberedModels.has(model.id),
+  );
+
   // Browse rows paginate together: grouped serialized models first, then
   // single assets, then numbered-unit models.
   const total =
-    serializedGroups.length + singleAssets.length + modelMatches.length;
+    serializedGroups.length +
+    displayableAssets.length +
+    displayableModels.length;
   const pages = Math.max(1, Math.ceil(total / PAGE));
   const requested = Number.parseInt(page ?? "1", 10);
   const pageNumber = Math.min(
@@ -487,17 +632,17 @@ export default async function GearSection({
   const pageEnd = start + PAGE;
   const groupHits = serializedGroups.slice(start, pageEnd);
   const assetOffset = Math.max(0, start - serializedGroups.length);
-  const assetHits = singleAssets.slice(
+  const assetHits = displayableAssets.slice(
     assetOffset,
     Math.max(0, pageEnd - serializedGroups.length),
   );
   const modelOffset = Math.max(
     0,
-    start - serializedGroups.length - singleAssets.length,
+    start - serializedGroups.length - displayableAssets.length,
   );
-  const modelHits = modelMatches.slice(
+  const modelHits = displayableModels.slice(
     modelOffset,
-    Math.max(0, pageEnd - serializedGroups.length - singleAssets.length),
+    Math.max(0, pageEnd - serializedGroups.length - displayableAssets.length),
   );
 
   const pageHrefFor = (next: { page?: number; lpage?: number }) => {
@@ -584,103 +729,6 @@ export default async function GearSection({
     }
   }
 
-  // Free stock per browsed bulk asset on this window.
-  const bulkFree = new Map<string, number>();
-  const bulkIds = assetHits.filter((h) => h.kind === "bulk").map((h) => h.id);
-  if (bulkIds.length > 0 && isPM && !frozen) {
-    const { data: committed } = await fetchAllRows<{
-      asset_id: string;
-      quantity: number;
-      projects: ClashingProject | null;
-    }>((from, to) =>
-      supabase
-        .from("project_items")
-        .select("asset_id, quantity, projects(status, load_in_date, load_out_date)")
-        .neq("project_id", project.id)
-        .eq("subrent", false)
-        .in("asset_id", bulkIds)
-        .order("id")
-        .range(from, to),
-    );
-    for (const hit of assetHits.filter((h) => h.kind === "bulk")) {
-      const used = committed.filter(
-        (row) =>
-          row.asset_id === hit.id &&
-          row.projects &&
-          active(row.projects.status) &&
-          windowsOverlap(
-            project.load_in_date,
-            project.load_out_date,
-            row.projects.load_in_date,
-            row.projects.load_out_date,
-          ),
-      );
-      bulkFree.set(
-        hit.id,
-        hit.status === "available"
-          ? Math.max(
-              0,
-              (hit.quantity ?? 0) - used.reduce((s, r) => s + r.quantity, 0),
-            )
-          : 0,
-      );
-    }
-  }
-
-  // Free units per browsed model on this window.
-  const unitFree = new Map<string, number>();
-  if (modelHits.length > 0 && isPM && !frozen) {
-    const modelIds = modelHits.map((m) => m.id);
-    const [{ data: committed }, { data: units }] = await Promise.all([
-      fetchAllRows<{
-        model_id: string;
-        quantity: number;
-        projects: ClashingProject | null;
-      }>((from, to) =>
-        supabase
-          .from("project_items")
-          .select("model_id, quantity, projects(status, load_in_date, load_out_date)")
-          .neq("project_id", project.id)
-          .eq("subrent", false)
-          .in("model_id", modelIds)
-          .order("id")
-          .range(from, to),
-      ),
-      fetchAllRows<{ model_id: string }>((from, to) =>
-        supabase
-          .from("numbered_units")
-          .select("model_id")
-          .in("model_id", modelIds)
-          .in("status", ["available", "checked_out"])
-          .is("deleted_at", null)
-          .order("id")
-          .range(from, to),
-      ),
-    ]);
-    const unitsPer = new Map<string, number>();
-    for (const unit of units) {
-      unitsPer.set(unit.model_id, (unitsPer.get(unit.model_id) ?? 0) + 1);
-    }
-    for (const model of modelHits) {
-      const used = committed.filter(
-        (row) =>
-          row.model_id === model.id &&
-          row.projects &&
-          active(row.projects.status) &&
-          windowsOverlap(
-            project.load_in_date,
-            project.load_out_date,
-            row.projects.load_in_date,
-            row.projects.load_out_date,
-          ),
-      );
-      unitFree.set(
-        model.id,
-        Math.max(0, (unitsPer.get(model.id) ?? 0) - used.reduce((s, r) => s + r.quantity, 0)),
-      );
-    }
-  }
-
   const addRows: GearAddRow[] = [
     ...groupHits.map((row) => {
       const already = onProjectSerializedByModel.get(row.modelId) ?? 0;
@@ -702,55 +750,47 @@ export default async function GearSection({
         clash: null,
       };
     }),
-    ...assetHits
-      .filter((hit) => hit.kind !== "bulk" || (bulkFree.get(hit.id) ?? 0) > 0)
-      .map((hit) => ({
-        key: `a:${hit.id}`,
-        asset_id: hit.id,
-        label:
-          [hit.asset_tag, hit.name ?? hit.models?.name]
-            .filter(Boolean)
-            .join(" · ") || "Unnamed",
-        sublabel:
-          hit.kind === "kit"
-            ? "kit"
-            : hit.kind === "bulk"
-              ? "bulk stock"
-              : null,
-        make: hit.models?.make ?? null,
-        weight_kg: hit.models?.weight_kg ?? null,
-        dimensions: hit.models?.dimensions ?? null,
-        day_rate: hit.models?.day_rate ?? null,
-        replacement_cost: hit.models?.replacement_cost ?? null,
-        free: hit.kind === "bulk" ? (bulkFree.get(hit.id) ?? 0) : null,
-        fixedQty: hit.kind !== "bulk",
-        maxQty:
-          hit.kind === "bulk" ? (bulkFree.get(hit.id) ?? 0) : undefined,
-        inProject: onProjectAssetIds.has(hit.id),
-        clash: clashByCandidate.get(hit.id) ?? null,
-      })),
-    ...modelHits
-      .filter(
-        (model) =>
-          (unitFree.get(model.id) ?? 0) > 0 ||
-          onProjectNumberedModels.has(model.id),
-      )
-      .map((model) => ({
-        key: `m:${model.id}`,
-        model_id: model.id,
-        label: model.name,
-        sublabel: null,
-        make: model.make,
-        weight_kg: model.weight_kg,
-        dimensions: model.dimensions,
-        day_rate: model.day_rate,
-        replacement_cost: model.replacement_cost,
-        free: unitFree.get(model.id) ?? 0,
-        fixedQty: false,
-        maxQty: unitFree.get(model.id) ?? 0,
-        inProject: onProjectNumberedModels.has(model.id),
-        clash: null,
-      })),
+    ...assetHits.map((hit) => ({
+      key: `a:${hit.id}`,
+      asset_id: hit.id,
+      label:
+        [hit.asset_tag, hit.name ?? hit.models?.name]
+          .filter(Boolean)
+          .join(" · ") || "Unnamed",
+      sublabel:
+        hit.kind === "kit"
+          ? "kit"
+          : hit.kind === "bulk"
+            ? "bulk stock"
+            : null,
+      make: hit.models?.make ?? null,
+      weight_kg: hit.models?.weight_kg ?? null,
+      dimensions: hit.models?.dimensions ?? null,
+      day_rate: hit.models?.day_rate ?? null,
+      replacement_cost: hit.models?.replacement_cost ?? null,
+      free: hit.kind === "bulk" ? (bulkFree.get(hit.id) ?? 0) : null,
+      fixedQty: hit.kind !== "bulk",
+      maxQty:
+        hit.kind === "bulk" ? (bulkFree.get(hit.id) ?? 0) : undefined,
+      inProject: onProjectAssetIds.has(hit.id),
+      clash: clashByCandidate.get(hit.id) ?? null,
+    })),
+    ...modelHits.map((model) => ({
+      key: `m:${model.id}`,
+      model_id: model.id,
+      label: model.name,
+      sublabel: null,
+      make: model.make,
+      weight_kg: model.weight_kg,
+      dimensions: model.dimensions,
+      day_rate: model.day_rate,
+      replacement_cost: model.replacement_cost,
+      free: unitFree.get(model.id) ?? 0,
+      fixedQty: false,
+      maxQty: unitFree.get(model.id) ?? 0,
+      inProject: onProjectNumberedModels.has(model.id),
+      clash: null,
+    })),
   ];
 
   return (
