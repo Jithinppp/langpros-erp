@@ -46,13 +46,13 @@ describe("groupGearLines", () => {
 describe("groupSerializedAssets", () => {
   it("folds serialized assets into one model row with an available count", () => {
     const assets = [
-      { kind: "serialized", model_id: "m1", status: "available", name: "iDesk", models: { name: "iDesk", make: "Bosch" } },
-      { kind: "serialized", model_id: "m1", status: "checked_out", name: "iDesk", models: { name: "iDesk", make: "Bosch" } },
-      { kind: "serialized", model_id: "m1", status: "available", name: "iDesk", models: { name: "iDesk", make: "Bosch" } },
+      { kind: "serialized", model_id: "m1", status: "available", name: "iDesk", models: { name: "iDesk", make: "Bosch", weight_kg: 4.5, dimensions: "120×60", day_rate: 25, replacement_cost: 900 } },
+      { kind: "serialized", model_id: "m1", status: "checked_out", name: "iDesk", models: { name: "iDesk", make: "Bosch", weight_kg: 4.5, dimensions: "120×60", day_rate: 25, replacement_cost: 900 } },
+      { kind: "serialized", model_id: "m1", status: "available", name: "iDesk", models: { name: "iDesk", make: "Bosch", weight_kg: 4.5, dimensions: "120×60", day_rate: 25, replacement_cost: 900 } },
     ];
     const items = groupSerializedAssets(assets);
     expect(items).toHaveLength(1);
-    expect(items[0]).toMatchObject({ kind: "model", row: { modelId: "m1", label: "iDesk", make: "Bosch", available: 2 } });
+    expect(items[0]).toMatchObject({ kind: "model", row: { modelId: "m1", label: "iDesk", make: "Bosch", available: 2, weight_kg: 4.5, dimensions: "120×60", day_rate: 25, replacement_cost: 900 } });
   });
 
   it("keeps model-less serialized and non-serialized as singles", () => {

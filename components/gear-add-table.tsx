@@ -18,6 +18,7 @@ export type GearAddRow = {
   key: string;
   asset_id?: string;
   model_id?: string;
+  serialized_model_id?: string;
   label: string;
   sublabel: string | null;
   make: string | null;
@@ -299,9 +300,11 @@ export default function GearAddTable({
                     <LineForm
                       projectId={projectId}
                       hidden={
-                        row.asset_id
-                          ? { asset_id: row.asset_id }
-                          : { model_id: row.model_id! }
+                        row.serialized_model_id
+                          ? { serialized_model_id: row.serialized_model_id }
+                          : row.asset_id
+                            ? { asset_id: row.asset_id }
+                            : { model_id: row.model_id! }
                       }
                       label={row.label}
                       maxQty={row.maxQty}

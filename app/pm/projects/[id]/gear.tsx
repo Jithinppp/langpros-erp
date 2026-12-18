@@ -9,7 +9,6 @@ import { areaHref } from "@/lib/area";
 import { areaBase } from "@/lib/area.server";
 import GearRemoveButton from "@/components/gear-remove-button";
 import Pagination from "@/components/pagination";
-import LineForm from "@/components/line-form";
 import GearLineGroup from "@/components/gear-line-group";
 import { groupSerializedAssets, groupGearLines } from "@/lib/serialized-grouping";
 import { windowsOverlap } from "@/lib/schedule";
@@ -400,12 +399,15 @@ export default async function GearSection({
     return true;
   });
 
-  // The "Serialized items" filter groups by model so a PM can add 30 iDesks in
-  // one count instead of ticking 30 rows; everything else keeps its row.
-  const serializedView = kindFilter === "serialized";
-  const serializedBrowseItems = serializedView
-    ? groupSerializedAssets(assetMatches)
-    : [];
+  // Serialized units group by model in every view, so a PM adds 30 iDesks with
+  // one count instead of ticking 30 rows; each unit stays its own line. Units
+  // with no model stay individual so nothing is unaddable.
+  const serializedGroups = groupSerializedAssets(
+    assetMatches.filter((hit) => hit.kind === "serialized"),
+  ).flatMap((item) => (item.kind === "model" ? [item.row] : []));
+  const singleAssets = assetMatches.filter(
+    (hit) => !(hit.kind === "serialized" && hit.model_id != null),
+  );
 
   // The gear list paginates 10 lines and the browse rows 15, separately.
   const PAGE = 15;
@@ -442,11 +444,10 @@ export default async function GearSection({
     linePageNumber * LINE_PAGE,
   );
 
-  // Browse rows paginate together: assets first, then numbered-unit models.
-  // The serialized view paginates its grouped model rows instead.
-  const total = serializedView
-    ? serializedBrowseItems.length
-    : assetMatches.length + modelMatches.length;
+  // Browse rows paginate together: grouped serialized models first, then
+  // single assets, then numbered-unit models.
+  const total =
+    serializedGroups.length + singleAssets.length + modelMatches.length;
   const pages = Math.max(1, Math.ceil(total / PAGE));
   const requested = Number.parseInt(page ?? "1", 10);
   const pageNumber = Math.min(
@@ -454,18 +455,21 @@ export default async function GearSection({
     pages,
   );
   const start = (pageNumber - 1) * PAGE;
-  const assetHits = serializedView
-    ? []
-    : assetMatches.slice(start, start + PAGE);
-  const modelHits = serializedView
-    ? []
-    : modelMatches.slice(
-        Math.max(0, start - assetMatches.length),
-        Math.max(0, start + PAGE - assetMatches.length),
-      );
-  const visibleBrowseItems = serializedView
-    ? serializedBrowseItems.slice(start, start + PAGE)
-    : [];
+  const pageEnd = start + PAGE;
+  const groupHits = serializedGroups.slice(start, pageEnd);
+  const assetOffset = Math.max(0, start - serializedGroups.length);
+  const assetHits = singleAssets.slice(
+    assetOffset,
+    Math.max(0, pageEnd - serializedGroups.length),
+  );
+  const modelOffset = Math.max(
+    0,
+    start - serializedGroups.length - singleAssets.length,
+  );
+  const modelHits = modelMatches.slice(
+    modelOffset,
+    Math.max(0, pageEnd - serializedGroups.length - singleAssets.length),
+  );
 
   const pageHrefFor = (next: { page?: number; lpage?: number }) => {
     const params = new URLSearchParams();
@@ -649,6 +653,23 @@ export default async function GearSection({
   }
 
   const addRows: GearAddRow[] = [
+    ...groupHits
+      .filter((row) => row.available > 0)
+      .map((row) => ({
+        key: `sm:${row.modelId}`,
+        serialized_model_id: row.modelId,
+        label: row.label,
+        sublabel: "serialized",
+        make: row.make,
+        weight_kg: row.weight_kg,
+        dimensions: row.dimensions,
+        day_rate: row.day_rate,
+        replacement_cost: row.replacement_cost,
+        free: row.available,
+        fixedQty: false,
+        maxQty: row.available,
+        clash: null,
+      })),
     ...assetHits
       .filter((hit) => hit.kind !== "bulk" || (bulkFree.get(hit.id) ?? 0) > 0)
       .map((hit) => ({
@@ -900,97 +921,7 @@ export default async function GearSection({
           />
 
           <div className="mt-4">
-            {serializedView ? (
-              visibleBrowseItems.length === 0 ? (
-                <EmptyState
-                  title={
-                    cat || cleanQ
-                      ? "Nothing matches those filters"
-                      : "No serialized items to add"
-                  }
-                />
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[560px] text-sm">
-                    <thead className="border-b border-line">
-                      <tr>
-                        <th className="th">Model</th>
-                        <th className="th">Make</th>
-                        <th className="th">Free</th>
-                        <th className="th">
-                          <span className="sr-only">Add</span>
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="row-divide">
-                      {visibleBrowseItems.map((item) =>
-                        item.kind === "model" ? (
-                          <tr
-                            key={`m:${item.row.modelId}`}
-                            className="transition-colors hover:bg-soft/70"
-                          >
-                            <td className="td font-medium text-ink">
-                              {item.row.label}
-                            </td>
-                            <td className="td text-muted">{item.row.make ?? "—"}</td>
-                            <td className="td">
-                              <span
-                                className={`badge ${
-                                  item.row.available > 0
-                                    ? "bg-page text-muted"
-                                    : "bg-warning-soft text-warning"
-                                }`}
-                              >
-                                {item.row.available}
-                              </span>
-                            </td>
-                            <td className="td text-right whitespace-nowrap">
-                              <LineForm
-                                projectId={project.id}
-                                hidden={{ serialized_model_id: item.row.modelId }}
-                                label={item.row.label}
-                                maxQty={item.row.available}
-                                fixedQty={false}
-                              />
-                            </td>
-                          </tr>
-                        ) : (
-                          <tr
-                            key={`a:${item.asset.id}`}
-                            className="transition-colors hover:bg-soft/70"
-                          >
-                            <td className="td font-medium text-ink">
-                              {[
-                                item.asset.asset_tag,
-                                item.asset.name ?? item.asset.models?.name,
-                              ]
-                                .filter(Boolean)
-                                .join(" · ") || "Unnamed"}
-                            </td>
-                            <td className="td text-muted">
-                              {item.asset.models?.make ?? "—"}
-                            </td>
-                            <td className="td">—</td>
-                            <td className="td text-right whitespace-nowrap">
-                              <LineForm
-                                projectId={project.id}
-                                hidden={{ asset_id: item.asset.id }}
-                                label={
-                                  item.asset.name ??
-                                  item.asset.models?.name ??
-                                  "item"
-                                }
-                                fixedQty
-                              />
-                            </td>
-                          </tr>
-                        ),
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              )
-            ) : addRows.length === 0 ? (
+            {addRows.length === 0 ? (
               <EmptyState
                 title={
                   cat || kindFilter || cleanQ

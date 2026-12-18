@@ -94,6 +94,10 @@ export type SerializedModelRow = {
   label: string;
   make: string | null;
   available: number;
+  weight_kg: number | null;
+  dimensions: string | null;
+  day_rate: number | null;
+  replacement_cost: number | null;
 };
 
 export type SerializedAssetLike = {
@@ -101,7 +105,14 @@ export type SerializedAssetLike = {
   model_id: string | null;
   status: string;
   name: string | null;
-  models: { name: string | null; make: string | null } | null;
+  models: {
+    name: string | null;
+    make: string | null;
+    weight_kg?: number | null;
+    dimensions?: string | null;
+    day_rate?: number | null;
+    replacement_cost?: number | null;
+  } | null;
 };
 
 export type SerializedBrowseItem<T> =
@@ -128,6 +139,10 @@ export function groupSerializedAssets<T extends SerializedAssetLike>(
         label: asset.models?.name ?? asset.name ?? "Unnamed",
         make: asset.models?.make ?? null,
         available: 0,
+        weight_kg: asset.models?.weight_kg ?? null,
+        dimensions: asset.models?.dimensions ?? null,
+        day_rate: asset.models?.day_rate ?? null,
+        replacement_cost: asset.models?.replacement_cost ?? null,
       };
       byModel.set(asset.model_id, row);
       items.push({ kind: "model", row });

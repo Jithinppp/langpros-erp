@@ -23,6 +23,12 @@ const modelRow = {
   fixedQty: false,
   maxQty: 12,
 };
+const serializedModelRow = {
+  key: "sm:1",
+  serialized_model_id: "model-2",
+  fixedQty: false,
+  maxQty: 30,
+};
 
 describe("gear selection", () => {
   it("keeps the typed quantity for count rows and one for single assets", () => {
@@ -33,6 +39,13 @@ describe("gear selection", () => {
       { asset_id: "bulk-1", quantity: 30 },
       { asset_id: "serial-1", quantity: 1 },
       { model_id: "model-1", quantity: 7 },
+    ]);
+  });
+
+  it("picks a serialized model group by count, not by one asset", () => {
+    const picked = togglePicked({}, serializedModelRow, 30);
+    expect(pickedPayload(picked)).toEqual([
+      { serialized_model_id: "model-2", quantity: 30 },
     ]);
   });
 

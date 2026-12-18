@@ -44,10 +44,9 @@ unit keeps its serial and the scan-out/scan-in flow stays exactly as it is.
 
 Two changes, both UI/action only — no schema migration:
 
-1. **Add flow** — when the kind filter is "Serialized items", group the matching
-   serialized assets by model and show one count row per model ("iDesk · 27 free")
-   with a quantity input + Add. Submitting resolves up to that many free units and
-   creates one line per unit.
+1. **Add flow** — group matching serialized assets by model (in every view) and
+   show one count row per model ("iDesk · 27 free") with a quantity input + Add.
+   Submitting resolves up to that many free units and creates one line per unit.
 2. **Display (B2)** — the gear list collapses same-model serialized lines into one
    expandable row with an aggregate status; expanding lists the individual tags.
 
@@ -87,12 +86,15 @@ In `gear.tsx`, when `kindFilter === "serialized"`:
 - `available` is the status-based count in memory; overlapping bookings are not
   subtracted (they surface as a partial add). `shortcut:` show clash-free counts
   later if overlaps become common.
-- Under "Everything" or any other filter, the browser is unchanged — individual
-  picking remains available.
+- The grouping applies in every view (not only the "Serialized items" filter):
+  serialized units always collapse into one model row, while bulk stock, kits
+  and numbered units keep their existing rows. Individual model-less serialized
+  assets keep a row. The grouped rows render through the shared `GearAddTable`
+  (tick selection and bulk add included), so there is one browser table.
 
-The grouped rows render in a small server-side table of `LineForm` rows, shown in
-place of `GearAddTable` only when `kindFilter === "serialized"`. `GearAddTable`
-and its tick-selection/bulk-add toolbar are untouched.
+The grouped rows carry `serialized_model_id` through `GearAddRow` and
+`PickableGear`/`addProjectLines`, so a ticked serialized model row adds N
+serialized units through the same `addProjectLine` path.
 
 ### Gear list display — collapsed group (B2)
 

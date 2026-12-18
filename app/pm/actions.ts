@@ -1077,7 +1077,12 @@ export async function addProjectLines(
   formData: FormData,
 ): Promise<FormState> {
   const projectId = text(formData, "project_id", 36);
-  let items: { asset_id?: string; model_id?: string; quantity?: number }[] = [];
+  let items: {
+    asset_id?: string;
+    model_id?: string;
+    serialized_model_id?: string;
+    quantity?: number;
+  }[] = [];
   try {
     items = JSON.parse(formData.get("items")?.toString() ?? "[]");
   } catch {
@@ -1095,10 +1100,14 @@ export async function addProjectLines(
     fd.set("quantity", String(Number.isFinite(qty) && qty >= 1 ? Math.floor(qty) : 1));
     if (item.asset_id) fd.set("asset_id", String(item.asset_id));
     else if (item.model_id) fd.set("model_id", String(item.model_id));
+    else if (item.serialized_model_id)
+      fd.set("serialized_model_id", String(item.serialized_model_id));
     else continue;
     const result = await addProjectLine(undefined, fd);
+    // A serialized group can add some units and still report a partial error;
+    // its receipt means units did land, so count it as added, not failed.
+    if (result?.receipt) added++;
     if (result?.error) firstError ??= result.error;
-    else added++;
   }
   if (added === 0) {
     return { error: firstError ?? "Could not add that gear." };
