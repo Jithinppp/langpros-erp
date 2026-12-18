@@ -28,6 +28,10 @@ export type GearAddRow = {
   replacement_cost: number | null;
   /** Count available on this project's dates; null for single assets. */
   free: number | null;
+  /** Units of this model already on the project (serialized group rows). */
+  already?: number;
+  /** Already on this project and can't be added again. */
+  inProject?: boolean;
   fixedQty: boolean;
   maxQty?: number;
   clash: string | null;
@@ -143,7 +147,8 @@ export default function GearAddTable({
     );
   };
 
-  const addable = rows.filter((row) => !row.clash);
+  const canAdd = (row: GearAddRow) => !row.clash && !row.inProject;
+  const addable = rows.filter(canAdd);
   const pageChosen = addable.filter((row) => picked[row.key]).length;
   const allChosen = addable.length > 0 && pageChosen === addable.length;
   const selectedCount = Object.keys(picked).length;
@@ -250,7 +255,7 @@ export default function GearAddTable({
                     type="checkbox"
                     checked={Boolean(picked[row.key])}
                     onChange={() => toggle(row)}
-                    disabled={Boolean(row.clash)}
+                    disabled={!canAdd(row)}
                     aria-label={`Select ${row.label}`}
                     className="h-4 w-4 accent-brand"
                   />
@@ -278,14 +283,21 @@ export default function GearAddTable({
                 </td>
                 <td className="td">
                   {row.free != null ? (
-                    <span
-                      className={`badge ${
-                        row.free > 0
-                          ? "bg-page text-muted"
-                          : "bg-warning-soft text-warning"
-                      }`}
-                    >
-                      {row.free}
+                    <span className="inline-flex items-center gap-1.5">
+                      <span
+                        className={`badge ${
+                          row.free > 0 || row.already
+                            ? "bg-page text-muted"
+                            : "bg-warning-soft text-warning"
+                        }`}
+                      >
+                        {row.free}
+                      </span>
+                      {row.already ? (
+                        <span className="text-xs whitespace-nowrap text-muted">
+                          {row.already} in project
+                        </span>
+                      ) : null}
                     </span>
                   ) : (
                     "—"
@@ -295,6 +307,10 @@ export default function GearAddTable({
                   {row.clash ? (
                     <span className="badge bg-negative-soft text-negative">
                       On {row.clash}
+                    </span>
+                  ) : row.inProject ? (
+                    <span className="badge bg-page text-muted">
+                      Already in project
                     </span>
                   ) : (
                     <LineForm

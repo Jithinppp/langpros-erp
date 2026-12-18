@@ -86,6 +86,13 @@ In `gear.tsx`, when `kindFilter === "serialized"`:
 - `available` is the status-based count in memory; overlapping bookings are not
   subtracted (they surface as a partial add). `shortcut:` show clash-free counts
   later if overlaps become common.
+- The browser marks what is already on this project's own gear list: a
+  serialized model row shows `N in project` beside Free and excludes those units
+  from its available count; a row with nothing addable left (single asset already
+  on the list, or serialized model fully on it) shows `Already in project`
+  instead of the Add control and cannot be ticked.
+- The group add resolves candidates, checks clashes and inserts the lines in one
+  batch (one project lookup shared), not one full add per unit.
 - The grouping applies in every view (not only the "Serialized items" filter):
   serialized units always collapse into one model row, while bulk stock, kits
   and numbered units keep their existing rows. Individual model-less serialized

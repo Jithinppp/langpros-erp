@@ -55,6 +55,16 @@ describe("groupSerializedAssets", () => {
     expect(items[0]).toMatchObject({ kind: "model", row: { modelId: "m1", label: "iDesk", make: "Bosch", available: 2, weight_kg: 4.5, dimensions: "120×60", day_rate: 25, replacement_cost: 900 } });
   });
 
+  it("does not count assets already on the project as available", () => {
+    const assets = [
+      { id: "a1", kind: "serialized", model_id: "m1", status: "available", name: "iDesk", models: { name: "iDesk", make: "Bosch" } },
+      { id: "a2", kind: "serialized", model_id: "m1", status: "available", name: "iDesk", models: { name: "iDesk", make: "Bosch" } },
+    ];
+    const items = groupSerializedAssets(assets, new Set(["a1"]));
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({ kind: "model", row: { modelId: "m1", available: 1 } });
+  });
+
   it("keeps model-less serialized and non-serialized as singles", () => {
     const assets = [
       { kind: "serialized", model_id: null, status: "available", name: "One-off", models: null },

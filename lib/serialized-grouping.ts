@@ -101,6 +101,7 @@ export type SerializedModelRow = {
 };
 
 export type SerializedAssetLike = {
+  id?: string;
   kind: string;
   model_id: string | null;
   status: string;
@@ -120,9 +121,11 @@ export type SerializedBrowseItem<T> =
   | { kind: "single"; asset: T };
 
 // Fold same-model serialized assets into one browse row with an available
-// count; model-less serialized and other kinds stay single.
+// count; model-less serialized and other kinds stay single. Assets already on
+// the project (`skipIds`) still group but never count as available.
 export function groupSerializedAssets<T extends SerializedAssetLike>(
   assets: T[],
+  skipIds: ReadonlySet<string> = new Set(),
 ): SerializedBrowseItem<T>[] {
   const items: SerializedBrowseItem<T>[] = [];
   const byModel = new Map<string, SerializedModelRow>();
@@ -147,7 +150,12 @@ export function groupSerializedAssets<T extends SerializedAssetLike>(
       byModel.set(asset.model_id, row);
       items.push({ kind: "model", row });
     }
-    if (asset.status === "available") row.available++;
+    if (
+      asset.status === "available" &&
+      !(asset.id != null && skipIds.has(asset.id))
+    ) {
+      row.available++;
+    }
   }
 
   return items;

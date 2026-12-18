@@ -399,12 +399,41 @@ export default async function GearSection({
     return true;
   });
 
+  // What this project already holds (own lines only), so the browser can say
+  // "in project" and never offer a duplicate add.
+  const onProjectAssetIds = new Set<string>();
+  const onProjectNumberedModels = new Set<string>();
+  const onProjectSerializedByModel = new Map<string, number>();
+  for (const line of lines) {
+    if (line.subrent) continue;
+    if (line.asset_id) {
+      onProjectAssetIds.add(line.asset_id);
+      if (line.assets?.kind === "serialized" && line.assets.model_id) {
+        const modelId = line.assets.model_id;
+        onProjectSerializedByModel.set(
+          modelId,
+          (onProjectSerializedByModel.get(modelId) ?? 0) + 1,
+        );
+      }
+    } else if (line.model_id) {
+      onProjectNumberedModels.add(line.model_id);
+    }
+  }
+
   // Serialized units group by model in every view, so a PM adds 30 iDesks with
   // one count instead of ticking 30 rows; each unit stays its own line. Units
-  // with no model stay individual so nothing is unaddable.
+  // with no model stay individual so nothing is unaddable. Units already on
+  // the project do not count as available.
   const serializedGroups = groupSerializedAssets(
     assetMatches.filter((hit) => hit.kind === "serialized"),
-  ).flatMap((item) => (item.kind === "model" ? [item.row] : []));
+    onProjectAssetIds,
+  )
+    .flatMap((item) => (item.kind === "model" ? [item.row] : []))
+    .filter(
+      (row) =>
+        row.available > 0 ||
+        (onProjectSerializedByModel.get(row.modelId) ?? 0) > 0,
+    );
   const singleAssets = assetMatches.filter(
     (hit) => !(hit.kind === "serialized" && hit.model_id != null),
   );
@@ -653,9 +682,9 @@ export default async function GearSection({
   }
 
   const addRows: GearAddRow[] = [
-    ...groupHits
-      .filter((row) => row.available > 0)
-      .map((row) => ({
+    ...groupHits.map((row) => {
+      const already = onProjectSerializedByModel.get(row.modelId) ?? 0;
+      return {
         key: `sm:${row.modelId}`,
         serialized_model_id: row.modelId,
         label: row.label,
@@ -668,8 +697,11 @@ export default async function GearSection({
         free: row.available,
         fixedQty: false,
         maxQty: row.available,
+        already,
+        inProject: row.available <= 0,
         clash: null,
-      })),
+      };
+    }),
     ...assetHits
       .filter((hit) => hit.kind !== "bulk" || (bulkFree.get(hit.id) ?? 0) > 0)
       .map((hit) => ({
@@ -694,10 +726,15 @@ export default async function GearSection({
         fixedQty: hit.kind !== "bulk",
         maxQty:
           hit.kind === "bulk" ? (bulkFree.get(hit.id) ?? 0) : undefined,
+        inProject: onProjectAssetIds.has(hit.id),
         clash: clashByCandidate.get(hit.id) ?? null,
       })),
     ...modelHits
-      .filter((model) => (unitFree.get(model.id) ?? 0) > 0)
+      .filter(
+        (model) =>
+          (unitFree.get(model.id) ?? 0) > 0 ||
+          onProjectNumberedModels.has(model.id),
+      )
       .map((model) => ({
         key: `m:${model.id}`,
         model_id: model.id,
@@ -711,6 +748,7 @@ export default async function GearSection({
         free: unitFree.get(model.id) ?? 0,
         fixedQty: false,
         maxQty: unitFree.get(model.id) ?? 0,
+        inProject: onProjectNumberedModels.has(model.id),
         clash: null,
       })),
   ];

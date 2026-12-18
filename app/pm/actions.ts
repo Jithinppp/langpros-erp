@@ -705,6 +705,40 @@ async function serializedClashOnWindow(
   return null;
 }
 
+// One asset's kit family (itself, ancestors, descendants) with a few narrow
+// queries — pulling the whole assets table on every add was the slow part.
+async function loadKitFamily(
+  supabase: Awaited<ReturnType<typeof createServerClient>>,
+  assetId: string,
+): Promise<Set<string>> {
+  const ids = new Set<string>([assetId]);
+  let current: string | null = assetId;
+  for (let depth = 0; depth < 20 && current; depth++) {
+    const parentRes = (await supabase
+      .from("assets")
+      .select("parent_kit_id")
+      .eq("id", current)
+      .maybeSingle()) as { data: { parent_kit_id: string | null } | null };
+    const parent: string | null = parentRes.data?.parent_kit_id ?? null;
+    if (!parent || ids.has(parent)) break;
+    ids.add(parent);
+    current = parent;
+  }
+  let level: string[] = [assetId];
+  while (level.length > 0) {
+    const kidsRes = (await supabase
+      .from("assets")
+      .select("id")
+      .in("parent_kit_id", level)) as { data: { id: string }[] | null };
+    const next: string[] = (kidsRes.data ?? [])
+      .map((row) => row.id)
+      .filter((id) => !ids.has(id));
+    for (const id of next) ids.add(id);
+    level = next;
+  }
+  return ids;
+}
+
 // One line = one asset (serialized, kit, bulk with a count) or one model
 // count (numbered units, or subrented bulk). Own lines must fit the window;
 // subrent lines bypass every availability rule.
@@ -825,68 +859,135 @@ export async function addProjectLine(
     return { error: "That project is completed or cancelled." };
   }
 
-  // "Add N of a serialized model": resolve the free units and add each as its
-  // own line through the per-asset rules above, so status, clash and duplicate
-  // checks stay identical. shortcut: the resolve and each insert are separate
-  // statements, so two PMs grabbing the last few units at once could both pass
-  // — the same known race as a single add, widened by N. Upgrade to a per-model
-  // lock if that ever happens.
+  // "Add N of a serialized model": resolve free units and insert them as
+  // individual lines. Each unit keeps the same rules as a single add (status,
+  // clash, duplicates), but in one batch — recursing per unit meant ~250
+  // sequential round trips for 30 units. shortcut: resolve and insert are
+  // separate statements, so two PMs grabbing the last few units at once could
+  // both pass — the same known race as a single add, widened by N.
   if (serializedModelId) {
     // Cap the batch like addProjectLines: a group add never needs more than a
     // hundred, and an uncapped loop is a timeout at an auth boundary.
     const wanted = Math.min(quantity, 100);
-    const { data: candidates } = await supabase
-      .from("assets")
-      .select("id")
-      .eq("model_id", serializedModelId)
-      .eq("kind", "serialized")
-      .is("parent_kit_id", null)
-      .eq("status", "available")
-      .order("asset_tag", { ascending: true })
-      .order("id", { ascending: true })
-      .limit(wanted);
-    const ids = ((candidates ?? []) as { id: string }[]).map((c) => c.id);
-    if (ids.length === 0) {
+    const [{ data: rawRows }, { data: mineRows }] = await Promise.all([
+      supabase
+        .from("assets")
+        .select("id, asset_tag")
+        .eq("model_id", serializedModelId)
+        .eq("kind", "serialized")
+        .is("parent_kit_id", null)
+        .eq("status", "available")
+        .order("asset_tag", { ascending: true })
+        .order("id", { ascending: true })
+        .limit(1000),
+      supabase
+        .from("project_items")
+        .select("asset_id")
+        .eq("project_id", projectId)
+        .eq("subrent", false)
+        .not("asset_id", "is", null),
+    ]);
+    const raw = (rawRows ?? []) as { id: string; asset_tag: string | null }[];
+    const alreadyOnProject = new Set(
+      ((mineRows ?? []) as { asset_id: string | null }[])
+        .map((row) => row.asset_id)
+        .filter(Boolean) as string[],
+    );
+    const candidates = raw.filter((asset) => !alreadyOnProject.has(asset.id));
+    if (candidates.length === 0) {
       return { error: "No available units of that model." };
     }
 
-    let added = 0;
-    let firstError: string | null = null;
-    const addedIds: string[] = [];
-    for (const id of ids) {
-      const fd = new FormData();
-      fd.set("project_id", projectId);
-      fd.set("asset_id", id);
-      fd.set("quantity", "1");
-      if (notes) fd.set("notes", notes);
-      const result = await addProjectLine(undefined, fd);
-      if (result?.error) firstError ??= result.error;
-      else {
-        added += 1;
-        addedIds.push(id);
+    // Clash check on the same overlapping-job rule as one serialized asset;
+    // a top-level serialized asset has no kit children, so its family is itself.
+    const eligible: typeof candidates = [];
+    let firstClash: string | null = null;
+    for (
+      let i = 0;
+      i < candidates.length && eligible.length < wanted;
+      i += 150
+    ) {
+      const slice = candidates.slice(i, i + 150);
+      const { data: clashRows } = await supabase
+        .from("project_items")
+        .select(
+          "asset_id, projects(job_id, status, load_in_date, load_out_date)",
+        )
+        .in(
+          "asset_id",
+          slice.map((asset) => asset.id),
+        )
+        .neq("project_id", projectId);
+      const clashHere = new Map<string, string>();
+      for (const row of (clashRows ?? []) as unknown as {
+        asset_id: string | null;
+        projects: (ClashingProject & { job_id: string }) | null;
+      }[]) {
+        if (
+          !row.asset_id ||
+          clashHere.has(row.asset_id) ||
+          !row.projects ||
+          !active(row.projects) ||
+          !windowsOverlap(
+            project.load_in_date,
+            project.load_out_date,
+            row.projects.load_in_date,
+            row.projects.load_out_date,
+          )
+        ) {
+          continue;
+        }
+        clashHere.set(
+          row.asset_id,
+          `Already on ${row.projects.job_id} (${formatDate(row.projects.load_in_date) ?? "?"} → ${formatDate(row.projects.load_out_date) ?? "?"}).`,
+        );
+      }
+      for (const asset of slice) {
+        if (eligible.length >= wanted) break;
+        const clash = clashHere.get(asset.id);
+        if (clash) {
+          firstClash ??= clash;
+          continue;
+        }
+        eligible.push(asset);
       }
     }
-    if (added === 0) {
-      return { error: firstError ?? "Could not add that model." };
+
+    if (eligible.length === 0) {
+      return {
+        error: firstClash ?? "No available units of that model.",
+      };
     }
 
-    let range = "";
-    if (addedIds.length > 0) {
-      const { data: tagged } = await supabase
-        .from("assets")
-        .select("asset_tag")
-        .in("id", addedIds)
-        .order("asset_tag", { ascending: true });
-      const tags = ((tagged ?? []) as { asset_tag: string | null }[])
-        .map((t) => t.asset_tag)
-        .filter(Boolean) as string[];
-      if (tags.length > 0) range = ` · ${tags[0]} … ${tags[tags.length - 1]}`;
+    const { error } = await supabase.from("project_items").insert(
+      eligible.map((asset) => ({
+        project_id: projectId,
+        asset_id: asset.id,
+        quantity: 1,
+        subrent: false,
+        notes,
+      })),
+    );
+    if (error) {
+      logServerError("projectItems.create", error);
+      return { error: friendlyDbError(error) ?? "Could not add that model." };
     }
 
-    const receipt = `${added} gear item${added === 1 ? "" : "s"} added${range}`;
+    const added = eligible.length;
+    const firstTag = eligible[0].asset_tag;
+    const lastTag = eligible[added - 1].asset_tag;
+    const range =
+      firstTag && lastTag ? ` · ${firstTag} … ${lastTag}` : "";
+    const firstError =
+      added < wanted
+        ? (firstClash ??
+          (raw.length > candidates.length
+            ? "Some units are already on this project."
+            : null))
+        : null;
     revalidatePath(`/pm/projects/${projectId}`);
     return {
-      receipt,
+      receipt: `${added} gear item${added === 1 ? "" : "s"} added${range}`,
       error: serializedPartialError(added, wanted, firstError),
     };
   }
@@ -927,13 +1028,20 @@ export async function addProjectLine(
       id,
     );
 
+  let addedAssetLabel: string | null = null;
   if (assetId && !subrent) {
     const { data: asset } = await supabase
       .from("assets")
-      .select("id, parent_kit_id, kind, quantity, status")
+      .select(
+        "id, parent_kit_id, kind, quantity, status, name, asset_tag, models(name)",
+      )
       .eq("id", assetId)
       .single();
     if (!asset) return { error: "That asset was not found." };
+    addedAssetLabel =
+      [asset.asset_tag, asset.name ?? asset.models?.name]
+        .filter(Boolean)
+        .join(" · ") || null;
     if (
       asset.status === "in_repair" ||
       asset.status === "missing" ||
@@ -948,10 +1056,7 @@ export async function addProjectLine(
       // The clash check sees through the whole kit tree both ways: booking a
       // kit checks every nested child, and booking a child checks every
       // ancestor kit, however deep the nesting goes.
-      const { data: allAssets } = await supabase
-        .from("assets")
-        .select("id, parent_kit_id");
-      const clashIds = kitFamily(asset.id, allAssets ?? []);
+      const clashIds = await loadKitFamily(supabase, asset.id);
 
       const { data: clashes } = await supabase
         .from("project_items")
@@ -1045,18 +1150,8 @@ export async function addProjectLine(
     return { error: friendlyDbError(error) ?? "Could not add that line." };
   }
 
-  let item = "Gear item";
-  if (assetId) {
-    const { data: asset } = await supabase
-      .from("assets")
-      .select("name, asset_tag, models(name)")
-      .eq("id", assetId)
-      .single();
-    item =
-      [asset?.asset_tag, asset?.name ?? asset?.models?.name]
-        .filter(Boolean)
-        .join(" · ") || item;
-  } else if (modelId) {
+  let item = addedAssetLabel ?? "Gear item";
+  if (!addedAssetLabel && modelId) {
     const { data: model } = await supabase
       .from("models")
       .select("name, make")
