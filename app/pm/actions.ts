@@ -765,6 +765,7 @@ export async function addProjectLine(
   const subrent = formData.get("subrent") === "on";
   const notes = text(formData, "notes", 200);
   let supplierId = text(formData, "supplier_id", 36);
+  const serializedModelId = text(formData, "serialized_model_id", 36);
 
   // A sub-rented line is picked from the sub-rent inventory by its row id;
   // the model and supplier come from that row so the two can never drift.
@@ -782,8 +783,9 @@ export async function addProjectLine(
   }
 
   if (!projectId) return { error: "Missing project." };
-  if (Boolean(assetId) === Boolean(modelId)) {
-    return { error: "Pick exactly one asset or model." };
+  const picked = [assetId, modelId, serializedModelId].filter(Boolean).length;
+  if (picked !== 1) {
+    return { error: "Pick exactly one asset, model, or serialized model." };
   }
   const lineIssue = firstIssue(
     lineFormSchema.safeParse({
@@ -820,6 +822,72 @@ export async function addProjectLine(
   if (!project) return { error: "That project was not found." };
   if (!active(project)) {
     return { error: "That project is completed or cancelled." };
+  }
+
+  // "Add N of a serialized model": resolve the free units and add each as its
+  // own line through the per-asset rules above, so status, clash and duplicate
+  // checks stay identical. shortcut: the resolve and each insert are separate
+  // statements, so two PMs grabbing the last few units at once could both pass
+  // — the same known race as a single add, widened by N. Upgrade to a per-model
+  // lock if that ever happens.
+  if (serializedModelId) {
+    const { data: candidates } = await supabase
+      .from("assets")
+      .select("id")
+      .eq("model_id", serializedModelId)
+      .eq("kind", "serialized")
+      .is("parent_kit_id", null)
+      .eq("status", "available")
+      .order("asset_tag", { ascending: true })
+      .order("id", { ascending: true })
+      .limit(quantity);
+    const ids = ((candidates ?? []) as { id: string }[]).map((c) => c.id);
+    if (ids.length === 0) {
+      return { error: "No available units of that model." };
+    }
+
+    let added = 0;
+    let firstError: string | null = null;
+    const addedIds: string[] = [];
+    for (const id of ids) {
+      const fd = new FormData();
+      fd.set("project_id", projectId);
+      fd.set("asset_id", id);
+      fd.set("quantity", "1");
+      if (notes) fd.set("notes", notes);
+      const result = await addProjectLine(undefined, fd);
+      if (result?.error) firstError ??= result.error;
+      else {
+        added += 1;
+        addedIds.push(id);
+      }
+    }
+    if (added === 0) {
+      return { error: firstError ?? "Could not add that model." };
+    }
+
+    let range = "";
+    if (addedIds.length > 0) {
+      const { data: tagged } = await supabase
+        .from("assets")
+        .select("asset_tag")
+        .in("id", addedIds)
+        .order("asset_tag", { ascending: true });
+      const tags = ((tagged ?? []) as { asset_tag: string | null }[])
+        .map((t) => t.asset_tag)
+        .filter(Boolean) as string[];
+      if (tags.length > 0) range = ` · ${tags[0]} … ${tags[tags.length - 1]}`;
+    }
+
+    const receipt = `${added} gear item${added === 1 ? "" : "s"} added${range}`;
+    revalidatePath(`/pm/projects/${projectId}`);
+    return {
+      receipt,
+      error:
+        added < quantity
+          ? `${added} of ${quantity} added — ${firstError}`
+          : undefined,
+    };
   }
 
   // Duplicates: an asset appears once and a model carries one own line. A

@@ -41,14 +41,13 @@ export function groupGearLines<T extends SerializedLineLike>(
 
   for (const line of lines) {
     const assets = line.assets;
-    const groupable =
-      !line.subrent &&
-      line.asset_id != null &&
-      assets != null &&
-      assets.kind === "serialized" &&
-      assets.model_id != null;
-
-    if (!groupable) {
+    if (
+      line.subrent ||
+      line.asset_id == null ||
+      assets == null ||
+      assets.kind !== "serialized" ||
+      assets.model_id == null
+    ) {
       items.push({ kind: "line", line });
       continue;
     }
