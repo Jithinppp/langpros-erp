@@ -104,7 +104,7 @@ export default function AssetPicker({
           id={listId}
           role="listbox"
           aria-label={label}
-          className="absolute z-30 mt-1 max-h-64 w-full overflow-y-auto rounded-xl border border-line bg-white py-1 shadow-[0_12px_32px_rgba(16,17,20,0.12)]"
+          className="absolute z-30 mt-1 max-h-64 w-full overflow-y-auto rounded-[24px] bg-white py-1 shadow-[0_8px_28px_rgba(0,0,0,0.14)]"
         >
           {results.length === 0 && !loading && (
             <li className="px-3 py-2 text-[13px] text-muted">No matches</li>
@@ -119,7 +119,7 @@ export default function AssetPicker({
                 role="option"
                 aria-selected={selected === asset.id}
                 onClick={() => choose(asset)}
-                className="block w-full px-3 py-2 text-left text-[13px] text-ink transition-colors hover:bg-page"
+                className="block w-full px-4 py-2 text-left text-[13px] text-ink transition-colors hover:bg-soft"
               >
                 {labelOf(asset)}
               </button>

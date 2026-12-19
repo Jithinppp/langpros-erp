@@ -87,7 +87,7 @@ export default function ConfirmAction({
         onClick={(event) => {
           if (event.target === dialog.current) close();
         }}
-        className="m-auto w-fit min-w-[min(20rem,calc(100vw-2rem))] max-w-[min(26rem,calc(100vw-2rem))] overscroll-contain rounded-2xl border border-line bg-white p-0 text-left whitespace-normal text-ink shadow-[0_16px_48px_rgba(16,17,20,0.16)] backdrop:bg-ink/35"
+        className="m-auto w-fit min-w-[min(20rem,calc(100vw-2rem))] max-w-[min(26rem,calc(100vw-2rem))] overscroll-contain rounded-[28px] bg-white p-0 text-left whitespace-normal text-ink shadow-[0_12px_40px_rgba(0,0,0,0.12)] backdrop:bg-ink/35"
       >
         <form action={run} className="p-5">
           {Object.entries(hidden).map(([name, value]) => (

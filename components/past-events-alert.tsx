@@ -30,7 +30,7 @@ export default function PastEventsAlert({
   return (
     <section
       aria-label="Past events not closed"
-      className="rounded-2xl bg-warning-soft p-5 sm:p-6"
+      className="rounded-[28px] bg-warning-soft p-5 sm:p-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="card-title">

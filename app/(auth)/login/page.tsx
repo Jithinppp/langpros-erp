@@ -9,18 +9,24 @@ export default function LoginPage() {
   const [state, formAction, pending] = useActionState(login, undefined);
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4 py-10">
-      <div className="w-full max-w-sm">
-        <div className="mb-6 flex justify-center">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10">
+      <div
+        aria-hidden="true"
+        className="glow-backdrop pointer-events-none absolute inset-0"
+      />
+      <div className="relative w-full max-w-sm">
+        <div className="mb-7 flex justify-center">
           <OrgName />
         </div>
 
         <form action={formAction} className="card flex flex-col gap-4 p-7">
           <div>
-            <h1 className="text-xl font-semibold tracking-tight text-ink">
-              Sign in
+            <h1 className="text-[32px] leading-10 text-ink" style={{ fontWeight: 320 }}>
+              Welcome back
             </h1>
-            <p className="muted mt-1">Use your LangPros account to manage inventory and projects.</p>
+            <p className="mt-1 text-[15px] leading-6 text-muted">
+              Sign in to manage your inventory.
+            </p>
           </div>
 
           <label>
@@ -50,7 +56,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={pending}
-            className="btn-primary mt-1 w-full"
+            className="btn-primary mt-1 min-h-11 w-full"
           >
             {pending ? "Signing in…" : "Sign in"}
           </button>
@@ -58,14 +64,14 @@ export default function LoginPage() {
           {state?.error && (
             <p
               role="alert"
-              className="rounded-lg border border-negative/15 bg-negative-soft px-4 py-3 text-sm text-negative"
+              className="rounded-[20px] bg-negative-soft px-4 py-3 text-sm text-negative"
             >
               {state.error}
             </p>
           )}
         </form>
 
-        <p className="mt-6 text-center text-[11px] text-muted">
+        <p className="mt-6 text-center text-[13px] leading-[17px] text-quiet">
           © 2026 {orgName}
         </p>
       </div>

@@ -18,13 +18,17 @@ export default function Error({
   }, [error]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4 py-10">
-      <div className="w-full max-w-md">
-        <div className="mb-6 flex justify-center">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10">
+      <div
+        aria-hidden="true"
+        className="glow-backdrop pointer-events-none absolute inset-0"
+      />
+      <div className="relative w-full max-w-md">
+        <div className="mb-7 flex justify-center">
           <OrgName />
         </div>
         <div className="card text-center">
-          <h1 className="text-xl font-semibold tracking-tight text-ink">
+          <h1 className="page-title">
             Something went wrong
           </h1>
           <p className="muted mt-2">

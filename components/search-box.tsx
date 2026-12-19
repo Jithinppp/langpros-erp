@@ -30,7 +30,7 @@ export default function SearchBox({
         defaultValue={defaultValue}
         placeholder={placeholder}
         aria-label={label}
-        className={`w-full rounded-xl border-0 bg-soft py-2 pr-3 pl-9 text-sm text-ink placeholder:text-muted focus:bg-white ${inputClassName}`.trim()}
+        className={`w-full rounded-full border-0 bg-white py-2 pr-4 pl-10 text-sm text-ink shadow-[0_2px_8px_-2px_rgba(0,0,0,0.16)] placeholder:text-quiet focus:outline-none ${inputClassName}`.trim()}
       />
       <svg
         viewBox="0 0 24 24"
@@ -39,7 +39,7 @@ export default function SearchBox({
         strokeWidth="1.7"
         strokeLinecap="round"
         aria-hidden="true"
-        className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted"
+        className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-icon"
       >
         <circle cx="11" cy="11" r="6.5" />
         <path d="m16 16 4 4" />

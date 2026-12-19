@@ -22,14 +22,18 @@ export default function ResetPasswordPage() {
   }, []);
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4 py-10">
-      <div className="w-full max-w-sm">
-        <div className="mb-6 flex justify-center">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10">
+      <div
+        aria-hidden="true"
+        className="glow-backdrop pointer-events-none absolute inset-0"
+      />
+      <div className="relative w-full max-w-sm">
+        <div className="mb-7 flex justify-center">
           <OrgName />
         </div>
 
         <div className="card p-7">
-          <h1 className="text-xl font-semibold tracking-tight text-ink">
+          <h1 className="text-[32px] leading-10 text-ink" style={{ fontWeight: 320 }}>
             Set a new password
           </h1>
 
@@ -67,7 +71,7 @@ export default function ResetPasswordPage() {
               <button
                 type="submit"
                 disabled={pending}
-                className="btn-primary w-full"
+                className="btn-primary min-h-11 w-full"
               >
                 {pending ? "Saving…" : "Save password"}
               </button>

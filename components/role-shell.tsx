@@ -35,21 +35,25 @@ export default function RoleShell({
       >
         Skip to content
       </a>
-      <aside className="fixed inset-y-0 left-0 hidden w-[248px] flex-col border-r border-line bg-white px-3 py-5 lg:flex">
-        <div className="px-2">
+      <aside className="fixed inset-y-0 left-0 hidden w-[288px] flex-col bg-white px-2 py-5 lg:flex">
+        <div className="px-3">
           <OrgName />
         </div>
-        <div className="mt-7 min-h-0 flex-1 overflow-y-auto">{nav}</div>
+        <div className="mt-8 min-h-0 flex-1 overflow-y-auto">{nav}</div>
 
-        <div className="mt-3 pt-3">
+        <div className="mt-3">
           <Suspense fallback={<ProfileSkeleton />}>
             <SidebarProfile href={profileHref} />
           </Suspense>
         </div>
       </aside>
 
-      <div className="lg:pl-[248px]">
-        <header className="sticky top-0 z-20 border-b border-line bg-white">
+      <div className="relative min-h-screen lg:pl-[288px]">
+        <div
+          aria-hidden="true"
+          className="glow-backdrop pointer-events-none absolute inset-x-0 top-0 h-[420px]"
+        />
+        <header className="sticky top-0 z-20 bg-page">
           <div className="flex items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
             <div className="lg:hidden">
               <OrgName />
@@ -88,7 +92,7 @@ export default function RoleShell({
           </div>
         </header>
 
-        <main id="main" className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+        <main id="main" className="relative mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
           <Suspense fallback={null}>
             <ReceiptBanner />
             <ScrollPreserve />
@@ -119,16 +123,16 @@ async function SidebarProfile({ href }: { href: string }) {
   return (
     <Link
       href={href}
-      className="flex items-center gap-2.5 rounded-md px-2 py-2 transition-colors hover:bg-page"
+      className="flex items-center gap-2.5 rounded-full px-3 py-2 transition-colors hover:bg-soft"
     >
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[11px] font-semibold text-brand">
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-soft text-[11px] font-medium text-ink-black">
         {initials(profile.full_name)}
       </span>
-      <span className="min-w-0 text-[13px] leading-tight">
+      <span className="min-w-0 text-[13px] leading-[17px]">
         <span className="block truncate font-medium text-ink">
           {profile.full_name ?? "Account"}
         </span>
-        <span className="block text-[11px] text-muted">
+        <span className="block text-[12px] leading-4 text-quiet">
           {ROLE_LABELS[profile.role] ?? profile.role}
         </span>
       </span>

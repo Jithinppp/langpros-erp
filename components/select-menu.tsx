@@ -91,9 +91,9 @@ export default function SelectMenu({
         role="option"
         aria-selected={option.value === current}
         onClick={() => choose(option.value)}
-        className={`block w-full px-3 py-2 text-left text-[13px] transition-colors hover:bg-page ${
+        className={`block w-full px-4 py-2 text-left text-[13px] transition-colors hover:bg-soft ${
           option.value === current
-            ? "bg-page font-medium text-brand"
+            ? "bg-soft font-medium text-ink-black"
             : "text-ink"
         } ${capitalize ? "capitalize" : ""}`}
       >
@@ -153,12 +153,12 @@ export default function SelectMenu({
             left: listPos.left,
             minWidth: listPos.minWidth,
           }}
-          className="z-30 max-h-64 w-max max-w-[min(24rem,calc(100vw-2rem))] overflow-y-auto rounded-xl border border-line bg-white py-1 shadow-[0_12px_32px_rgba(16,17,20,0.12)]"
+          className="z-30 max-h-64 w-max max-w-[min(24rem,calc(100vw-2rem))] overflow-y-auto rounded-[24px] bg-white py-1 shadow-[0_8px_28px_rgba(0,0,0,0.14)]"
         >
           {options.map(renderOption)}
           {(groups ?? []).map((group) => (
             <li key={group.label} role="presentation">
-              <div className="px-3 pt-2 pb-1 text-[11px] font-semibold tracking-wide text-muted uppercase">
+              <div className="px-4 pt-2 pb-1 text-[12px] text-quiet">
                 {group.label}
               </div>
               <ul role="group" aria-label={group.label}>

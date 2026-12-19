@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Icon } from "@/components/icons";
 
 const arrow =
-  "inline-flex h-9 w-9 items-center justify-center rounded-[10px] bg-soft text-ink transition-colors hover:bg-soft-hover";
+  "inline-flex h-9 w-9 items-center justify-center rounded-full bg-soft text-ink transition-colors hover:bg-soft-hover";
 const arrowOff = `${arrow} pointer-events-none opacity-40`;
 
 function Chevron({

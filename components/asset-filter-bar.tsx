@@ -258,7 +258,7 @@ export default function AssetFilterBar({
           <span
             aria-hidden="true"
             className={`inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors ${
-              filters.exact ? "justify-end bg-brand" : "justify-start bg-muted/30"
+              filters.exact ? "justify-end bg-primary" : "justify-start bg-muted/30"
             }`}
           >
             <span className="h-4 w-4 rounded-full bg-white shadow-sm" />

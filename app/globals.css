@@ -1,17 +1,31 @@
 @import "tailwindcss";
 
 @theme {
-  --color-brand: #684cec;
-  --color-brand-dark: #573bd4;
-  --color-brand-soft: #eeecf9;
-  --color-soft-hover: #e2dff2;
+  /* Gemini system: warm off-white canvas, white rail, pale sky primary, Google blue links. */
+  --color-brand: #0b57d0;
+  --color-brand-dark: #0842a0;
+  --color-brand-soft: #e8f0fe;
+  --color-primary: #9dd2ff;
+  --color-primary-hover: #8ac5f5;
+  --color-on-primary: #000000;
+  --color-link: #0b57d0;
+  --color-link-hover: #0842a0;
+  --color-glow: #c2e2fd;
+  --color-page: #faf9f9;
+  --color-soft: #f2f0f0;
+  --color-soft-hover: #e8e6e6;
+  --color-ink: #1f1f1f;
+  --color-ink-black: #000000;
+  --color-muted: #444746;
+  --color-quiet: #737373;
+  --color-icon: #727676;
+  --color-line: transparent;
+  --color-row-hover: transparent;
+  --color-row-stripe: transparent;
+
+  /* Operational status colours kept semantic inside the new shell. */
   --color-info: #2f5fe0;
   --color-info-soft: #e4eaff;
-  --color-ink: #2c293d;
-  --color-page: #f3f3f7;
-  --color-line: transparent;
-  --color-soft: #eeecf9;
-  --color-muted: #5c5970;
   --color-positive: #146c2e;
   --color-positive-soft: #d7f5da;
   --color-negative: #b3261e;
@@ -19,11 +33,9 @@
   --color-negative-soft: #fce7e7;
   --color-warning: #9a4300;
   --color-warning-soft: #ffe8d6;
-  --color-row-hover: transparent;
-  --color-row-stripe: transparent;
 
-  --font-sans: var(--font-google-sans), "Google Sans", ui-sans-serif, system-ui,
-    -apple-system, "Segoe UI", sans-serif;
+  --font-sans: var(--font-google-sans), "Google Sans Flex", "Google Sans",
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 html {
@@ -34,106 +46,116 @@ html {
 body {
   background-color: var(--color-page);
   color: var(--color-ink);
-  font-size: 14px;
-  line-height: 1.62;
+  font-size: 15px;
+  line-height: 20px;
 }
 
 @layer base {
   :focus-visible {
-    outline: 2px solid var(--color-brand);
+    outline: 2px solid var(--color-link);
     outline-offset: 2px;
   }
 
   ::selection {
-    background: var(--color-positive-soft);
-    color: var(--color-ink);
+    background: var(--color-glow);
+    color: var(--color-ink-black);
   }
 }
 
 @layer components {
+  .glow-backdrop {
+    background: radial-gradient(
+      ellipse 62% 72% at 50% 34%,
+      var(--color-glow) 0%,
+      rgba(194, 226, 253, 0.42) 32%,
+      rgba(250, 249, 249, 0) 72%
+    );
+  }
+
   .card {
-    @apply rounded-2xl bg-white p-5 shadow-[0_2px_12px_rgba(44,41,61,0.05)] sm:p-6;
+    @apply rounded-[28px] bg-white p-5 shadow-[0_0_20px_rgba(0,0,0,0.04)] sm:p-6;
   }
 
   .card-flush {
-    @apply rounded-2xl bg-white shadow-[0_2px_12px_rgba(44,41,61,0.05)];
+    @apply rounded-[28px] bg-white shadow-[0_0_20px_rgba(0,0,0,0.04)];
   }
 
   .tile {
-    @apply rounded-xl bg-white p-4 shadow-[0_2px_12px_rgba(44,41,61,0.05)];
+    @apply rounded-[28px] bg-white p-4 shadow-[0_0_20px_rgba(0,0,0,0.04)];
   }
 
   .page-title {
-    @apply text-[32px] leading-10 font-bold tracking-[-0.04em] text-ink;
+    @apply text-[32px] leading-9 text-ink sm:text-[36px] sm:leading-[44px];
+    font-weight: 320;
   }
 
   .card-title {
-    @apply text-base leading-6 font-semibold tracking-[-0.01em] text-ink;
+    @apply text-[15px] leading-5 text-ink;
+    font-weight: 540;
   }
 
   .section-label {
-    @apply text-[11px] leading-4 font-semibold tracking-[0.10em] text-muted uppercase;
+    @apply text-[13px] leading-[17px] font-normal normal-case tracking-normal text-muted;
   }
 
   .muted {
-    @apply text-sm text-muted;
+    @apply text-[14px] leading-5 text-muted;
   }
 
   .label {
-    @apply mb-2 block text-[13px] leading-[19.5px] font-medium text-ink;
+    @apply mb-2 block text-[13px] leading-[17px] font-normal text-ink;
   }
 
   .input {
-    @apply block min-h-11 w-full rounded-xl border-0 bg-soft px-3.5 py-2 text-sm text-ink caret-brand placeholder:text-muted focus:bg-white disabled:bg-page disabled:text-muted;
+    @apply block min-h-11 w-full rounded-full border-0 bg-white px-4 py-2 text-sm text-ink caret-link shadow-[0_2px_8px_-2px_rgba(0,0,0,0.14)] outline-none placeholder:text-quiet focus:shadow-[0_2px_10px_-2px_rgba(0,0,0,0.22)] disabled:bg-soft disabled:text-quiet;
   }
 
   /* Native select arrows sit too close to the edge; draw our own chevron so
-     it lines up with the search icon (12px from the right). */
+     it lines up with the search icon. */
   .select {
     appearance: none;
     padding-right: 2.25rem;
-    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235c5970' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23737373' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 0.75rem center;
     background-size: 1rem 1rem;
   }
 
   .btn-primary {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand px-4 text-sm leading-5 font-medium text-white shadow-[0_1px_2px_rgba(16,24,40,0.06)] transition-colors hover:bg-brand-dark disabled:opacity-50;
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-primary px-4 text-sm leading-5 font-medium text-on-primary shadow-[0_2px_8px_-2px_rgba(0,0,0,0.16)] transition-colors hover:bg-primary-hover disabled:opacity-50;
   }
 
   .btn-ghost {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-soft px-4 text-sm leading-5 font-medium text-ink transition-colors hover:bg-soft-hover disabled:opacity-50;
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-soft px-4 text-sm leading-5 font-medium text-ink-black transition-colors hover:bg-soft-hover disabled:opacity-50;
   }
 
   .btn-danger {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-negative px-4 text-sm leading-5 font-medium text-white shadow-[0_1px_2px_rgba(16,24,40,0.06)] transition-colors hover:bg-negative-dark disabled:opacity-50;
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-negative px-4 text-sm leading-5 font-medium text-white shadow-[0_2px_8px_-2px_rgba(0,0,0,0.16)] transition-colors hover:bg-negative-dark disabled:opacity-50;
   }
 
   .btn-outline-danger {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-negative/30 bg-white px-4 text-sm leading-5 font-medium text-negative transition-colors hover:bg-negative/5 disabled:opacity-50;
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-negative-soft px-4 text-sm leading-5 font-medium text-negative transition-colors hover:bg-[#f8d7d7] disabled:opacity-50;
   }
 
   .btn-small {
-    @apply inline-flex min-h-9 items-center justify-center gap-1.5 rounded-[10px] bg-soft px-3 text-[13px] leading-[19.5px] font-medium text-ink transition-colors hover:bg-soft-hover disabled:opacity-50;
+    @apply inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full bg-soft px-3.5 text-[13px] leading-[17px] font-medium text-ink-black transition-colors hover:bg-soft-hover disabled:opacity-50;
   }
 
   .pill {
-    @apply inline-flex min-h-8 items-center rounded-[10px] bg-soft px-3 text-[13px] font-medium text-ink transition-colors hover:bg-soft-hover;
+    @apply inline-flex min-h-8 items-center rounded-full bg-soft px-3 text-[13px] leading-[17px] font-medium text-ink transition-colors hover:bg-soft-hover;
   }
 
   .pill-active {
-    @apply inline-flex min-h-8 items-center rounded-[10px] bg-brand px-3 text-[13px] font-medium text-white shadow-[0_1px_2px_rgba(16,24,40,0.06)];
+    @apply inline-flex min-h-8 items-center rounded-full bg-primary px-3 text-[13px] leading-[17px] font-medium text-on-primary shadow-[0_1px_4px_rgba(0,0,0,0.08)];
   }
 
   .th {
-    @apply px-4 py-2.5 text-left text-[11px] leading-4 font-semibold tracking-[0.08em] whitespace-nowrap uppercase tabular-nums;
+    @apply px-4 py-2.5 text-left text-[13px] leading-[17px] font-medium tracking-normal whitespace-nowrap text-muted normal-case tabular-nums;
     background-color: transparent;
-    color: var(--color-muted);
   }
 
   .td {
-    @apply px-4 py-2.5 text-sm text-ink tabular-nums;
+    @apply px-4 py-2.5 text-sm leading-5 text-ink tabular-nums;
   }
 
   .badge {
@@ -141,7 +163,7 @@ body {
   }
 
   .link-quiet {
-    @apply text-[13px] font-medium text-muted underline decoration-[#c5c0dd] underline-offset-[3px] transition-colors hover:text-brand hover:decoration-brand;
+    @apply text-[13px] leading-[17px] font-medium text-link transition-colors hover:text-link-hover hover:underline;
   }
 
   .row-divide {

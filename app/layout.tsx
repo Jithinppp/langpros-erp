@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import { Google_Sans } from "next/font/google";
+import { Google_Sans_Flex } from "next/font/google";
 import { orgName } from "@/lib/org";
 import PlainCopy from "@/components/plain-copy";
 import "./globals.css";
 
-const googleSans = Google_Sans({
+const googleSans = Google_Sans_Flex({
   subsets: ["latin"],
+  weight: "variable",
   variable: "--font-google-sans",
   adjustFontFallback: false,
 });

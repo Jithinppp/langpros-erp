@@ -160,10 +160,10 @@ export default function Nav({ variant = "sidebar" }: { variant?: "sidebar" | "mo
         key={navItem.href}
         ref={active && variant === "mobile" ? activeRef : undefined}
         href={navItem.href}
-        className={`flex ${variant === "mobile" ? "h-11" : "h-9"} shrink-0 items-center gap-2.5 rounded-md px-2 text-[13px] font-medium transition-colors ${
+        className={`flex ${variant === "mobile" ? "h-11" : "h-8"} shrink-0 items-center gap-2.5 rounded-full px-3 text-[13px] leading-[17px] transition-colors ${
           active
-            ? "bg-brand-soft text-brand"
-            : "text-ink hover:bg-page"
+            ? "bg-soft font-[540] text-ink-black"
+            : "font-normal text-ink hover:bg-soft"
         }`}
       >
         {navItem.icon}

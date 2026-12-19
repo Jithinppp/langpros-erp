@@ -24,21 +24,18 @@ export default async function ProjectLayout({
   const home = homeFor(profile?.role);
 
   return (
-    <div className="min-h-screen">
-      <header className="sticky top-0 z-20 border-b border-line bg-white">
+    <div className="relative min-h-screen">
+      <header className="sticky top-0 z-20 bg-page">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
           <OrgName />
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             <Link
               href="/inv/calendar"
-              className="text-[13px] font-medium text-muted transition-colors hover:text-brand"
+              className="btn-small"
             >
               Calendar
             </Link>
-            <Link
-              href={home}
-              className="text-[13px] font-medium text-muted transition-colors hover:text-brand"
-            >
+            <Link href={home} className="btn-small">
               My area
             </Link>
             <form action={logout}>
@@ -47,7 +44,13 @@ export default async function ProjectLayout({
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-6xl px-4 py-8">{children}</main>
+      <div
+        aria-hidden="true"
+        className="glow-backdrop pointer-events-none absolute inset-x-0 top-0 h-[420px]"
+      />
+      <main className="relative mx-auto w-full max-w-6xl px-4 py-8 sm:py-10">
+        {children}
+      </main>
     </div>
   );
 }
