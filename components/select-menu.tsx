@@ -39,7 +39,9 @@ export default function SelectMenu({
   const first = options[0]?.value ?? groups?.[0]?.options[0]?.value ?? "";
   const [open, setOpen] = useState(false);
   const [innerValue, setInnerValue] = useState(defaultValue ?? first);
+  const [listPos, setListPos] = useState({ top: 0, left: 0, minWidth: 0 });
   const box = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const listId = useId();
   const current = value !== undefined ? value : innerValue;
   const allOptions = [
@@ -68,6 +70,20 @@ export default function SelectMenu({
     onBlur?.();
   };
 
+  const toggle = () => {
+    if (!open) {
+      const rect = trigger.current?.getBoundingClientRect();
+      if (rect) {
+        setListPos({
+          top: rect.bottom + 4,
+          left: rect.left,
+          minWidth: Math.max(rect.width, 192),
+        });
+      }
+    }
+    setOpen((prev) => !prev);
+  };
+
   const renderOption = (option: Option) => (
     <li key={`${option.value}::${option.label}`}>
       <button
@@ -90,9 +106,10 @@ export default function SelectMenu({
     <div ref={box} className={`relative ${className ?? ""}`}>
       {name && <input type="hidden" name={name} value={current} />}
       <button
+        ref={trigger}
         type="button"
         disabled={disabled}
-        onClick={() => setOpen((prev) => !prev)}
+        onClick={toggle}
         aria-label={ariaLabel}
         aria-haspopup="listbox"
         aria-expanded={open}
@@ -130,8 +147,13 @@ export default function SelectMenu({
           id={listId}
           role="listbox"
           aria-label={ariaLabel}
-          style={{ minWidth: "max(100%, 12rem)" }}
-          className="absolute top-full left-0 z-30 mt-1 max-h-64 w-max max-w-[min(24rem,calc(100vw-2rem))] overflow-y-auto rounded-xl border border-line bg-white py-1 shadow-[0_12px_32px_rgba(16,17,20,0.12)]"
+          style={{
+            position: "fixed",
+            top: listPos.top,
+            left: listPos.left,
+            minWidth: listPos.minWidth,
+          }}
+          className="z-30 max-h-64 w-max max-w-[min(24rem,calc(100vw-2rem))] overflow-y-auto rounded-xl border border-line bg-white py-1 shadow-[0_12px_32px_rgba(16,17,20,0.12)]"
         >
           {options.map(renderOption)}
           {(groups ?? []).map((group) => (
