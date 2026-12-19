@@ -5,6 +5,7 @@ import { areaBase } from "@/lib/area.server";
 import { purchasesHref } from "@/lib/area";
 import { formatDate } from "@/lib/when";
 import { formatMoney } from "@/lib/locale";
+import { EyeIcon } from "@/components/icons";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 
 type PurchaseRow = {
@@ -72,6 +73,9 @@ export default async function PurchasesPage({
                 <TableHead className="th">Supplier / vendor</TableHead>
                 <TableHead className="th">Purchase date</TableHead>
                 <TableHead className="th">Total cost</TableHead>
+                <TableHead className="th">
+                  <span className="sr-only">Actions</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody className="row-divide">
@@ -93,6 +97,15 @@ export default async function PurchasesPage({
                     {purchase.total_cost != null
                       ? formatMoney(purchase.total_cost)
                       : "—"}
+                  </TableCell>
+                  <TableCell className="td text-right">
+                    <Link
+                      href={purchasesHref(area, purchase.id)}
+                      aria-label={`Open ${purchase.invoice_no ?? "purchase"}`}
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-soft hover:text-brand"
+                    >
+                      <EyeIcon />
+                    </Link>
                   </TableCell>
                 </TableRow>
               ))}

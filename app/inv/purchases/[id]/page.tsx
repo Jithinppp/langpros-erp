@@ -1,9 +1,12 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { formatDate } from "@/lib/when";
 import { formatMoney } from "@/lib/locale";
 import StatusBadge from "@/components/status-badge";
+import { EyeIcon } from "@/components/icons";
+import { areaBase } from "@/lib/area.server";
 import type { AssetKind, AssetStatus } from "@/lib/types";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 
@@ -37,6 +40,7 @@ export default async function PurchasePage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  const area = await areaBase();
   const supabase = await createServerClient();
 
   const [{ data: purchase }, { data: unitData }, { data: assetData }] =
@@ -73,6 +77,18 @@ export default async function PurchasePage({
   if (!purchase) notFound();
   const units = unitData;
   const assets = assetData;
+  const assetHref = (assetId: string) =>
+    area === "pm"
+      ? `/pm/assets/${assetId}`
+      : area === "pm-inv"
+        ? `/pm-inv/assets/${assetId}`
+        : `/inv/assets/${assetId}`;
+  const deviceHref = (deviceId: string) =>
+    area === "pm"
+      ? null
+      : area === "pm-inv"
+        ? `/pm-inv/devices/${deviceId}`
+        : `/inv/devices/${deviceId}`;
   const countParts = [
     units.length > 0
       ? `${units.length} ${units.length === 1 ? "unit" : "units"}`
@@ -114,10 +130,15 @@ export default async function PurchasePage({
                 <TableHead className="th">Serial</TableHead>
                 <TableHead className="th">Location</TableHead>
                 <TableHead className="th">Status</TableHead>
+                <TableHead className="th">
+                  <span className="sr-only">Actions</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody className="row-divide">
-              {units.map((unit) => (
+              {units.map((unit) => {
+                const href = deviceHref(unit.id);
+                return (
                 <TableRow key={unit.id}>
                   <TableCell className="td font-mono text-xs text-muted">
                     {unit.code}
@@ -138,8 +159,20 @@ export default async function PurchasePage({
                       <StatusBadge status={unit.status} />
                     )}
                   </TableCell>
+                  <TableCell className="td text-right">
+                    {href && (
+                      <Link
+                        href={href}
+                        aria-label={`Open ${unit.code}`}
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-soft hover:text-brand"
+                      >
+                        <EyeIcon />
+                      </Link>
+                    )}
+                  </TableCell>
                 </TableRow>
-              ))}
+                );
+              })}
             </TableBody>
           </Table>
         </section>
@@ -156,6 +189,9 @@ export default async function PurchasePage({
                 <TableHead className="th">Model</TableHead>
                 <TableHead className="th">Location</TableHead>
                 <TableHead className="th">Status</TableHead>
+                <TableHead className="th">
+                  <span className="sr-only">Actions</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody className="row-divide">
@@ -185,6 +221,15 @@ export default async function PurchasePage({
                   <TableCell className="td">{asset.locations?.name ?? "—"}</TableCell>
                   <TableCell className="td">
                     <StatusBadge status={asset.status} />
+                  </TableCell>
+                  <TableCell className="td text-right">
+                    <Link
+                      href={assetHref(asset.id)}
+                      aria-label={`Open ${asset.name ?? asset.asset_tag ?? "asset"}`}
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-soft hover:text-brand"
+                    >
+                      <EyeIcon />
+                    </Link>
                   </TableCell>
                 </TableRow>
               ))}
