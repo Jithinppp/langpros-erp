@@ -27,12 +27,11 @@ export async function GET(
     return new Response("Not found.", { status: 404 });
   }
 
-  const data = await loadProjectExport(id);
-  if (!data) {
-    return new Response("Project not found.", { status: 404 });
-  }
-
   try {
+    const data = await loadProjectExport(id);
+    if (!data) {
+      return new Response("Project not found.", { status: 404 });
+    }
     const body =
       format === "pdf"
         ? await renderProjectPdf(data)

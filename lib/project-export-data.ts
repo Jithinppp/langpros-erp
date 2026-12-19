@@ -14,19 +14,23 @@ export async function loadProjectExport(
 ): Promise<ProjectExportData | null> {
   const supabase = await createServerClient();
 
-  const { data: raw } = await supabase
+  const { data: raw, error: projectError } = await supabase
     .from("projects")
     .select(
       "id, job_id, status, event_name, event_start_date, event_end_date, load_in_date, load_out_date, hall_name, address, city, notes, created_by, clients(name), project_types(name), venues(name)",
     )
     .eq("id", id)
-    .single();
+    .maybeSingle();
+  if (projectError) throw projectError;
   if (!raw) return null;
   const project = raw as unknown as ExportProject & {
     created_by: string | null;
   };
 
-  const [{ data: assignments }, { data: items }] = await Promise.all([
+  const [
+    { data: assignments, error: assignmentsError },
+    { data: items, error: itemsError },
+  ] = await Promise.all([
     supabase
       .from("project_assignments")
       .select("user_id")
@@ -43,20 +47,30 @@ export async function loadProjectExport(
         .range(from, to),
     ),
   ]);
+  if (assignmentsError) throw assignmentsError;
+  if (itemsError) throw itemsError;
 
   const crewIds = (assignments ?? []).map((row) => row.user_id);
-  const [{ data: crewRows }, { data: pmRow }] = await Promise.all([
+  const [
+    { data: crewRows, error: crewError },
+    { data: pmRow, error: pmError },
+  ] = await Promise.all([
     crewIds.length > 0
       ? supabase.from("profiles").select("full_name").in("id", crewIds)
-      : Promise.resolve({ data: [] as { full_name: string | null }[] }),
+      : Promise.resolve({ data: [] as { full_name: string | null }[], error: null }),
     project.created_by
       ? supabase
           .from("profiles")
           .select("full_name")
           .eq("id", project.created_by)
           .single()
-      : Promise.resolve({ data: null as { full_name: string | null } | null }),
+      : Promise.resolve({
+          data: null as { full_name: string | null } | null,
+          error: null,
+        }),
   ]);
+  if (crewError) throw crewError;
+  if (pmError) throw pmError;
 
   const crew = (crewRows ?? [])
     .map((row) => row.full_name ?? "")
