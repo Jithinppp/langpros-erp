@@ -1,12 +1,15 @@
 "use client";
 
 import { useActionState, useEffect, useState, useSyncExternalStore } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { addProjectLines, type FormState } from "@/app/pm/actions";
 import { pushGearReceipt } from "@/components/receipt";
 import LineForm from "@/components/line-form";
 import { formatMoney } from "@/lib/locale";
-import { claimBreakdown, type AvailabilityClaim } from "@/lib/availability";
+import { type AvailabilityClaim } from "@/lib/availability";
+import { areaHref, type Area } from "@/lib/area";
+import { formatWhen } from "@/lib/when";
 import {
   clampQuantity,
   pickedPayload,
@@ -37,8 +40,34 @@ export type GearAddRow = {
   inProject?: boolean;
   fixedQty: boolean;
   maxQty?: number;
-  clash: string | null;
+  clash: AvailabilityClaim | null;
 };
+
+type GearAddProject = {
+  jobId: string;
+  eventName: string | null;
+  loadIn: string | null;
+  loadOut: string | null;
+};
+
+function projectTitle({
+  eventName,
+  jobId,
+  loadIn,
+  loadOut,
+}: {
+  eventName: string | null;
+  jobId: string;
+  loadIn: string | null;
+  loadOut: string | null;
+}) {
+  const dates = [formatWhen(loadIn), formatWhen(loadOut)]
+    .filter(Boolean)
+    .join(" → ");
+  return [eventName ?? "Untitled project", jobId, dates]
+    .filter(Boolean)
+    .join(" · ");
+}
 
 // Picks live at module scope and mirror to sessionStorage, so they survive
 // page turns (the table re-renders per page of rows) and stay put until the
@@ -117,11 +146,16 @@ function clearPicked(projectId: string) {
 export default function GearAddTable({
   projectId,
   rows,
+  area,
+  project,
 }: {
   projectId: string;
   rows: GearAddRow[];
+  area: Area;
+  project: GearAddProject;
 }) {
   const router = useRouter();
+  const projectHref = (id: string) => areaHref(`/pm/projects/${id}`, area);
   const picked = useSyncExternalStore(
     subscribe,
     () => snapshot(projectId),
@@ -296,13 +330,32 @@ export default function GearAddTable({
                         </span>
                         {row.already ? (
                           <span className="text-xs whitespace-nowrap text-muted">
-                            {row.already} in project
+                            {row.already} on{" "}
+                            <Link
+                              href={projectHref(projectId)}
+                              title={projectTitle(project)}
+                              className="underline decoration-dotted underline-offset-2 hover:text-brand"
+                            >
+                              {project.jobId}
+                            </Link>
                           </span>
                         ) : null}
                       </span>
                       {row.claims?.length ? (
                         <span className="block text-[11px] leading-tight text-muted">
-                          {claimBreakdown(row.claims)}
+                          {row.claims.map((claim, index) => (
+                            <span key={claim.projectId}>
+                              {index > 0 ? ", " : ""}
+                              {claim.quantity} on{" "}
+                              <Link
+                                href={projectHref(claim.projectId)}
+                                title={projectTitle(claim)}
+                                className="underline decoration-dotted underline-offset-2 hover:text-brand"
+                              >
+                                {claim.jobId}
+                              </Link>
+                            </span>
+                          ))}
                         </span>
                       ) : null}
                     </>
@@ -313,7 +366,14 @@ export default function GearAddTable({
                 <td className="td min-w-[10rem] text-right whitespace-nowrap">
                   {row.clash ? (
                     <span className="badge bg-negative-soft text-negative">
-                      On {row.clash}
+                      On{" "}
+                      <Link
+                        href={projectHref(row.clash.projectId)}
+                        title={projectTitle(row.clash)}
+                        className="text-negative underline decoration-dotted underline-offset-2"
+                      >
+                        {row.clash.jobId}
+                      </Link>
                     </span>
                   ) : row.inProject ? (
                     <span className="badge bg-page text-muted">

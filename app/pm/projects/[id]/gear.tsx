@@ -125,6 +125,8 @@ export default async function GearSection({
 }: {
   project: {
     id: string;
+    job_id: string;
+    event_name: string | null;
     status: ProjectStatus;
     load_in_date: string | null;
     load_out_date: string | null;
@@ -512,8 +514,8 @@ export default async function GearSection({
       ? kitFamily(hit.id, assetBrowse.data)
       : [hit.id];
     for (const id of family) {
-      const job = assetClaims(id)[0]?.jobId;
-      if (job) return job;
+      const claim = assetClaims(id)[0];
+      if (claim) return claim;
     }
     return null;
   };
@@ -819,7 +821,17 @@ export default async function GearSection({
                 }
               />
             ) : (
-              <GearAddTable projectId={project.id} rows={addRows} />
+              <GearAddTable
+                projectId={project.id}
+                rows={addRows}
+                area={area}
+                project={{
+                  jobId: project.job_id,
+                  eventName: project.event_name,
+                  loadIn: project.load_in_date,
+                  loadOut: project.load_out_date,
+                }}
+              />
             )}
           </div>
 

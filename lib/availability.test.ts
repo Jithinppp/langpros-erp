@@ -15,7 +15,9 @@ import {
 } from "./availability";
 
 const project = (overrides: Partial<ClaimProjectRow> = {}): ClaimProjectRow => ({
+  id: "proj-a",
   job_id: "JOB-A",
+  event_name: "Annual Gala",
   status: "confirmed",
   load_in_date: "2026-11-01",
   load_out_date: "2026-11-05",
@@ -93,20 +95,30 @@ describe("summarizeClaims", () => {
       summarizeClaims(
         [
           row(2, { job_id: "JOB-A" }),
-          row(1, { job_id: "JOB-B", load_in_date: "2026-11-03", load_out_date: "2026-11-06" }),
+          row(1, {
+            id: "proj-b",
+            job_id: "JOB-B",
+            event_name: "Winter Show",
+            load_in_date: "2026-11-03",
+            load_out_date: "2026-11-06",
+          }),
           row(3, { job_id: "JOB-A" }),
         ],
         window,
       ),
     ).toEqual([
       {
+        projectId: "proj-a",
         jobId: "JOB-A",
+        eventName: "Annual Gala",
         loadIn: "2026-11-01",
         loadOut: "2026-11-05",
         quantity: 5,
       },
       {
+        projectId: "proj-b",
         jobId: "JOB-B",
+        eventName: "Winter Show",
         loadIn: "2026-11-03",
         loadOut: "2026-11-06",
         quantity: 1,
@@ -119,7 +131,9 @@ describe("summarizeClaims", () => {
       summarizeClaims(
         [
           row(2, {
+            id: "proj-event",
             job_id: "JOB-EVENT",
+            event_name: null,
             load_in_date: null,
             load_out_date: null,
             event_start_date: "2026-11-04",
@@ -137,9 +151,11 @@ describe("summarizeClaims", () => {
       ),
     ).toEqual([
       {
+        projectId: "proj-event",
         jobId: "JOB-EVENT",
-        loadIn: null,
-        loadOut: null,
+        eventName: null,
+        loadIn: "2026-11-04",
+        loadOut: "2026-11-06",
         quantity: 2,
       },
     ]);
@@ -148,12 +164,47 @@ describe("summarizeClaims", () => {
 
 describe("mergeClaims", () => {
   it("combines same-job claims across lists and leaves different jobs separate", () => {
-    const a = { jobId: "JOB-A", loadIn: "2026-11-01", loadOut: "2026-11-05", quantity: 1 };
-    const b = { jobId: "JOB-B", loadIn: "2026-11-02", loadOut: "2026-11-06", quantity: 4 };
-    const a2 = { jobId: "JOB-A", loadIn: "2026-11-09", loadOut: "2026-11-10", quantity: 2 };
+    const a = {
+      projectId: "proj-a",
+      jobId: "JOB-A",
+      eventName: "Annual Gala",
+      loadIn: "2026-11-01",
+      loadOut: "2026-11-05",
+      quantity: 1,
+    };
+    const b = {
+      projectId: "proj-b",
+      jobId: "JOB-B",
+      eventName: "Winter Show",
+      loadIn: "2026-11-02",
+      loadOut: "2026-11-06",
+      quantity: 4,
+    };
+    const a2 = {
+      projectId: "proj-a",
+      jobId: "JOB-A",
+      eventName: "Annual Gala",
+      loadIn: "2026-11-09",
+      loadOut: "2026-11-10",
+      quantity: 2,
+    };
     expect(mergeClaims([a, b], [a2], [])).toEqual([
-      { jobId: "JOB-A", loadIn: "2026-11-01", loadOut: "2026-11-05", quantity: 3 },
-      { jobId: "JOB-B", loadIn: "2026-11-02", loadOut: "2026-11-06", quantity: 4 },
+      {
+        projectId: "proj-a",
+        jobId: "JOB-A",
+        eventName: "Annual Gala",
+        loadIn: "2026-11-01",
+        loadOut: "2026-11-05",
+        quantity: 3,
+      },
+      {
+        projectId: "proj-b",
+        jobId: "JOB-B",
+        eventName: "Winter Show",
+        loadIn: "2026-11-02",
+        loadOut: "2026-11-06",
+        quantity: 4,
+      },
     ]);
   });
 });
@@ -162,14 +213,32 @@ describe("groupClaimsByKey", () => {
   it("groups by asset_id or model_id and skips null keys", () => {
     const rows: KeyedClaimRow[] = [
       { ...row(2, { job_id: "JOB-A" }), asset_id: "asset-1", model_id: "model-1" },
-      { ...row(1, { job_id: "JOB-B" }), asset_id: "asset-1", model_id: "model-2" },
+      {
+        ...row(1, { id: "proj-b", job_id: "JOB-B", event_name: "Winter Show" }),
+        asset_id: "asset-1",
+        model_id: "model-2",
+      },
       { ...row(3, { job_id: "JOB-A" }), asset_id: "asset-2", model_id: "model-1" },
       { ...row(4, { job_id: "JOB-C" }), asset_id: null, model_id: null },
     ];
     const byAsset = groupClaimsByKey(rows, "asset_id", window);
     expect(byAsset.get("asset-1")).toEqual([
-      { jobId: "JOB-A", loadIn: "2026-11-01", loadOut: "2026-11-05", quantity: 2 },
-      { jobId: "JOB-B", loadIn: "2026-11-01", loadOut: "2026-11-05", quantity: 1 },
+      {
+        projectId: "proj-a",
+        jobId: "JOB-A",
+        eventName: "Annual Gala",
+        loadIn: "2026-11-01",
+        loadOut: "2026-11-05",
+        quantity: 2,
+      },
+      {
+        projectId: "proj-b",
+        jobId: "JOB-B",
+        eventName: "Winter Show",
+        loadIn: "2026-11-01",
+        loadOut: "2026-11-05",
+        quantity: 1,
+      },
     ]);
     expect(byAsset.get("asset-2")?.map((c) => c.quantity)).toEqual([3]);
     expect(byAsset.size).toBe(2);
@@ -188,8 +257,22 @@ describe("groupClaimsByKey", () => {
 describe("claimedQuantity and claimBreakdown", () => {
   it("sums quantities and formats the breakdown", () => {
     const claims = [
-      { jobId: "JOB-A", loadIn: null, loadOut: null, quantity: 2 },
-      { jobId: "JOB-B", loadIn: null, loadOut: null, quantity: 1 },
+      {
+        projectId: "proj-a",
+        jobId: "JOB-A",
+        eventName: "Annual Gala",
+        loadIn: null,
+        loadOut: null,
+        quantity: 2,
+      },
+      {
+        projectId: "proj-b",
+        jobId: "JOB-B",
+        eventName: "Winter Show",
+        loadIn: null,
+        loadOut: null,
+        quantity: 1,
+      },
     ];
     expect(claimedQuantity(claims)).toBe(3);
     expect(claimedQuantity([])).toBe(0);

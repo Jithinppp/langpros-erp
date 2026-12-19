@@ -4,14 +4,18 @@ import { holdWindow, windowsOverlap, type HoldWindow } from "./schedule";
 import type { ProjectStatus } from "./types";
 
 export type AvailabilityClaim = {
+  projectId: string;
   jobId: string;
+  eventName: string | null;
   loadIn: string | null;
   loadOut: string | null;
   quantity: number;
 };
 
 export type ClaimProjectRow = {
+  id: string;
   job_id: string;
+  event_name: string | null;
   status: ProjectStatus | string;
   load_in_date: string | null;
   load_out_date: string | null;
@@ -54,10 +58,13 @@ export function summarizeClaims(
     if (existing) {
       existing.quantity += row.quantity;
     } else {
+      const dates = holdWindow(project);
       byJob.set(project.job_id, {
+        projectId: project.id,
         jobId: project.job_id,
-        loadIn: project.load_in_date,
-        loadOut: project.load_out_date,
+        eventName: project.event_name,
+        loadIn: dates.start,
+        loadOut: dates.end,
         quantity: row.quantity,
       });
     }

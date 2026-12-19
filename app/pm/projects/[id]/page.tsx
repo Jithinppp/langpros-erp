@@ -553,6 +553,8 @@ export default async function ProjectDetailPage({
       <GearSection
         project={{
           id: project.id,
+          job_id: project.job_id,
+          event_name: project.event_name,
           status: project.status,
           load_in_date: project.load_in_date,
           load_out_date: project.load_out_date,
