@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { windowsOverlap, validateProjectDates } from "./schedule";
+import { windowsOverlap, validateProjectDates, holdWindow } from "./schedule";
 
 describe("windowsOverlap", () => {
   it("overlaps when ranges cross", () => {
@@ -28,6 +28,67 @@ describe("windowsOverlap", () => {
     expect(windowsOverlap(null, null, "2026-11-01", "2026-11-09")).toBe(true);
     expect(windowsOverlap("2026-11-01", "2026-11-09", null, null)).toBe(true);
     expect(windowsOverlap(null, null, null, null)).toBe(true);
+  });
+});
+
+describe("holdWindow", () => {
+  it("uses load dates when present", () => {
+    expect(
+      holdWindow({
+        load_in_date: "2026-11-01",
+        load_out_date: "2026-11-05",
+        event_start_date: "2026-11-02",
+        event_end_date: "2026-11-03",
+      }),
+    ).toEqual({ start: "2026-11-01", end: "2026-11-05" });
+  });
+
+  it("falls back to event dates independently when a load date is missing", () => {
+    expect(
+      holdWindow({
+        load_in_date: null,
+        load_out_date: "2026-11-05",
+        event_start_date: "2026-11-02",
+        event_end_date: "2026-11-03",
+      }),
+    ).toEqual({ start: "2026-11-02", end: "2026-11-05" });
+    expect(
+      holdWindow({
+        load_in_date: "2026-11-01",
+        load_out_date: null,
+        event_start_date: "2026-11-02",
+        event_end_date: "2026-11-03",
+      }),
+    ).toEqual({ start: "2026-11-01", end: "2026-11-03" });
+  });
+
+  it("collapses one missing side to the other", () => {
+    expect(
+      holdWindow({
+        load_in_date: "2026-11-01",
+        load_out_date: null,
+      }),
+    ).toEqual({ start: "2026-11-01", end: "2026-11-01" });
+    expect(
+      holdWindow({
+        load_in_date: null,
+        load_out_date: "2026-11-05",
+      }),
+    ).toEqual({ start: "2026-11-05", end: "2026-11-05" });
+    expect(
+      holdWindow({
+        load_in_date: null,
+        load_out_date: null,
+        event_start_date: "2026-11-02",
+      }),
+    ).toEqual({ start: "2026-11-02", end: "2026-11-02" });
+  });
+
+  it("returns nulls with no dates and conflicts with any window", () => {
+    const window = holdWindow({ load_in_date: null, load_out_date: null });
+    expect(window).toEqual({ start: null, end: null });
+    expect(windowsOverlap(window.start, window.end, "2026-11-01", "2026-11-09")).toBe(true);
+    expect(windowsOverlap(window.start, window.end, null, null)).toBe(true);
   });
 });
 

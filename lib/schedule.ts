@@ -19,6 +19,20 @@ export function windowsOverlap(
   return aStart <= bEnd && bStart <= aEnd;
 }
 
+export type HoldWindow = { start: string | null; end: string | null };
+
+export function holdWindow(project: {
+  load_in_date: string | null;
+  load_out_date: string | null;
+  event_start_date?: string | null;
+  event_end_date?: string | null;
+}): HoldWindow {
+  const start = project.load_in_date ?? project.event_start_date ?? null;
+  const end = project.load_out_date ?? project.event_end_date ?? null;
+  if (start === null && end === null) return { start: null, end: null };
+  return { start: start ?? end, end: end ?? start };
+}
+
 // The project's own date rules, one source for the live form and the
 // server actions: the event sits inside the load window.
 export type ProjectDateErrors = {
