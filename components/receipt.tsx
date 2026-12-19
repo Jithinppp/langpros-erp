@@ -135,7 +135,13 @@ export default function ReceiptBanner() {
   if (!visible) return null;
 
   const tone = visible.tone;
-  const danger = tone === "error" || tone.endsWith("removed");
+  const alert = tone === "error" || tone.endsWith("removed");
+  const variant =
+    tone === "error"
+      ? "error"
+      : tone.endsWith("removed")
+        ? "warning"
+        : "success";
   const icon: Icon =
     tone === "gear"
       ? "plus"
@@ -164,7 +170,6 @@ export default function ReceiptBanner() {
               : tone === "error"
                 ? "Something went wrong"
                 : "Saved successfully";
-  const bodyColor = danger ? "text-negative" : "text-positive";
   const dismiss = () => {
     setEventToast(null);
     setDismissedAt(params);
@@ -172,18 +177,20 @@ export default function ReceiptBanner() {
 
   return (
     <div
-      role={danger ? "alert" : "status"}
-      className="fixed top-4 right-4 z-50 flex w-[min(24rem,calc(100vw-2rem))] items-center gap-3 rounded-2xl border border-line bg-white p-4 shadow-[0_8px_28px_rgba(16,17,20,0.12)] sm:right-6"
+      role={alert ? "alert" : "status"}
+      className={`fixed top-4 right-4 z-50 flex w-[min(24rem,calc(100vw-2rem))] items-center gap-3 rounded-[22px] p-4 shadow-[0_10px_28px_rgba(15,23,42,0.08)] sm:right-6 ${TOAST_VARIANTS[variant].card}`}
     >
       <span
         aria-hidden="true"
-        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white ${danger ? "bg-negative" : "bg-positive"}`}
+        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-white/70 ${TOAST_VARIANTS[variant].icon}`}
       >
         <ToastIcon icon={icon} />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-sm leading-5 font-semibold text-ink">{title}</p>
-        <p className={`mt-1 text-[13px] leading-5 ${bodyColor}`}>
+        <p className="text-[15px] leading-5 font-bold tracking-[-0.01em] text-ink">
+          {title}
+        </p>
+        <p className="mt-0.5 text-[13px] leading-5 text-muted">
           {visible.message}
         </p>
       </div>
@@ -191,9 +198,9 @@ export default function ReceiptBanner() {
         type="button"
         onClick={dismiss}
         aria-label="Dismiss notification"
-        className="-m-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        className="-mr-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-muted transition-colors hover:bg-black/[0.06] hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
       >
-        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
           <path d="m7 7 10 10M17 7 7 17" />
         </svg>
       </button>
@@ -201,32 +208,47 @@ export default function ReceiptBanner() {
   );
 }
 
+const TOAST_VARIANTS = {
+  success: {
+    card: "bg-[#dff6e9]",
+    icon: "text-[#1fc75a]",
+  },
+  warning: {
+    card: "bg-[#fff3df]",
+    icon: "text-[#f5a623]",
+  },
+  error: {
+    card: "bg-[#fce9e6]",
+    icon: "text-[#f04438]",
+  },
+} as const;
+
 // Generic notification glyphs: check for success, ! for danger, plus/minus for
 // list changes, user +/- for crew. No literal hard-hat or cog metaphors.
 function ToastIcon({ icon }: { icon: Icon }) {
   switch (icon) {
     case "alert":
       return (
-        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
-          <path d="M12 6v7" />
-          <path d="M12 17.5h.01" />
+        <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+          <circle cx="12" cy="12" r="8.5" />
+          <path d="m6 6 12 12" />
         </svg>
       );
     case "plus":
       return (
-        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+        <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
           <path d="M12 5v14M5 12h14" />
         </svg>
       );
     case "minus":
       return (
-        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+        <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
           <path d="M5 12h14" />
         </svg>
       );
     case "user-plus":
       return (
-        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <circle cx="9" cy="8" r="3.5" />
           <path d="M3.5 20c.6-3.3 2.8-5 5.5-5s4.9 1.7 5.5 5" />
           <path d="M18 8v6M15 11h6" />
@@ -234,7 +256,7 @@ function ToastIcon({ icon }: { icon: Icon }) {
       );
     case "user-minus":
       return (
-        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <circle cx="9" cy="8" r="3.5" />
           <path d="M3.5 20c.6-3.3 2.8-5 5.5-5s4.9 1.7 5.5 5" />
           <path d="M15 11h6" />
@@ -242,7 +264,7 @@ function ToastIcon({ icon }: { icon: Icon }) {
       );
     case "trash":
       return (
-        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M3 6h18" />
           <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
           <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
@@ -251,8 +273,9 @@ function ToastIcon({ icon }: { icon: Icon }) {
     case "check":
     default:
       return (
-        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-          <path d="m5 12.5 4.5 4.5L19 7.5" />
+        <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="m2.5 12.5 4.5 4.5L16 7.5" />
+          <path d="m11 15.5 2 2L21.5 7.5" />
         </svg>
       );
   }

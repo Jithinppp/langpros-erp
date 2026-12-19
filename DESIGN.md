@@ -131,6 +131,15 @@ hover title carrying the project name and load dates. A clash is a coral-red
 `On JOB-…` pill; `Already in project` is a pastel blue info pill; `None free`
 is a pastel orange warning pill.
 
+Toasts (`components/receipt.tsx`): one floating pastel card, 22px corners, no
+border or gradient; a white/70 rounded 14px icon tile with a coloured outline
+glyph, bold ink title, muted message and a quiet X with a soft tinted hover.
+Success = `#DFF6E9` with `#1FC75A` glyph; warning/removal = `#FFF3DF` with
+`#F5A623`; error = `#FCE9E6` with `#F04438`. Glyphs are action-specific
+(double-check for saved, plus/user for additions, minus/trash/user-minus for
+removals, prohibition circle for errors); success and warning stay readable
+without colour alone.
+
 Pagination uses `components/pagination.tsx` (`Pagination`): soft lavender icon
 buttons for first / previous / next / last page around the `Page N of M` count.
 
