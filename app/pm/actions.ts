@@ -3,18 +3,23 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
-import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { getProfile } from "@/lib/auth";
 import { formatJobNumber } from "@/lib/jobs";
 import { isProjectColor, rotateColor } from "@/lib/colors";
-import { windowsOverlap, validateProjectDates } from "@/lib/schedule";
+import { holdWindow, windowsOverlap, validateProjectDates } from "@/lib/schedule";
+import {
+  claimBreakdown,
+  claimedQuantity,
+  mergeClaims,
+  projectFree,
+} from "@/lib/availability";
+import { loadClaimsForWindow } from "@/lib/queries/project-availability";
 import { kitFamily } from "@/lib/kits";
 import { companyDay, formatDate } from "@/lib/when";
 import { areaPath } from "@/lib/area.server";
 import { isPmLike } from "@/lib/roles";
 import { logServerError, friendlyDbError } from "@/lib/errors";
 import { subrentLimitError } from "@/lib/subrent";
-import { serializedPartialError } from "@/lib/serialized-grouping";
 import { text, dateTime, ValidationError } from "@/lib/validate";
 import {
   clientFormSchema,
@@ -572,45 +577,6 @@ type ClashingProject = {
 const active = (project: { status: ProjectStatus }) =>
   project.status !== "completed" && project.status !== "cancelled";
 
-// What other still-active projects with overlapping windows already
-// committed of one asset or model. Shared by add and edit.
-async function committedOnWindowFor(
-  supabase: Awaited<ReturnType<typeof createServerClient>>,
-  projectId: string,
-  loadIn: string | null,
-  loadOut: string | null,
-  column: "asset" | "model",
-  id: string,
-) {
-  const { data: rows } = await fetchAllRows<{
-    quantity: number;
-    projects: ClashingProject | null;
-  }>((from, to) => {
-    const query = supabase
-      .from("project_items")
-      .select("quantity, projects(id, job_id, status, load_in_date, load_out_date)")
-      .neq("project_id", projectId)
-      .eq("subrent", false);
-    return (column === "asset"
-      ? query.eq("asset_id", id)
-      : query.eq("model_id", id)
-    )
-      .order("id")
-      .range(from, to);
-  });
-  return rows.filter(
-    (row: { projects: ClashingProject | null; quantity: number }) =>
-      row.projects &&
-      active(row.projects) &&
-      windowsOverlap(
-        loadIn,
-        loadOut,
-        row.projects.load_in_date,
-        row.projects.load_out_date,
-      ),
-  );
-}
-
 // Anything currently checked out on this project: a scanned asset/unit, or a
 // confirmed count for a model. The plan must not change under gear that is
 // already physically out.
@@ -851,20 +817,22 @@ export async function addProjectLine(
 
   const { data: project } = await supabase
     .from("projects")
-    .select("id, status, load_in_date, load_out_date")
+    .select(
+      "id, status, load_in_date, load_out_date, event_start_date, event_end_date",
+    )
     .eq("id", projectId)
     .single();
   if (!project) return { error: "That project was not found." };
   if (!active(project)) {
     return { error: "That project is completed or cancelled." };
   }
+  const window = holdWindow(project);
 
   // "Add N of a serialized model": resolve free units and insert them as
-  // individual lines. Each unit keeps the same rules as a single add (status,
-  // clash, duplicates), but in one batch — recursing per unit meant ~250
-  // sequential round trips for 30 units. shortcut: resolve and insert are
-  // separate statements, so two PMs grabbing the last few units at once could
-  // both pass — the same known race as a single add, widened by N.
+  // individual lines. All or nothing — the group is only added when every
+  // requested unit is free. shortcut: resolve and insert are separate
+  // statements, so two PMs grabbing the last few units at once could both
+  // pass — the same known race as a single add, widened by N.
   if (serializedModelId) {
     // Cap the batch like addProjectLines: a group add never needs more than a
     // hundred, and an uncapped loop is a timeout at an auth boundary.
@@ -898,64 +866,24 @@ export async function addProjectLine(
       return { error: "No available units of that model." };
     }
 
-    // Clash check on the same overlapping-job rule as one serialized asset;
-    // a top-level serialized asset has no kit children, so its family is itself.
-    const eligible: typeof candidates = [];
-    let firstClash: string | null = null;
-    for (
-      let i = 0;
-      i < candidates.length && eligible.length < wanted;
-      i += 150
-    ) {
-      const slice = candidates.slice(i, i + 150);
-      const { data: clashRows } = await supabase
-        .from("project_items")
-        .select(
-          "asset_id, projects(job_id, status, load_in_date, load_out_date)",
-        )
-        .in(
-          "asset_id",
-          slice.map((asset) => asset.id),
-        )
-        .neq("project_id", projectId);
-      const clashHere = new Map<string, string>();
-      for (const row of (clashRows ?? []) as unknown as {
-        asset_id: string | null;
-        projects: (ClashingProject & { job_id: string }) | null;
-      }[]) {
-        if (
-          !row.asset_id ||
-          clashHere.has(row.asset_id) ||
-          !row.projects ||
-          !active(row.projects) ||
-          !windowsOverlap(
-            project.load_in_date,
-            project.load_out_date,
-            row.projects.load_in_date,
-            row.projects.load_out_date,
-          )
-        ) {
-          continue;
-        }
-        clashHere.set(
-          row.asset_id,
-          `Already on ${row.projects.job_id} (${formatDate(row.projects.load_in_date) ?? "?"} → ${formatDate(row.projects.load_out_date) ?? "?"}).`,
-        );
-      }
-      for (const asset of slice) {
-        if (eligible.length >= wanted) break;
-        const clash = clashHere.get(asset.id);
-        if (clash) {
-          firstClash ??= clash;
-          continue;
-        }
-        eligible.push(asset);
-      }
-    }
-
-    if (eligible.length === 0) {
+    // A top-level serialized asset has no kit children, so its family is
+    // itself: the unit is free unless another overlapping job holds it.
+    const claims = await loadClaimsForWindow(
+      window,
+      { assetIds: candidates.map((asset) => asset.id) },
+      projectId,
+    );
+    const eligible = candidates
+      .filter((asset) => !claims.byAsset.get(asset.id)?.length)
+      .slice(0, wanted);
+    if (eligible.length < wanted) {
+      const breakdown = claimBreakdown(
+        mergeClaims(
+          ...candidates.map((asset) => claims.byAsset.get(asset.id) ?? []),
+        ),
+      );
       return {
-        error: firstClash ?? "No available units of that model.",
+        error: `Only ${eligible.length} free on these dates${breakdown ? ` — ${breakdown}` : " — put the rest in the sub-rented section below"}.`,
       };
     }
 
@@ -973,22 +901,12 @@ export async function addProjectLine(
       return { error: friendlyDbError(error) ?? "Could not add that model." };
     }
 
-    const added = eligible.length;
     const firstTag = eligible[0].asset_tag;
-    const lastTag = eligible[added - 1].asset_tag;
-    const range =
-      firstTag && lastTag ? ` · ${firstTag} … ${lastTag}` : "";
-    const firstError =
-      added < wanted
-        ? (firstClash ??
-          (raw.length > candidates.length
-            ? "Some units are already on this project."
-            : null))
-        : null;
+    const lastTag = eligible[eligible.length - 1].asset_tag;
+    const range = firstTag && lastTag ? ` · ${firstTag} … ${lastTag}` : "";
     revalidatePath(`/pm/projects/${projectId}`);
     return {
-      receipt: `${added} gear item${added === 1 ? "" : "s"} added${range}`,
-      error: serializedPartialError(added, wanted, firstError),
+      receipt: `${eligible.length} gear item${eligible.length === 1 ? "" : "s"} added${range}`,
     };
   }
 
@@ -1013,21 +931,11 @@ export async function addProjectLine(
     if (dup) return { error: "This model already has an own line." };
   }
 
-  // What overlapping, still-active projects already committed of one asset
-  // or model — the shared base of the bulk and unit availability rules.
+  // What overlapping, still-active projects already hold of one asset or
+  // model — the same rule the gear page shows.
   // shortcut: the check and the insert are separate statements, so two PMs
   // saving the last item at the same instant can both pass. Upgrade to a
   // security-definer RPC with a per-asset advisory lock if that ever happens.
-  const committedOnWindow = (column: "asset" | "model", id: string) =>
-    committedOnWindowFor(
-      supabase,
-      projectId,
-      project.load_in_date,
-      project.load_out_date,
-      column,
-      id,
-    );
-
   let addedAssetLabel: string | null = null;
   if (assetId && !subrent) {
     const { data: asset } = await supabase
@@ -1056,36 +964,32 @@ export async function addProjectLine(
       // The clash check sees through the whole kit tree both ways: booking a
       // kit checks every nested child, and booking a child checks every
       // ancestor kit, however deep the nesting goes.
-      const clashIds = await loadKitFamily(supabase, asset.id);
-
-      const { data: clashes } = await supabase
-        .from("project_items")
-        .select("projects(id, job_id, status, load_in_date, load_out_date)")
-        .in("asset_id", [...clashIds])
-        .neq("project_id", projectId);
-      const hit = (clashes ?? []).find(
-        (row: { projects: ClashingProject | null }) =>
-          row.projects &&
-          active(row.projects) &&
-          windowsOverlap(
-            project.load_in_date,
-            project.load_out_date,
-            row.projects.load_in_date,
-            row.projects.load_out_date,
-          ),
+      const familyIds = await loadKitFamily(supabase, asset.id);
+      const claims = await loadClaimsForWindow(
+        window,
+        { assetIds: [...familyIds] },
+        projectId,
       );
-      if (hit?.projects) {
+      const claim = [...claims.byAsset.values()].flat()[0];
+      if (claim) {
         return {
-          error: `Already on ${hit.projects.job_id} (${formatDate(hit.projects.load_in_date) ?? "?"} → ${formatDate(hit.projects.load_out_date) ?? "?"}).`,
+          error: `Already on ${claim.jobId} (${formatDate(claim.loadIn) ?? "?"} → ${formatDate(claim.loadOut) ?? "?"}).`,
         };
       }
     } else {
-      // Bulk: own quantity minus what overlapping jobs already took.
-      const rows = await committedOnWindow("asset", assetId);
-      const committed = rows.reduce((sum, row) => sum + row.quantity, 0);
-      if ((asset.quantity ?? 0) - committed < quantity) {
+      // Bulk: stock minus what overlapping jobs already took.
+      const claims = await loadClaimsForWindow(
+        window,
+        { assetIds: [assetId] },
+        projectId,
+      );
+      const list = claims.byAsset.get(assetId) ?? [];
+      const total = asset.status === "available" ? (asset.quantity ?? 0) : 0;
+      const free = projectFree(total, claimedQuantity(list));
+      const breakdown = claimBreakdown(list);
+      if (free < quantity) {
         return {
-          error: `Only ${Math.max(0, (asset.quantity ?? 0) - committed)} in stock on these dates — put the rest in the sub-rented section below.`,
+          error: `Only ${free} in stock on these dates${breakdown ? ` — ${breakdown}` : ""} — put the rest in the sub-rented section below.`,
         };
       }
     }
@@ -1101,11 +1005,17 @@ export async function addProjectLine(
       .eq("model_id", modelId)
       .in("status", ["available", "checked_out"])
       .is("deleted_at", null);
-    const rows = await committedOnWindow("model", modelId);
-    const committed = rows.reduce((sum, row) => sum + row.quantity, 0);
-    if ((own ?? 0) - committed < quantity) {
+    const claims = await loadClaimsForWindow(
+      window,
+      { modelIds: [modelId] },
+      projectId,
+    );
+    const list = claims.byModel.get(modelId) ?? [];
+    const free = projectFree(own ?? 0, claimedQuantity(list));
+    const breakdown = claimBreakdown(list);
+    if (free < quantity) {
       return {
-        error: `Only ${Math.max(0, (own ?? 0) - committed)} free on these dates — put the rest in the sub-rented section below.`,
+        error: `Only ${free} free on these dates${breakdown ? ` — ${breakdown}` : ""} — put the rest in the sub-rented section below.`,
       };
     }
   }
@@ -1199,8 +1109,6 @@ export async function addProjectLines(
       fd.set("serialized_model_id", String(item.serialized_model_id));
     else continue;
     const result = await addProjectLine(undefined, fd);
-    // A serialized group can add some units and still report a partial error;
-    // its receipt means units did land, so count it as added, not failed.
     if (result?.receipt) added++;
     if (result?.error) firstError ??= result.error;
   }
@@ -1254,12 +1162,15 @@ export async function updateProjectLine(
 
   const { data: project } = await supabase
     .from("projects")
-    .select("id, status, load_in_date, load_out_date")
+    .select(
+      "id, status, load_in_date, load_out_date, event_start_date, event_end_date",
+    )
     .eq("id", projectId)
     .single();
   if (!project || !active(project)) {
     return { error: "That project is completed or cancelled." };
   }
+  const window = holdWindow(project);
 
   if (
     quantity !== line.quantity &&
@@ -1297,7 +1208,7 @@ export async function updateProjectLine(
   if (line.asset_id && !line.subrent) {
     const { data: asset } = await supabase
       .from("assets")
-      .select("kind, quantity")
+      .select("kind, quantity, status")
       .eq("id", line.asset_id)
       .single();
     if (!asset) return { error: "That asset was not found." };
@@ -1307,20 +1218,23 @@ export async function updateProjectLine(
         return { field: "quantity", error: "Kits and individual items are one line each." };
       }
     } else if (quantity !== line.quantity) {
-      const rows = await committedOnWindowFor(
-        supabase,
-        projectId,
-        project.load_in_date,
-        project.load_out_date,
-        "asset",
-        line.asset_id,
-      );
-      // Only other projects count: this line's own quantity is the ask.
-      const others = rows.reduce((sum, row) => sum + row.quantity, 0);
-      if ((asset.quantity ?? 0) - others < quantity) {
+      // The ask replaces this line's quantity, so only other jobs' claims
+      // count against it.
+      const claimsList =
+        (
+          await loadClaimsForWindow(
+            window,
+            { assetIds: [line.asset_id] },
+            projectId,
+          )
+        ).byAsset.get(line.asset_id) ?? [];
+      const total = asset.status === "available" ? (asset.quantity ?? 0) : 0;
+      const free = projectFree(total, claimedQuantity(claimsList));
+      const breakdown = claimBreakdown(claimsList);
+      if (free < quantity) {
         return {
           field: "quantity",
-          error: `Only ${Math.max(0, (asset.quantity ?? 0) - others)} in stock on these dates — put the rest in sub-rent.`,
+          error: `Only ${free} in stock on these dates${breakdown ? ` — ${breakdown}` : ""} — put the rest in sub-rent.`,
         };
       }
     }
@@ -1333,19 +1247,18 @@ export async function updateProjectLine(
       .eq("model_id", line.model_id)
       .in("status", ["available", "checked_out"])
       .is("deleted_at", null);
-    const rows = await committedOnWindowFor(
-      supabase,
+    const claims = await loadClaimsForWindow(
+      window,
+      { modelIds: [line.model_id] },
       projectId,
-      project.load_in_date,
-      project.load_out_date,
-      "model",
-      line.model_id,
     );
-    const others = rows.reduce((sum, row) => sum + row.quantity, 0);
-    if ((own ?? 0) - others - quantity < 0) {
+    const list = claims.byModel.get(line.model_id) ?? [];
+    const free = projectFree(own ?? 0, claimedQuantity(list));
+    const breakdown = claimBreakdown(list);
+    if (free < quantity) {
       return {
         field: "quantity",
-        error: `Only ${Math.max(0, (own ?? 0) - others)} free on these dates — put the rest in sub-rent.`,
+        error: `Only ${free} free on these dates${breakdown ? ` — ${breakdown}` : ""} — put the rest in sub-rent.`,
       };
     }
   }
