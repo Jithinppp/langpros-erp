@@ -65,7 +65,7 @@ export default async function AvailabilityView({
           </p>
         </div>
       ) : (
-        <div className="card overflow-x-auto p-0">
+        <div className="card">
           <Table className="w-full min-w-[760px] text-sm">
             <TableHeader>
               <TableRow className="text-left">

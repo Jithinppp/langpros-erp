@@ -339,8 +339,8 @@ export default async function AssetsPage({
         }
       />
 
-      <section className="card-flush">
-        <div className="p-5 sm:p-6">
+      <section className="card">
+        <div className="mb-3">
           <AssetFilterBar
             key={assetFiltersHref(filter)}
             initial={filter}
@@ -410,7 +410,7 @@ export default async function AssetsPage({
             page={currentPage}
             pages={pages}
             href={pageHref}
-            className="flex items-center justify-between gap-3 px-5 py-3 sm:px-6"
+            className="mt-3 flex items-center justify-between gap-3"
           />
         )}
       </section>

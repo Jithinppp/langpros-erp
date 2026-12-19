@@ -57,8 +57,8 @@ export default async function TechUnitsPage({
         </p>
       </div>
 
-      <section className="card-flush">
-        <div className="flex flex-wrap items-center justify-end gap-2 p-5 sm:p-6">
+      <section className="card">
+        <div className="mb-3 flex flex-wrap items-center justify-end gap-2">
           <Link href="/tech/cases" className="btn-ghost">
             Flight cases
           </Link>
@@ -77,7 +77,7 @@ export default async function TechUnitsPage({
             hint="Try a different search or clear the filters."
           />
         ) : (
-          <div className="overflow-x-auto">
+          <div>
             <Table className="w-full min-w-[560px] text-sm">
               <TableHeader>
                 <TableRow>

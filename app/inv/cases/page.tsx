@@ -10,6 +10,7 @@ import { deleteCase } from "./actions";
 import type { UnitCase } from "@/lib/types";
 import { TrashIcon, PlusIcon } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 
 const TRASH = (
   <TrashIcon />
@@ -66,7 +67,7 @@ export default async function CasesPage() {
         </p>
       </div>
 
-      <div>
+      <div className="flex justify-end">
         <AddModal
           title="Add flight case"
           trigger={<span className="btn-primary"><PlusIcon /> Add case</span>}
@@ -83,61 +84,64 @@ export default async function CasesPage() {
           </p>
         </div>
       ) : (
-        <section className="card overflow-x-auto p-0">
-          <div className="min-w-[640px]">
-            <div className="grid grid-cols-[1fr_5rem_3rem] items-center text-sm">
-              <span className="px-4 py-2 font-medium text-muted">Case</span>
-              <span className="px-4 py-2 text-right font-medium text-muted">Units</span>
-              <span className="px-4 py-2 text-right font-medium text-muted"></span>
-            </div>
-            {cases.map((unitCase) => {
-              const count = countByCase.get(unitCase.id) ?? 0;
-              return (
-                <div
-                  key={unitCase.id}
-                  className="grid grid-cols-[1fr_5rem_3rem] items-center border-t border-line"
-                >
-                  <Link
-                    href={areaLink(`/inv/cases/${unitCase.id}`)}
-                    className="flex items-center gap-3 px-4 py-2 transition-colors hover:bg-row-hover"
-                  >
-                    <Badge variant="secondary" className="badge bg-page font-mono text-muted">
-                      {unitCase.code}
-                    </Badge>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-ink">
+        <section className="card">
+          <Table className="w-full min-w-[640px] text-sm">
+            <TableHeader>
+              <TableRow>
+                <TableHead className="th">Case</TableHead>
+                <TableHead className="th">Location</TableHead>
+                <TableHead className="th">Units</TableHead>
+                <TableHead className="th">
+                  <span className="sr-only">Actions</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="row-divide">
+              {cases.map((unitCase) => {
+                const count = countByCase.get(unitCase.id) ?? 0;
+                const locationName =
+                  locations.find((l) => l.id === unitCase.location_id)?.name ??
+                  null;
+                return (
+                  <TableRow key={unitCase.id}>
+                    <TableCell className="td">
+                      <Link
+                        href={areaLink(`/inv/cases/${unitCase.id}`)}
+                        className="inline-flex items-center gap-2 font-medium text-ink"
+                      >
+                        <Badge variant="secondary" className="badge bg-page font-mono text-muted">
+                          {unitCase.code}
+                        </Badge>
                         {unitCase.name}
-                      </p>
+                      </Link>
                       {unitCase.notes && (
-                        <p className="truncate text-xs text-muted">
+                        <span className="mt-0.5 block text-xs text-muted">
                           {unitCase.notes}
-                        </p>
+                        </span>
                       )}
-                      {unitCase.location_id && (
-                        <p className="truncate text-xs text-muted">
-                          {locations.find((l) => l.id === unitCase.location_id)?.name}
-                        </p>
-                      )}
-                    </div>
-                  </Link>
-                  <p className="px-4 py-2 text-right text-sm font-medium text-muted">
-                    {count.toLocaleString()}
-                  </p>
-                  <div className="flex items-center justify-end px-4 py-2">
-                    <ConfirmAction
-                      action={deleteCase}
-                      hidden={{ id: unitCase.id }}
-                      trigger={TRASH}
-                      triggerClassName="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-negative-soft hover:text-negative"
-                      triggerLabel={`Delete ${unitCase.name}`}
-                      title={`Delete ${unitCase.name}?`}
-                      description={`Removes the case (${unitCase.code}). The ${count} unit${count === 1 ? "" : "s"} inside are released back to the pool — gear is never deleted.`}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                    </TableCell>
+                    <TableCell className="td text-muted">
+                      {locationName ?? "—"}
+                    </TableCell>
+                    <TableCell className="td">
+                      {count.toLocaleString()}
+                    </TableCell>
+                    <TableCell className="td text-right">
+                      <ConfirmAction
+                        action={deleteCase}
+                        hidden={{ id: unitCase.id }}
+                        trigger={TRASH}
+                        triggerClassName="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-negative-soft hover:text-negative"
+                        triggerLabel={`Delete ${unitCase.name}`}
+                        title={`Delete ${unitCase.name}?`}
+                        description={`Removes the case (${unitCase.code}). The ${count} unit${count === 1 ? "" : "s"} inside are released back to the pool — gear is never deleted.`}
+                      />
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
         </section>
       )}
     </div>

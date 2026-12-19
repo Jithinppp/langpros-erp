@@ -105,7 +105,7 @@ export default async function PurchasePage({
       )}
 
       {units.length > 0 && (
-        <section className="card-flush overflow-x-auto">
+        <section className="card">
           <Table className="w-full min-w-[760px] text-sm">
             <TableHeader className="border-b border-line">
               <TableRow>
@@ -146,7 +146,7 @@ export default async function PurchasePage({
       )}
 
       {assets.length > 0 && (
-        <section className="card-flush overflow-x-auto">
+        <section className="card">
           <Table className="w-full min-w-[760px] text-sm">
             <TableHeader className="border-b border-line">
               <TableRow>

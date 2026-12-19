@@ -64,7 +64,7 @@ export default async function PurchasesPage({
       ) : rows.length === 0 ? (
         <p className="card muted">No purchases recorded yet.</p>
       ) : (
-        <section className="card-flush overflow-x-auto">
+        <section className="card">
           <Table className="w-full min-w-[760px] text-sm">
             <TableHeader className="border-b border-line">
               <TableRow>

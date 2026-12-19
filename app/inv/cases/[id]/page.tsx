@@ -13,6 +13,7 @@ import { TrashIcon } from "@/components/icons";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 
 type CaseRow = {
   id: string;
@@ -245,36 +246,54 @@ export default async function CaseDetailPage({
         {members.length === 0 ? (
           <p className="muted">No units assigned to this case yet.</p>
         ) : (
-          <ul className="row-divide">
-            {members.map((unit) => (
-              <li
-                key={unit.id}
-                className="flex items-center justify-between gap-3 py-2.5"
-              >
-                <div className="min-w-0">
-                  <Link
-                    href={areaLink(`/inv/devices/${unit.id}`)}
-                    className="font-mono text-[13px] font-medium text-brand"
-                  >
-                    {unit.code}
-                  </Link>
-                  <span className="ml-2 text-sm text-ink">
+          <Table className="w-full min-w-[480px] text-sm">
+            <TableHeader>
+              <TableRow>
+                <TableHead className="th">Code</TableHead>
+                <TableHead className="th">Model</TableHead>
+                <TableHead className="th">Status</TableHead>
+                <TableHead className="th text-right">
+                  <span className="sr-only">Actions</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="row-divide">
+              {members.map((unit) => (
+                <TableRow key={unit.id}>
+                  <TableCell className="td">
+                    <Link
+                      href={areaLink(`/inv/devices/${unit.id}`)}
+                      className="font-mono text-[13px] font-medium text-brand hover:underline"
+                    >
+                      {unit.code}
+                    </Link>
+                  </TableCell>
+                  <TableCell className="td font-medium text-ink">
                     {[unit.models?.make, unit.models?.name]
                       .filter(Boolean)
-                      .join(" ")}
-                  </span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <StatusBadge status={unit.status} />
-                  <form action={setUnitCase}>
-                    <input type="hidden" name="case_id" value="" />
-                    <input type="hidden" name="unit_code" value={unit.code} />
-                    <Button variant="secondary" size="sm" className="btn-small">Remove</Button>
-                  </form>
-                </div>
-              </li>
-            ))}
-          </ul>
+                      .join(" ") || "—"}
+                  </TableCell>
+                  <TableCell className="td">
+                    <StatusBadge status={unit.status} />
+                  </TableCell>
+                  <TableCell className="td text-right">
+                    <form action={setUnitCase}>
+                      <input type="hidden" name="case_id" value="" />
+                      <input type="hidden" name="unit_code" value={unit.code} />
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        className="btn-small"
+                        aria-label={`Remove ${unit.code} from case`}
+                      >
+                        Remove
+                      </Button>
+                    </form>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         )}
       </section>
 

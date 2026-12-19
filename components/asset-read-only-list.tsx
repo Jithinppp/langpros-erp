@@ -149,8 +149,8 @@ export default async function AssetReadOnlyList({
         </p>
       </div>
 
-      <section className="card-flush">
-        <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+      <section className="card">
+        <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap gap-1.5">
             {KINDS.map((option) => (
               <Link

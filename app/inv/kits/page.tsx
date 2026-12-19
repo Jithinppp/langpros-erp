@@ -63,8 +63,8 @@ export default async function KitsPage() {
         </Link>
       </div>
 
-      <section className="card-flush">
-        <div className="overflow-x-auto">
+      <section className="card">
+        <div>
           <Table className="w-full min-w-[560px] text-sm">
             <TableHeader className="border-b border-line">
               <TableRow>

@@ -7,11 +7,10 @@ import StatusBadge from "@/components/status-badge";
 import ConfirmAction from "@/components/confirm-action";
 import { deleteDevices } from "./actions";
 import type { AssetStatus } from "@/lib/types";
-import { TrashIcon, PlusIcon } from "@/components/icons";
+import { TrashIcon, PlusIcon, EyeIcon } from "@/components/icons";
 import Pagination from "@/components/pagination";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
 type ModelOption = {
@@ -277,7 +276,7 @@ export default async function DevicesPage({
               </p>
             </div>
           ) : (
-            <div className="card overflow-x-auto p-0">
+            <div className="card">
               <Table className="w-full min-w-[720px] text-sm">
                 <TableHeader>
                   <TableRow className="text-left">
@@ -337,38 +336,47 @@ export default async function DevicesPage({
           </p>
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {stocked.map(({ option, count }) => (
-            <Link
-              key={option.id}
-              href={areaLink(`/inv/devices?model=${option.id}`)}
-              className="card group transition-colors hover:border-brand"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-ink">
+        <section className="card">
+          <Table className="w-full min-w-[560px] text-sm">
+            <TableHeader>
+              <TableRow>
+                <TableHead className="th">Model</TableHead>
+                <TableHead className="th">Category</TableHead>
+                <TableHead className="th text-right">Units</TableHead>
+                <TableHead className="th">
+                  <span className="sr-only">Actions</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="row-divide">
+              {stocked.map(({ option, count }) => (
+                <TableRow key={option.id}>
+                  <TableCell className="td font-medium text-ink">
                     {modelLabel(option)}
-                  </p>
-                  <p className="mt-0.5 truncate text-xs text-muted">
+                  </TableCell>
+                  <TableCell className="td text-muted">
                     {option.categories?.name ?? "No category"}
                     {option.categories?.code
                       ? ` · ${option.categories.code}`
                       : ""}
-                  </p>
-                </div>
-                <Badge variant="secondary" className="badge bg-page font-mono text-muted group-hover:text-brand">
-                  {option.categories?.code ?? "—"}
-                </Badge>
-              </div>
-              <p className="mt-4 text-2xl font-semibold tracking-[-0.02em] text-ink">
-                {count.toLocaleString()}
-                <span className="ml-1.5 text-[13px] font-normal text-muted">
-                  {count === 1 ? "unit" : "units"}
-                </span>
-              </p>
-            </Link>
-          ))}
-        </div>
+                  </TableCell>
+                  <TableCell className="td text-right">
+                    {count.toLocaleString()}
+                  </TableCell>
+                  <TableCell className="td text-right">
+                    <Link
+                      href={areaLink(`/inv/devices?model=${option.id}`)}
+                      aria-label={`Open units for ${modelLabel(option)}`}
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-soft hover:text-brand"
+                    >
+                      <EyeIcon />
+                    </Link>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </section>
       )}
     </div>
   );

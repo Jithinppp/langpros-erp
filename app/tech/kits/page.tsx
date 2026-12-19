@@ -66,8 +66,8 @@ export default async function TechKitsPage() {
           <p className="muted">No kits yet.</p>
         </div>
       ) : (
-        <section className="card-flush">
-          <div className="overflow-x-auto">
+        <section className="card">
+          <div>
             <Table className="w-full min-w-[520px] text-sm">
               <TableHeader>
                 <TableRow>

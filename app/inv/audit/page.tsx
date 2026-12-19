@@ -79,8 +79,8 @@ export default async function AuditPage({
         ))}
       </div>
 
-      <section className="card-flush">
-        <div className="overflow-x-auto">
+      <section className="card">
+        <div>
           <Table className="w-full min-w-[680px] text-sm">
             <TableHeader className="border-b border-line">
               <TableRow>
