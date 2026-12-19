@@ -64,7 +64,6 @@ function AssetCells({
       </TableCell>
       <TableCell className="td capitalize">{row.kind}</TableCell>
       <TableCell className="td">{row.serialOrQty}</TableCell>
-      <TableCell className="td">{row.model ?? "—"}</TableCell>
       <TableCell className="td">{row.location ?? "—"}</TableCell>
       <TableCell className="td">
         <StatusBadge status={row.status} />
@@ -126,7 +125,6 @@ export default function AssetTableRows({ items }: { items: AssetListItem[] }) {
               </TableCell>
               <TableCell className="td capitalize">serialized</TableCell>
               <TableCell className="td">×{group.rows.length}</TableCell>
-              <TableCell className="td">{group.label}</TableCell>
               <TableCell className="td">{uniqueLocations(group.rows) ?? "—"}</TableCell>
               <TableCell className="td">
                 <div className="flex flex-wrap items-center gap-1.5">

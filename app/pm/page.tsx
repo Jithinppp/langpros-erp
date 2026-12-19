@@ -7,7 +7,7 @@ import { isPmLike } from "@/lib/roles";
 import { formatWhen } from "@/lib/when";
 import type { ProjectStatus } from "@/lib/types";
 import { STATUS_FALLBACK, STATUS_STYLES } from "@/lib/project-status";
-import { PlusIcon } from "@/components/icons";
+import { EyeIcon, PlusIcon } from "@/components/icons";
 import AreaLink from "@/components/area-link";
 import Pagination from "@/components/pagination";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
@@ -140,6 +140,9 @@ export default async function ProjectsPage({
                 <TableHead className="th">Load out</TableHead>
                 <TableHead className="th">PM</TableHead>
                 <TableHead className="th">Status</TableHead>
+                <TableHead className="th">
+                  <span className="sr-only">Actions</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody className="row-divide">
@@ -148,7 +151,7 @@ export default async function ProjectsPage({
                   <TableCell className="td">
                     <AreaLink
                       href={`/pm/projects/${row.id}`}
-                      className="flex items-center gap-1.5 font-mono text-[13px] font-medium text-brand"
+                      className="flex items-center gap-1.5 font-mono text-[13px] font-medium text-ink hover:text-brand"
                     >
                       <span
                         style={{
@@ -176,6 +179,15 @@ export default async function ProjectsPage({
                       />
                       {row.status.replace("_", " ")}
                     </Badge>
+                  </TableCell>
+                  <TableCell className="td text-right">
+                    <AreaLink
+                      href={`/pm/projects/${row.id}`}
+                      aria-label={`Open ${row.event_name ?? row.job_id}`}
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-soft hover:text-brand"
+                    >
+                      <EyeIcon />
+                    </AreaLink>
                   </TableCell>
                 </TableRow>
               ))}

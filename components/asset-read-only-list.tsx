@@ -183,14 +183,13 @@ export default async function AssetReadOnlyList({
           />
         ) : (
           <div className="overflow-x-auto">
-            <Table className="w-full min-w-[820px] text-sm">
+            <Table className="w-full min-w-[720px] text-sm">
               <TableHeader>
                 <TableRow>
                   <TableHead className="th">Tag</TableHead>
                   <TableHead className="th">Name</TableHead>
                   <TableHead className="th">Kind</TableHead>
                   <TableHead className="th">Serial / Qty</TableHead>
-                  <TableHead className="th">Model</TableHead>
                   <TableHead className="th">Location</TableHead>
                   <TableHead className="th">Status</TableHead>
                 </TableRow>
