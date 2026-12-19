@@ -5,9 +5,10 @@ import { createServerClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { exactLike } from "@/lib/validate";
 import { matchesExact } from "@/lib/asset-search";
-import StatusBadge from "@/components/status-badge";
 import AssetCsv from "@/components/asset-csv";
+import AssetTableRows from "@/components/asset-table";
 import AssetFilterBar from "@/components/asset-filter-bar";
+import { toAssetListItems, type AssetListNote, type AssetListRow } from "@/lib/asset-grouping";
 import { assetFiltersHref, type AssetFilters } from "@/lib/asset-filters";
 import { locationFilter } from "@/lib/locations";
 import { categoryScope } from "@/lib/categories";
@@ -30,7 +31,7 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@
 export const maxDuration = 300;
 
 type AssetRow = Asset & {
-  models: { name: string | null } | null;
+  models: { name: string | null; make: string | null } | null;
   locations: { name: string | null } | null;
   parent: { name: string | null; asset_tag: string | null } | null;
 };
@@ -41,7 +42,7 @@ type KitChild = Pick<
 >;
 
 const SELECT =
-  "*, models(name), locations(name), parent:assets!parent_kit_id(name, asset_tag)";
+  "*, models(name, make), locations(name), parent:assets!parent_kit_id(name, asset_tag)";
 
 function contentsLabel(kids: KitChild[]): string {
   if (kids.length === 0) return "Empty kit";
@@ -180,11 +181,10 @@ export default async function AssetsPage({
   }
   if (model) query = query.eq("model_id", model);
 
-  // One page of rows. The low-stock filter compares two columns, which
-  // PostgREST cannot express, so that view keeps the full scan.
+  // Fetch the filtered rows before grouping: serialized units of one model
+  // can sit on different database pages and must fold into one display row.
   const PAGE = 50;
   let rows: AssetRow[];
-  let total: number | null = null;
 
   if (cleanQ && exact) {
     // shortcut: whole-token matching runs in JS over the filtered rows
@@ -203,10 +203,7 @@ export default async function AssetsPage({
         matchesExact(asset.serial_number ?? "", cleanQ) ||
         (asset.model_id != null && exactModelIds.includes(asset.model_id)),
     );
-    const visible = low ? matched.filter(isLowStock) : matched;
-    const from = (pageNumber - 1) * PAGE;
-    rows = visible.slice(from, from + PAGE);
-    total = visible.length;
+    rows = low ? matched.filter(isLowStock) : matched;
   } else {
     if (cleanQ) {
       // Model names are matched via their ids; PostgREST won't filter parents on a
@@ -230,22 +227,11 @@ export default async function AssetsPage({
       query = query.is("parent_kit_id", null);
     }
 
-    if (low) {
-      const { data } = await fetchAllRows<AssetRow>((from, to) =>
-        query.range(from, to),
-      );
-      rows = data.filter(isLowStock);
-      total = rows.length;
-    } else {
-      const from = (pageNumber - 1) * PAGE;
-      const { data, count } = await query.range(from, from + PAGE);
-      const pageRows = (data ?? []) as unknown as AssetRow[];
-      rows = pageRows.slice(0, PAGE);
-      total = count ?? rows.length;
-    }
+    const { data } = await fetchAllRows<AssetRow>((from, to) =>
+      query.range(from, to),
+    );
+    rows = low ? data.filter(isLowStock) : data;
   }
-
-  const pages = Math.max(1, Math.ceil((total ?? rows.length) / PAGE));
 
   // A hit inside a kit is shown as its kit, not as a loose item.
   const matchedIn = new Map<string, string>();
@@ -292,6 +278,46 @@ export default async function AssetsPage({
     contents.set(child.parent_kit_id, list);
   }
 
+  const toRow = (asset: AssetRow): AssetListRow => {
+    const notes: AssetListNote[] = [];
+    if (asset.kind === "kit") {
+      notes.push({ text: contentsLabel(contents.get(asset.id) ?? []) });
+    }
+    if (asset.parent) {
+      notes.push({
+        text: `In ${asset.parent.name ?? asset.parent.asset_tag}`,
+      });
+    }
+    if (matchedIn.has(asset.id)) {
+      notes.push({
+        text: `Matched ${matchedIn.get(asset.id)}`,
+        accent: true,
+      });
+    }
+    return {
+      id: asset.id,
+      tag: asset.asset_tag,
+      name: asset.name,
+      kind: asset.kind,
+      serialOrQty:
+        asset.kind === "bulk"
+          ? String(asset.quantity)
+          : (asset.serial_number ?? "—"),
+      model: asset.models?.name ?? null,
+      location: asset.locations?.name ?? null,
+      status: asset.status,
+      href: areaLink(`/inv/assets/${asset.id}`),
+      notes,
+    };
+  };
+  const allItems = toAssetListItems(rows, toRow);
+  const pages = Math.max(1, Math.ceil(allItems.length / PAGE));
+  const currentPage = Math.min(Math.max(pageNumber, 1), pages);
+  const visibleItems = low
+    ? allItems
+    : allItems.slice((currentPage - 1) * PAGE, currentPage * PAGE);
+  const total = rows.length;
+
   return (
     <div className="space-y-6">
       <div>
@@ -321,7 +347,7 @@ export default async function AssetsPage({
             locations={locations.options}
             categories={categories}
             models={models}
-            resultCount={total ?? rows.length}
+            resultCount={total}
           />
         </div>
 
@@ -339,50 +365,8 @@ export default async function AssetsPage({
               </TableRow>
             </TableHeader>
             <TableBody className="row-divide">
-              {rows.map((asset) => (
-                <TableRow
-                  key={asset.id}
-                  className="relative transition-colors hover:bg-row-hover"
-                >
-                  <TableCell className="td font-mono text-xs text-muted">
-                    <Link
-                      href={areaLink(`/inv/assets/${asset.id}`)}
-                      aria-label={`Open ${asset.name ?? asset.asset_tag ?? "asset"}`}
-                      className="absolute inset-0 rounded-sm focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none focus-visible:ring-inset"
-                    />
-                    {asset.asset_tag ?? "—"}
-                  </TableCell>
-                  <TableCell className="td font-medium text-ink">
-                    {asset.name ?? "—"}
-                    {asset.kind === "kit" ? (
-                      <span className="mt-0.5 block max-w-[34ch] truncate text-[11px] font-normal text-muted">
-                        {contentsLabel(contents.get(asset.id) ?? [])}
-                      </span>
-                    ) : asset.parent ? (
-                      <span className="mt-0.5 block text-[11px] font-normal text-muted">
-                        In {asset.parent.name ?? asset.parent.asset_tag}
-                      </span>
-                    ) : null}
-                    {matchedIn.has(asset.id) && (
-                      <span className="mt-0.5 block text-[11px] font-normal text-brand">
-                        Matched {matchedIn.get(asset.id)}
-                      </span>
-                    )}
-                  </TableCell>
-                  <TableCell className="td capitalize">{asset.kind}</TableCell>
-                  <TableCell className="td">
-                    {asset.kind === "bulk"
-                      ? asset.quantity
-                      : (asset.serial_number ?? "—")}
-                  </TableCell>
-                  <TableCell className="td">{asset.models?.name ?? "—"}</TableCell>
-                  <TableCell className="td">{asset.locations?.name ?? "—"}</TableCell>
-                  <TableCell className="td">
-                    <StatusBadge status={asset.status} />
-                  </TableCell>
-                </TableRow>
-              ))}
-              {rows.length === 0 && (
+              <AssetTableRows items={visibleItems} />
+              {visibleItems.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={7} className="p-0">
                     <EmptyState
@@ -423,10 +407,10 @@ export default async function AssetsPage({
 
         {!low && (
           <Pagination
-            page={pageNumber}
+            page={currentPage}
             pages={pages}
             href={pageHref}
-            className="flex items-center justify-between gap-3 border-t border-line px-5 py-3 sm:px-6"
+            className="flex items-center justify-between gap-3 px-5 py-3 sm:px-6"
           />
         )}
       </section>

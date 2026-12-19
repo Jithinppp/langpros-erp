@@ -304,9 +304,7 @@ export default function GearAddTable({
               </TableHead>
               <TableHead className="th">Model</TableHead>
               <TableHead className="th">Make</TableHead>
-              <TableHead className="th">Dimensions</TableHead>
               <TableHead className="th">Hire rate / day</TableHead>
-              <TableHead className="th">Replacement cost</TableHead>
               <TableHead className="th min-w-[13rem]">Availability</TableHead>
               <TableHead className="th min-w-[10rem]">
                 <span className="sr-only">Actions</span>
@@ -335,14 +333,8 @@ export default function GearAddTable({
                   )}
                 </TableCell>
                 <TableCell className="td">{row.make ?? "—"}</TableCell>
-                <TableCell className="td">{row.dimensions ?? "—"}</TableCell>
                 <TableCell className="td">
                   {row.day_rate != null ? formatMoney(row.day_rate) : "—"}
-                </TableCell>
-                <TableCell className="td">
-                  {row.replacement_cost != null
-                    ? formatMoney(row.replacement_cost)
-                    : "—"}
                 </TableCell>
                 <TableCell className="td min-w-[13rem]">
                   {row.free != null ? (

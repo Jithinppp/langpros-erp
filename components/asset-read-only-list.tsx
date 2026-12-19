@@ -3,13 +3,14 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { exactLike } from "@/lib/validate";
-import StatusBadge from "@/components/status-badge";
+import AssetTableRows from "@/components/asset-table";
 import SearchBox from "@/components/search-box";
 import type { Asset, AssetKind } from "@/lib/types";
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
+import { toAssetListItems, type AssetListNote, type AssetListRow } from "@/lib/asset-grouping";
+import { Table, TableHeader, TableBody, TableRow, TableHead } from "@/components/ui/table";
 
 type AssetRow = Asset & {
-  models: { name: string | null } | null;
+  models: { name: string | null; make: string | null } | null;
   locations: { name: string | null } | null;
   parent: { name: string | null; asset_tag: string | null } | null;
 };
@@ -17,7 +18,7 @@ type AssetRow = Asset & {
 type KitChild = Pick<Asset, "id" | "parent_kit_id" | "asset_tag" | "name" | "kind">;
 
 const SELECT =
-  "*, models(name), locations(name), parent:assets!parent_kit_id(name, asset_tag)";
+  "*, models(name, make), locations(name), parent:assets!parent_kit_id(name, asset_tag)";
 
 function contentsLabel(kids: KitChild[]): string {
   if (kids.length === 0) return "Empty kit";
@@ -109,6 +110,34 @@ export default async function AssetReadOnlyList({
     contents.set(child.parent_kit_id, list);
   }
 
+  const toRow = (asset: AssetRow): AssetListRow => {
+    const notes: AssetListNote[] = [];
+    if (asset.kind === "kit") {
+      notes.push({ text: contentsLabel(contents.get(asset.id) ?? []) });
+    }
+    if (asset.parent) {
+      notes.push({
+        text: `In ${asset.parent.name ?? asset.parent.asset_tag}`,
+      });
+    }
+    return {
+      id: asset.id,
+      tag: asset.asset_tag,
+      name: asset.name,
+      kind: asset.kind,
+      serialOrQty:
+        asset.kind === "bulk"
+          ? `${asset.quantity ?? "—"} units`
+          : (asset.serial_number ?? "—"),
+      model: asset.models?.name ?? null,
+      location: asset.locations?.name ?? null,
+      status: asset.status,
+      href: `${basePath}/${asset.id}`,
+      notes,
+    };
+  };
+  const items = toAssetListItems(rows, toRow);
+
   return (
     <div className="space-y-6">
       <div>
@@ -154,58 +183,20 @@ export default async function AssetReadOnlyList({
           />
         ) : (
           <div className="overflow-x-auto">
-            <Table className="w-full min-w-[760px] text-sm">
+            <Table className="w-full min-w-[820px] text-sm">
               <TableHeader>
                 <TableRow>
                   <TableHead className="th">Tag</TableHead>
                   <TableHead className="th">Name</TableHead>
                   <TableHead className="th">Kind</TableHead>
                   <TableHead className="th">Serial / Qty</TableHead>
+                  <TableHead className="th">Model</TableHead>
                   <TableHead className="th">Location</TableHead>
                   <TableHead className="th">Status</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody className="row-divide">
-                {rows.map((asset) => (
-                  <TableRow
-                    key={asset.id}
-                    className="relative transition-colors hover:bg-row-hover"
-                  >
-                    <TableCell className="td font-mono text-xs text-muted">
-                      <Link
-                        href={`${basePath}/${asset.id}`}
-                        aria-label={`Open ${asset.name ?? asset.asset_tag ?? "asset"}`}
-                        className="absolute inset-0 rounded-sm focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none focus-visible:ring-inset"
-                      />
-                      {asset.asset_tag ?? "—"}
-                    </TableCell>
-                    <TableCell className="td font-medium text-ink">
-                      {asset.name ?? "—"}
-                      {asset.kind === "kit" && (
-                        <span className="mt-0.5 block max-w-[34ch] truncate text-[11px] font-normal text-muted">
-                          {contentsLabel(contents.get(asset.id) ?? [])}
-                        </span>
-                      )}
-                      {asset.parent && (
-                        <span className="mt-0.5 block text-[11px] font-normal text-muted">
-                          In {asset.parent.name ?? asset.parent.asset_tag}
-                        </span>
-                      )}
-                    </TableCell>
-                    <TableCell className="td capitalize">{asset.kind}</TableCell>
-                    <TableCell className="td font-mono text-xs text-muted">
-                      {asset.kind === "bulk"
-                        ? `${asset.quantity ?? "—"} units`
-                        : (asset.serial_number ?? "—")}
-                    </TableCell>
-                    <TableCell className="td text-muted">
-                      {asset.locations?.name ?? "—"}
-                    </TableCell>
-                    <TableCell className="td">
-                      <StatusBadge status={asset.status} />
-                    </TableCell>
-                  </TableRow>
-                ))}
+                <AssetTableRows items={items} />
               </TableBody>
             </Table>
           </div>
