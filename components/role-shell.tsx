@@ -36,7 +36,7 @@ export default function RoleShell({
       >
         Skip to content
       </a>
-      <aside className="fixed inset-y-0 left-0 hidden w-[288px] flex-col bg-white px-2 py-5 lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[288px] flex-col bg-white px-2 py-5 lg:flex">
         <div className="px-3">
           <OrgName />
         </div>
@@ -49,7 +49,7 @@ export default function RoleShell({
         </div>
       </aside>
 
-      <div className="relative min-h-screen lg:pl-[288px]">
+      <div className="relative min-h-screen lg:ml-[288px]">
         <div
           aria-hidden="true"
           className="glow-backdrop pointer-events-none absolute inset-x-0 top-0 h-[420px]"
