@@ -116,7 +116,7 @@ export default function AssetTableRows({ items }: { items: AssetListItem[] }) {
                       expanded ? "rotate-90" : ""
                     }`}
                   />
-                  {group.rows.length} × {group.label}
+                  {group.label}
                 </button>
               </TableCell>
               <TableCell className="td w-36" />
