@@ -185,7 +185,7 @@ export default function SupplierList({
               return (
                 <tr
                   key={supplier.id}
-                  className="transition-colors hover:bg-soft/70"
+                  className="transition-colors hover:bg-row-hover"
                 >
                   {canManage && (
                     <td className="td w-14">

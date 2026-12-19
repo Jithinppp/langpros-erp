@@ -690,7 +690,7 @@ export default async function GearSection({
                   return (
                     <tr
                       key={line.id}
-                      className="align-middle transition-colors hover:bg-soft/70"
+                      className="align-middle transition-colors hover:bg-row-hover"
                     >
                       <td className="td font-medium text-ink">
                         {label}
@@ -714,12 +714,18 @@ export default async function GearSection({
                           <div className="flex flex-wrap items-center gap-1.5">
                             {isCount && (
                               <span
-                                className={`badge ${
+                                className={`badge gap-1.5 ${
                                   short > 0
                                     ? "bg-warning-soft text-warning"
                                     : "bg-positive-soft text-positive"
                                 }`}
                               >
+                                <span
+                                  aria-hidden="true"
+                                  className={`h-1.5 w-1.5 rounded-full ${
+                                    short > 0 ? "bg-warning" : "bg-positive"
+                                  }`}
+                                />
                                 {short > 0
                                   ? `short ${short} — sub-rent the rest`
                                   : `${free} free`}
@@ -727,12 +733,20 @@ export default async function GearSection({
                             )}
                             {scan && (
                               <span
-                                className={`badge ${
-                                  scan === "out"
+                                className={`badge gap-1.5 ${
+                                  scan === "out" || scan.endsWith(" out")
                                     ? "bg-brand-soft text-brand"
                                     : "bg-positive-soft text-positive"
                                 }`}
                               >
+                                <span
+                                  aria-hidden="true"
+                                  className={`h-1.5 w-1.5 rounded-full ${
+                                    scan === "out" || scan.endsWith(" out")
+                                      ? "bg-brand"
+                                      : "bg-positive"
+                                  }`}
+                                />
                                 {scan}
                               </span>
                             )}

@@ -73,7 +73,7 @@ export default async function TechCasesPage() {
                     triggerClassName="col-span-2"
                     title={unitCase.code}
                     trigger={
-                      <div className="grid grid-cols-[1fr_1fr] items-center transition-colors hover:bg-soft/70">
+                      <div className="grid grid-cols-[1fr_1fr] items-center transition-colors hover:bg-row-hover">
                         <div className="min-w-0 px-4 py-2">
                           <p className="font-mono text-[13px] font-medium text-ink">
                             {unitCase.code}

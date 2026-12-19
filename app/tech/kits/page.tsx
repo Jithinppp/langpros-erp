@@ -78,7 +78,7 @@ export default async function TechKitsPage() {
               </thead>
               <tbody className="row-divide">
                 {rows.map((kit) => (
-                  <tr key={kit.id} className="relative transition-colors hover:bg-soft/70">
+                  <tr key={kit.id} className="relative transition-colors hover:bg-row-hover">
                     <td className="td font-mono text-xs text-muted">
                       <Link
                         href={`/tech/assets/${kit.id}`}

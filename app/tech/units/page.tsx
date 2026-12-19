@@ -87,7 +87,7 @@ export default async function TechUnitsPage({
               </thead>
               <tbody className="row-divide">
                 {rows.map((unit) => (
-                  <tr key={unit.id} className="transition-colors hover:bg-soft/70">
+                  <tr key={unit.id} className="transition-colors hover:bg-row-hover">
                     <td className="td font-mono text-xs text-ink">{unit.code}</td>
                     <td className="td text-muted">
                       {[unit.models?.make, unit.models?.name]

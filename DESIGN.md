@@ -6,55 +6,69 @@ that keep it coherent.
 
 ## 1. Look
 
-Quiet cool surfaces with clear operational colour. The page is a cool off-white
-canvas; content sits on white cards with 16px corners, a 1px `#ECECF2` edge and
-an almost invisible lift. Tables carry a slate header band, faint zebra rows and
-a pale hover, and status reads in familiar app colours: green for available /
-free / on-site, blue for checked out / committed / info, amber for prep / repair
-/ low or zero availability, red for missing / clash / blocked, slate for draft /
-retired / neutral. Cards stay flat: colour belongs to state and actions, never
-decorative gradients, glows or coloured left-border accents.
+A warm off-white workspace with charcoal ink, a blue-violet accent and clear
+operational colour. The page is the Off-White canvas `#F2EFEB`; content sits on
+white cards with 16px corners, a 1px warm hairline edge and an almost invisible
+lift. Tables carry a violet-tinted header band, faint warm zebra stripes and a
+pale violet hover. Status is semantic and readable at a glance: green for
+available / free / on-site, blue violet for checked out / confirmed / held /
+own, burnt orange for prep / repair / low or zero availability, red for missing
+/ short / clash / blocked, neutral grey for draft / completed / retired.
+Cards stay flat: colour belongs to state and actions, never decorative
+gradients, glows or coloured left-border accents.
 
-Table cells are ink by default; muted is for secondary metadata. Status and
-availability always pair colour with a text label (and a small dot on pills).
+Table cells are charcoal by default; muted is reserved for secondary metadata.
+Status and availability always pair colour with a text label and a small dot on
+pills, so colour is never the only cue.
 
-Reference: `asharibook.vercel.app` design system (PikSpec extraction), adopted
-2026-11-15; table band and semantic pills extended 2026-12-19 for operational
-scanability. Structure still comes from thin lines and space, not heavy shadows
-or decorative colour bands.
+Palette source: the supplied brand palette — Glare `#D9FF03`, Orange `#FD572A`,
+Blue Violet `#695AC6`, Black `#000000`, Charcoal `#201F1F`, Gray `#A6A8AB` and
+Off-White `#F2EFEB` — adapted to accessible tokens below. Glare is a highlighter
+accent only (text selection, `::selection`), never a surface or status fill;
+Orange informs the burnt-orange warning token; Gray is limited to borders and
+disabled surfaces, never body text.
+
+Reference point: `asharibook.vercel.app` design system (PikSpec extraction),
+adopted 2026-11-15; warm palette and semantic table pills adopted 2026-12-20.
+Structure still comes from thin lines and space, not heavy shadows or
+decorative colour bands.
 
 ## 2. Tokens
 
 | Token | Value | Role |
 |---|---|---|
-| `--color-page` | `#F5F5F7` | Canvas, table head, chips |
-| `--color-line` | `#ECECF2` | Borders, dividers, control edges |
-| `--color-soft` | `#ECECF2` | Legacy alias of the line/surface grey |
-| `--color-ink` | `#1D1D1F` | Text, headings |
-| `--color-muted` | `#686B82` | Secondary text, labels, icons (5.2:1 on white) |
-| `--color-brand` | `#0066CC` | Primary button, active nav/filter, links, info text |
-| `--color-brand-dark` | `#0052A3` | Primary hover |
-| `--color-brand-soft` | `#E6F2FF` | Active nav fill, info pills, avatar fill |
-| `--color-positive` | `#166534` | Available / free / on-site text and dots |
+| `--color-page` | `#F2EFEB` | Warm Off-White canvas, table head `bg-page` chips |
+| `--color-line` | `#DFDAD2` | Borders, dividers, control edges |
+| `--color-soft` | `#EAE6DF` | Warm grey surface, disabled/hover fills |
+| `--color-ink` | `#201F1F` | Charcoal text, headings, table cells |
+| `--color-muted` | `#62636A` | Secondary text, labels, icons (5.2:1 on canvas, 6:1 on white) |
+| `--color-brand` | `#695AC6` | Blue Violet: primary button, active nav/filter, links, focus |
+| `--color-brand-dark` | `#5445AE` | Primary hover |
+| `--color-brand-soft` | `#EEEAFB` | Active nav fill, info pills, avatar fill |
+| `--color-glare` | `#D9FF03` | Highlighter accent: text selection only |
+| `--color-positive` | `#15803D` | Available / free / on-site text and dots |
 | `--color-positive-soft` | `#DCFCE7` | Available / free / on-site pills |
-| `--color-warning` | `#92400E` | Prep / repair / warning / low text and dots |
-| `--color-warning-soft` | `#FEF3C7` | Warning / zero-free / repair pills |
-| `--color-negative` | `#B91C1C` | Missing / clash / blocked text and dots |
-| `--color-negative-soft` | `#FEE2E2` | Missing / clash / blocked pills |
-| `--color-table-head` | `#EEF2F7` | Table header band |
-| `--color-table-head-ink` | `#475569` | Table header label |
-| `--color-table-line` | `#DFE5EE` | Row dividers and header edge |
-| `--color-row-hover` | `#F7FAFC` | Row hover |
-| `--color-row-stripe` | `#FBFCFE` | Faint zebra stripe on `row-divide` tables |
+| `--color-warning` | `#B54708` | Prep / repair / warning / zero-free text and dots |
+| `--color-warning-soft` | `#FFEFD8` | Warning / zero-free / repair pills |
+| `--color-negative` | `#B42318` | Missing / short / clash / blocked text and dots |
+| `--color-negative-dark` | `#8F1B13` | Danger hover |
+| `--color-negative-soft` | `#FDE8E5` | Missing / short / clash / blocked pills |
+| `--color-table-head` | `#ECE9F7` | Violet-tinted table header band |
+| `--color-table-head-ink` | `#4A3FA5` | Table header labels (6.9:1 on the band) |
+| `--color-table-line` | `#DFDAD2` | Row dividers and header edge |
+| `--color-row-hover` | `#F5F2FC` | Pale violet row hover |
+| `--color-row-stripe` | `#FAF8F4` | Faint even-row stripe on table bodies |
 
-Status is semantic: available / free = green (`positive`), checked out /
-confirmed / committed / own = blue (`brand`), prep / repair / shortage = amber
-(`warning`), missing / clash = red (`negative`), draft / completed / retired /
-neutral = slate (`page` + `muted`). Use the tokens (`text-positive`,
-`bg-negative-soft`, …); never raw `emerald-*` / `amber-*` / `red-*` classes.
-Zero free uses the warning pill; a held/clashing row uses red.
+Status is semantic: available / free / on-site = green (`positive`), checked
+out / confirmed / committed / own = blue violet (`brand`), prep / repair /
+shortage / zero-free = burnt orange (`warning`), missing / clash / negative =
+red (`negative`), draft / completed / retired / neutral = warm neutral
+(`page`/`soft` + `muted`). Use the tokens (`text-positive`, `bg-negative-soft`,
+…); never raw Tailwind palette classes.
 
-Do not use `#9497A9` for text — it is 2.9:1 on white. It is a border/icon grey.
+Never use `--color-muted` for the warm hairline `--color-line` or vice versa;
+contrast only applies to text, not borders. Glare (`#D9FF03`) is not a pill or
+button fill.
 
 ## 3. Type
 
@@ -66,14 +80,15 @@ One family: Google Sans (400/500/600), loaded via `next/font` as
 - Body: 14/22.75 regular; supporting text 14 in `muted`
 - Label: 13/19.5 medium
 - Section label: 11/16 semibold, uppercase, tracking 0.10em, `muted`
-- Table head: 11/16 semibold, uppercase, tracking 0.06em,
+- Table head: 11/16 semibold, uppercase, tracking 0.08em,
   `--color-table-head-ink` on the `--color-table-head` band
-- Small link: 11–13 medium, underlined only on links; job IDs are mono brand blue
+- Small link: 13 medium, underlined, `muted`, brand on hover; job IDs are mono
+  brand blue
 
 ## 4. Shape and elevation
 
-- Cards 16px, buttons and inputs 12px, small buttons and chips 10px, badges
-  are pills (`rounded-full`).
+- Cards 16px, buttons and inputs 12px, small buttons and chips 10px, badges are
+  pills (`rounded-full`).
 - Controls are tall: buttons and inputs 44px; small buttons 36px; chips 32px.
 - Card lift: `0 4px 24px rgba(0,0,0,0.024)`; primary button: `0 1px 2px
   rgba(16,24,40,0.06)`. No other shadows.
@@ -84,22 +99,24 @@ One family: Google Sans (400/500/600), loaded via `next/font` as
 
 `.card` (padded surface), `.card-flush` (full-bleed table surface), `.tile`
 (stat cell), `.page-title`, `.card-title`, `.section-label`, `.label`, `.input`,
-`.btn-primary` (blue), `.btn-ghost` / `.btn-small` (translucent grey fill, ink
-text), `.btn-danger` (red, confirm-only), `.pill` / `.pill-active`, `.th`, `.td`,
-`.badge`, `.link-quiet`, `.row-divide`.
+`.btn-primary` (blue violet), `.btn-ghost` / `.btn-small` (warm translucent grey
+fill, ink text), `.btn-danger` (red, confirm-only), `.pill` / `.pill-active`,
+`.th`, `.td`, `.badge`, `.link-quiet`, `.row-divide`.
 
-Tables: every data table uses `.th` (slate band, uppercase label) and `.td`
-(ink text, `py-2.5`), with a `tbody.row-divide` for 1px `--color-table-line`
-separators, a faint even-row stripe and a pale hover. Neutral chips use
-`bg-page text-muted`; semantic pills use the status tokens above. In tables a
-status or availability cell is a labeled pill with a 6px dot, never colour
-alone. Example — Add gear availability cell: green `2 free` pill when > 0,
-amber `0 free` when none, with muted `1 on JOB-…` lines below; each job ID is a
-mono blue link with a dotted underline and a hover title carrying the project
-name and load dates.
+Tables: every data table uses `.th` (violet header band, uppercase label) and
+`.td` (charcoal text, `py-2.5`), with `tbody.row-divide` for 1px
+`--color-table-line` separators, a faint even-row warm stripe and a pale
+violet hover. Neutral chips use `bg-page text-muted` (or `bg-soft`); semantic
+pills use the status tokens above. In tables a status or availability cell is
+a labelled pill with a 6px dot, never colour alone. Add gear example: green
+`2 free` pill when > 0, orange `0 free` pill when none, with muted `1 on JOB-…`
+lines below; each job ID is a mono brand link with a dotted underline and a
+hover title carrying the project name and load dates. A clash is a red `On
+JOB-…` pill; `Already in project` is a blue-violet info pill; `None free` is an
+orange warning pill.
 
-Pagination uses `components/pagination.tsx` (`Pagination`): icon buttons for
-first / previous / next / last page around the `Page N of M` count.
+Pagination uses `components/pagination.tsx` (`Pagination`): warm grey icon
+buttons for first / previous / next / last page around the `Page N of M` count.
 
 Every dropdown uses `components/select-menu.tsx` (`SelectMenu`), never a
 native `<select>`. It renders the `.input` pill button with a chevron and an
@@ -114,8 +131,8 @@ longer labels wrap, never clip.
 The filter disclosure is an icon-only `.btn-small` sized to the inputs
 (`min-h-11 w-11`, funnel glyph, `aria-label`/`title` naming the action).
 
-The exact-match switch is a 20px pill track with a 16px white knob: brand
-fill when on, `muted/30` when off, 14px muted label to its right.
+The exact-match switch is a 20px pill track with a 16px white knob: brand violet
+fill when on, `rgba(166,168,171,0.3)` when off, 14px muted label to its right.
 
 Destructive actions never fire from a bare button: `components/confirm-action.tsx`
 wraps the server action in a native `<dialog>` (16px card, red confirm, grey
@@ -123,23 +140,28 @@ cancel, Escape and backdrop close).
 
 ## 6. Shell
 
-- Sidebar 248px, white, hairline right edge; 36px nav rows at 13px (44px in
-  the mobile strip), active row = `#E6F2FF` fill with blue text and icon.
-- Top bar: white, hairline bottom, sticky; search is a 12px-radius field.
+- Sidebar 248px, white, warm hairline right edge; 36px nav rows at 13px (44px
+  in the mobile strip), active row = `#EEEAFB` fill with brand text and icon.
+- Top bar: white, warm hairline bottom, sticky; search is a 12px-radius field.
 - Content: `max-w-6xl`, 16–32px gutters.
 
 ## 7. Rules
 
-- Blue is an accent, not a page fill: small fills and status pills only. Large
-  blue areas are a regression.
+- Blue violet is the accent, not a page fill: small fills and status pills
+  only. Large violet areas are a regression.
+- The canvas is warm Off-White `#F2EFEB`; do not layer extra cream/beige bands
+  or gradient washes over it.
 - Structure from 1px lines and space; no decorative colour bands or gradients —
   the only colour band is the shared `.th` table header tint.
-- One primary action per view; everything else uses the translucent grey fill.
+- One primary action per view; everything else uses the warm translucent grey
+  fill.
 - Every text colour clears 4.5:1 on its background; icons may use 3:1.
-- Focus is always visible: 2px blue outline, 2px offset.
+- Focus is always visible: 2px blue-violet outline, 2px offset.
+- Glare `#D9FF03` highlights selected text only; never use it for buttons,
+  badges, table rows or large fills.
 - Status colour stays semantic: available/free = green, checked out / confirmed
-  / held / own = blue, prep / repair / shortage / zero-free = amber, missing /
-  clash = red, draft / completed / retired = slate.
+  / held / own = blue violet, prep / repair / shortage / zero-free = burnt
+  orange, missing / short / clash = red, draft / completed / retired = neutral.
 
 ## 8. Anti-slop
 
@@ -153,7 +175,8 @@ belong here; reject them in review.
   date). Never use it to group words in a heading.
 - **One eyebrow per page.** `.section-label` names the area ("Inventory",
   "Projects") and never restates the page title.
-- **No cream, beige or warm-paper backgrounds.** The canvas is `#F5F5F7`.
+- **The canvas is the named Off-White `#F2EFEB`.** No extra cream, beige or
+  warm-paper gradient bands; do not layer competing warm cards on it.
 - **No italic emphasis.** Italics are only for a quoted note or an aside, never
   for one word in a heading.
 - **No sparkle, wand or "AI" icons.** Success is a check, danger is `!`.

@@ -282,7 +282,7 @@ export default function GearAddTable({
 
       <div className="overflow-x-auto">
         <table className="w-full min-w-[900px] text-sm">
-          <thead className="border-b border-line">
+          <thead>
             <tr>
               <th className="th w-10">
                 <input
@@ -312,7 +312,7 @@ export default function GearAddTable({
           </thead>
           <tbody className="row-divide">
             {rows.map((row) => (
-              <tr key={row.key} className="transition-colors hover:bg-soft/70">
+              <tr key={row.key}>
                 <td className="td w-10">
                   <input
                     type="checkbox"
@@ -402,7 +402,11 @@ export default function GearAddTable({
                       Already in project
                     </span>
                   ) : row.free === 0 ? (
-                    <span className="badge bg-warning-soft text-warning">
+                    <span className="badge gap-1.5 bg-warning-soft text-warning">
+                      <span
+                        aria-hidden="true"
+                        className="h-1.5 w-1.5 rounded-full bg-warning"
+                      />
                       None free
                     </span>
                   ) : (

@@ -164,7 +164,12 @@ export default async function ProjectsPage({
                     {row.created_by ? names.get(row.created_by) ?? "—" : "—"}
                   </td>
                   <td className="td">
-                    <span className={`badge ${STATUS_STYLES[row.status]}`}>
+                    <span className={`badge gap-1.5 ${STATUS_STYLES[row.status]}`}>
+                      <span
+                        aria-hidden="true"
+                        className="h-1.5 w-1.5 rounded-full"
+                        style={{ backgroundColor: STATUS_FALLBACK[row.status] }}
+                      />
                       {row.status.replace("_", " ")}
                     </span>
                   </td>

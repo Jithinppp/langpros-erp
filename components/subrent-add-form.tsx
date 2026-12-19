@@ -76,7 +76,7 @@ export default function SubrentAddForm({
                 className={`flex items-start gap-3 rounded-lg border border-line bg-page px-3 py-2 transition-colors has-[:checked]:border-brand has-[:checked]:bg-brand-soft ${
                   exhausted
                     ? "cursor-not-allowed opacity-60"
-                    : "cursor-pointer hover:bg-soft/70"
+                    : "cursor-pointer hover:bg-row-hover"
                 }`}
               >
                 <input

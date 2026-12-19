@@ -81,7 +81,7 @@ export default async function UtilsPage() {
                   <DetailEditModal
                     title={type.name}
                     trigger={
-                      <div className="flex items-center justify-between gap-3 py-2.5 transition-colors hover:bg-soft/70">
+                      <div className="flex items-center justify-between gap-3 py-2.5 transition-colors hover:bg-row-hover">
                         <div className="min-w-0">
                           <p className="text-sm text-ink">
                             {type.name}
@@ -178,7 +178,7 @@ export default async function UtilsPage() {
                   <DetailEditModal
                     title={venue.name}
                     trigger={
-                      <div className="py-2.5 transition-colors hover:bg-soft/70">
+                      <div className="py-2.5 transition-colors hover:bg-row-hover">
                         <p className="text-sm text-ink">
                           {venue.name}
                         </p>

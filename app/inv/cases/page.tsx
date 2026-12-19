@@ -98,7 +98,7 @@ export default async function CasesPage() {
                 >
                   <Link
                     href={areaLink(`/inv/cases/${unitCase.id}`)}
-                    className="flex items-center gap-3 px-4 py-2 transition-colors hover:bg-soft/70"
+                    className="flex items-center gap-3 px-4 py-2 transition-colors hover:bg-row-hover"
                   >
                     <span className="badge bg-page font-mono text-muted">
                       {unitCase.code}

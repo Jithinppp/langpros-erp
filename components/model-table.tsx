@@ -105,7 +105,7 @@ export default function ModelTable({
             {models.map((model) => (
               <tr
                 key={model.id}
-                className="transition-colors hover:bg-soft/70"
+                className="transition-colors hover:bg-row-hover"
               >
                 <td className="td w-10">
                   <input

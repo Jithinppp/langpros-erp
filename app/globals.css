@@ -1,26 +1,27 @@
 @import "tailwindcss";
 
 @theme {
-  --color-brand: #0066cc;
-  --color-brand-dark: #0052a3;
-  --color-brand-soft: #e6f2ff;
-  --color-ink: #1d1d1f;
-  --color-page: #f5f5f7;
-  --color-line: #ececf2;
-  --color-soft: #ececf2;
-  --color-muted: #686b82;
-  --color-positive: #166534; /* green-800 */
-  --color-positive-soft: #dcfce7; /* green-100 */
-  --color-negative: #b91c1c; /* red-700 */
-  --color-negative-dark: #991b1b; /* red-800 */
-  --color-negative-soft: #fee2e2; /* red-100 */
-  --color-warning: #92400e; /* amber-800 */
-  --color-warning-soft: #fef3c7; /* amber-100 */
-  --color-table-head: #eef2f7;
-  --color-table-head-ink: #475569;
-  --color-table-line: #dfe5ee;
-  --color-row-hover: #f7fafc;
-  --color-row-stripe: #fbfcfe;
+  --color-brand: #695ac6;
+  --color-brand-dark: #5445ae;
+  --color-brand-soft: #eeeafb;
+  --color-ink: #201f1f;
+  --color-page: #f2efeb;
+  --color-line: #dfdad2;
+  --color-soft: #eae6df;
+  --color-muted: #62636a;
+  --color-glare: #d9ff03;
+  --color-positive: #15803d;
+  --color-positive-soft: #dcfce7;
+  --color-negative: #b42318;
+  --color-negative-dark: #8f1b13;
+  --color-negative-soft: #fde8e5;
+  --color-warning: #b54708;
+  --color-warning-soft: #ffefd8;
+  --color-table-head: #ece9f7;
+  --color-table-head-ink: #4a3fa5;
+  --color-table-line: #dfdad2;
+  --color-row-hover: #f5f2fc;
+  --color-row-stripe: #faf8f4;
 
   --font-sans: var(--font-google-sans), "Google Sans", ui-sans-serif, system-ui,
     -apple-system, "Segoe UI", sans-serif;
@@ -45,8 +46,8 @@ body {
   }
 
   ::selection {
-    background: var(--color-brand-soft);
-    color: var(--color-ink);
+    background: var(--color-glare);
+    color: #000;
   }
 }
 
@@ -103,7 +104,7 @@ body {
   }
 
   .btn-ghost {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[rgba(148,151,169,0.11)] px-4 text-sm leading-5 font-medium text-ink transition-colors hover:bg-[rgba(148,151,169,0.18)] disabled:opacity-50;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[rgba(166,168,171,0.18)] px-4 text-sm leading-5 font-medium text-ink transition-colors hover:bg-[rgba(166,168,171,0.28)] disabled:opacity-50;
   }
 
   .btn-danger {
@@ -115,11 +116,11 @@ body {
   }
 
   .btn-small {
-    @apply inline-flex min-h-9 items-center justify-center gap-1.5 rounded-[10px] bg-[rgba(148,151,169,0.11)] px-3 text-[13px] leading-[19.5px] font-medium text-ink transition-colors hover:bg-[rgba(148,151,169,0.18)] disabled:opacity-50;
+    @apply inline-flex min-h-9 items-center justify-center gap-1.5 rounded-[10px] bg-[rgba(166,168,171,0.18)] px-3 text-[13px] leading-[19.5px] font-medium text-ink transition-colors hover:bg-[rgba(166,168,171,0.28)] disabled:opacity-50;
   }
 
   .pill {
-    @apply inline-flex min-h-8 items-center rounded-[10px] bg-[rgba(148,151,169,0.11)] px-3 text-[13px] font-medium text-ink transition-colors hover:bg-[rgba(148,151,169,0.18)];
+    @apply inline-flex min-h-8 items-center rounded-[10px] bg-[rgba(166,168,171,0.18)] px-3 text-[13px] font-medium text-ink transition-colors hover:bg-[rgba(166,168,171,0.28)];
   }
 
   .pill-active {
@@ -127,7 +128,7 @@ body {
   }
 
   .th {
-    @apply border-b px-4 py-2.5 text-left text-[11px] leading-4 font-semibold tracking-[0.06em] whitespace-nowrap uppercase tabular-nums;
+    @apply border-b px-4 py-2.5 text-left text-[11px] leading-4 font-semibold tracking-[0.08em] whitespace-nowrap uppercase tabular-nums;
     background-color: var(--color-table-head);
     border-color: var(--color-table-line);
     color: var(--color-table-head-ink);
@@ -142,7 +143,7 @@ body {
   }
 
   .link-quiet {
-    @apply text-[13px] font-medium text-muted underline decoration-[#d5d5e2] underline-offset-[3px] transition-colors hover:text-brand hover:decoration-brand;
+    @apply text-[13px] font-medium text-muted underline decoration-[#c9c4e8] underline-offset-[3px] transition-colors hover:text-brand hover:decoration-brand;
   }
 
   .row-divide {

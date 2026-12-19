@@ -168,7 +168,7 @@ export default async function AssetReadOnlyList({
                 {rows.map((asset) => (
                   <tr
                     key={asset.id}
-                    className="relative transition-colors hover:bg-soft/70"
+                    className="relative transition-colors hover:bg-row-hover"
                   >
                     <td className="td font-mono text-xs text-muted">
                       <Link

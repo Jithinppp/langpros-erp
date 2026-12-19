@@ -140,7 +140,7 @@ export default function SubrentList({
               return (
                 <tr
                   key={item.id}
-                  className="transition-colors hover:bg-soft/70"
+                  className="transition-colors hover:bg-row-hover"
                 >
                   {canDelete && (
                     <td className="td w-12">

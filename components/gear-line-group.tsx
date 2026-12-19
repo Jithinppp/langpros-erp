@@ -53,7 +53,7 @@ export default function GearLineGroup({
 
   return (
     <>
-      <tr className="align-middle transition-colors hover:bg-soft/70">
+      <tr className="align-middle transition-colors hover:bg-row-hover">
         <td className="td font-medium text-ink">
           <button
             type="button"
@@ -88,12 +88,20 @@ export default function GearLineGroup({
           {out > 0 || back > 0 ? (
             <div className="flex flex-wrap items-center gap-1.5">
               {out > 0 && (
-                <span className="badge bg-brand-soft text-brand">
+                <span className="badge gap-1.5 bg-brand-soft text-brand">
+                  <span
+                    aria-hidden="true"
+                    className="h-1.5 w-1.5 rounded-full bg-brand"
+                  />
                   {out} of {lines.length} out
                 </span>
               )}
               {back > 0 && (
-                <span className="badge bg-positive-soft text-positive">
+                <span className="badge gap-1.5 bg-positive-soft text-positive">
+                  <span
+                    aria-hidden="true"
+                    className="h-1.5 w-1.5 rounded-full bg-positive"
+                  />
                   {back} back
                 </span>
               )}
@@ -133,7 +141,7 @@ export default function GearLineGroup({
         lines.map((l) => (
           <tr
             key={l.id}
-            className="align-middle transition-colors hover:bg-soft/70"
+            className="align-middle transition-colors hover:bg-row-hover"
           >
             <td className="td pl-8 font-medium text-ink">{l.label}</td>
             <td className="td text-muted">{l.make ?? "—"}</td>
@@ -143,12 +151,20 @@ export default function GearLineGroup({
             <td className="td">
               {l.scan ? (
                 <span
-                  className={`badge ${
-                    l.scan === "out"
+                  className={`badge gap-1.5 ${
+                    l.scan === "out" || l.scan.endsWith(" out")
                       ? "bg-brand-soft text-brand"
                       : "bg-positive-soft text-positive"
                   }`}
                 >
+                  <span
+                    aria-hidden="true"
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      l.scan === "out" || l.scan.endsWith(" out")
+                        ? "bg-brand"
+                        : "bg-positive"
+                    }`}
+                  />
                   {l.scan}
                 </span>
               ) : (

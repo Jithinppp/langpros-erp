@@ -92,7 +92,7 @@ export default async function AuditPage({
               {logs.map((log) => {
                 const entry = entryStyle(log);
                 return (
-                <tr key={log.id} className="hover:bg-soft/70">
+                <tr key={log.id} className="hover:bg-row-hover">
                   <td className="td whitespace-nowrap text-muted">
                     {formatWhen(log.created_at) ?? "—"}
                   </td>

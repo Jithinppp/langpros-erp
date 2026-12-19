@@ -104,7 +104,7 @@ export default function ArchivedTable({
             {rows.map((row) => (
               <tr
                 key={row.id}
-                className="transition-colors hover:bg-soft/70"
+                className="transition-colors hover:bg-row-hover"
               >
                 <td className="td w-12">
                   <input
