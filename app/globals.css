@@ -5,20 +5,20 @@
   --color-brand-dark: #573bd4;
   --color-brand-soft: #eeecf9;
   --color-soft-hover: #e2dff2;
-  --color-purple-soft: #f4e7ff;
-  --color-purple-ink: #6b21a8;
+  --color-info: #2f5fe0;
+  --color-info-soft: #e4eaff;
   --color-ink: #2c293d;
   --color-page: #f3f3f7;
   --color-line: transparent;
   --color-soft: #eeecf9;
   --color-muted: #5c5970;
-  --color-positive: #0b4b38;
-  --color-positive-soft: #61d1ab;
-  --color-negative: #b92d17;
+  --color-positive: #146c2e;
+  --color-positive-soft: #d7f5da;
+  --color-negative: #b3261e;
   --color-negative-dark: #8f1b13;
-  --color-negative-soft: #fde7e1;
-  --color-warning: #3d2800;
-  --color-warning-soft: #ffa900;
+  --color-negative-soft: #fce7e7;
+  --color-warning: #9a4300;
+  --color-warning-soft: #ffe8d6;
   --color-row-hover: transparent;
   --color-row-stripe: transparent;
 

@@ -7,45 +7,51 @@ that keep it coherent.
 ## 1. Look
 
 A clean, clear, vibrant workspace: light gray canvas, white surfaces without
-hairline boxes, dark ink type, violet action colour and saturated semantic
-pills. The page canvas is `#F3F3F7`; cards and panels are plain white with
-16px corners and a soft low-opacity lift, not outlines. Tables are minimal:
-muted uppercase column labels on white, ink cells, whitespace and row spacing.
-No table header band, no zebra stripes, no row hover fill, no grid lines.
-Colour belongs to actions, status pills and small avatars. Status is semantic
-at a glance: Mint `#61D1AB` for available / free / on-site, Violet `#7055F6`
-family for checked out / confirmed / own / info, Lavender `#F4E7FF` + violet
-ink for prep, Amber `#FFA900` for repair / warning / zero availability, soft
-coral + dark red-orange for missing / short / clash / negative, and neutral
-lavender-gray for draft / completed / retired.
+hairline boxes, dark ink type, violet action colour and pastel semantic pills.
+The page canvas is `#F3F3F7`; cards and panels are plain white with 16px
+corners and a soft low-opacity lift, not outlines. Tables are minimal: muted
+uppercase column labels on white, ink cells, whitespace and row spacing. No
+table header band, no zebra stripes, no row hover fill, no grid lines. Colour
+belongs to actions, status pills and small avatars.
 
-Status and availability always pair colour with a text label and a small dot on
-pills, so colour is never the only cue. Borders are a last resort: fields and
-chips use the `#EEECF9` soft surface instead of outlines; focus is the one
-visible ring.
+Status pills follow the supplied status-badge boards: soft pastel fill, dark
+readable coloured text and a small solid dot (the filled-tag / outline-tag
+family), with green for available / free / on-site, blue for checked out /
+confirmed / own / info, orange for prep / repair / zero availability, coral-red
+for missing / short / clash / negative, and neutral gray for draft / completed
+/ retired. The solid high-emphasis accent colours from the second board are
+the source for those fills and dots; the UI uses the accessible pastel
+surface + dark text variant throughout (no white-on-bright small pills).
 
-Design inspiration: the supplied "Clean, clear, and vibrant interface" board
-with Lufga and palette `#F3F3F7`, `#EEECF9`, `#7055F6`, `#2C293D`, `#D94326`,
-`#FFA900`, `#A4B946`, `#61D1AB`, `#4CA1B3`, `#5A8CF2`, `#BF5AF2`, `#F25A8C`.
-The UI keeps the existing Google Sans family (a comparable geometric
-grotesque; replace at `--font-google-sans` only if licensed Lufga files are
-added) and maps the board to accessible tokens: `#61D1AB` is the exact
-positive surface, `#FFA900` the exact warning surface, `#BF5AF2` family is the
-prep tint, `#D94326` darkens to an accessible text/dot red, `#F3F3F7` and
-`#EEECF9` are the canvas and soft surface, `#2C293D` is ink, and `#7055F6` is
-primary (shifted two percent to `#684CEC` so violet text clears 4.5:1 on the
-lavender soft fill). The remaining board hues (`#A4B946`, `#4CA1B3`, `#5A8CF2`,
-`#F25A8C`) power the calendar/project colour rotation.
+Design inspiration: the three supplied boards —
+- **Type / palette:** "Clean, clear, and vibrant interface" — `#F3F3F7`,
+  `#EEECF9`, `#7055F6`, `#2C293D`, `#D94326`, `#FFA900`, `#A4B946`, `#61D1AB`,
+  `#4CA1B3`, `#5A8CF2`, `#BF5AF2`, `#F25A8C`, with Lufga Regular / Medium /
+  Bold. The UI keeps Google Sans, a comparable geometric grotesque; replace
+  at `--font-google-sans` only if licensed Lufga files are added.
+- **Soft status badges:** Approved (pastel green + green icon, dark text),
+  Verifying (pastel blue + blue icon), Paused (pastel gray + gray icon), Rejected
+  (pastel coral + red-orange icon).
+- **Status tags:** Paid (green), Declined (red), Pending (gray), Refunded
+  (orange), blue outline category tags, Offline (pastel red dot) / Online
+  (pastel green dot), and neutral white tags.
+
+The generic tokens adapt those hues for 4.5:1 text contrast: green
+`#D7F5DA` / `#146C2E`, blue `#E4EAFF` / `#2F5FE0`, orange `#FFE8D6` / `#9A4300`,
+coral-red `#FCE7E7` / `#B3261E`, gray `#F3F3F7` / `#5C5970`. Primary action
+violet is `#684CEC` (adapted from `#7055F6` so text clears 4.5:1 on the
+lavender `#EEECF9` soft fill). `#A4B946`, `#4CA1B3`, `#5A8CF2`, `#F25A8C` and
+the exact saturated hues power the project/calendar colour rotation.
 
 Reference point: `asharibook.vercel.app` design system (PikSpec extraction),
-adopted 2026-11-15; minimalist borderless surfaces and the vibrant reference
-palette adopted 2026-12-20.
+adopted 2026-11-15; minimalist borderless surfaces, vibrant reference palette
+and status-badge language adopted 2026-12-20.
 
 ## 2. Tokens
 
 | Token | Value | Role |
 |---|---|---|
-| `--color-page` | `#F3F3F7` | Light gray canvas and neutral page chips |
+| `--color-page` | `#F3F3F7` | Light gray canvas, neutral page chips |
 | `--color-soft` | `#EEECF9` | Soft lavender surface: fields, ghost buttons, chips |
 | `--color-soft-hover` | `#E2DFF2` | Soft-control hover |
 | `--color-line` | `transparent` | Legacy border utility neutralised: no hairlines |
@@ -53,29 +59,29 @@ palette adopted 2026-12-20.
 | `--color-muted` | `#5C5970` | Secondary text, labels, icons (6.1:1 on canvas) |
 | `--color-brand` | `#684CEC` | Violet action: primary button, active nav/filter, links, focus |
 | `--color-brand-dark` | `#573BD4` | Primary hover / pressed |
-| `--color-brand-soft` | `#EEECF9` | Active nav fill, info pills, avatar fill |
-| `--color-positive` | `#0B4B38` | Available / free / on-site text and dots |
-| `--color-positive-soft` | `#61D1AB` | Exact palette Mint: available / free / on-site pills |
-| `--color-warning` | `#3D2800` | Repair / warning / zero-free text and dots |
-| `--color-warning-soft` | `#FFA900` | Exact palette Amber: repair / warning / zero-free pills |
-| `--color-negative` | `#B92D17` | Missing / short / clash / blocked text and dots |
+| `--color-brand-soft` | `#EEECF9` | Active nav fill, selected UI fills, avatar fill |
+| `--color-info` | `#2F5FE0` | Checked out / confirmed / held / own / info text and dots |
+| `--color-info-soft` | `#E4EAFF` | Blue verified/info pills and category tags |
+| `--color-positive` | `#146C2E` | Available / free / on-site text and dots |
+| `--color-positive-soft` | `#D7F5DA` | Approved-style pastel green pills |
+| `--color-warning` | `#9A4300` | Repair / warning / zero-free / prep text and dots |
+| `--color-warning-soft` | `#FFE8D6` | Pending/refunded-style pastel orange pills |
+| `--color-negative` | `#B3261E` | Missing / short / clash / blocked text and dots |
 | `--color-negative-dark` | `#8F1B13` | Danger hover |
-| `--color-negative-soft` | `#FDE7E1` | Soft coral: missing / short / clash / blocked pills |
-| `--color-purple-soft` | `#F4E7FF` | Prep status pill |
-| `--color-purple-ink` | `#6B21A8` | Prep status text/dot (7.4:1 on its pill) |
+| `--color-negative-soft` | `#FCE7E7` | Rejected/offline-style pastel coral-red pills |
 | `--color-row-hover` | `transparent` | Table row hover intentionally removed |
 | `--color-row-stripe` | `transparent` | Table zebra intentionally removed |
-| text selection | `#61D1AB` on `#2C293D` | Mint highlighter, dark ink |
+| text selection | `#D7F5DA` on `#2C293D` | Pastel green highlighter, dark ink |
 
-Status is semantic: available / free / on-site = Mint (`positive`), checked out
-/ confirmed / committed / own = Violet (`brand`), prep = Lavender (`purple`),
-repair / warning / zero-free / shortage = Amber (`warning`), missing / clash /
-negative = red-orange red (`negative`), draft / completed / retired = neutral
-soft + muted. Use the tokens (`text-positive`, `bg-negative-soft`, …); never
-raw Tailwind palette classes.
+Status is semantic: available / free / on-site = green (`positive`), checked
+out / confirmed / committed / own = blue (`info`), prep / repair / warning /
+zero-free / shortage = orange (`warning`), missing / clash / negative =
+coral-red (`negative`), draft / completed / retired = neutral soft + muted.
+Use the tokens (`text-positive`, `bg-negative-soft`, …); never raw Tailwind
+palette classes.
 
-Do not reintroduce `border-line` hairlines or table hover/zebra fills without a
-specific reason. `--color-line` is transparent so legacy border utilities are
+Do not reintroduce `border-line` hairlines or table hover/zebra fills without
+a specific reason. `--color-line` is transparent so legacy border utilities are
 inert; new surfaces separate by background and spacing.
 
 ## 3. Type
@@ -118,12 +124,12 @@ background, no rule) and `.td` (ink text, `py-2.5`), with `tbody.row-divide`
 for spacing only — no dividers, no zebra stripes, no header band, no hover fill.
 Neutral chips use `bg-page text-muted` (or `bg-soft`); semantic pills use the
 status tokens above. In tables a status or availability cell is a labelled pill
-with a 6px dot, never colour alone. Add gear example: Mint `2 free` pill when
-> 0, Amber `0 free` pill when none, with muted `1 on JOB-…` lines below; each
-job ID is a mono violet link with a dotted underline and a hover title carrying
-the project name and load dates. A clash is a coral/red `On JOB-…` pill;
-`Already in project` is a violet info pill; `None free` is an Amber warning
-pill.
+with a 6px dot, never colour alone. Add gear example: pastel green `2 free`
+pill when > 0, pastel orange `0 free` pill when none, with muted `1 on JOB-…`
+lines below; each job ID is a mono violet link with a dotted underline and a
+hover title carrying the project name and load dates. A clash is a coral-red
+`On JOB-…` pill; `Already in project` is a pastel blue info pill; `None free`
+is a pastel orange warning pill.
 
 Pagination uses `components/pagination.tsx` (`Pagination`): soft lavender icon
 buttons for first / previous / next / last page around the `Page N of M` count.
@@ -168,11 +174,10 @@ cancel, Escape and backdrop close).
 - One primary action per view; everything else uses the soft lavender fill.
 - Every text colour clears 4.5:1 on its background; icons may use 3:1.
 - Focus is always visible: 2px violet outline, 2px offset.
-- Text selection is Mint `#61D1AB` with ink `#2C293D`.
-- Status colour stays semantic: available/free = Mint, checked out / confirmed
-  / held / own = violet, prep = lavender/violet, repair / warning / zero-free =
-  Amber, missing / short / clash = red-orange family, draft / completed /
-  retired = neutral.
+- Text selection is pastel green `#D7F5DA` with ink `#2C293D`.
+- Status colour stays semantic: available/free = green, checked out / confirmed
+  / held / own = blue, prep / repair / warning / zero-free = orange, missing /
+  short / clash = coral-red, draft / completed / retired = neutral.
 
 ## 8. Anti-slop
 

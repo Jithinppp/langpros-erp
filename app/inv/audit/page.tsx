@@ -7,7 +7,7 @@ import type { LogEntry } from "@/lib/types";
 
 const ACTION_STYLES: Record<string, string> = {
   INSERT: "bg-positive-soft text-positive",
-  UPDATE: "bg-brand-soft text-brand",
+  UPDATE: "bg-info-soft text-info",
   DELETE: "bg-negative-soft text-negative",
 };
 

@@ -300,7 +300,7 @@ export default async function AssetDetailPage({
               {parentKit && (
                 <Link
                   href={areaLink(`/inv/assets/${parentKit.id}`)}
-                  className="badge bg-brand-soft text-brand"
+                  className="badge bg-info-soft text-info"
                 >
                   In kit {parentKit.asset_tag ?? parentKit.name}
                 </Link>

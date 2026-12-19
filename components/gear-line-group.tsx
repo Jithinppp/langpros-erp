@@ -88,10 +88,10 @@ export default function GearLineGroup({
           {out > 0 || back > 0 ? (
             <div className="flex flex-wrap items-center gap-1.5">
               {out > 0 && (
-                <span className="badge gap-1.5 bg-brand-soft text-brand">
+                <span className="badge gap-1.5 bg-info-soft text-info">
                   <span
                     aria-hidden="true"
-                    className="h-1.5 w-1.5 rounded-full bg-brand"
+                    className="h-1.5 w-1.5 rounded-full bg-info"
                   />
                   {out} of {lines.length} out
                 </span>
@@ -153,7 +153,7 @@ export default function GearLineGroup({
                 <span
                   className={`badge gap-1.5 ${
                     l.scan === "out" || l.scan.endsWith(" out")
-                      ? "bg-brand-soft text-brand"
+                      ? "bg-info-soft text-info"
                       : "bg-positive-soft text-positive"
                   }`}
                 >
@@ -161,7 +161,7 @@ export default function GearLineGroup({
                     aria-hidden="true"
                     className={`h-1.5 w-1.5 rounded-full ${
                       l.scan === "out" || l.scan.endsWith(" out")
-                        ? "bg-brand"
+                        ? "bg-info"
                         : "bg-positive"
                     }`}
                   />

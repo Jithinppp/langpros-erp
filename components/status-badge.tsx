@@ -2,7 +2,7 @@ import type { AssetStatus } from "@/lib/types";
 
 const STYLES: Record<AssetStatus, string> = {
   available: "bg-positive-soft text-positive",
-  checked_out: "bg-brand-soft text-brand",
+  checked_out: "bg-info-soft text-info",
   in_repair: "bg-warning-soft text-warning",
   retired: "bg-page text-muted",
   missing: "bg-negative-soft text-negative font-medium",
@@ -10,7 +10,7 @@ const STYLES: Record<AssetStatus, string> = {
 
 const DOTS: Record<AssetStatus, string> = {
   available: "bg-positive",
-  checked_out: "bg-brand",
+  checked_out: "bg-info",
   in_repair: "bg-warning",
   retired: "bg-muted",
   missing: "bg-negative",

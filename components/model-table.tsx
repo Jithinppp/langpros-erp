@@ -119,7 +119,7 @@ export default function ModelTable({
                 <td className="td font-medium text-ink">
                   {model.name}
                   {model.is_numbered && (
-                    <span className="badge ml-2 bg-brand-soft text-brand">
+                    <span className="badge ml-2 bg-info-soft text-info">
                       numbered
                     </span>
                   )}

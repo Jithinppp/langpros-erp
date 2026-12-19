@@ -735,7 +735,7 @@ export default async function GearSection({
                               <span
                                 className={`badge gap-1.5 ${
                                   scan === "out" || scan.endsWith(" out")
-                                    ? "bg-brand-soft text-brand"
+                                    ? "bg-info-soft text-info"
                                     : "bg-positive-soft text-positive"
                                 }`}
                               >
@@ -743,7 +743,7 @@ export default async function GearSection({
                                   aria-hidden="true"
                                   className={`h-1.5 w-1.5 rounded-full ${
                                     scan === "out" || scan.endsWith(" out")
-                                      ? "bg-brand"
+                                      ? "bg-info"
                                       : "bg-positive"
                                   }`}
                                 />

@@ -247,7 +247,7 @@ export default async function TechProjectPage({
           </div>
           <span
             className={`badge ${
-              assigned ? "bg-brand-soft text-brand" : "bg-page text-muted"
+              assigned ? "bg-info-soft text-info" : "bg-page text-muted"
             }`}
           >
             {assigned ? "you're on it" : "view only"}
@@ -332,7 +332,7 @@ export default async function TechProjectPage({
 
                   <div className="flex shrink-0 items-center gap-2">
                     {open && (
-                      <span className="badge bg-brand-soft text-brand">out</span>
+                      <span className="badge bg-info-soft text-info">out</span>
                     )}
                     {back && (
                       <span className="badge bg-positive-soft text-positive">
@@ -425,7 +425,7 @@ export default async function TechProjectPage({
 
                   <div className="flex shrink-0 items-center gap-2">
                     {open && (
-                      <span className="badge bg-brand-soft text-brand">out</span>
+                      <span className="badge bg-info-soft text-info">out</span>
                     )}
                     {back && (
                       <span className="badge bg-positive-soft text-positive">
@@ -849,7 +849,7 @@ export default async function TechProjectPage({
                     in {formatWhen(row.checked_in_at)}
                   </span>
                 ) : (
-                  <span className="badge bg-brand-soft text-brand">still out</span>
+                  <span className="badge bg-info-soft text-info">still out</span>
                 )}
               </li>
             ))}

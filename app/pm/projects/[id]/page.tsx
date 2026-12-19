@@ -717,7 +717,7 @@ export default async function ProjectDetailPage({
                 ) : row.missing_at ? (
                   <span className="badge bg-warning-soft text-warning">missing</span>
                 ) : (
-                  <span className="badge bg-brand-soft text-brand">still out</span>
+                  <span className="badge bg-info-soft text-info">still out</span>
                 )}
               </li>
             ))}

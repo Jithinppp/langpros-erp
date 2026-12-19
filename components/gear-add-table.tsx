@@ -398,7 +398,7 @@ export default function GearAddTable({
                       </Link>
                     </span>
                   ) : row.inProject ? (
-                    <span className="badge bg-brand-soft text-brand">
+                    <span className="badge bg-info-soft text-info">
                       Already in project
                     </span>
                   ) : row.free === 0 ? (

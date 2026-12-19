@@ -92,7 +92,7 @@ export default async function TechPage() {
                   </p>
                 </div>
                 {assignedIds.has(row.id) && (
-                  <span className="badge bg-brand-soft text-brand">
+                  <span className="badge bg-info-soft text-info">
                     you&apos;re on it
                   </span>
                 )}
