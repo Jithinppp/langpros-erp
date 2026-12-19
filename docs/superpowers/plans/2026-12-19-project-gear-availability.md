@@ -277,7 +277,7 @@ Read `currentWindow` with `load_in_date, load_out_date, event_start_date, event_
 - `nextOut = loadOut !== undefined ? loadOut : toMinute(currentWindow?.load_out_date)`
 - `nextEventStart = eventStart !== undefined ? eventStart : currentWindow?.event_start_date ?? null`
 - `nextEventEnd = eventEnd !== undefined ? eventEnd : currentWindow?.event_end_date ?? null`
-- `windowChanged` compares `nextIn`/`nextOut` to current load dates as today; if changed, call `windowClashOnMove(supabase, { id, load_in_date: nextIn, load_out_date: nextOut, event_start_date: nextEventStart, event_end_date: nextEventEnd })` (which uses `holdWindow` on these values). On message return `{ field: "load_in_date", error: message }`.
+- Compute `windowChanged` by comparing the old effective window `holdWindow(currentWindow)` with the new `holdWindow({ load_in_date: nextIn, load_out_date: nextOut, event_start_date: nextEventStart, event_end_date: nextEventEnd })` (start or end differs), so editing event dates on a project with no load dates also revalidates. When changed, call `windowClashOnMove(supabase, { id, load_in_date: nextIn, load_out_date: nextOut, event_start_date: nextEventStart, event_end_date: nextEventEnd })` (which uses `holdWindow` on these values). On message return `{ field: "load_in_date", error: message }`.
 
 - [ ] **Step 2: Implement `windowClashOnMove`**
 
