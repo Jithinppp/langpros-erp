@@ -40,7 +40,7 @@ export default function RoleShell({
         <div className="px-3">
           <OrgName />
         </div>
-        <div className="mt-8 min-h-0 flex-1 overflow-y-auto">{nav}</div>
+        <div className="mt-8 min-h-0 flex-1 overflow-y-auto px-1.5 py-1.5">{nav}</div>
 
         <div className="mt-3">
           <Suspense fallback={<ProfileSkeleton />}>
