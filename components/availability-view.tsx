@@ -24,11 +24,19 @@ export default async function AvailabilityView({
     : companyDayPlus(30);
 
   const rows = await getAvailability(periodFrom, periodTo, q);
+  const section =
+    area === "/inv/availability"
+      ? "Inventory"
+      : area === "/pm-inv/availability"
+        ? "Projects & inventory"
+        : area === "/tech/availability"
+          ? "Schedule"
+          : "Planning";
 
   return (
     <div className="space-y-6">
       <div>
-        <p className="section-label">Availability</p>
+        <p className="section-label">{section}</p>
         <h1 className="page-title mt-1">Availability</h1>
       </div>
 

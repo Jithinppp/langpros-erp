@@ -62,10 +62,6 @@ body {
     @apply rounded-2xl border border-line bg-white shadow-[0_4px_24px_rgba(0,0,0,0.024)];
   }
 
-  .tile {
-    @apply rounded-xl border border-line bg-white p-4 shadow-[0_4px_24px_rgba(0,0,0,0.024)];
-  }
-
   .page-title {
     @apply text-[32px] leading-10 font-bold tracking-[-0.04em] text-ink;
   }

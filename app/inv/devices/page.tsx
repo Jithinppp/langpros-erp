@@ -328,7 +328,7 @@ export default async function DevicesPage({
       ) : stocked.length === 0 ? (
         <div className="card">
           <p className="muted">
-            No units yet. Add a few under a catalog model, e.g. Receivers →
+            No units yet. Add them from a catalog model — for example Receivers
             LBB4502/08 (Bosch).
           </p>
         </div>

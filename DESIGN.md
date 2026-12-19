@@ -106,8 +106,8 @@ files are licensed and added later, swap it at this token only.
 
 ## 5. Components (`app/globals.css`)
 
-`.card` (padded surface), `.card-flush` (full-bleed table surface), `.tile`
-(stat cell), `.page-title`, `.card-title`, `.section-label`, `.label`, `.input`,
+`.card` (padded surface), `.card-flush` (full-bleed table surface),
+`.page-title`, `.card-title`, `.section-label`, `.label`, `.input`,
 `.btn-primary` (ultramarine), `.btn-ghost` / `.btn-small` (soft gray fill, ink
 text), `.btn-danger` (red, confirm-only), `.pill` / `.pill-active`, `.th`, `.td`,
 `.badge`, `.link-quiet`, `.row-divide`.
@@ -123,6 +123,9 @@ JOB-…` lines below; each job ID is a mono ultramarine link with a dotted
 underline and a hover title carrying the project name and load dates. A clash
 is a red `On JOB-…` pill; `Already in project` is an ultramarine info pill;
 `None free` is a coral warning pill.
+
+Dashboard summaries use `components/stat-strip.tsx` (`StatStrip`): one
+connected hairline-divided panel, not a grid of floating metric cards.
 
 Pagination uses `components/pagination.tsx` (`Pagination`): soft gray icon
 buttons for first / previous / next / last page around the `Page N of M` count.

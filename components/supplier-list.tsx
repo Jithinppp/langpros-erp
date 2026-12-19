@@ -174,7 +174,7 @@ export default function SupplierList({
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8" /></svg>
                         Notes
                       </div>
-                      <p className="mt-1 text-sm italic text-muted">
+                      <p className="mt-1 text-sm text-muted">
                         {supplier.notes}
                       </p>
                     </div>
@@ -201,7 +201,7 @@ export default function SupplierList({
                   <td className="td font-medium text-ink">
                     <span className="block truncate">{supplier.name}</span>
                     {supplier.notes && (
-                      <span className="mt-0.5 block truncate text-xs font-normal italic text-muted">
+                      <span className="mt-0.5 block truncate text-xs font-normal text-muted">
                         {supplier.notes}
                       </span>
                     )}

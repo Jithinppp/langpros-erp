@@ -6,6 +6,7 @@ import type { ProjectStatus } from "@/lib/types";
 import { STATUS_STYLES } from "@/lib/project-status";
 import { eventEndDay, isPastEvent } from "@/lib/past-events";
 import PastEventsAlert from "@/components/past-events-alert";
+import StatStrip from "@/components/stat-strip";
 
 type ProjectRow = {
   id: string;
@@ -129,7 +130,7 @@ export default async function PmDashboardPage() {
         <p className="section-label">Planning</p>
         <h1 className="page-title mt-1">Dashboard</h1>
         <p className="muted mt-1">
-          The next two weeks, and what needs a hand.
+          Jobs loading soon and open items that need attention.
         </p>
       </div>
 
@@ -140,23 +141,7 @@ export default async function PmDashboardPage() {
         listHref="/pm"
       />
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {tiles.map((tile) => (
-          <div
-            key={tile.label}
-            className="tile flex min-h-[92px] flex-col justify-between gap-3"
-          >
-            <span className="section-label">{tile.label}</span>
-            <p
-              className={`text-[28px] leading-8 font-semibold tracking-[-0.035em] tabular-nums ${
-                tile.warn ? "text-warning" : "text-ink"
-              }`}
-            >
-              {tile.value}
-            </p>
-          </div>
-        ))}
-      </div>
+      <StatStrip items={tiles} className="sm:grid-cols-4" />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="card">
@@ -213,14 +198,14 @@ export default async function PmDashboardPage() {
 
         <section className="card">
           <div className="mb-2 flex items-center justify-between gap-3">
-            <h2 className="card-title">Needs a hand</h2>
+            <h2 className="card-title">Needs attention</h2>
             <Link href="/pm" className="link-quiet">
               All projects
             </Link>
           </div>
 
           {attention.length === 0 ? (
-            <p className="muted py-4">Nothing needs a hand.</p>
+            <p className="muted py-4">Nothing needs attention.</p>
           ) : (
             <ul className="row-divide">
               {attention.map(({ project, reasons }) => (

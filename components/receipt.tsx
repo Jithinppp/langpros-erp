@@ -164,9 +164,6 @@ export default function ReceiptBanner() {
               : tone === "error"
                 ? "Something went wrong"
                 : "Saved successfully";
-  const tint = danger
-    ? "#fff1f0_0%,#fff8f7_18%,#fff_40%"
-    : "#e9f8f0_0%,#f7fcfa_18%,#fff_40%";
   const bodyColor = danger ? "text-negative" : "text-positive";
   const dismiss = () => {
     setEventToast(null);
@@ -176,19 +173,15 @@ export default function ReceiptBanner() {
   return (
     <div
       role={danger ? "alert" : "status"}
-      className="fixed top-4 right-4 z-50 flex w-[min(24rem,calc(100vw-2rem))] items-center gap-3 overflow-hidden rounded-2xl border border-line bg-white p-4 shadow-[0_8px_28px_rgba(16,17,20,0.12)] sm:right-6"
+      className="fixed top-4 right-4 z-50 flex w-[min(24rem,calc(100vw-2rem))] items-center gap-3 rounded-2xl border border-line bg-white p-4 shadow-[0_8px_28px_rgba(16,17,20,0.12)] sm:right-6"
     >
-      <div
-        aria-hidden="true"
-        className={`pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,${tint})]`}
-      />
       <span
         aria-hidden="true"
-        className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white ${danger ? "bg-negative" : "bg-positive"}`}
+        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white ${danger ? "bg-negative" : "bg-positive"}`}
       >
         <ToastIcon icon={icon} />
       </span>
-      <div className="relative min-w-0 flex-1">
+      <div className="min-w-0 flex-1">
         <p className="text-sm leading-5 font-semibold text-ink">{title}</p>
         <p className={`mt-1 text-[13px] leading-5 ${bodyColor}`}>
           {visible.message}
@@ -198,7 +191,7 @@ export default function ReceiptBanner() {
         type="button"
         onClick={dismiss}
         aria-label="Dismiss notification"
-        className="relative -m-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-black/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        className="-m-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
       >
         <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
           <path d="m7 7 10 10M17 7 7 17" />

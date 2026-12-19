@@ -18,9 +18,9 @@ export default function LoginPage() {
         <form action={formAction} className="card flex flex-col gap-4 p-7">
           <div>
             <h1 className="text-xl font-semibold tracking-tight text-ink">
-              Welcome back
+              Sign in
             </h1>
-            <p className="muted mt-1">Sign in to manage your inventory.</p>
+            <p className="muted mt-1">Use your LangPros account to manage inventory and projects.</p>
           </div>
 
           <label>

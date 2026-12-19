@@ -100,7 +100,7 @@ export default function SubrentAddForm({
                       : ` · ${remaining} left`}
                   </span>
                   {item.industry_details && (
-                    <span className="mt-0.5 block text-xs italic text-muted">
+                    <span className="mt-0.5 block text-xs text-muted">
                       {item.industry_details}
                     </span>
                   )}

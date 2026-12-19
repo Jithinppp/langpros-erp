@@ -85,7 +85,7 @@ export default async function ProjectsPage({
   return (
     <div className="space-y-6">
       <div>
-        <p className="section-label">Projects</p>
+        <p className="section-label">Planning</p>
         <h1 className="page-title mt-1">Projects</h1>
         <p className="muted mt-1">
           {total} {total === 1 ? "project" : "projects"}
