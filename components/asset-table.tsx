@@ -4,7 +4,6 @@ import { Fragment, useState } from "react";
 import Link from "next/link";
 import { ChevronRightIcon } from "lucide-react";
 import StatusBadge from "@/components/status-badge";
-import { Badge } from "@/components/ui/badge";
 import { TableRow, TableCell } from "@/components/ui/table";
 import type { AssetListItem, AssetListRow } from "@/lib/asset-grouping";
 
@@ -39,7 +38,7 @@ function AssetCells({
 }) {
   return (
     <>
-      <TableCell className={`td font-mono text-xs text-muted ${nested ? "pl-8" : ""}`}>
+      <TableCell className={`td w-36 font-mono text-xs text-muted ${nested ? "pl-8" : ""}`}>
         {link ? (
           <Link
             href={row.href}
@@ -47,7 +46,9 @@ function AssetCells({
             className="absolute inset-0 rounded-sm focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none focus-visible:ring-inset"
           />
         ) : null}
-        {row.tag ?? "—"}
+        <span className="block w-24 truncate" title={row.tag ?? undefined}>
+          {row.tag ?? "—"}
+        </span>
       </TableCell>
       <TableCell className="td font-medium text-ink">
         {row.name ?? "—"}
@@ -102,11 +103,7 @@ export default function AssetTableRows({ items }: { items: AssetListItem[] }) {
         return (
           <Fragment key={`group:${group.modelId}`}>
             <TableRow>
-              <TableCell className="td font-mono text-xs text-muted">
-                <Badge variant="secondary" className="badge bg-page font-mono text-muted">
-                  ×{group.rows.length}
-                </Badge>
-              </TableCell>
+              <TableCell className="td w-36" />
               <TableCell className="td font-medium text-ink">
                 <button
                   type="button"
@@ -124,7 +121,7 @@ export default function AssetTableRows({ items }: { items: AssetListItem[] }) {
                 </button>
               </TableCell>
               <TableCell className="td capitalize">serialized</TableCell>
-              <TableCell className="td">×{group.rows.length}</TableCell>
+              <TableCell className="td">{group.rows.length}</TableCell>
               <TableCell className="td">{uniqueLocations(group.rows) ?? "—"}</TableCell>
               <TableCell className="td">
                 <div className="flex flex-wrap items-center gap-1.5">
