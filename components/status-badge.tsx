@@ -17,13 +17,7 @@ const DOTS: Record<AssetStatus, string> = {
   missing: "bg-negative",
 };
 
-export default function StatusBadge({
-  status,
-  count,
-}: {
-  status: AssetStatus;
-  count?: number;
-}) {
+export default function StatusBadge({ status }: { status: AssetStatus }) {
   return (
     <Badge
       variant="secondary"
@@ -34,7 +28,6 @@ export default function StatusBadge({
         className={`h-1.5 w-1.5 shrink-0 rounded-full ${DOTS[status]}`}
       />
       {status.replace("_", " ")}
-      {count != null ? ` ${count}` : null}
     </Badge>
   );
 }

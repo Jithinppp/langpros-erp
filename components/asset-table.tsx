@@ -125,8 +125,8 @@ export default function AssetTableRows({ items }: { items: AssetListItem[] }) {
               <TableCell className="td">{uniqueLocations(group.rows) ?? "—"}</TableCell>
               <TableCell className="td">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  {statusCounts(group.rows).map(([status, count]) => (
-                    <StatusBadge key={status} status={status} count={count} />
+                  {statusCounts(group.rows).map(([status]) => (
+                    <StatusBadge key={status} status={status} />
                   ))}
                 </div>
               </TableCell>
