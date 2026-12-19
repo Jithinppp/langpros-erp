@@ -6,92 +6,91 @@ that keep it coherent.
 
 ## 1. Look
 
-A crisp light-gray workspace with dark navy ink, saturated ultramarine action
-colour and clear operational accents. The page is Light Gray `#F9FAFB`;
-content sits on white cards with 16px corners, a 1px Gray `#D0D5DD` edge and an
-almost invisible lift. Tables carry a bold Ultramarine `#5260FE` header band
-with white uppercase labels, light zebra rows and a pale lavender hover.
-Status is semantic and readable at a glance: Pastel Green `#BEFBB6` for
-available / free / on-site, Ultramarine for checked out / confirmed / info /
-links, Pinkish Purple `#C871FD` for prep (and text selection), Red-Orange
-`#FE7C52` family for repair / warning / low or zero availability, red for
-missing / short / clash / blocked, and neutral gray for draft / completed /
-retired. Cards stay flat: colour belongs to state, tabular data and actions —
-never decorative gradients, glows or coloured left-border accents.
+A clean, clear, vibrant workspace: light gray canvas, white surfaces without
+hairline boxes, dark ink type, violet action colour and saturated semantic
+pills. The page canvas is `#F3F3F7`; cards and panels are plain white with
+16px corners and a soft low-opacity lift, not outlines. Tables are minimal:
+muted uppercase column labels on white, ink cells, whitespace and row spacing.
+No table header band, no zebra stripes, no row hover fill, no grid lines.
+Colour belongs to actions, status pills and small avatars. Status is semantic
+at a glance: Mint `#61D1AB` for available / free / on-site, Violet `#7055F6`
+family for checked out / confirmed / own / info, Lavender `#F4E7FF` + violet
+ink for prep, Amber `#FFA900` for repair / warning / zero availability, soft
+coral + dark red-orange for missing / short / clash / negative, and neutral
+lavender-gray for draft / completed / retired.
 
-Table cells are dark navy ink by default; muted gray is reserved for secondary
-metadata. Status and availability always pair colour with a text label and a
-small dot on pills, so colour is never the only cue.
+Status and availability always pair colour with a text label and a small dot on
+pills, so colour is never the only cue. Borders are a last resort: fields and
+chips use the `#EEECF9` soft surface instead of outlines; focus is the one
+visible ring.
 
-Design inspiration: the supplied type/palette board — Ultramarine Blue
-`#5260FE`, Pastel Green `#BEFBB6`, Light gray `#F9FAFB`, Gray `#D0D5DD`,
-Red-Orange `#FE7C52` and Pinkish Purple `#C871FD`, with a bold geometric
-grotesque hierarchy on generous rounded panels. The UI keeps the existing
-Google Sans family and maps those colours to accessible tokens: the exact
-Ultramarine drives the table header band and primary hover, Pastel Green is
-the positive surface, Pinkish Purple is the selection highlight / prep accent,
-and the Red-Orange family becomes warning text and soft coral pills. Light
-gray and gray replace warm paper tones.
+Design inspiration: the supplied "Clean, clear, and vibrant interface" board
+with Lufga and palette `#F3F3F7`, `#EEECF9`, `#7055F6`, `#2C293D`, `#D94326`,
+`#FFA900`, `#A4B946`, `#61D1AB`, `#4CA1B3`, `#5A8CF2`, `#BF5AF2`, `#F25A8C`.
+The UI keeps the existing Google Sans family (a comparable geometric
+grotesque; replace at `--font-google-sans` only if licensed Lufga files are
+added) and maps the board to accessible tokens: `#61D1AB` is the exact
+positive surface, `#FFA900` the exact warning surface, `#BF5AF2` family is the
+prep tint, `#D94326` darkens to an accessible text/dot red, `#F3F3F7` and
+`#EEECF9` are the canvas and soft surface, `#2C293D` is ink, and `#7055F6` is
+primary (shifted two percent to `#684CEC` so violet text clears 4.5:1 on the
+lavender soft fill). The remaining board hues (`#A4B946`, `#4CA1B3`, `#5A8CF2`,
+`#F25A8C`) power the calendar/project colour rotation.
 
 Reference point: `asharibook.vercel.app` design system (PikSpec extraction),
-adopted 2026-11-15; colour-block table band and pastel semantic pills adopted
-2026-12-20 from the supplied board. Structure still comes from thin lines and
-space, not heavy shadows or decorative gradients.
+adopted 2026-11-15; minimalist borderless surfaces and the vibrant reference
+palette adopted 2026-12-20.
 
 ## 2. Tokens
 
 | Token | Value | Role |
 |---|---|---|
-| `--color-page` | `#F9FAFB` | Light gray canvas, neutral chips, table stripe |
-| `--color-line` | `#D0D5DD` | Gray borders, dividers, control edges |
-| `--color-soft` | `#EEF1F6` | Soft gray surface, ghost buttons, disabled fills |
-| `--color-ink` | `#0F172A` | Dark navy text, headings, table cells |
-| `--color-muted` | `#5B6475` | Secondary text, labels, icons (5.7:1 on canvas) |
-| `--color-brand` | `#4F5CF5` | Ultramarine action: primary button, active nav/filter, links, focus |
-| `--color-brand-dark` | `#3F4CE3` | Primary hover / pressed |
-| `--color-brand-soft` | `#F1F3FF` | Active nav fill, info pills, avatar fill |
-| `--color-purple` | `#C871FD` | Pinkish Purple status dot/accent |
-| `--color-purple-soft` | `#F4E7FF` | Prep status pill |
-| `--color-purple-ink` | `#6B21A8` | Prep status text/dot (7.2:1 on its pill) |
-| `--color-positive` | `#0B3D1F` | Available / free / on-site text and dots |
-| `--color-positive-soft` | `#BEFBB6` | Exact Pastel Green: available / free / on-site pills |
-| `--color-warning` | `#9A3412` | Repair / warning / zero-free text and dots (Red-Orange family) |
-| `--color-warning-soft` | `#FFE4D9` | Repair / warning / zero-free pills |
-| `--color-negative` | `#B42318` | Missing / short / clash / blocked text and dots |
+| `--color-page` | `#F3F3F7` | Light gray canvas and neutral page chips |
+| `--color-soft` | `#EEECF9` | Soft lavender surface: fields, ghost buttons, chips |
+| `--color-soft-hover` | `#E2DFF2` | Soft-control hover |
+| `--color-line` | `transparent` | Legacy border utility neutralised: no hairlines |
+| `--color-ink` | `#2C293D` | Dark ink text, headings, table cells |
+| `--color-muted` | `#5C5970` | Secondary text, labels, icons (6.1:1 on canvas) |
+| `--color-brand` | `#684CEC` | Violet action: primary button, active nav/filter, links, focus |
+| `--color-brand-dark` | `#573BD4` | Primary hover / pressed |
+| `--color-brand-soft` | `#EEECF9` | Active nav fill, info pills, avatar fill |
+| `--color-positive` | `#0B4B38` | Available / free / on-site text and dots |
+| `--color-positive-soft` | `#61D1AB` | Exact palette Mint: available / free / on-site pills |
+| `--color-warning` | `#3D2800` | Repair / warning / zero-free text and dots |
+| `--color-warning-soft` | `#FFA900` | Exact palette Amber: repair / warning / zero-free pills |
+| `--color-negative` | `#B92D17` | Missing / short / clash / blocked text and dots |
 | `--color-negative-dark` | `#8F1B13` | Danger hover |
-| `--color-negative-soft` | `#FDE8E5` | Missing / short / clash / blocked pills |
-| `--color-table-head` | `#5260FE` | Bold Ultramarine table header band |
-| `--color-table-head-ink` | `#FFFFFF` | Table header labels (4.7:1 on the band) |
-| `--color-table-line` | `#D0D5DD` | Row dividers and header edge |
-| `--color-row-hover` | `#F5F0FF` | Pale pinkish-lavender row hover |
-| `--color-row-stripe` | `#F9FAFB` | Faint even-row stripe on table bodies |
+| `--color-negative-soft` | `#FDE7E1` | Soft coral: missing / short / clash / blocked pills |
+| `--color-purple-soft` | `#F4E7FF` | Prep status pill |
+| `--color-purple-ink` | `#6B21A8` | Prep status text/dot (7.4:1 on its pill) |
+| `--color-row-hover` | `transparent` | Table row hover intentionally removed |
+| `--color-row-stripe` | `transparent` | Table zebra intentionally removed |
+| text selection | `#61D1AB` on `#2C293D` | Mint highlighter, dark ink |
 
-Status is semantic: available / free / on-site = Pastel Green (`positive`),
-checked out / confirmed / committed / own = Ultramarine (`brand`), prep =
-Pinkish Purple (`purple`), repair / warning / zero-free / shortage =
-Red-Orange family (`warning`), missing / clash / negative = red (`negative`),
-draft / completed / retired / neutral = gray (`page`/`soft` + `muted`). Use
-the tokens (`text-positive`, `bg-negative-soft`, …); never raw Tailwind palette
-classes.
+Status is semantic: available / free / on-site = Mint (`positive`), checked out
+/ confirmed / committed / own = Violet (`brand`), prep = Lavender (`purple`),
+repair / warning / zero-free / shortage = Amber (`warning`), missing / clash /
+negative = red-orange red (`negative`), draft / completed / retired = neutral
+soft + muted. Use the tokens (`text-positive`, `bg-negative-soft`, …); never
+raw Tailwind palette classes.
 
-Do not use `--color-line` for body text or `--color-muted` for borders. The
-table head band is the one large saturated fill in the app; keep ultramarine
-as an accent everywhere else.
+Do not reintroduce `border-line` hairlines or table hover/zebra fills without a
+specific reason. `--color-line` is transparent so legacy border utilities are
+inert; new surfaces separate by background and spacing.
 
 ## 3. Type
 
 One family: Google Sans (400/500/600), loaded via `next/font` as
-`--font-google-sans`, a geometric grotesque that carries the reference's bold
-editorial hierarchy. No display/body pairing. If the supplied Stabil Grotesk
-files are licensed and added later, swap it at this token only.
+`--font-google-sans`, geometric grotesque with the reference's clear bold
+hierarchy. No display/body pairing. If licensed Lufga Regular / Medium / Bold
+files are added later, swap at this token only.
 
 - Page title: 32/40, bold, tracking -0.04em
 - Card title: 16/24, semibold, tracking -0.01em
 - Body: 14/22.75 regular; supporting text 14 in `muted`
 - Label: 13/19.5 medium
 - Section label: 11/16 semibold, uppercase, tracking 0.10em, `muted`
-- Table head: 11/16 semibold, uppercase, tracking 0.08em, white on the
-  Ultramarine band
+- Table head: 11/16 semibold, uppercase, tracking 0.08em, `muted` on white
 - Small link: 13 medium, underlined, brand on hover; job IDs are mono brand
 
 ## 4. Shape and elevation
@@ -99,35 +98,34 @@ files are licensed and added later, swap it at this token only.
 - Cards 16px, buttons and inputs 12px, small buttons and chips 10px, badges are
   pills (`rounded-full`).
 - Controls are tall: buttons and inputs 44px; small buttons 36px; chips 32px.
-- Card lift: `0 4px 24px rgba(0,0,0,0.024)`; primary button: `0 1px 2px
-  rgba(16,24,40,0.06)`. No other shadows.
+- Card lift: `0 2px 12px rgba(44,41,61,0.05)`; primary button: `0 1px 2px
+  rgba(44,41,61,0.06)`. No other shadows.
 - Spacing sits on a 4px grid; the rhythm is airy (20–24px card padding, 32–40px
   page top padding).
 
 ## 5. Components (`app/globals.css`)
 
-`.card` (padded surface), `.card-flush` (full-bleed table surface),
-`.page-title`, `.card-title`, `.section-label`, `.label`, `.input`,
-`.btn-primary` (ultramarine), `.btn-ghost` / `.btn-small` (soft gray fill, ink
-text), `.btn-danger` (red, confirm-only), `.pill` / `.pill-active`, `.th`, `.td`,
-`.badge`, `.link-quiet`, `.row-divide`.
+`.card` (plain white padded surface, no border), `.card-flush` (white
+full-bleed table surface, no border), `.tile` (white stat cell, no border),
+`.page-title`, `.card-title`, `.section-label`, `.label`, `.input` (soft
+lavender fill, no border; white on focus), `.btn-primary` (violet),
+`.btn-ghost` / `.btn-small` / `.pill` (soft lavender fill, ink text),
+`.btn-danger` (red, confirm-only), `.pill-active`, `.th`, `.td`, `.badge`,
+`.link-quiet`, `.row-divide`.
 
-Tables: every data table uses `.th` (solid Ultramarine band, white uppercase
-label) and `.td` (dark navy text, `py-2.5`), with `tbody.row-divide` for 1px
-`--color-table-line` separators, a faint Light Gray even-row stripe and a pale
-lavender hover. Neutral chips use `bg-page text-muted` (or `bg-soft`); semantic
-pills use the status tokens above. In tables a status or availability cell is
-a labelled pill with a 6px dot, never colour alone. Add gear example: Pastel
-Green `2 free` pill when > 0, coral `0 free` pill when none, with muted `1 on
-JOB-…` lines below; each job ID is a mono ultramarine link with a dotted
-underline and a hover title carrying the project name and load dates. A clash
-is a red `On JOB-…` pill; `Already in project` is an ultramarine info pill;
-`None free` is a coral warning pill.
+Tables: every data table uses `.th` (muted uppercase label, transparent
+background, no rule) and `.td` (ink text, `py-2.5`), with `tbody.row-divide`
+for spacing only — no dividers, no zebra stripes, no header band, no hover fill.
+Neutral chips use `bg-page text-muted` (or `bg-soft`); semantic pills use the
+status tokens above. In tables a status or availability cell is a labelled pill
+with a 6px dot, never colour alone. Add gear example: Mint `2 free` pill when
+> 0, Amber `0 free` pill when none, with muted `1 on JOB-…` lines below; each
+job ID is a mono violet link with a dotted underline and a hover title carrying
+the project name and load dates. A clash is a coral/red `On JOB-…` pill;
+`Already in project` is a violet info pill; `None free` is an Amber warning
+pill.
 
-Dashboard summaries use `components/stat-strip.tsx` (`StatStrip`): one
-connected hairline-divided panel, not a grid of floating metric cards.
-
-Pagination uses `components/pagination.tsx` (`Pagination`): soft gray icon
+Pagination uses `components/pagination.tsx` (`Pagination`): soft lavender icon
 buttons for first / previous / next / last page around the `Page N of M` count.
 
 Every dropdown uses `components/select-menu.tsx` (`SelectMenu`), never a
@@ -143,8 +141,8 @@ longer labels wrap, never clip.
 The filter disclosure is an icon-only `.btn-small` sized to the inputs
 (`min-h-11 w-11`, funnel glyph, `aria-label`/`title` naming the action).
 
-The exact-match switch is a 20px pill track with a 16px white knob: ultramarine
-fill when on, Gray `#D0D5DD` when off, 14px muted label to its right.
+The exact-match switch is a 20px pill track with a 16px white knob: violet fill
+when on, soft lavender when off, 14px muted label to its right.
 
 Destructive actions never fire from a bare button: `components/confirm-action.tsx`
 wraps the server action in a native `<dialog>` (16px card, red confirm, grey
@@ -152,27 +150,29 @@ cancel, Escape and backdrop close).
 
 ## 6. Shell
 
-- Sidebar 248px, white, Gray hairline right edge; 36px nav rows at 13px (44px
-  in the mobile strip), active row = `#F1F3FF` fill with ultramarine text/icon.
-- Top bar: white, Gray hairline bottom, sticky; search is a 12px-radius field.
+- Sidebar 248px, white, no visible border; 36px nav rows at 13px (44px in the
+  mobile strip), active row = `#EEECF9` fill with violet text/icon.
+- Top bar: white, no visible border, sticky; search is a 12px-radius soft
+  lavender field.
 - Content: `max-w-6xl`, 16–32px gutters.
 
 ## 7. Rules
 
-- Ultramarine is the action accent; apart from the thin table header band it
-  appears as small fills only. Large ultramarine areas are a regression.
-- The canvas is Light Gray `#F9FAFB`; cards are white with Gray `#D0D5DD`
-  hairlines. Do not layer extra warm-paper or colored bands.
-- Structure from 1px lines and space; no decorative colour bands or gradients —
-  the shared `.th` header band is the only saturated bar.
-- One primary action per view; everything else uses the soft gray fill.
+- Violet is the action accent: small fills only; large violet areas are a
+  regression (the calendar colour rotation uses the wider board palette).
+- The canvas is `#F3F3F7`; surfaces are white or soft lavender `#EEECF9`. No
+  borders everywhere, no cream/beige bands, no gradients.
+- Minimal tables: no colored header band, no column background fills, no row
+  separators, no zebra stripes and no row hover fills. Whitespace does the
+  separating.
+- One primary action per view; everything else uses the soft lavender fill.
 - Every text colour clears 4.5:1 on its background; icons may use 3:1.
-- Focus is always visible: 2px ultramarine outline, 2px offset.
-- Text selection is Pinkish Purple `#C871FD` with navy ink.
-- Status colour stays semantic: available/free = Pastel Green, checked out /
-  confirmed / held / own = ultramarine, prep = Pinkish Purple, repair / warning
-  / zero-free = coral/Red-Orange family, missing / short / clash = red, draft /
-  completed / retired = gray.
+- Focus is always visible: 2px violet outline, 2px offset.
+- Text selection is Mint `#61D1AB` with ink `#2C293D`.
+- Status colour stays semantic: available/free = Mint, checked out / confirmed
+  / held / own = violet, prep = lavender/violet, repair / warning / zero-free =
+  Amber, missing / short / clash = red-orange family, draft / completed /
+  retired = neutral.
 
 ## 8. Anti-slop
 
@@ -186,8 +186,8 @@ belong here; reject them in review.
   date). Never use it to group words in a heading.
 - **One eyebrow per page.** `.section-label` names the area ("Inventory",
   "Projects") and never restates the page title.
-- **The canvas is Light Gray `#F9FAFB`.** No cream, beige or warm-paper bands;
-  no gradient washes on cards or table bands.
+- **No cream, beige or warm-paper bands.** Canvas is `#F3F3F7`, surfaces are
+  white or `#EEECF9`.
 - **No italic emphasis.** Italics are only for a quoted note or an aside, never
   for one word in a heading.
 - **No sparkle, wand or "AI" icons.** Success is a check, danger is `!`.
@@ -198,7 +198,7 @@ belong here; reject them in review.
 - **No pulsing colour dots.** Motion is for loading skeletons only; status dots
   are static and semantic.
 - **No glows, gradient washes, blur blobs or coloured left-border accents.**
-  Structure comes from 1px `--color-line` and space.
+  Structure comes from surfaces and space, not outlines or decoration.
 - **No made-up numbers.** Every stat, count and percentage is read from the
   database; an empty state says so rather than inventing a figure.
 - **No two-word headlines.** Headings are noun phrases naming the real object

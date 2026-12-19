@@ -1,29 +1,26 @@
 @import "tailwindcss";
 
 @theme {
-  --color-brand: #4f5cf5;
-  --color-brand-dark: #3f4ce3;
-  --color-brand-soft: #f1f3ff;
-  --color-purple: #c871fd;
+  --color-brand: #684cec;
+  --color-brand-dark: #573bd4;
+  --color-brand-soft: #eeecf9;
+  --color-soft-hover: #e2dff2;
   --color-purple-soft: #f4e7ff;
   --color-purple-ink: #6b21a8;
-  --color-ink: #0f172a;
-  --color-page: #f9fafb;
-  --color-line: #d0d5dd;
-  --color-soft: #eef1f6;
-  --color-muted: #5b6475;
-  --color-positive: #0b3d1f;
-  --color-positive-soft: #befbb6;
-  --color-negative: #b42318;
+  --color-ink: #2c293d;
+  --color-page: #f3f3f7;
+  --color-line: transparent;
+  --color-soft: #eeecf9;
+  --color-muted: #5c5970;
+  --color-positive: #0b4b38;
+  --color-positive-soft: #61d1ab;
+  --color-negative: #b92d17;
   --color-negative-dark: #8f1b13;
-  --color-negative-soft: #fde8e5;
-  --color-warning: #9a3412;
-  --color-warning-soft: #ffe4d9;
-  --color-table-head: #5260fe;
-  --color-table-head-ink: #ffffff;
-  --color-table-line: #d0d5dd;
-  --color-row-hover: #f5f0ff;
-  --color-row-stripe: #f9fafb;
+  --color-negative-soft: #fde7e1;
+  --color-warning: #3d2800;
+  --color-warning-soft: #ffa900;
+  --color-row-hover: transparent;
+  --color-row-stripe: transparent;
 
   --font-sans: var(--font-google-sans), "Google Sans", ui-sans-serif, system-ui,
     -apple-system, "Segoe UI", sans-serif;
@@ -48,18 +45,22 @@ body {
   }
 
   ::selection {
-    background: var(--color-purple);
+    background: var(--color-positive-soft);
     color: var(--color-ink);
   }
 }
 
 @layer components {
   .card {
-    @apply rounded-2xl border border-line bg-white p-5 shadow-[0_4px_24px_rgba(0,0,0,0.024)] sm:p-6;
+    @apply rounded-2xl bg-white p-5 shadow-[0_2px_12px_rgba(44,41,61,0.05)] sm:p-6;
   }
 
   .card-flush {
-    @apply rounded-2xl border border-line bg-white shadow-[0_4px_24px_rgba(0,0,0,0.024)];
+    @apply rounded-2xl bg-white shadow-[0_2px_12px_rgba(44,41,61,0.05)];
+  }
+
+  .tile {
+    @apply rounded-xl bg-white p-4 shadow-[0_2px_12px_rgba(44,41,61,0.05)];
   }
 
   .page-title {
@@ -83,7 +84,7 @@ body {
   }
 
   .input {
-    @apply block min-h-11 w-full rounded-xl border border-line bg-white px-3.5 py-2 text-sm text-ink caret-brand placeholder:text-muted focus:border-brand disabled:bg-page disabled:text-muted;
+    @apply block min-h-11 w-full rounded-xl border-0 bg-soft px-3.5 py-2 text-sm text-ink caret-brand placeholder:text-muted focus:bg-white disabled:bg-page disabled:text-muted;
   }
 
   /* Native select arrows sit too close to the edge; draw our own chevron so
@@ -91,7 +92,7 @@ body {
   .select {
     appearance: none;
     padding-right: 2.25rem;
-    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b6475' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235c5970' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 0.75rem center;
     background-size: 1rem 1rem;
@@ -102,7 +103,7 @@ body {
   }
 
   .btn-ghost {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-soft px-4 text-sm leading-5 font-medium text-ink transition-colors hover:bg-line disabled:opacity-50;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-soft px-4 text-sm leading-5 font-medium text-ink transition-colors hover:bg-soft-hover disabled:opacity-50;
   }
 
   .btn-danger {
@@ -114,11 +115,11 @@ body {
   }
 
   .btn-small {
-    @apply inline-flex min-h-9 items-center justify-center gap-1.5 rounded-[10px] bg-soft px-3 text-[13px] leading-[19.5px] font-medium text-ink transition-colors hover:bg-line disabled:opacity-50;
+    @apply inline-flex min-h-9 items-center justify-center gap-1.5 rounded-[10px] bg-soft px-3 text-[13px] leading-[19.5px] font-medium text-ink transition-colors hover:bg-soft-hover disabled:opacity-50;
   }
 
   .pill {
-    @apply inline-flex min-h-8 items-center rounded-[10px] bg-soft px-3 text-[13px] font-medium text-ink transition-colors hover:bg-line;
+    @apply inline-flex min-h-8 items-center rounded-[10px] bg-soft px-3 text-[13px] font-medium text-ink transition-colors hover:bg-soft-hover;
   }
 
   .pill-active {
@@ -126,10 +127,9 @@ body {
   }
 
   .th {
-    @apply border-b px-4 py-2.5 text-left text-[11px] leading-4 font-semibold tracking-[0.08em] whitespace-nowrap uppercase tabular-nums;
-    background-color: var(--color-table-head);
-    border-color: var(--color-table-line);
-    color: var(--color-table-head-ink);
+    @apply px-4 py-2.5 text-left text-[11px] leading-4 font-semibold tracking-[0.08em] whitespace-nowrap uppercase tabular-nums;
+    background-color: transparent;
+    color: var(--color-muted);
   }
 
   .td {
@@ -141,23 +141,11 @@ body {
   }
 
   .link-quiet {
-    @apply text-[13px] font-medium text-muted underline decoration-[#c9c4e8] underline-offset-[3px] transition-colors hover:text-brand hover:decoration-brand;
+    @apply text-[13px] font-medium text-muted underline decoration-[#c5c0dd] underline-offset-[3px] transition-colors hover:text-brand hover:decoration-brand;
   }
 
   .row-divide {
-    /* Separators as bottom borders: no element ever gets a border-top. */
-  }
-  .row-divide > *:not(:last-child) {
-    border-bottom: 1px solid var(--color-table-line);
-  }
-  tbody.row-divide > tr:nth-child(even) {
-    background-color: var(--color-row-stripe);
-  }
-  table tbody tr {
-    transition: background-color 120ms ease;
-  }
-  table tbody tr:hover {
-    background-color: var(--color-row-hover);
+    /* Minimal tables: no row rules, zebra stripes or hover fills. */
   }
 
   /* Form rhythm: one place that decides label/control, grid and button
