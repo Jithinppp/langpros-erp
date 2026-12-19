@@ -21,6 +21,9 @@ const nextConfig: NextConfig = {
         ]
       : [],
   },
+  // pdfmake's font paths resolve through __dirname and exceljs is pure Node:
+  // keep both as runtime requires instead of bundling them.
+  serverExternalPackages: ["pdfmake", "exceljs"],
   // cacheComponents/partialPrefetching disabled: app is per-user dynamic data (Supabase),
   // and the Cache Components model requires Suspense-wrapping every uncached read.
   // Zero router-cache for dynamic routes: in an inventory app a stale page is
