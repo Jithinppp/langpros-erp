@@ -9,7 +9,7 @@ pricing, no scan history, no status noise beyond the job's own status.
 
 ## Goals
 
-- One click each for a `.pdf` and a `.xlsx` download from the project header.
+- One click each for a `.pdf` and a `.xlsx` download from the project page.
 - Same content in both: all project details and all equipment on the project.
 - Minimal, typographic layout that reads as a document, not a web page.
 - Serialized gear of one model folds into a single row with a quantity and its
@@ -42,13 +42,16 @@ is not used.
 
 `GET /pm/projects/[id]/export/[format]` where `format` is `pdf` or `xls`.
 
-- Role gate: `profile.role === "PM"`, matching `PmGate` in `app/pm/layout.tsx`;
-  otherwise `403`.
+- Role gate: `isPmLike(profile?.role)` (PM or PM-INV), matching the shared
+  project page; otherwise `403`.
 - Unknown format: `404`. Missing project: `404`.
 - `Content-Disposition: attachment; filename="<job_id>-<event-slug>.<ext>"`,
   `Cache-Control: no-store`.
-- Plain `/pm/...` href from the project header — project pages are only served
-  under `/pm`; PM-INV users are redirected away by the layout gate.
+- The same handler is served under `/pm/projects/[id]/export/[format]` and
+  `/pm-inv/projects/[id]/export/[format]` (re-export); the project page links
+  via `areaHref` so PM-INV users stay in their area.
+- Loader query errors fail the download with `500` and are logged — a failed
+  query must never turn into a PDF/XLSX with missing crew or no equipment.
 
 ## Data
 
@@ -105,9 +108,10 @@ document — it is a client sheet, not a screen.
 
 ## UI
 
-Two quiet links in the project header, right of the title: `PDF` and `Excel`
-(`btn-ghost`, small download glyph). They are downloads, not the page's primary
-action; nothing else changes on the page.
+Two quiet links at the bottom of the project page, in the centered row next
+to the Delete project button: `PDF` and `Excel` (`btn-ghost`). They are
+downloads, not the page's primary action; nothing else changes on the page.
+The hrefs go through `areaHref`, so PM-INV users stay under `/pm-inv`.
 
 ## Risks
 

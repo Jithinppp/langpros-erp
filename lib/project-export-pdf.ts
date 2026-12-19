@@ -44,6 +44,12 @@ function detailStack(
 export async function renderProjectPdf(
   data: ProjectExportData,
 ): Promise<Buffer> {
+  return pdfmake.createPdf(buildProjectPdfDefinition(data)).getBuffer();
+}
+
+export function buildProjectPdfDefinition(
+  data: ProjectExportData,
+): TDocumentDefinitions {
   const details = data.details.filter((detail) => detail.value.length > 0);
   const gridDetails = details.filter((detail) => !detail.wide);
   const wideDetails = details.filter((detail) => detail.wide);
@@ -187,5 +193,5 @@ export async function renderProjectPdf(
     }),
   };
 
-  return pdfmake.createPdf(definition).getBuffer();
+  return definition;
 }

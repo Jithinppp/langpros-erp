@@ -113,7 +113,11 @@ export function buildEquipmentRows(lines: ExportLine[]): EquipmentRow[] {
     if (line.subrent) {
       rows.push({
         type: "Sub-rent",
-        item: joinParts(line.models?.make, line.models?.name) || "Item",
+        item:
+          joinParts(line.models?.make, line.models?.name) ||
+          joinParts(assets?.models?.make, assets?.models?.name) ||
+          assets?.name ||
+          "Item",
         tag: "",
         qty: line.quantity,
         vendor: line.suppliers?.name ?? "",

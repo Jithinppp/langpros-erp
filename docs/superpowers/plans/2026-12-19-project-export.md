@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Route gate is `profile?.role === "PM"` (matches `PmGate` in `app/pm/layout.tsx`); otherwise 403.
+- Route gate is `isPmLike(profile?.role)` (PM or PM-INV); otherwise 403. The same handler is re-exported under `/pm-inv/projects/[id]/export/[format]`.
 - Format segment is only `pdf` or `xls`; anything else 404. Missing project 404.
 - Filename is `<job_id>[-<event-slug>].<pdf|xlsx>`; response has `Content-Disposition: attachment` and `Cache-Control: no-store`.
 - No prices, rates, replacement costs, purchase data, scan history or `project_items.notes` in the files.
@@ -518,10 +518,9 @@ git commit -m "feat: render project equipment as XLSX"
 - [ ] **Step 2: Implement `app/pm/projects/[id]/export/[format]/route.ts`**
 
 - `export async function GET(_request: Request, { params }: { params: Promise<{ id: string; format: string }> })`.
-- `const profile = await getProfile(); if (profile?.role !== "PM") return new Response("Not allowed.", { status: 403 });`
+- `const profile = await getProfile(); if (!isPmLike(profile?.role)) return new Response("Not allowed.", { status: 403 });` (also add `app/pm-inv/projects/[id]/export/[format]/route.ts` re-exporting `GET`).
 - Resolve params; if `format` is neither `"pdf"` nor `"xls"` → 404.
-- `const data = await loadProjectExport(id); if (!data) return new Response("Project not found.", { status: 404 });`
-- In a try/catch (log with `logServerError("projects.export", error)` and return 500 `"Could not export this project."`): pick `renderProjectPdf(data)` or `renderProjectXlsx(data)`, return `new Response(new Uint8Array(body), { headers })` with `Content-Type` `application/pdf` or `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`, `Content-Disposition: attachment; filename="${exportFilename(data.jobId, data.eventName, format === "pdf" ? "pdf" : "xlsx")}"`, `Cache-Control: no-store`.
+- In a try/catch (log with `logServerError("projects.export", error)` and return 500 `"Could not export this project."`): load the export, return 404 `"Project not found."` when `loadProjectExport(id)` returns null, throw on query errors, then pick `renderProjectPdf(data)` or `renderProjectXlsx(data)`, return `new Response(new Uint8Array(body), { headers })` with `Content-Type` `application/pdf` or `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`, `Content-Disposition: attachment; filename="${exportFilename(data.jobId, data.eventName, format === "pdf" ? "pdf" : "xlsx")}"`, `Cache-Control: no-store`.
 
 - [ ] **Step 3: Verify it compiles**
 
@@ -553,17 +552,17 @@ Replace the standalone `{isPM && <DeleteProject projectId={project.id} jobId={pr
 ```tsx
 <div className="flex flex-wrap items-center justify-center gap-2">
   {/* Route handlers stream a download; Link would client-navigate. */}
-  <a href={`/pm/projects/${project.id}/export/pdf`} className="btn-ghost">
+  <a href={areaLink(`/pm/projects/${project.id}/export/pdf`)} className="btn-ghost">
     PDF
   </a>
-  <a href={`/pm/projects/${project.id}/export/xls`} className="btn-ghost">
+  <a href={areaLink(`/pm/projects/${project.id}/export/xls`)} className="btn-ghost">
     Excel
   </a>
   {isPM && <DeleteProject projectId={project.id} jobId={project.job_id} />}
 </div>
 ```
 
-Leave the header and every other section unchanged. Plain `/pm/...` hrefs — project pages are only served under `/pm`.
+Leave the header and every other section unchanged. `areaLink` keeps PM-INV users on `/pm-inv/...`.
 
 - [ ] **Step 2: Run the full gate**
 

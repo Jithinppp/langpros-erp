@@ -190,6 +190,35 @@ describe("buildEquipmentRows", () => {
   it("returns an empty list for an empty project", () => {
     expect(buildEquipmentRows([])).toEqual([]);
   });
+
+  it("names a sub-rent line from its asset when no line model is attached", () => {
+    const rows = buildEquipmentRows([
+      {
+        quantity: 3,
+        subrent: true,
+        asset_id: "s2",
+        model_id: null,
+        assets: {
+          asset_tag: "TAG-900",
+          name: "Backup unit",
+          kind: "serialized",
+          model_id: "m7",
+          models: { name: "QLXD", make: "Shure" },
+        },
+        models: null,
+        suppliers: { name: "RentCo" },
+      },
+    ]);
+    expect(rows).toEqual([
+      {
+        type: "Sub-rent",
+        item: "Shure QLXD",
+        tag: "",
+        qty: 3,
+        vendor: "RentCo",
+      },
+    ]);
+  });
 });
 
 describe("exportFilename", () => {
