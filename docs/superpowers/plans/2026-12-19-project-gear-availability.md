@@ -341,3 +341,62 @@ Expected: PASS; build succeeds with all routes.
 git add lib/queries/availability.ts components/availability-view.tsx
 git commit -m "feat: include serialized models in availability"
 ```
+
+---
+
+### Task 7: Clickable claim job ids with project hover details
+
+**Files:**
+- Modify: `lib/availability.ts` (`AvailabilityClaim`, `ClaimProjectRow`, `summarizeClaims`)
+- Modify: `lib/availability.test.ts`
+- Modify: `lib/queries/project-availability.ts` (select `projects(id, job_id, event_name, ...)`)
+- Modify: `app/pm/projects/[id]/gear.tsx`
+- Modify: `components/gear-add-table.tsx`
+- Modify: `app/pm/projects/[id]/page.tsx` and `app/projects/[id]/page.tsx` (pass `job_id`/`event_name` to GearSection)
+
+**Interfaces:**
+- Consumes: `areaHref`/`Area` from `@/lib/area`, `formatWhen` from `@/lib/when`, `Link` from `next/link`.
+- Produces:
+  - `AvailabilityClaim` gains `projectId: string` and `eventName: string | null`; `ClaimProjectRow` gains `id: string` and `event_name: string | null`.
+  - `GearAddTable` props add `area: Area` and the project's `{ jobId, eventName, loadIn, loadOut }` for the own-project link.
+  - `GearAddRow.clash` becomes `AvailabilityClaim | null` (instead of `string | null`); `claims` remains `AvailabilityClaim[]`; `already` links use the same helper.
+
+- [ ] **Step 1: Add project id/name to claims and use resolved window dates**
+
+In `lib/availability.ts`:
+- `ClaimProjectRow` adds `id: string` and `event_name: string | null`.
+- `AvailabilityClaim` adds `projectId: string` and `eventName: string | null`.
+- In `summarizeClaims`, store `projectId: project.id`, `jobId: project.job_id`, `eventName: project.event_name`, and set `loadIn`/`loadOut` to the resolved `holdWindow(project).start/.end` (so event-only jobs show their event dates).
+- Update `mergeClaims` to preserve these fields (spread existing).
+- Update tests in `lib/availability.test.ts` fixtures to supply `id`/`event_name`, assert the new fields, and assert event-only fallback puts event dates in `loadIn`/`loadOut`.
+
+In `lib/queries/project-availability.ts`, both `project_items` selects include `projects(id, job_id, event_name, status, load_in_date, load_out_date, event_start_date, event_end_date)`.
+
+- [ ] **Step 2: Render job-id links and tooltips in `components/gear-add-table.tsx`**
+
+- Add props: `area: Area`, `project: { jobId: string; eventName: string | null; loadIn: string | null; loadOut: string | null }`.
+- Helper `projectTitle({ eventName, jobId, loadIn, loadOut })`: join `eventName ?? "Untitled project"`, `jobId`, and `[formatWhen(loadIn), formatWhen(loadOut)].filter(Boolean).join(" → ")` with `" · "`.
+- Helper `projectHref(projectId) = areaHref(\`/pm/projects/${projectId}\`, area)`.
+- In the Free cell, `already` becomes `{row.already} on ` followed by a `Link` to the current project's href with text `project.jobId` and `title={projectTitle(project)}`; same small muted text classes, link class `underline decoration-dotted underline-offset-2 hover:text-brand`.
+- For `row.claims`, render each as `{quantity} on ` + `Link` to `projectHref(claim.projectId)` with text `claim.jobId` and `title={projectTitle(claim)}`, comma-separated. Remove the `claimBreakdown` import from this component if no longer used.
+- For `row.clash`, render `On ` + the same `Link` with `claim.jobId` / `projectTitle(row.clash)` instead of a plain job string. Keep the clash badge classes; link inside badge uses `text-negative underline decoration-dotted underline-offset-2`.
+
+- [ ] **Step 3: Wire props from the project pages and gear section**
+
+- `app/pm/projects/[id]/page.tsx` and `app/projects/[id]/page.tsx`: pass `job_id: project.job_id` and `event_name: project.event_name` in the GearSection `project` prop.
+- `app/pm/projects/[id]/gear.tsx`: extend the project prop type with those fields; when building `GearAddRow`:
+  - Single-asset clash becomes the first `AvailabilityClaim` across the kit family (or asset itself) rather than just its `jobId`; keep `clash: null` for bulk.
+  - `GearAddTable` receives `area` (from `areaBase()`) and `project={{ jobId: project.job_id, eventName: project.event_name, loadIn: project.load_in_date, loadOut: project.load_out_date }}`.
+- Keep `claimBreakdown` for server action error strings; nothing changes in `app/pm/actions.ts`.
+
+- [ ] **Step 4: Verify**
+
+Run: `npx vitest run lib/availability.test.ts && npm run typecheck && npm run lint`
+Expected: PASS; all pages typecheck with the new props.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add lib/availability.ts lib/availability.test.ts lib/queries/project-availability.ts "app/pm/projects/[id]/gear.tsx" components/gear-add-table.tsx "app/pm/projects/[id]/page.tsx" "app/projects/[id]/page.tsx"
+git commit -m "feat: link gear claims to their projects with hover details"
+```

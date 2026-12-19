@@ -120,11 +120,18 @@ bulk/numbered free counts, own-line replacement.
 
 ### Add gear table (`components/gear-add-table.tsx`, `gear.tsx`)
 
-- Extend `GearAddRow` with `claims: { jobId, quantity }[]` (or a compact
-  preformatted string) and a distinct `blocked` state; keep `free`.
+- Extend `GearAddRow` with `claims: AvailabilityClaim[]` and a distinct
+  `blocked` state; keep `free`. A claim carries the holding project's id,
+  job id, event name and dates so the row can link to it.
 - Every row shows `Free N` and the holding jobs, e.g.
   `Free 1` with muted `2 on JOB-20261219-001`; multiple jobs are listed
-  comma-separated. Single assets/kits keep their `On JOB-…` clash badge.
+  comma-separated. Each job id is a link to that project in the current area
+  (`areaHref('/pm/projects/<id>', area)`), with a native `title` tooltip
+  showing the event name, job id and load window. Single assets/kits show the
+  same linked `On JOB-…` clash.
+- The project's own `N in project` count uses the same job-id link pattern
+  (pointing at the current project, tooltip with its name and dates) instead
+  of the generic "in project" copy.
 - Zero-free rows (serialized groups, bulk, numbered) remain in the table,
   disabled for ticking/Add, instead of being filtered out.
 - Quantity inputs and bulk-add payloads stay capped at `free`; `Already in
