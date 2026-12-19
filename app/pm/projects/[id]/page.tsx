@@ -721,7 +721,16 @@ export default async function ProjectDetailPage({
         )}
       </section>
 
-      {isPM && <DeleteProject projectId={project.id} jobId={project.job_id} />}
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        {/* Route handlers stream a download; Link would client-navigate. */}
+        <a href={`/pm/projects/${project.id}/export/pdf`} className="btn-ghost">
+          PDF
+        </a>
+        <a href={`/pm/projects/${project.id}/export/xls`} className="btn-ghost">
+          Excel
+        </a>
+        {isPM && <DeleteProject projectId={project.id} jobId={project.job_id} />}
+      </div>
     </div>
   );
 }
