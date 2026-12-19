@@ -69,6 +69,32 @@ function projectTitle({
     .join(" · ");
 }
 
+function ProjectHold({
+  quantity,
+  jobId,
+  href,
+  title,
+}: {
+  quantity: number;
+  jobId: string;
+  href: string;
+  title: string;
+}) {
+  return (
+    <span className="inline-flex items-center gap-1 whitespace-nowrap text-[11px] leading-4 text-muted">
+      <span className="font-medium text-ink">{quantity}</span>
+      <span>on</span>
+      <Link
+        href={href}
+        title={title}
+        className="font-mono font-medium text-brand underline decoration-brand/30 underline-offset-2 hover:decoration-brand"
+      >
+        {jobId}
+      </Link>
+    </span>
+  );
+}
+
 // Picks live at module scope and mirror to sessionStorage, so they survive
 // page turns (the table re-renders per page of rows) and stay put until the
 // bulk add or Clear — even if the tab reloads.
@@ -278,7 +304,7 @@ export default function GearAddTable({
               <th className="th">Dimensions</th>
               <th className="th">Hire rate / day</th>
               <th className="th">Replacement cost</th>
-              <th className="th">Free</th>
+              <th className="th min-w-[13rem]">Availability</th>
               <th className="th min-w-[10rem]">
                 <span className="sr-only">Actions</span>
               </th>
@@ -315,72 +341,70 @@ export default function GearAddTable({
                     ? formatMoney(row.replacement_cost)
                     : "—"}
                 </td>
-                <td className="td">
+                <td className="td min-w-[13rem]">
                   {row.free != null ? (
-                    <>
-                      <span className="inline-flex items-center gap-1.5">
+                    <div className="flex flex-col items-start gap-1">
+                      <span
+                        className={`badge gap-1.5 ${
+                          row.free > 0
+                            ? "bg-positive-soft text-positive"
+                            : "bg-warning-soft text-warning"
+                        }`}
+                      >
                         <span
-                          className={`badge ${
-                            row.free > 0 || row.already
-                              ? "bg-page text-muted"
-                              : "bg-warning-soft text-warning"
+                          aria-hidden="true"
+                          className={`h-1.5 w-1.5 rounded-full ${
+                            row.free > 0 ? "bg-positive" : "bg-warning"
                           }`}
-                        >
-                          {row.free}
-                        </span>
-                        {row.already ? (
-                          <span className="text-xs whitespace-nowrap text-muted">
-                            {row.already} on{" "}
-                            <Link
-                              href={projectHref(projectId)}
-                              title={projectTitle(project)}
-                              className="underline decoration-dotted underline-offset-2 hover:text-brand"
-                            >
-                              {project.jobId}
-                            </Link>
-                          </span>
-                        ) : null}
+                        />
+                        {row.free > 0 ? `${row.free} free` : "0 free"}
                       </span>
-                      {row.claims?.length ? (
-                        <span className="block text-[11px] leading-tight text-muted">
-                          {row.claims.map((claim, index) => (
-                            <span key={claim.projectId}>
-                              {index > 0 ? ", " : ""}
-                              {claim.quantity} on{" "}
-                              <Link
-                                href={projectHref(claim.projectId)}
-                                title={projectTitle(claim)}
-                                className="underline decoration-dotted underline-offset-2 hover:text-brand"
-                              >
-                                {claim.jobId}
-                              </Link>
-                            </span>
-                          ))}
-                        </span>
+                      {row.already ? (
+                        <ProjectHold
+                          quantity={row.already}
+                          jobId={project.jobId}
+                          href={projectHref(projectId)}
+                          title={projectTitle(project)}
+                        />
                       ) : null}
-                    </>
+                      {row.claims?.map((claim) => (
+                        <ProjectHold
+                          key={claim.projectId}
+                          quantity={claim.quantity}
+                          jobId={claim.jobId}
+                          href={projectHref(claim.projectId)}
+                          title={projectTitle(claim)}
+                        />
+                      ))}
+                    </div>
                   ) : (
                     "—"
                   )}
                 </td>
                 <td className="td min-w-[10rem] text-right whitespace-nowrap">
                   {row.clash ? (
-                    <span className="badge bg-negative-soft text-negative">
+                    <span className="badge gap-1.5 bg-negative-soft text-negative">
+                      <span
+                        aria-hidden="true"
+                        className="h-1.5 w-1.5 rounded-full bg-negative"
+                      />
                       On{" "}
                       <Link
                         href={projectHref(row.clash.projectId)}
                         title={projectTitle(row.clash)}
-                        className="text-negative underline decoration-dotted underline-offset-2"
+                        className="font-mono text-negative underline decoration-negative/30 underline-offset-2 hover:decoration-negative"
                       >
                         {row.clash.jobId}
                       </Link>
                     </span>
                   ) : row.inProject ? (
-                    <span className="badge bg-page text-muted">
+                    <span className="badge bg-brand-soft text-brand">
                       Already in project
                     </span>
                   ) : row.free === 0 ? (
-                    <span className="badge bg-page text-muted">None free</span>
+                    <span className="badge bg-warning-soft text-warning">
+                      None free
+                    </span>
                   ) : (
                     <LineForm
                       projectId={projectId}

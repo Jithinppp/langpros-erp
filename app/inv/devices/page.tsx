@@ -275,38 +275,35 @@ export default async function DevicesPage({
           ) : (
             <div className="card overflow-x-auto p-0">
               <table className="w-full min-w-[720px] text-sm">
-                <thead className="border-b border-line">
+                <thead>
                   <tr className="text-left">
-                    <th className="px-4 py-2 font-medium">Code</th>
-                    <th className="px-4 py-2 font-medium">Model</th>
-                    <th className="px-4 py-2 font-medium">Serial</th>
-                    <th className="px-4 py-2 font-medium">Location</th>
-                    <th className="px-4 py-2 font-medium">Status</th>
+                    <th className="th">Code</th>
+                    <th className="th">Model</th>
+                    <th className="th">Serial</th>
+                    <th className="th">Location</th>
+                    <th className="th">Status</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="row-divide">
                   {rows.map((row) => (
-                    <tr
-                      key={row.id}
-                      className="border-b border-line last:border-0"
-                    >
-                      <td className="px-4 py-2">
+                    <tr key={row.id}>
+                      <td className="td">
                         <Link
                           href={areaLink(`/inv/devices/${row.id}`)}
-                          className="font-mono text-[13px] font-medium text-brand"
+                          className="font-mono text-[13px] font-medium text-brand hover:underline"
                         >
                           {row.code}
                         </Link>
                       </td>
-                      <td className="px-4 py-2">
+                      <td className="td font-medium text-ink">
                         {[row.models?.make, row.models?.name]
                           .filter(Boolean)
                           .join(" ") || "—"}
                       </td>
-                      <td className="px-4 py-2 text-muted">
+                      <td className="td text-muted">
                         {row.serial_number ?? "—"}
                       </td>
-                      <td className="px-4 py-2 text-muted">
+                      <td className="td text-muted">
                         {row.unit_cases?.locations?.name ??
                           row.locations?.name ??
                           "—"}
@@ -316,7 +313,7 @@ export default async function DevicesPage({
                           </span>
                         )}
                       </td>
-                      <td className="px-4 py-2">
+                      <td className="td">
                         <StatusBadge status={row.status} />
                       </td>
                     </tr>

@@ -726,7 +726,13 @@ export default async function GearSection({
                               </span>
                             )}
                             {scan && (
-                              <span className="badge bg-page text-muted">
+                              <span
+                                className={`badge ${
+                                  scan === "out"
+                                    ? "bg-brand-soft text-brand"
+                                    : "bg-positive-soft text-positive"
+                                }`}
+                              >
                                 {scan}
                               </span>
                             )}

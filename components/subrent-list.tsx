@@ -30,9 +30,9 @@ export type SubrentRow = {
 };
 
 const STATUS_STYLES: Record<string, string> = {
-  active: "bg-positive-soft text-positive",
-  depleted: "bg-warning-soft text-warning",
-  returned: "bg-page text-muted",
+  active: "bg-positive-soft text-positive capitalize",
+  depleted: "bg-warning-soft text-warning capitalize",
+  returned: "bg-page text-muted capitalize",
 };
 
 // Sub-rented rows with tick selection for bulk archive, like the suppliers table.

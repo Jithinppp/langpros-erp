@@ -2,6 +2,8 @@ import Link from "next/link";
 import { createServerClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { formatWhen } from "@/lib/when";
+import { STATUS_STYLES } from "@/lib/project-status";
+import type { ProjectStatus } from "@/lib/types";
 
 type ProjectListRow = {
   id: string;
@@ -76,10 +78,17 @@ export default async function TechPage() {
                       .filter(Boolean)
                       .join(" · ") || "—"}
                   </span>
-                  <p className="mt-0.5 text-xs text-muted">
+                  <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
                     {formatWhen(row.load_in_date) ?? "?"} →{" "}
-                    {formatWhen(row.load_out_date) ?? "?"} ·{" "}
-                    {row.status.replace("_", " ")}
+                    {formatWhen(row.load_out_date) ?? "?"}
+                    <span
+                      className={`badge ${
+                        STATUS_STYLES[row.status as ProjectStatus] ??
+                        "bg-page text-muted capitalize"
+                      }`}
+                    >
+                      {row.status.replace("_", " ")}
+                    </span>
                   </p>
                 </div>
                 {assignedIds.has(row.id) && (
@@ -114,10 +123,17 @@ export default async function TechPage() {
                       .filter(Boolean)
                       .join(" · ") || "—"}
                   </span>
-                  <p className="mt-0.5 text-xs text-muted">
+                  <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
                     {formatWhen(row.load_in_date) ?? "?"} →{" "}
-                    {formatWhen(row.load_out_date) ?? "?"} ·{" "}
-                    {row.status.replace("_", " ")}
+                    {formatWhen(row.load_out_date) ?? "?"}
+                    <span
+                      className={`badge ${
+                        STATUS_STYLES[row.status as ProjectStatus] ??
+                        "bg-page text-muted capitalize"
+                      }`}
+                    >
+                      {row.status.replace("_", " ")}
+                    </span>
                   </p>
                 </div>
               </li>

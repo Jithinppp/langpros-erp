@@ -138,9 +138,9 @@ export default async function ProjectsPage({
                 <th className="th">Status</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="row-divide">
               {rows.map((row) => (
-                <tr key={row.id} className="border-b border-line last:border-0">
+                <tr key={row.id}>
                   <td className="td">
                     <AreaLink
                       href={`/pm/projects/${row.id}`}

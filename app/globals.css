@@ -1,21 +1,26 @@
 @import "tailwindcss";
 
 @theme {
-  --color-brand: #007cff;
-  --color-brand-dark: #0063d6;
+  --color-brand: #0066cc;
+  --color-brand-dark: #0052a3;
   --color-brand-soft: #e6f2ff;
   --color-ink: #1d1d1f;
   --color-page: #f5f5f7;
   --color-line: #ececf2;
   --color-soft: #ececf2;
   --color-muted: #686b82;
-  --color-positive: #047857; /* emerald-700 */
-  --color-positive-soft: #ecfdf5; /* emerald-50 */
-  --color-negative: #dc2626; /* red-600 */
-  --color-negative-dark: #b91c1c; /* red-700 */
-  --color-negative-soft: #fef2f2; /* red-50 */
-  --color-warning: #b45309; /* amber-700 */
-  --color-warning-soft: #fffbeb; /* amber-50 */
+  --color-positive: #166534; /* green-800 */
+  --color-positive-soft: #dcfce7; /* green-100 */
+  --color-negative: #b91c1c; /* red-700 */
+  --color-negative-dark: #991b1b; /* red-800 */
+  --color-negative-soft: #fee2e2; /* red-100 */
+  --color-warning: #92400e; /* amber-800 */
+  --color-warning-soft: #fef3c7; /* amber-100 */
+  --color-table-head: #eef2f7;
+  --color-table-head-ink: #475569;
+  --color-table-line: #dfe5ee;
+  --color-row-hover: #f7fafc;
+  --color-row-stripe: #fbfcfe;
 
   --font-sans: var(--font-google-sans), "Google Sans", ui-sans-serif, system-ui,
     -apple-system, "Segoe UI", sans-serif;
@@ -122,15 +127,18 @@ body {
   }
 
   .th {
-    @apply border-b border-line px-4 py-2 text-left text-[12px] leading-4 font-medium text-muted tabular-nums;
+    @apply border-b px-4 py-2.5 text-left text-[11px] leading-4 font-semibold tracking-[0.06em] whitespace-nowrap uppercase tabular-nums;
+    background-color: var(--color-table-head);
+    border-color: var(--color-table-line);
+    color: var(--color-table-head-ink);
   }
 
   .td {
-    @apply px-4 py-2 text-sm text-muted tabular-nums;
+    @apply px-4 py-2.5 text-sm text-ink tabular-nums;
   }
 
   .badge {
-    @apply inline-flex items-center rounded border border-transparent px-1.5 py-0.5 text-[12px] leading-4 font-semibold;
+    @apply inline-flex items-center rounded-full border border-transparent px-2 py-0.5 text-[11px] leading-4 font-semibold whitespace-nowrap;
   }
 
   .link-quiet {
@@ -141,7 +149,16 @@ body {
     /* Separators as bottom borders: no element ever gets a border-top. */
   }
   .row-divide > *:not(:last-child) {
-    border-bottom: 1px solid var(--color-line);
+    border-bottom: 1px solid var(--color-table-line);
+  }
+  tbody.row-divide > tr:nth-child(even) {
+    background-color: var(--color-row-stripe);
+  }
+  table tbody tr {
+    transition: background-color 120ms ease;
+  }
+  table tbody tr:hover {
+    background-color: var(--color-row-hover);
   }
 
   /* Form rhythm: one place that decides label/control, grid and button

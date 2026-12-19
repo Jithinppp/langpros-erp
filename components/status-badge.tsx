@@ -18,7 +18,7 @@ const DOTS: Record<AssetStatus, string> = {
 
 export default function StatusBadge({ status }: { status: AssetStatus }) {
   return (
-    <span className={`badge rounded-full pr-2 ${STYLES[status]}`}>
+    <span className={`badge rounded-full pr-2 capitalize ${STYLES[status]}`}>
       <span
         aria-hidden="true"
         className={`mr-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${DOTS[status]}`}

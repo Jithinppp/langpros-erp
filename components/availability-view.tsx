@@ -56,22 +56,22 @@ export default async function AvailabilityView({
       {rows.length === 0 ? (
         <div className="card">
           <p className="muted">
-            No count items match — bulk stock and numbered units appear here
-            once they exist.
+            No count items match — bulk stock, numbered units and serialized
+            units appear here once they exist.
           </p>
         </div>
       ) : (
         <div className="card overflow-x-auto p-0">
           <table className="w-full min-w-[760px] text-sm">
-            <thead className="border-b border-line">
+            <thead>
               <tr className="text-left">
-                <th className="px-4 py-2 font-medium">Item</th>
-                <th className="px-4 py-2 font-medium">Claims in period</th>
-                <th className="px-4 py-2 text-right font-medium">Stock</th>
-                <th className="px-4 py-2 text-right font-medium">Free</th>
+                <th className="th">Item</th>
+                <th className="th">Claims in period</th>
+                <th className="th text-right">Stock</th>
+                <th className="th text-right">Free</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="row-divide">
               {rows.map((row) => {
                 const committed = row.claims.reduce(
                   (sum, claim) => sum + claim.quantity,
@@ -80,12 +80,12 @@ export default async function AvailabilityView({
                 return (
                   <tr
                     key={`${row.kind}:${row.id}`}
-                    className="border-b border-line last:border-0 align-top"
+                    className="align-top"
                   >
                     <td className="td">
                       <p className="text-ink">
                         {row.label}
-                        <span className="badge ml-2 bg-page text-muted">
+                        <span className="badge ml-2 bg-brand-soft text-brand">
                           {row.kind === "units"
                             ? "numbered units"
                             : row.kind === "serialized"
@@ -139,12 +139,28 @@ export default async function AvailabilityView({
                     </td>
                     <td className="td text-right">
                       {row.free < 0 ? (
-                        <span className="badge bg-warning-soft text-warning">
+                        <span className="badge gap-1.5 bg-negative-soft text-negative">
+                          <span
+                            aria-hidden="true"
+                            className="h-1.5 w-1.5 rounded-full bg-negative"
+                          />
                           short {Math.abs(row.free).toLocaleString()}
                         </span>
                       ) : (
-                        <span className="font-mono font-semibold text-ink">
-                          {row.free.toLocaleString()}
+                        <span
+                          className={`badge gap-1.5 ${
+                            row.free > 0
+                              ? "bg-positive-soft text-positive"
+                              : "bg-warning-soft text-warning"
+                          }`}
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={`h-1.5 w-1.5 rounded-full ${
+                              row.free > 0 ? "bg-positive" : "bg-warning"
+                            }`}
+                          />
+                          {row.free.toLocaleString()} free
                         </span>
                       )}
                     </td>

@@ -142,7 +142,15 @@ export default function GearLineGroup({
             </td>
             <td className="td">
               {l.scan ? (
-                <span className="badge bg-page text-muted">{l.scan}</span>
+                <span
+                  className={`badge ${
+                    l.scan === "out"
+                      ? "bg-brand-soft text-brand"
+                      : "bg-positive-soft text-positive"
+                  }`}
+                >
+                  {l.scan}
+                </span>
               ) : (
                 <span className="text-muted">—</span>
               )}
