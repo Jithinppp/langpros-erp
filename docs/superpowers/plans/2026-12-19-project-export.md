@@ -540,18 +540,18 @@ git commit -m "feat: add project export download route"
 ### Task 5: Project header buttons and full gate
 
 **Files:**
-- Modify: `app/pm/projects/[id]/page.tsx` (header block, around lines 250–276)
+- Modify: `app/pm/projects/[id]/page.tsx` (bottom of the page, around line 724)
 
 **Interfaces:**
 - Consumes: route from Task 4 at `/pm/projects/<id>/export/pdf` and `/xls`.
-- Produces: two ghost download links in the page header.
+- Produces: two ghost download links beside the Delete project button.
 
 - [ ] **Step 1: Add the links**
 
-In the header flex row, after the title/meta block, add a right-aligned group:
+Replace the standalone `{isPM && <DeleteProject projectId={project.id} jobId={project.job_id} />}` at the bottom of the page with one centered row:
 
 ```tsx
-<div className="flex shrink-0 items-center gap-2">
+<div className="flex flex-wrap items-center justify-center gap-2">
   {/* Route handlers stream a download; Link would client-navigate. */}
   <a href={`/pm/projects/${project.id}/export/pdf`} className="btn-ghost">
     PDF
@@ -559,10 +559,11 @@ In the header flex row, after the title/meta block, add a right-aligned group:
   <a href={`/pm/projects/${project.id}/export/xls`} className="btn-ghost">
     Excel
   </a>
+  {isPM && <DeleteProject projectId={project.id} jobId={project.job_id} />}
 </div>
 ```
 
-Keep the existing title, job id, status and client badges unchanged. Plain `/pm/...` hrefs — project pages are only served under `/pm`.
+Leave the header and every other section unchanged. Plain `/pm/...` hrefs — project pages are only served under `/pm`.
 
 - [ ] **Step 2: Run the full gate**
 
