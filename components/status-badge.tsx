@@ -34,7 +34,7 @@ export default function StatusBadge({
         className={`h-1.5 w-1.5 shrink-0 rounded-full ${DOTS[status]}`}
       />
       {status.replace("_", " ")}
-      {count != null ? ` ×${count}` : null}
+      {count != null ? ` ${count}` : null}
     </Badge>
   );
 }
