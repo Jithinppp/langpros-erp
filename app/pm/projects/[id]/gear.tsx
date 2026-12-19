@@ -334,7 +334,7 @@ export default async function GearSection({
   // Every other job's hold on the stock this page reasons about, loaded once:
   // the project's own lines for the gear-list badges, plus the browsed
   // candidates (a kit with its whole family) where the Add gear table shows.
-  const window = holdWindow(project);
+  const holdWin = holdWindow(project);
   const assetIds = new Set(onProjectAssetIds);
   const modelIds = new Set(ownModelQty.keys());
   if (isPM && !frozen) {
@@ -349,7 +349,7 @@ export default async function GearSection({
   const unitCount = new Map<string, number>();
   const [claims] = await Promise.all([
     loadClaimsForWindow(
-      window,
+      holdWin,
       { assetIds: [...assetIds], modelIds: [...modelIds] },
       project.id,
     ),
@@ -793,7 +793,7 @@ export default async function GearSection({
         <section className="card">
           <h2 className="card-title mb-3">Add gear</h2>
 
-          {window.start == null && (
+          {holdWin.start == null && (
             <p className="mb-3 rounded-lg border border-warning/15 bg-warning-soft px-3 py-2 text-xs text-warning">
               This project has no dates yet, so it holds its gear on every
               date. Add a load-in and load-out in Details to narrow it.
@@ -828,8 +828,8 @@ export default async function GearSection({
                 project={{
                   jobId: project.job_id,
                   eventName: project.event_name,
-                  loadIn: project.load_in_date,
-                  loadOut: project.load_out_date,
+                  loadIn: holdWin.start,
+                  loadOut: holdWin.end,
                 }}
               />
             )}

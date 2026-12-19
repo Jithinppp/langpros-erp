@@ -34,37 +34,37 @@ export async function loadClaimsForWindow(
   const modelRows: KeyedClaimRow[] = [];
 
   for (const batch of chunks(scope.assetIds ?? [])) {
-    const base = supabase
-      .from("project_items")
-      .select(
-        "asset_id, quantity, projects(id, job_id, event_name, status, load_in_date, load_out_date, event_start_date, event_end_date)",
-      )
-      .eq("subrent", false)
-      .in("asset_id", batch);
-    const query = excludeProjectId
-      ? base.neq("project_id", excludeProjectId)
-      : base;
-    const { data, error } = await fetchAllRows<KeyedClaimRow>((from, to) =>
-      query.order("id").range(from, to),
-    );
+    const { data, error } = await fetchAllRows<KeyedClaimRow>((from, to) => {
+      const base = supabase
+        .from("project_items")
+        .select(
+          "asset_id, quantity, projects(id, job_id, event_name, status, load_in_date, load_out_date, event_start_date, event_end_date)",
+        )
+        .eq("subrent", false)
+        .in("asset_id", batch);
+      const query = excludeProjectId
+        ? base.neq("project_id", excludeProjectId)
+        : base;
+      return query.order("id").range(from, to);
+    });
     if (error) throw error;
     assetRows.push(...data);
   }
 
   for (const batch of chunks(scope.modelIds ?? [])) {
-    const base = supabase
-      .from("project_items")
-      .select(
-        "model_id, quantity, projects(id, job_id, event_name, status, load_in_date, load_out_date, event_start_date, event_end_date)",
-      )
-      .eq("subrent", false)
-      .in("model_id", batch);
-    const query = excludeProjectId
-      ? base.neq("project_id", excludeProjectId)
-      : base;
-    const { data, error } = await fetchAllRows<KeyedClaimRow>((from, to) =>
-      query.order("id").range(from, to),
-    );
+    const { data, error } = await fetchAllRows<KeyedClaimRow>((from, to) => {
+      const base = supabase
+        .from("project_items")
+        .select(
+          "model_id, quantity, projects(id, job_id, event_name, status, load_in_date, load_out_date, event_start_date, event_end_date)",
+        )
+        .eq("subrent", false)
+        .in("model_id", batch);
+      const query = excludeProjectId
+        ? base.neq("project_id", excludeProjectId)
+        : base;
+      return query.order("id").range(from, to);
+    });
     if (error) throw error;
     modelRows.push(...data);
   }

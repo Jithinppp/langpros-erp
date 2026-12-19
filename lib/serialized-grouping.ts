@@ -161,16 +161,3 @@ export function groupSerializedAssets<T extends SerializedAssetLike>(
   return items;
 }
 
-// The partial-add message for a serialized group. When candidates simply run
-// out (no unit failed), `firstError` is null and the reason must say so rather
-// than render a literal "null".
-export function serializedPartialError(
-  added: number,
-  requested: number,
-  firstError: string | null,
-): string | undefined {
-  if (added >= requested) return undefined;
-  return `${added} of ${requested} added — ${
-    firstError ?? "No more available units of that model."
-  }`;
-}

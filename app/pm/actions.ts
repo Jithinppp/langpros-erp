@@ -291,7 +291,9 @@ export async function updateProject(
   // numbered units. Datetimes come back with seconds, so compare to the minute.
   const { data: currentWindow } = await supabase
     .from("projects")
-    .select("load_in_date, load_out_date, event_start_date, event_end_date")
+    .select(
+      "status, load_in_date, load_out_date, event_start_date, event_end_date",
+    )
     .eq("id", id)
     .single();
   const toMinute = (value: string | null | undefined) =>
@@ -318,7 +320,8 @@ export async function updateProject(
     oldWindow &&
     (toMinute(oldWindow.start) !== toMinute(newWindow.start) ||
       toMinute(oldWindow.end) !== toMinute(newWindow.end));
-  if (windowChanged) {
+  const effectiveStatus = status ?? currentWindow?.status;
+  if (windowChanged && effectiveStatus && active({ status: effectiveStatus })) {
     const clash = await windowClashOnMove(supabase, { id, ...next });
     if (clash) return { field: "load_in_date", error: clash };
   }
@@ -646,12 +649,13 @@ async function windowClashOnMove(
   const unitCounts = new Map(
     await Promise.all(
       [...new Set(modelIds)].map(async (modelId) => {
-        const { count } = await supabase
+        const { count, error: countError } = await supabase
           .from("numbered_units")
           .select("id", { head: true, count: "exact" })
           .eq("model_id", modelId)
           .in("status", ["available", "checked_out"])
           .is("deleted_at", null);
+        if (countError) throw countError;
         return [modelId, count ?? 0] as const;
       }),
     ),
@@ -695,6 +699,9 @@ async function windowClashOnMove(
         claimedQuantity(list),
       );
       if (line.quantity > free) {
+        if (asset.status !== "available") {
+          return `That bulk line's stock is ${asset.status.replace("_", " ")} and cannot be booked on these dates — reduce or remove the line.`;
+        }
         return shortage(free, list, "in stock");
       }
     } else if (line.model_id) {
@@ -902,25 +909,29 @@ export async function addProjectLine(
     // Cap the batch like addProjectLines: a group add never needs more than a
     // hundred, and an uncapped loop is a timeout at an auth boundary.
     const wanted = Math.min(quantity, 100);
-    const [{ data: rawRows }, { data: mineRows }] = await Promise.all([
-      supabase
-        .from("assets")
-        .select("id, asset_tag")
-        .eq("model_id", serializedModelId)
-        .eq("kind", "serialized")
-        .is("parent_kit_id", null)
-        .eq("status", "available")
-        .order("asset_tag", { ascending: true })
-        .order("id", { ascending: true })
-        .limit(1000),
-      supabase
-        .from("project_items")
-        .select("asset_id")
-        .eq("project_id", projectId)
-        .eq("subrent", false)
-        .not("asset_id", "is", null),
-    ]);
-    const raw = (rawRows ?? []) as { id: string; asset_tag: string | null }[];
+    const [{ data: rawRows, error: rawRowsError }, { data: mineRows }] =
+      await Promise.all([
+        fetchAllRows<{ id: string; asset_tag: string | null }>((from, to) =>
+          supabase
+            .from("assets")
+            .select("id, asset_tag")
+            .eq("model_id", serializedModelId)
+            .eq("kind", "serialized")
+            .is("parent_kit_id", null)
+            .eq("status", "available")
+            .order("asset_tag", { ascending: true })
+            .order("id", { ascending: true })
+            .range(from, to),
+        ),
+        supabase
+          .from("project_items")
+          .select("asset_id")
+          .eq("project_id", projectId)
+          .eq("subrent", false)
+          .not("asset_id", "is", null),
+      ]);
+    if (rawRowsError) throw rawRowsError;
+    const raw = rawRows;
     const alreadyOnProject = new Set(
       ((mineRows ?? []) as { asset_id: string | null }[])
         .map((row) => row.asset_id)
