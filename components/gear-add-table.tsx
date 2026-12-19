@@ -6,6 +6,7 @@ import { addProjectLines, type FormState } from "@/app/pm/actions";
 import { pushGearReceipt } from "@/components/receipt";
 import LineForm from "@/components/line-form";
 import { formatMoney } from "@/lib/locale";
+import { claimBreakdown, type AvailabilityClaim } from "@/lib/availability";
 import {
   clampQuantity,
   pickedPayload,
@@ -28,6 +29,8 @@ export type GearAddRow = {
   replacement_cost: number | null;
   /** Count available on this project's dates; null for single assets. */
   free: number | null;
+  /** Other jobs holding this row's stock, shown under Free. */
+  claims?: AvailabilityClaim[];
   /** Units of this model already on the project (serialized group rows). */
   already?: number;
   /** Already on this project and can't be added again. */
@@ -147,7 +150,8 @@ export default function GearAddTable({
     );
   };
 
-  const canAdd = (row: GearAddRow) => !row.clash && !row.inProject;
+  const canAdd = (row: GearAddRow) =>
+    !row.clash && !row.inProject && (row.free == null || row.free > 0);
   const addable = rows.filter(canAdd);
   const pageChosen = addable.filter((row) => picked[row.key]).length;
   const allChosen = addable.length > 0 && pageChosen === addable.length;
@@ -279,22 +283,29 @@ export default function GearAddTable({
                 </td>
                 <td className="td">
                   {row.free != null ? (
-                    <span className="inline-flex items-center gap-1.5">
-                      <span
-                        className={`badge ${
-                          row.free > 0 || row.already
-                            ? "bg-page text-muted"
-                            : "bg-warning-soft text-warning"
-                        }`}
-                      >
-                        {row.free}
+                    <>
+                      <span className="inline-flex items-center gap-1.5">
+                        <span
+                          className={`badge ${
+                            row.free > 0 || row.already
+                              ? "bg-page text-muted"
+                              : "bg-warning-soft text-warning"
+                          }`}
+                        >
+                          {row.free}
+                        </span>
+                        {row.already ? (
+                          <span className="text-xs whitespace-nowrap text-muted">
+                            {row.already} in project
+                          </span>
+                        ) : null}
                       </span>
-                      {row.already ? (
-                        <span className="text-xs whitespace-nowrap text-muted">
-                          {row.already} in project
+                      {row.claims?.length ? (
+                        <span className="block text-[11px] leading-tight text-muted">
+                          {claimBreakdown(row.claims)}
                         </span>
                       ) : null}
-                    </span>
+                    </>
                   ) : (
                     "—"
                   )}
@@ -308,6 +319,8 @@ export default function GearAddTable({
                     <span className="badge bg-page text-muted">
                       Already in project
                     </span>
+                  ) : row.free === 0 ? (
+                    <span className="badge bg-page text-muted">None free</span>
                   ) : (
                     <LineForm
                       projectId={projectId}

@@ -11,7 +11,15 @@ import GearRemoveButton from "@/components/gear-remove-button";
 import Pagination from "@/components/pagination";
 import GearLineGroup from "@/components/gear-line-group";
 import { groupSerializedAssets, groupGearLines } from "@/lib/serialized-grouping";
-import { windowsOverlap } from "@/lib/schedule";
+import { holdWindow } from "@/lib/schedule";
+import { kitFamily } from "@/lib/kits";
+import {
+  addableFree,
+  claimedQuantity,
+  mergeClaims,
+  projectFree,
+} from "@/lib/availability";
+import { loadClaimsForWindow } from "@/lib/queries/project-availability";
 import type { ProjectStatus } from "@/lib/types";
 
 type LineRow = {
@@ -106,12 +114,6 @@ function chunksOf<T>(items: T[], size: number): T[][] {
   return chunks;
 }
 
-type ClashingProject = {
-  status: ProjectStatus;
-  load_in_date: string | null;
-  load_out_date: string | null;
-};
-
 export default async function GearSection({
   project,
   isPM,
@@ -126,6 +128,8 @@ export default async function GearSection({
     status: ProjectStatus;
     load_in_date: string | null;
     load_out_date: string | null;
+    event_start_date: string | null;
+    event_end_date: string | null;
   };
   isPM: boolean;
   cat?: string;
@@ -212,121 +216,6 @@ export default async function GearSection({
     return parent ? `${parent.name} · ${row.name}` : row.name;
   };
 
-  // How much own stock each count line can still draw on, for the
-  // "not enough" badge. One query per kind, not one per line.
-  const lineFree = new Map<string, number>();
-  const bulkLineIds = [
-    ...new Set(
-      lines
-        .filter((l) => l.assets?.kind === "bulk" && l.asset_id && !l.subrent)
-        .map((l) => l.asset_id!),
-    ),
-  ];
-  const modelLineIds = [
-    ...new Set(
-      lines.filter((l) => l.model_id && !l.subrent).map((l) => l.model_id!),
-    ),
-  ];
-
-  type CommittedRow = {
-    asset_id?: string | null;
-    model_id?: string | null;
-    quantity: number;
-    projects: ClashingProject | null;
-  };
-
-  const [bulkCommitted, modelCommitted, unitRows] = await Promise.all([
-    bulkLineIds.length > 0
-      ? fetchAllRows<CommittedRow>((from, to) =>
-          supabase
-            .from("project_items")
-            .select("asset_id, quantity, projects(status, load_in_date, load_out_date)")
-            .neq("project_id", project.id)
-            .eq("subrent", false)
-            .in("asset_id", bulkLineIds)
-            .order("id")
-            .range(from, to),
-        )
-      : Promise.resolve({ data: [] as CommittedRow[] }),
-    modelLineIds.length > 0
-      ? fetchAllRows<CommittedRow>((from, to) =>
-          supabase
-            .from("project_items")
-            .select("model_id, quantity, projects(status, load_in_date, load_out_date)")
-            .neq("project_id", project.id)
-            .eq("subrent", false)
-            .in("model_id", modelLineIds)
-            .order("id")
-            .range(from, to),
-        )
-      : Promise.resolve({ data: [] as CommittedRow[] }),
-    modelLineIds.length > 0
-      ? fetchAllRows<{ model_id: string }>((from, to) =>
-          supabase
-            .from("numbered_units")
-            .select("model_id")
-            .in("model_id", modelLineIds)
-            .in("status", ["available", "checked_out"])
-            .is("deleted_at", null)
-            .order("id")
-            .range(from, to),
-        )
-      : Promise.resolve({ data: [] as { model_id: string }[] }),
-  ]);
-
-  const unitsPerModel = new Map<string, number>();
-  for (const unit of unitRows.data) {
-    unitsPerModel.set(
-      unit.model_id,
-      (unitsPerModel.get(unit.model_id) ?? 0) + 1,
-    );
-  }
-
-  const committedFor = (
-    rows: CommittedRow[],
-    key: "asset_id" | "model_id",
-    id: string,
-  ) =>
-    rows
-      .filter(
-        (row) =>
-          row[key] === id &&
-          row.projects &&
-          active(row.projects.status) &&
-          windowsOverlap(
-            project.load_in_date,
-            project.load_out_date,
-            row.projects.load_in_date,
-            row.projects.load_out_date,
-          ),
-      )
-      .reduce((sum, row) => sum + row.quantity, 0);
-
-  for (const line of lines) {
-    if (line.subrent) continue;
-    if (line.assets?.kind === "bulk" && line.asset_id) {
-      lineFree.set(
-        line.id,
-        line.assets.status === "available"
-          ? Math.max(
-              0,
-              (line.assets.quantity ?? 0) -
-                committedFor(bulkCommitted.data, "asset_id", line.asset_id),
-            )
-          : 0,
-      );
-    } else if (line.model_id) {
-      lineFree.set(
-        line.id,
-        Math.max(
-          0,
-          (unitsPerModel.get(line.model_id) ?? 0) -
-            committedFor(modelCommitted.data, "model_id", line.model_id),
-        ),
-      );
-    }
-  }
-
   const scanBadge = (line: LineRow): string | null => {
     if (line.assets && line.assets.kind !== "bulk") {
       const rows = checkouts.filter((c) => c.asset_id === line.asset_id);
@@ -409,14 +298,21 @@ export default async function GearSection({
   });
 
   // What this project already holds (own lines only), so the browser can say
-  // "in project" and never offer a duplicate add.
+  // "in project", never offer a duplicate add, and leave its own count lines
+  // out of what can still be added.
   const onProjectAssetIds = new Set<string>();
   const onProjectNumberedModels = new Set<string>();
   const onProjectSerializedByModel = new Map<string, number>();
+  const ownAssetQty = new Map<string, number>();
+  const ownModelQty = new Map<string, number>();
   for (const line of lines) {
     if (line.subrent) continue;
     if (line.asset_id) {
       onProjectAssetIds.add(line.asset_id);
+      ownAssetQty.set(
+        line.asset_id,
+        (ownAssetQty.get(line.asset_id) ?? 0) + line.quantity,
+      );
       if (line.assets?.kind === "serialized" && line.assets.model_id) {
         const modelId = line.assets.model_id;
         onProjectSerializedByModel.set(
@@ -426,23 +322,103 @@ export default async function GearSection({
       }
     } else if (line.model_id) {
       onProjectNumberedModels.add(line.model_id);
+      ownModelQty.set(
+        line.model_id,
+        (ownModelQty.get(line.model_id) ?? 0) + line.quantity,
+      );
+    }
+  }
+
+  // Every other job's hold on the stock this page reasons about, loaded once:
+  // the project's own lines for the gear-list badges, plus the browsed
+  // candidates (a kit with its whole family) where the Add gear table shows.
+  const window = holdWindow(project);
+  const assetIds = new Set(onProjectAssetIds);
+  const modelIds = new Set(ownModelQty.keys());
+  if (isPM && !frozen) {
+    for (const hit of assetMatches) {
+      const family = hit.kind === "kit"
+        ? kitFamily(hit.id, assetBrowse.data)
+        : [hit.id];
+      for (const id of family) assetIds.add(id);
+    }
+    for (const model of modelMatches) modelIds.add(model.id);
+  }
+  const unitCount = new Map<string, number>();
+  const [claims] = await Promise.all([
+    loadClaimsForWindow(
+      window,
+      { assetIds: [...assetIds], modelIds: [...modelIds] },
+      project.id,
+    ),
+    (async () => {
+      for (const chunkIds of chunksOf([...modelIds], 100)) {
+        const { data } = await fetchAllRows<{ model_id: string }>((from, to) =>
+          supabase
+            .from("numbered_units")
+            .select("model_id")
+            .in("model_id", chunkIds)
+            .in("status", ["available", "checked_out"])
+            .is("deleted_at", null)
+            .order("id")
+            .range(from, to),
+        );
+        for (const unit of data) {
+          unitCount.set(unit.model_id, (unitCount.get(unit.model_id) ?? 0) + 1);
+        }
+      }
+    })(),
+  ]);
+  const assetClaims = (id: string) => claims.byAsset.get(id) ?? [];
+  const modelClaims = (id: string) => claims.byModel.get(id) ?? [];
+
+  // How much stock each count line can still draw on, for the "not enough"
+  // badge: the project's own lines are part of the total here.
+  const lineFree = new Map<string, number>();
+  for (const line of lines) {
+    if (line.subrent) continue;
+    if (line.assets?.kind === "bulk" && line.asset_id) {
+      lineFree.set(
+        line.id,
+        projectFree(
+          line.assets.status === "available"
+            ? (line.assets.quantity ?? 0)
+            : 0,
+          claimedQuantity(assetClaims(line.asset_id)),
+        ),
+      );
+    } else if (line.model_id) {
+      lineFree.set(
+        line.id,
+        projectFree(
+          unitCount.get(line.model_id) ?? 0,
+          claimedQuantity(modelClaims(line.model_id)),
+        ),
+      );
     }
   }
 
   // Serialized units group by model in every view, so a PM adds 30 iDesks with
   // one count instead of ticking 30 rows; each unit stays its own line. Units
   // with no model stay individual so nothing is unaddable. Units already on
-  // the project do not count as available.
+  // the project or held by another overlapping job are not free; a group with
+  // nothing free stays listed, just disabled.
+  const claimedIds = new Set<string>();
+  for (const [id, list] of claims.byAsset) {
+    if (list.length > 0) claimedIds.add(id);
+  }
+  const serializedMatches = assetMatches.filter((hit) => hit.kind === "serialized");
+  const serializedIdsByModel = new Map<string, string[]>();
+  for (const hit of serializedMatches) {
+    if (!hit.model_id) continue;
+    const ids = serializedIdsByModel.get(hit.model_id);
+    if (ids) ids.push(hit.id);
+    else serializedIdsByModel.set(hit.model_id, [hit.id]);
+  }
   const serializedGroups = groupSerializedAssets(
-    assetMatches.filter((hit) => hit.kind === "serialized"),
-    onProjectAssetIds,
-  )
-    .flatMap((item) => (item.kind === "model" ? [item.row] : []))
-    .filter(
-      (row) =>
-        row.available > 0 ||
-        (onProjectSerializedByModel.get(row.modelId) ?? 0) > 0,
-    );
+    serializedMatches,
+    new Set([...onProjectAssetIds, ...claimedIds]),
+  ).flatMap((item) => (item.kind === "model" ? [item.row] : []));
   const singleAssets = assetMatches.filter(
     (hit) => !(hit.kind === "serialized" && hit.model_id != null),
   );
@@ -482,146 +458,11 @@ export default async function GearSection({
     linePageNumber * LINE_PAGE,
   );
 
-  // Bulk stock and numbered-unit availability are computed for every matching
-  // row, not just the current page: rows with nothing addable are filtered out
-  // before pagination so no page is ever offered while empty.
-  const bulkFree = new Map<string, number>();
-  const availableBulkIds = singleAssets
-    .filter((hit) => hit.kind === "bulk" && hit.status === "available")
-    .map((hit) => hit.id);
-  if (availableBulkIds.length > 0 && isPM && !frozen) {
-    const used = new Map<string, number>();
-    for (const chunkIds of chunksOf(availableBulkIds, 100)) {
-      const { data: committed } = await fetchAllRows<{
-        asset_id: string;
-        quantity: number;
-        projects: ClashingProject | null;
-      }>((from, to) =>
-        supabase
-          .from("project_items")
-          .select(
-            "asset_id, quantity, projects(status, load_in_date, load_out_date)",
-          )
-          .neq("project_id", project.id)
-          .eq("subrent", false)
-          .in("asset_id", chunkIds)
-          .order("id")
-          .range(from, to),
-      );
-      for (const row of committed) {
-        if (
-          !row.projects ||
-          !active(row.projects.status) ||
-          !windowsOverlap(
-            project.load_in_date,
-            project.load_out_date,
-            row.projects.load_in_date,
-            row.projects.load_out_date,
-          )
-        ) {
-          continue;
-        }
-        used.set(row.asset_id, (used.get(row.asset_id) ?? 0) + row.quantity);
-      }
-    }
-    for (const hit of singleAssets) {
-      if (hit.kind !== "bulk") continue;
-      bulkFree.set(
-        hit.id,
-        hit.status === "available"
-          ? Math.max(
-              0,
-              (hit.quantity ?? 0) - (used.get(hit.id) ?? 0),
-            )
-          : 0,
-      );
-    }
-  }
-
-  // Free numbered units per matched model on this window.
-  const unitFree = new Map<string, number>();
-  if (modelMatches.length > 0 && isPM && !frozen) {
-    const modelIds = modelMatches.map((m) => m.id);
-    const unitsPer = new Map<string, number>();
-    const used = new Map<string, number>();
-    for (const chunkIds of chunksOf(modelIds, 100)) {
-      const [{ data: committed }, { data: units }] = await Promise.all([
-        fetchAllRows<{
-          model_id: string;
-          quantity: number;
-          projects: ClashingProject | null;
-        }>((from, to) =>
-          supabase
-            .from("project_items")
-            .select(
-              "model_id, quantity, projects(status, load_in_date, load_out_date)",
-            )
-            .neq("project_id", project.id)
-            .eq("subrent", false)
-            .in("model_id", chunkIds)
-            .order("id")
-            .range(from, to),
-        ),
-        fetchAllRows<{ model_id: string }>((from, to) =>
-          supabase
-            .from("numbered_units")
-            .select("model_id")
-            .in("model_id", chunkIds)
-            .in("status", ["available", "checked_out"])
-            .is("deleted_at", null)
-            .order("id")
-            .range(from, to),
-        ),
-      ]);
-      for (const unit of units) {
-        unitsPer.set(unit.model_id, (unitsPer.get(unit.model_id) ?? 0) + 1);
-      }
-      for (const row of committed) {
-        if (
-          !row.projects ||
-          !active(row.projects.status) ||
-          !windowsOverlap(
-            project.load_in_date,
-            project.load_out_date,
-            row.projects.load_in_date,
-            row.projects.load_out_date,
-          )
-        ) {
-          continue;
-        }
-        used.set(row.model_id, (used.get(row.model_id) ?? 0) + row.quantity);
-      }
-    }
-    for (const model of modelMatches) {
-      unitFree.set(
-        model.id,
-        Math.max(
-          0,
-          (unitsPer.get(model.id) ?? 0) - (used.get(model.id) ?? 0),
-        ),
-      );
-    }
-  }
-
-  // Only rows the table will actually show count toward pagination.
-  const displayableAssets = singleAssets.filter(
-    (hit) =>
-      hit.kind !== "bulk" ||
-      (bulkFree.get(hit.id) ?? 0) > 0 ||
-      onProjectAssetIds.has(hit.id),
-  );
-  const displayableModels = modelMatches.filter(
-    (model) =>
-      (unitFree.get(model.id) ?? 0) > 0 ||
-      onProjectNumberedModels.has(model.id),
-  );
-
   // Browse rows paginate together: grouped serialized models first, then
-  // single assets, then numbered-unit models.
+  // single assets, then numbered-unit models. Rows with nothing free stay
+  // listed, so every match counts toward the pages.
   const total =
-    serializedGroups.length +
-    displayableAssets.length +
-    displayableModels.length;
+    serializedGroups.length + singleAssets.length + modelMatches.length;
   const pages = Math.max(1, Math.ceil(total / PAGE));
   const requested = Number.parseInt(page ?? "1", 10);
   const pageNumber = Math.min(
@@ -632,17 +473,17 @@ export default async function GearSection({
   const pageEnd = start + PAGE;
   const groupHits = serializedGroups.slice(start, pageEnd);
   const assetOffset = Math.max(0, start - serializedGroups.length);
-  const assetHits = displayableAssets.slice(
+  const assetHits = singleAssets.slice(
     assetOffset,
     Math.max(0, pageEnd - serializedGroups.length),
   );
   const modelOffset = Math.max(
     0,
-    start - serializedGroups.length - displayableAssets.length,
+    start - serializedGroups.length - singleAssets.length,
   );
-  const modelHits = displayableModels.slice(
+  const modelHits = modelMatches.slice(
     modelOffset,
-    Math.max(0, pageEnd - serializedGroups.length - displayableAssets.length),
+    Math.max(0, pageEnd - serializedGroups.length - singleAssets.length),
   );
 
   const pageHrefFor = (next: { page?: number; lpage?: number }) => {
@@ -664,133 +505,103 @@ export default async function GearSection({
   // not down at the Add gear card.
   const lineHref = (n: number) => `${pageHrefFor({ lpage: n })}#gear-list`;
 
-  // Which browsed assets are already booked on an overlapping job (kits
-  // through their children as well as themselves)?
-  const bookedById = new Map<string, string>();
-  const clashByCandidate = new Map<string, string>();
-  const childToKit = new Map<string, string>();
-  if (assetHits.length > 0 && isPM && !frozen) {
-    const kitIds = assetHits.filter((h) => h.kind === "kit").map((h) => h.id);
-    if (kitIds.length > 0) {
-      const { data: children } = await supabase
-        .from("assets")
-        .select("id, parent_kit_id")
-        .in("parent_kit_id", kitIds);
-      for (const child of children ?? []) {
-        childToKit.set(child.id, child.parent_kit_id!);
-      }
+  // A kit or single serialized item is blocked when any member of its kit
+  // family is held by another overlapping job.
+  const clashFor = (hit: AssetHit) => {
+    const family = hit.kind === "kit"
+      ? kitFamily(hit.id, assetBrowse.data)
+      : [hit.id];
+    for (const id of family) {
+      const job = assetClaims(id)[0]?.jobId;
+      if (job) return job;
     }
-    const clashIds = [
-      ...new Set([
-        ...assetHits.flatMap((hit) => [hit.id]),
-        ...[...childToKit.keys()],
-      ]),
-    ];
-    const { data: booked } = await supabase
-      .from("project_items")
-      .select("asset_id, projects(job_id, status, load_in_date, load_out_date)")
-      .in("asset_id", clashIds)
-      .neq("project_id", project.id);
-    for (const row of (booked ?? []) as {
-      asset_id: string;
-      projects: {
-        job_id: string;
-        status: ProjectStatus;
-        load_in_date: string | null;
-        load_out_date: string | null;
-      } | null;
-    }[]) {
-      if (
-        row.projects &&
-        active(row.projects.status) &&
-        windowsOverlap(
-          project.load_in_date,
-          project.load_out_date,
-          row.projects.load_in_date,
-          row.projects.load_out_date,
-        ) &&
-        !bookedById.has(row.asset_id)
-      ) {
-        bookedById.set(row.asset_id, row.projects.job_id);
-      }
-    }
-    // Resolve per candidate: itself, or any of its children booked.
-    for (const hit of assetHits) {
-      let job = bookedById.get(hit.id) ?? null;
-      if (!job && hit.kind === "kit") {
-        for (const [child, kit] of childToKit) {
-          if (kit === hit.id && bookedById.has(child)) {
-            job = bookedById.get(child)!;
-            break;
-          }
-        }
-      }
-      if (job) clashByCandidate.set(hit.id, job);
-    }
-  }
+    return null;
+  };
 
   const addRows: GearAddRow[] = [
-    ...groupHits.map((row) => {
-      const already = onProjectSerializedByModel.get(row.modelId) ?? 0;
+    ...groupHits.map((row) => ({
+      key: `sm:${row.modelId}`,
+      serialized_model_id: row.modelId,
+      label: row.label,
+      sublabel: "serialized",
+      make: row.make,
+      weight_kg: row.weight_kg,
+      dimensions: row.dimensions,
+      day_rate: row.day_rate,
+      replacement_cost: row.replacement_cost,
+      free: row.available,
+      fixedQty: false,
+      maxQty: row.available,
+      already: onProjectSerializedByModel.get(row.modelId) ?? 0,
+      inProject: false,
+      clash: null,
+      claims: mergeClaims(
+        ...(serializedIdsByModel.get(row.modelId) ?? []).map(assetClaims),
+      ),
+    })),
+    ...assetHits.map((hit) => {
+      const total =
+        hit.kind === "bulk" && hit.status === "available"
+          ? (hit.quantity ?? 0)
+          : 0;
+      const free =
+        hit.kind === "bulk"
+          ? addableFree(
+              total,
+              claimedQuantity(assetClaims(hit.id)),
+              ownAssetQty.get(hit.id) ?? 0,
+            )
+          : null;
       return {
-        key: `sm:${row.modelId}`,
-        serialized_model_id: row.modelId,
-        label: row.label,
-        sublabel: "serialized",
-        make: row.make,
-        weight_kg: row.weight_kg,
-        dimensions: row.dimensions,
-        day_rate: row.day_rate,
-        replacement_cost: row.replacement_cost,
-        free: row.available,
-        fixedQty: false,
-        maxQty: row.available,
-        already,
-        inProject: row.available <= 0,
-        clash: null,
+        key: `a:${hit.id}`,
+        asset_id: hit.id,
+        label:
+          [hit.asset_tag, hit.name ?? hit.models?.name]
+            .filter(Boolean)
+            .join(" · ") || "Unnamed",
+        sublabel:
+          hit.kind === "kit"
+            ? "kit"
+            : hit.kind === "bulk"
+              ? "bulk stock"
+              : null,
+        make: hit.models?.make ?? null,
+        weight_kg: hit.models?.weight_kg ?? null,
+        dimensions: hit.models?.dimensions ?? null,
+        day_rate: hit.models?.day_rate ?? null,
+        replacement_cost: hit.models?.replacement_cost ?? null,
+        free,
+        fixedQty: hit.kind !== "bulk",
+        maxQty: free ?? undefined,
+        inProject: onProjectAssetIds.has(hit.id),
+        clash: hit.kind === "bulk" ? null : clashFor(hit),
+        claims: hit.kind === "bulk" ? assetClaims(hit.id) : undefined,
       };
     }),
-    ...assetHits.map((hit) => ({
-      key: `a:${hit.id}`,
-      asset_id: hit.id,
-      label:
-        [hit.asset_tag, hit.name ?? hit.models?.name]
-          .filter(Boolean)
-          .join(" · ") || "Unnamed",
-      sublabel:
-        hit.kind === "kit"
-          ? "kit"
-          : hit.kind === "bulk"
-            ? "bulk stock"
-            : null,
-      make: hit.models?.make ?? null,
-      weight_kg: hit.models?.weight_kg ?? null,
-      dimensions: hit.models?.dimensions ?? null,
-      day_rate: hit.models?.day_rate ?? null,
-      replacement_cost: hit.models?.replacement_cost ?? null,
-      free: hit.kind === "bulk" ? (bulkFree.get(hit.id) ?? 0) : null,
-      fixedQty: hit.kind !== "bulk",
-      maxQty:
-        hit.kind === "bulk" ? (bulkFree.get(hit.id) ?? 0) : undefined,
-      inProject: onProjectAssetIds.has(hit.id),
-      clash: clashByCandidate.get(hit.id) ?? null,
-    })),
-    ...modelHits.map((model) => ({
-      key: `m:${model.id}`,
-      model_id: model.id,
-      label: model.name,
-      sublabel: null,
-      make: model.make,
-      weight_kg: model.weight_kg,
-      dimensions: model.dimensions,
-      day_rate: model.day_rate,
-      replacement_cost: model.replacement_cost,
-      free: unitFree.get(model.id) ?? 0,
-      fixedQty: false,
-      maxQty: unitFree.get(model.id) ?? 0,
-      inProject: onProjectNumberedModels.has(model.id),
-      clash: null,
-    })),
+    ...modelHits.map((model) => {
+      const free = addableFree(
+        unitCount.get(model.id) ?? 0,
+        claimedQuantity(modelClaims(model.id)),
+        ownModelQty.get(model.id) ?? 0,
+      );
+      return {
+        key: `m:${model.id}`,
+        model_id: model.id,
+        label: model.name,
+        sublabel: null,
+        make: model.make,
+        weight_kg: model.weight_kg,
+        dimensions: model.dimensions,
+        day_rate: model.day_rate,
+        replacement_cost: model.replacement_cost,
+        free,
+        fixedQty: false,
+        maxQty: free,
+        inProject: onProjectNumberedModels.has(model.id),
+        clash: null,
+        claims: modelClaims(model.id),
+      };
+    }),
   ];
 
   return (
@@ -980,7 +791,7 @@ export default async function GearSection({
         <section className="card">
           <h2 className="card-title mb-3">Add gear</h2>
 
-          {!project.load_in_date && !project.load_out_date && (
+          {window.start == null && (
             <p className="mb-3 rounded-lg border border-warning/15 bg-warning-soft px-3 py-2 text-xs text-warning">
               This project has no dates yet, so it holds its gear on every
               date. Add a load-in and load-out in Details to narrow it.

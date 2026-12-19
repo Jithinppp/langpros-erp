@@ -65,6 +65,16 @@ describe("groupSerializedAssets", () => {
     expect(items[0]).toMatchObject({ kind: "model", row: { modelId: "m1", available: 1 } });
   });
 
+  it("keeps the model row at zero when every unit is owned or claimed", () => {
+    const assets = [
+      { id: "a1", kind: "serialized", model_id: "m1", status: "available", name: "iDesk", models: { name: "iDesk", make: "Bosch" } },
+      { id: "a2", kind: "serialized", model_id: "m1", status: "available", name: "iDesk", models: { name: "iDesk", make: "Bosch" } },
+    ];
+    const items = groupSerializedAssets(assets, new Set(["a1", "a2"]));
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({ kind: "model", row: { modelId: "m1", available: 0 } });
+  });
+
   it("keeps model-less serialized and non-serialized as singles", () => {
     const assets = [
       { kind: "serialized", model_id: null, status: "available", name: "One-off", models: null },

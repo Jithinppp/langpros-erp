@@ -200,6 +200,8 @@ export default async function SharedProjectPage({
           status: project.status,
           load_in_date: project.load_in_date,
           load_out_date: project.load_out_date,
+          event_start_date: project.event_start_date,
+          event_end_date: project.event_end_date,
         }}
         // Read-only everywhere here: the PM manages from their own area.
         isPM={false}
