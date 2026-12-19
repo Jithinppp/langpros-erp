@@ -355,8 +355,8 @@ export default async function AssetsPage({
           <Table className="w-full min-w-[760px] text-sm">
             <TableHeader className="border-b border-line">
               <TableRow>
-                <TableHead className="th w-36">Tag</TableHead>
                 <TableHead className="th">Name</TableHead>
+                <TableHead className="th w-36">Tag</TableHead>
                 <TableHead className="th">Kind</TableHead>
                 <TableHead className="th">Serial / Qty</TableHead>
                 <TableHead className="th">Location</TableHead>

@@ -38,19 +38,7 @@ function AssetCells({
 }) {
   return (
     <>
-      <TableCell className={`td w-36 font-mono text-xs text-muted ${nested ? "pl-8" : ""}`}>
-        {link ? (
-          <Link
-            href={row.href}
-            aria-label={`Open ${row.name ?? row.tag ?? "asset"}`}
-            className="absolute inset-0 rounded-sm focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none focus-visible:ring-inset"
-          />
-        ) : null}
-        <span className="block w-24 truncate" title={row.tag ?? undefined}>
-          {row.tag ?? "—"}
-        </span>
-      </TableCell>
-      <TableCell className="td font-medium text-ink">
+      <TableCell className={`td font-medium text-ink ${nested ? "pl-8" : ""}`}>
         {row.name ?? "—"}
         {row.notes?.map((note) => (
           <span
@@ -62,6 +50,18 @@ function AssetCells({
             {note.text}
           </span>
         ))}
+      </TableCell>
+      <TableCell className="td w-36 font-mono text-xs text-muted">
+        {link ? (
+          <Link
+            href={row.href}
+            aria-label={`Open ${row.name ?? row.tag ?? "asset"}`}
+            className="absolute inset-0 rounded-sm focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none focus-visible:ring-inset"
+          />
+        ) : null}
+        <span className="block w-24 truncate" title={row.tag ?? undefined}>
+          {row.tag ?? "—"}
+        </span>
       </TableCell>
       <TableCell className="td capitalize">{row.kind}</TableCell>
       <TableCell className="td">{row.serialOrQty}</TableCell>
@@ -103,7 +103,6 @@ export default function AssetTableRows({ items }: { items: AssetListItem[] }) {
         return (
           <Fragment key={`group:${group.modelId}`}>
             <TableRow>
-              <TableCell className="td w-36" />
               <TableCell className="td font-medium text-ink">
                 <button
                   type="button"
@@ -120,6 +119,7 @@ export default function AssetTableRows({ items }: { items: AssetListItem[] }) {
                   {group.rows.length} × {group.label}
                 </button>
               </TableCell>
+              <TableCell className="td w-36" />
               <TableCell className="td capitalize">serialized</TableCell>
               <TableCell className="td">{group.rows.length}</TableCell>
               <TableCell className="td">{uniqueLocations(group.rows) ?? "—"}</TableCell>
