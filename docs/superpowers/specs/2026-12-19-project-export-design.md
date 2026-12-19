@@ -82,8 +82,8 @@ Line notes are internal and are not exported.
 
 A4 portrait, 48 pt margins, Roboto.
 
-1. Header: organisation name in small caps grey, title "Project sheet", job
-   number under it, hairline rule.
+1. Header: organisation name in small caps grey, the project name (event name,
+   or "Untitled project") as the title, job number under it, hairline rule.
 2. Details: a two-pair grid — Client, Project type, Event, Status, Show times,
    Load-in, Load-out, Venue, Hall, PM in charge. Address spans the full width,
    then Crew, then Notes as a wrapping paragraph. Empty fields are omitted;
@@ -100,10 +100,11 @@ document — it is a client sheet, not a screen.
 
 ## XLSX layout (exceljs)
 
-- Sheet `Project`: label column (bold, width 22) and value column (width 70,
-  wrapped), one row per detail plus Crew and Notes.
-- Sheet `Equipment`: frozen bold header row with a `#F5F5F7` fill, columns
-  Type / Item / Tag / Qty / Vendor, widths tuned to content, Qty numeric.
+- One sheet, `Project`: label column (bold, width 22) and value column (width
+  42, wrapped), one row per detail plus Crew and Notes; a blank row; then
+  `Equipment (n)`, the bold header row for Type / Item / Tag / Qty / Vendor
+  with a `#F5F5F7` fill (Qty numeric and right-aligned), and the equipment
+  rows.
 - No formulas, no merged decoration beyond the header fill.
 
 ## UI

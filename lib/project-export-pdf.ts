@@ -63,7 +63,7 @@ export function buildProjectPdfDefinition(
       characterSpacing: 0.8,
     },
     {
-      text: "Project sheet",
+      text: data.eventName?.trim() || "Untitled project",
       fontSize: 20,
       bold: true,
       color: INK,

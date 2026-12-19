@@ -12,30 +12,28 @@ export async function renderProjectXlsx(
   workbook.creator = orgName;
   workbook.created = new Date();
 
-  const projectSheet = workbook.addWorksheet("Project");
-  projectSheet.columns = [
-    { key: "label", width: 22 },
-    { key: "value", width: 70 },
+  const sheet = workbook.addWorksheet("Project");
+  sheet.columns = [
+    { key: "a", width: 22 },
+    { key: "b", width: 42 },
+    { key: "c", width: 46 },
+    { key: "d", width: 8 },
+    { key: "e", width: 26 },
   ];
+
   const addDetail = (label: string, value: string) => {
-    const row = projectSheet.addRow({ label, value });
-    row.getCell("label").font = { bold: true };
-    row.getCell("value").alignment = { vertical: "top", wrapText: true };
+    const row = sheet.addRow({ a: label, b: value });
+    row.getCell("a").font = { bold: true };
+    row.getCell("b").alignment = { vertical: "top", wrapText: true };
   };
   addDetail("Job number", data.jobId);
   for (const detail of data.details) addDetail(detail.label, detail.value);
 
-  const equipmentSheet = workbook.addWorksheet("Equipment");
-  equipmentSheet.columns = [
-    { key: "type", width: 14 },
-    { key: "item", width: 42 },
-    { key: "tag", width: 46 },
-    { key: "qty", width: 8 },
-    { key: "vendor", width: 26 },
-  ];
-  equipmentSheet.views = [{ state: "frozen", ySplit: 1 }];
+  sheet.addRow([]);
+  const title = sheet.addRow([`Equipment (${data.equipment.length})`]);
+  title.getCell(1).font = { bold: true };
 
-  const header = equipmentSheet.addRow(["Type", "Item", "Tag", "Qty", "Vendor"]);
+  const header = sheet.addRow(["Type", "Item", "Tag", "Qty", "Vendor"]);
   header.font = { bold: true };
   header.eachCell((cell) => {
     cell.fill = {
@@ -47,11 +45,11 @@ export async function renderProjectXlsx(
   header.getCell(4).alignment = { horizontal: "right" };
 
   if (data.equipment.length === 0) {
-    const row = equipmentSheet.addRow(["No equipment on this project yet."]);
+    const row = sheet.addRow(["No equipment on this project yet."]);
     row.getCell(1).font = { color: { argb: MUTED } };
   } else {
     for (const item of data.equipment) {
-      const row = equipmentSheet.addRow([
+      const row = sheet.addRow([
         item.type,
         item.item,
         item.tag,

@@ -42,13 +42,22 @@ describe("renderProjectPdf", () => {
 });
 
 describe("buildProjectPdfDefinition", () => {
-  it("includes the project details and every equipment row", () => {
+  it("titles the sheet with the event name and includes the details and equipment", () => {
     const json = JSON.stringify(buildProjectPdfDefinition(data));
+    expect(json).toContain("Annual Show");
+    expect(json).not.toContain("Project sheet");
     expect(json).toContain("Acme");
     expect(json).toContain("12 MG Road, Kochi");
     expect(json).toContain("TAG-100, TAG-102");
     expect(json).toContain("XLR Cables");
     expect(json).toContain("RentCo");
+  });
+
+  it("falls back to a generic title when the project has no event name", () => {
+    const json = JSON.stringify(
+      buildProjectPdfDefinition({ ...data, eventName: null }),
+    );
+    expect(json).toContain("Untitled project");
   });
 
   it("notes an empty equipment list instead of an empty table", () => {
