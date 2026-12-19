@@ -1,11 +1,13 @@
 "use client";
 
+import { TableRow, TableCell } from "@/components/ui/table";
 import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { removeSerializedGroup, type FormState } from "@/app/pm/actions";
 import { pushNamedReceipt } from "@/components/receipt";
 import GearRemoveButton from "@/components/gear-remove-button";
 import { CloseIcon } from "@/components/icons";
+import { Badge } from "@/components/ui/badge";
 
 export type GearGroupLine = {
   id: string;
@@ -53,8 +55,8 @@ export default function GearLineGroup({
 
   return (
     <>
-      <tr className="align-middle transition-colors hover:bg-row-hover">
-        <td className="td font-medium text-ink">
+      <TableRow className="align-middle transition-colors hover:bg-row-hover">
+        <TableCell className="td font-medium text-ink">
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
@@ -77,40 +79,40 @@ export default function GearLineGroup({
             </svg>
             {lines.length} × {label}
           </button>
-        </td>
-        <td className="td text-muted">{make ?? "—"}</td>
-        <td className="td">
-          <span className="badge bg-page font-mono text-muted">
+        </TableCell>
+        <TableCell className="td text-muted">{make ?? "—"}</TableCell>
+        <TableCell className="td">
+          <Badge variant="secondary" className="badge bg-page font-mono text-muted">
             ×{lines.length}
-          </span>
-        </td>
-        <td className="td">
+          </Badge>
+        </TableCell>
+        <TableCell className="td">
           {out > 0 || back > 0 ? (
             <div className="flex flex-wrap items-center gap-1.5">
               {out > 0 && (
-                <span className="badge gap-1.5 bg-info-soft text-info">
+                <Badge variant="secondary" className="badge gap-1.5 bg-info-soft text-info">
                   <span
                     aria-hidden="true"
                     className="h-1.5 w-1.5 rounded-full bg-info"
                   />
                   {out} of {lines.length} out
-                </span>
+                </Badge>
               )}
               {back > 0 && (
-                <span className="badge gap-1.5 bg-positive-soft text-positive">
+                <Badge variant="secondary" className="badge gap-1.5 bg-positive-soft text-positive">
                   <span
                     aria-hidden="true"
                     className="h-1.5 w-1.5 rounded-full bg-positive"
                   />
                   {back} back
-                </span>
+                </Badge>
               )}
             </div>
           ) : (
             <span className="text-muted">—</span>
           )}
-        </td>
-        <td className="td">
+        </TableCell>
+        <TableCell className="td">
           <div className="flex items-center justify-end gap-1">
             {isPM && !frozen && (
               <form
@@ -135,22 +137,22 @@ export default function GearLineGroup({
               </form>
             )}
           </div>
-        </td>
-      </tr>
+        </TableCell>
+      </TableRow>
       {open &&
         lines.map((l) => (
-          <tr
+          <TableRow
             key={l.id}
             className="align-middle transition-colors hover:bg-row-hover"
           >
-            <td className="td pl-8 font-medium text-ink">{l.label}</td>
-            <td className="td text-muted">{l.make ?? "—"}</td>
-            <td className="td">
-              <span className="badge bg-page font-mono text-muted">×1</span>
-            </td>
-            <td className="td">
+            <TableCell className="td pl-8 font-medium text-ink">{l.label}</TableCell>
+            <TableCell className="td text-muted">{l.make ?? "—"}</TableCell>
+            <TableCell className="td">
+              <Badge variant="secondary" className="badge bg-page font-mono text-muted">×1</Badge>
+            </TableCell>
+            <TableCell className="td">
               {l.scan ? (
-                <span
+                <Badge variant="secondary"
                   className={`badge gap-1.5 ${
                     l.scan === "out" || l.scan.endsWith(" out")
                       ? "bg-info-soft text-info"
@@ -166,12 +168,12 @@ export default function GearLineGroup({
                     }`}
                   />
                   {l.scan}
-                </span>
+                </Badge>
               ) : (
                 <span className="text-muted">—</span>
               )}
-            </td>
-            <td className="td">
+            </TableCell>
+            <TableCell className="td">
               {isPM && !frozen && (
                 <div className="flex items-center justify-end gap-1">
                   <GearRemoveButton
@@ -181,8 +183,8 @@ export default function GearLineGroup({
                   />
                 </div>
               )}
-            </td>
-          </tr>
+            </TableCell>
+          </TableRow>
         ))}
     </>
   );

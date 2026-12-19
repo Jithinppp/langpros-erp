@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import OrgName from "@/components/org-name";
+import { Button } from "@/components/ui/button";
 
 // A page-level crash keeps the app usable: the real error goes to the server
 // log, the user gets a retry and a way home.
@@ -36,9 +37,9 @@ export default function Error({
             keeps happening.
           </p>
           <div className="mt-6 flex items-center justify-center gap-2">
-            <button type="button" onClick={reset} className="btn-primary">
+            <Button type="button" onClick={reset} className="btn-primary">
               Try again
-            </button>
+            </Button>
             <Link href="/" className="btn-ghost">
               Go home
             </Link>

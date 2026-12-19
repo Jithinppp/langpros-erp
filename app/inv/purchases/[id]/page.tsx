@@ -5,6 +5,7 @@ import { formatDate } from "@/lib/when";
 import { formatMoney } from "@/lib/locale";
 import StatusBadge from "@/components/status-badge";
 import type { AssetKind, AssetStatus } from "@/lib/types";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 
 type UnitRow = {
   id: string;
@@ -105,65 +106,65 @@ export default async function PurchasePage({
 
       {units.length > 0 && (
         <section className="card-flush overflow-x-auto">
-          <table className="w-full min-w-[760px] text-sm">
-            <thead className="border-b border-line">
-              <tr>
-                <th className="th">Unit code</th>
-                <th className="th">Model</th>
-                <th className="th">Serial</th>
-                <th className="th">Location</th>
-                <th className="th">Status</th>
-              </tr>
-            </thead>
-            <tbody className="row-divide">
+          <Table className="w-full min-w-[760px] text-sm">
+            <TableHeader className="border-b border-line">
+              <TableRow>
+                <TableHead className="th">Unit code</TableHead>
+                <TableHead className="th">Model</TableHead>
+                <TableHead className="th">Serial</TableHead>
+                <TableHead className="th">Location</TableHead>
+                <TableHead className="th">Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="row-divide">
               {units.map((unit) => (
-                <tr key={unit.id}>
-                  <td className="td font-mono text-xs text-muted">
+                <TableRow key={unit.id}>
+                  <TableCell className="td font-mono text-xs text-muted">
                     {unit.code}
-                  </td>
-                  <td className="td font-medium text-ink">
+                  </TableCell>
+                  <TableCell className="td font-medium text-ink">
                     {[unit.models?.make, unit.models?.name]
                       .filter(Boolean)
                       .join(" ") || "—"}
-                  </td>
-                  <td className="td font-mono text-xs text-muted">
+                  </TableCell>
+                  <TableCell className="td font-mono text-xs text-muted">
                     {unit.serial_number ?? "—"}
-                  </td>
-                  <td className="td">{unit.locations?.name ?? "—"}</td>
-                  <td className="td">
+                  </TableCell>
+                  <TableCell className="td">{unit.locations?.name ?? "—"}</TableCell>
+                  <TableCell className="td">
                     {unit.deleted_at ? (
                       <span className="text-muted">deleted</span>
                     ) : (
                       <StatusBadge status={unit.status} />
                     )}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </section>
       )}
 
       {assets.length > 0 && (
         <section className="card-flush overflow-x-auto">
-          <table className="w-full min-w-[760px] text-sm">
-            <thead className="border-b border-line">
-              <tr>
-                <th className="th">Asset tag</th>
-                <th className="th">Name</th>
-                <th className="th">Kind</th>
-                <th className="th">Model</th>
-                <th className="th">Location</th>
-                <th className="th">Status</th>
-              </tr>
-            </thead>
-            <tbody className="row-divide">
+          <Table className="w-full min-w-[760px] text-sm">
+            <TableHeader className="border-b border-line">
+              <TableRow>
+                <TableHead className="th">Asset tag</TableHead>
+                <TableHead className="th">Name</TableHead>
+                <TableHead className="th">Kind</TableHead>
+                <TableHead className="th">Model</TableHead>
+                <TableHead className="th">Location</TableHead>
+                <TableHead className="th">Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="row-divide">
               {assets.map((asset) => (
-                <tr key={asset.id}>
-                  <td className="td font-mono text-xs text-muted">
+                <TableRow key={asset.id}>
+                  <TableCell className="td font-mono text-xs text-muted">
                     {asset.asset_tag ?? "—"}
-                  </td>
-                  <td className="td font-medium text-ink">
+                  </TableCell>
+                  <TableCell className="td font-medium text-ink">
                     {asset.name ?? "—"}
                     {asset.kind === "bulk" ? (
                       <span className="mt-0.5 block text-[11px] font-normal text-muted">
@@ -174,21 +175,21 @@ export default async function PurchasePage({
                         {asset.serial_number}
                       </span>
                     ) : null}
-                  </td>
-                  <td className="td capitalize">{asset.kind}</td>
-                  <td className="td">
+                  </TableCell>
+                  <TableCell className="td capitalize">{asset.kind}</TableCell>
+                  <TableCell className="td">
                     {[asset.models?.make, asset.models?.name]
                       .filter(Boolean)
                       .join(" ") || "—"}
-                  </td>
-                  <td className="td">{asset.locations?.name ?? "—"}</td>
-                  <td className="td">
+                  </TableCell>
+                  <TableCell className="td">{asset.locations?.name ?? "—"}</TableCell>
+                  <TableCell className="td">
                     <StatusBadge status={asset.status} />
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </section>
       )}
     </div>

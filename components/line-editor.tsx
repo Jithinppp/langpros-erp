@@ -1,10 +1,13 @@
 "use client";
 
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { useActionState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { updateProjectLine, type FormState } from "@/app/pm/actions";
 import { useModalScrollLock } from "@/components/use-modal-scroll-lock";
 import { pushReceipt } from "@/components/receipt";
+import { Button } from "@/components/ui/button";
 
 // Edit a count line's quantity and notes (bulk stock, unit models and
 // sub-rented lines). Kits and individual items never get the pencil — the
@@ -90,7 +93,7 @@ export default function LineEditor({
           <div className="form-stack mt-4">
             <label>
               <span className="label">Quantity</span>
-              <input
+              <Input
                 name="quantity"
                 type="number"
                 min={1}
@@ -111,7 +114,7 @@ export default function LineEditor({
             </label>
             <label>
               <span className="label">Notes</span>
-              <textarea
+              <Textarea
                 name="notes"
                 rows={2}
                 maxLength={200}
@@ -129,12 +132,12 @@ export default function LineEditor({
           )}
 
           <div className="form-actions">
-            <button type="button" onClick={close} className="btn-ghost">
+            <Button variant="secondary" type="button" onClick={close} className="btn-ghost">
               Cancel
-            </button>
-            <button disabled={pending} className="btn-primary">
+            </Button>
+            <Button disabled={pending} className="btn-primary">
               {pending ? "Saving…" : "Save line"}
-            </button>
+            </Button>
           </div>
         </form>
       </dialog>

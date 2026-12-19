@@ -1,6 +1,10 @@
 import { getAvailability } from "@/lib/queries/availability";
 import DateField from "@/components/date-field";
 import { companyDay, companyDayPlus, formatWhen } from "@/lib/when";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 
 // Rentman-style availability: pick a period, see per item what you own,
 // which jobs already claimed from it, and what is still free.
@@ -43,14 +47,14 @@ export default async function AvailabilityView({
         </label>
         <label>
           <span className="label">Search</span>
-          <input
+          <Input
             name="q"
             defaultValue={q ?? ""}
             placeholder="Item name"
             className="input w-52"
           />
         </label>
-        <button className="btn-primary shrink-0">Check</button>
+        <Button className="btn-primary shrink-0">Check</Button>
       </form>
 
       {rows.length === 0 ? (
@@ -62,36 +66,36 @@ export default async function AvailabilityView({
         </div>
       ) : (
         <div className="card overflow-x-auto p-0">
-          <table className="w-full min-w-[760px] text-sm">
-            <thead>
-              <tr className="text-left">
-                <th className="th">Item</th>
-                <th className="th">Claims in period</th>
-                <th className="th text-right">Stock</th>
-                <th className="th text-right">Free</th>
-              </tr>
-            </thead>
-            <tbody className="row-divide">
+          <Table className="w-full min-w-[760px] text-sm">
+            <TableHeader>
+              <TableRow className="text-left">
+                <TableHead className="th">Item</TableHead>
+                <TableHead className="th">Claims in period</TableHead>
+                <TableHead className="th text-right">Stock</TableHead>
+                <TableHead className="th text-right">Free</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="row-divide">
               {rows.map((row) => {
                 const committed = row.claims.reduce(
                   (sum, claim) => sum + claim.quantity,
                   0,
                 );
                 return (
-                  <tr
+                  <TableRow
                     key={`${row.kind}:${row.id}`}
                     className="align-top"
                   >
-                    <td className="td">
+                    <TableCell className="td">
                       <p className="text-ink">
                         {row.label}
-                        <span className="badge ml-2 bg-info-soft text-info">
+                        <Badge variant="secondary" className="badge ml-2 bg-info-soft text-info">
                           {row.kind === "units"
                             ? "numbered units"
                             : row.kind === "serialized"
                               ? "serialized units"
                               : "bulk stock"}
-                        </span>
+                        </Badge>
                       </p>
                       {row.make && (
                         <p className="mt-0.5 text-xs text-muted">{row.make}</p>
@@ -102,8 +106,8 @@ export default async function AvailabilityView({
                             {row.outNow} out on shows right now
                           </p>
                         )}
-                    </td>
-                    <td className="td">
+                    </TableCell>
+                    <TableCell className="td">
                       {row.claims.length === 0 ? (
                         <span className="text-muted">—</span>
                       ) : (
@@ -123,8 +127,8 @@ export default async function AvailabilityView({
                           ))}
                         </ul>
                       )}
-                    </td>
-                    <td className="td text-right font-mono text-muted">
+                    </TableCell>
+                    <TableCell className="td text-right font-mono text-muted">
                       {row.total.toLocaleString()}
                       {row.unavailable > 0 && (
                         <span className="block text-xs text-warning">
@@ -136,18 +140,18 @@ export default async function AvailabilityView({
                           −{committed.toLocaleString()} claimed
                         </span>
                       )}
-                    </td>
-                    <td className="td text-right">
+                    </TableCell>
+                    <TableCell className="td text-right">
                       {row.free < 0 ? (
-                        <span className="badge gap-1.5 bg-negative-soft text-negative">
+                        <Badge variant="secondary" className="badge gap-1.5 bg-negative-soft text-negative">
                           <span
                             aria-hidden="true"
                             className="h-1.5 w-1.5 rounded-full bg-negative"
                           />
                           short {Math.abs(row.free).toLocaleString()}
-                        </span>
+                        </Badge>
                       ) : (
-                        <span
+                        <Badge variant="secondary"
                           className={`badge gap-1.5 ${
                             row.free > 0
                               ? "bg-positive-soft text-positive"
@@ -161,14 +165,14 @@ export default async function AvailabilityView({
                             }`}
                           />
                           {row.free.toLocaleString()} free
-                        </span>
+                        </Badge>
                       )}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
 

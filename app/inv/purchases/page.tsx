@@ -5,6 +5,7 @@ import { areaBase } from "@/lib/area.server";
 import { purchasesHref } from "@/lib/area";
 import { formatDate } from "@/lib/when";
 import { formatMoney } from "@/lib/locale";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 
 type PurchaseRow = {
   id: string;
@@ -64,39 +65,39 @@ export default async function PurchasesPage({
         <p className="card muted">No purchases recorded yet.</p>
       ) : (
         <section className="card-flush overflow-x-auto">
-          <table className="w-full min-w-[760px] text-sm">
-            <thead className="border-b border-line">
-              <tr>
-                <th className="th">Invoice no</th>
-                <th className="th">Supplier / vendor</th>
-                <th className="th">Purchase date</th>
-                <th className="th">Total cost</th>
-              </tr>
-            </thead>
-            <tbody className="row-divide">
+          <Table className="w-full min-w-[760px] text-sm">
+            <TableHeader className="border-b border-line">
+              <TableRow>
+                <TableHead className="th">Invoice no</TableHead>
+                <TableHead className="th">Supplier / vendor</TableHead>
+                <TableHead className="th">Purchase date</TableHead>
+                <TableHead className="th">Total cost</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="row-divide">
               {rows.map((purchase) => (
-                <tr key={purchase.id}>
-                  <td className="td font-medium">
+                <TableRow key={purchase.id}>
+                  <TableCell className="td font-medium">
                     <Link
                       href={purchasesHref(area, purchase.id)}
                       className="link-quiet"
                     >
                       {purchase.invoice_no ?? "Purchase"}
                     </Link>
-                  </td>
-                  <td className="td">{purchase.suppliers?.name ?? "—"}</td>
-                  <td className="td whitespace-nowrap text-muted">
+                  </TableCell>
+                  <TableCell className="td">{purchase.suppliers?.name ?? "—"}</TableCell>
+                  <TableCell className="td whitespace-nowrap text-muted">
                     {formatDate(purchase.purchase_date) ?? "—"}
-                  </td>
-                  <td className="td">
+                  </TableCell>
+                  <TableCell className="td">
                     {purchase.total_cost != null
                       ? formatMoney(purchase.total_cost)
                       : "—"}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </section>
       )}
 

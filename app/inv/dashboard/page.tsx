@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { getDashboardData } from "@/lib/queries/dashboard";
 import { formatWhen } from "@/lib/when";
-import StatStrip from "@/components/stat-strip";
 
 export default async function DashboardPage() {
   const { stats, lowStockItems, dueMaintenance } = await getDashboardData();
@@ -26,7 +25,23 @@ export default async function DashboardPage() {
         <h1 className="page-title mt-1">Dashboard</h1>
       </div>
 
-      <StatStrip items={cards} />
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        {cards.map((card) => (
+          <div
+            key={card.label}
+            className="tile flex min-h-[92px] flex-col justify-between gap-3"
+          >
+            <span className="section-label">{card.label}</span>
+            <p
+              className={`text-[28px] leading-8 font-semibold tracking-[-0.035em] tabular-nums ${
+                card.warn ? "text-warning" : "text-ink"
+              }`}
+            >
+              {card.value}
+            </p>
+          </div>
+        ))}
+      </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="card">

@@ -1,10 +1,13 @@
 "use client";
 
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { useActionState, useState } from "react";
 import { updateProject, type FormState } from "@/app/pm/actions";
 import ColorPicker from "@/components/color-picker";
 import DateField from "@/components/date-field";
 import SelectMenu from "@/components/select-menu";
+import { Button } from "@/components/ui/button";
 
 function FieldError({ state, field }: { state: FormState; field: string }) {
   if (state?.field !== field) return null;
@@ -51,7 +54,7 @@ export default function ProjectDetailsForm({
       <div className="form-grid">
         <label>
           <span className="label">Event name</span>
-          <input
+          <Input
             name="event_name"
             defaultValue={project.event_name ?? ""}
             maxLength={160}
@@ -163,7 +166,7 @@ export default function ProjectDetailsForm({
         </div>
         <label>
           <span className="label">Hall</span>
-          <input
+          <Input
             name="hall_name"
             defaultValue={project.hall_name ?? ""}
             maxLength={120}
@@ -175,7 +178,7 @@ export default function ProjectDetailsForm({
       <div className="form-grid">
         <label>
           <span className="label">Address</span>
-          <input
+          <Input
             name="address"
             defaultValue={project.address ?? ""}
             maxLength={240}
@@ -185,7 +188,7 @@ export default function ProjectDetailsForm({
         </label>
         <label>
           <span className="label">City</span>
-          <input
+          <Input
             name="city"
             defaultValue={project.city ?? ""}
             maxLength={120}
@@ -196,7 +199,7 @@ export default function ProjectDetailsForm({
       </div>
       <label>
         <span className="label">Google Maps link</span>
-        <input
+        <Input
           name="gmap_url"
           value={gmap}
           onChange={(event) => setGmap(event.target.value)}
@@ -217,7 +220,7 @@ export default function ProjectDetailsForm({
 
       <label>
         <span className="label">Notes</span>
-        <textarea
+        <Textarea
           name="notes"
           rows={2}
           maxLength={500}
@@ -232,9 +235,9 @@ export default function ProjectDetailsForm({
       )}
 
       <div className="form-actions justify-end">
-        <button disabled={pending} className="btn-primary">
+        <Button disabled={pending} className="btn-primary">
           {pending ? "Saving…" : "Save details"}
-        </button>
+        </Button>
       </div>
     </form>
   );

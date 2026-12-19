@@ -1,8 +1,10 @@
 "use client";
 
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { useState, type ReactNode } from "react";
 import ConfirmAction from "@/components/confirm-action";
 import { TrashIcon } from "@/components/icons";
+import { Button } from "@/components/ui/button";
 
 type Result = { error?: string; receipt?: string };
 
@@ -42,13 +44,13 @@ export default function ArchivedTable({
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-page px-3 py-2">
           <span className="text-sm text-ink">{chosen.length} selected</span>
           <div className="flex items-center gap-2">
-            <button
+            <Button variant="secondary" size="sm"
               type="button"
               onClick={() => setSelected([])}
               className="btn-small"
             >
               Clear
-            </button>
+            </Button>
             <ConfirmAction
               action={bulkAction}
               toast="removed"
@@ -71,10 +73,10 @@ export default function ArchivedTable({
       )}
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[820px] text-sm">
-          <thead className="border-b border-line">
-            <tr>
-              <th className="th w-12">
+        <Table className="w-full min-w-[820px] text-sm">
+          <TableHeader className="border-b border-line">
+            <TableRow>
+              <TableHead className="th w-12">
                 <input
                   type="checkbox"
                   checked={allChosen}
@@ -89,24 +91,24 @@ export default function ArchivedTable({
                     }
                   }}
                 />
-              </th>
+              </TableHead>
               {columns.map((label) => (
-                <th key={label} className="th">
+                <TableHead key={label} className="th">
                   {label}
-                </th>
+                </TableHead>
               ))}
-              <th className="th">
+              <TableHead className="th">
                 <span className="sr-only">Actions</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody className="row-divide">
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody className="row-divide">
             {rows.map((row) => (
-              <tr
+              <TableRow
                 key={row.id}
                 className="transition-colors hover:bg-row-hover"
               >
-                <td className="td w-12">
+                <TableCell className="td w-12">
                   <input
                     type="checkbox"
                     checked={chosen.includes(row.id)}
@@ -114,16 +116,16 @@ export default function ArchivedTable({
                     aria-label={`Select ${row.label}`}
                     className="h-4 w-4 accent-brand"
                   />
-                </td>
+                </TableCell>
                 {row.cells.map((cell, index) => (
-                  <td
+                  <TableCell
                     key={index}
                     className={cell.className ? `td ${cell.className}` : "td"}
                   >
                     {cell.content}
-                  </td>
+                  </TableCell>
                 ))}
-                <td className="td text-right whitespace-nowrap">
+                <TableCell className="td text-right whitespace-nowrap">
                   <ConfirmAction
                     action={bulkAction}
                     hidden={{ ids: row.id }}
@@ -141,11 +143,11 @@ export default function ArchivedTable({
                     toast="removed"
                     refreshHref={refreshHref}
                   />
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
     </>
   );

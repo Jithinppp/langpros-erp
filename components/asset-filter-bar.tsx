@@ -15,6 +15,7 @@ import {
 } from "@/lib/asset-filters";
 import { categoryOptions, categoryScope } from "@/lib/categories";
 import type { AssetKind, AssetStatus, Category } from "@/lib/types";
+import { Button } from "@/components/ui/button";
 
 const STATUSES: { value: AssetStatus | ""; label: string }[] = [
   { value: "", label: "All statuses" },
@@ -154,7 +155,7 @@ export default function AssetFilterBar({
           }))}
         />
 
-        <button
+        <Button variant="secondary" size="sm"
           type="button"
           onClick={() => setShowMore((open) => !open)}
           aria-expanded={showMore}
@@ -164,7 +165,7 @@ export default function AssetFilterBar({
           className="btn-small min-h-11 w-11 px-0"
         >
           <FilterIcon />
-        </button>
+        </Button>
       </div>
 
       {showMore && (

@@ -11,6 +11,7 @@ import {
   deleteAssetImage,
   setPrimaryImage,
 } from "./actions";
+import { Button } from "@/components/ui/button";
 
 function publicUrl(path: string): string {
   return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/asset-images/${path}`;
@@ -144,9 +145,9 @@ export default function AssetImages({
           accept="image/*"
           className="text-sm text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-soft file:px-3 file:py-2 file:text-xs file:font-semibold file:text-ink"
         />
-        <button type="submit" disabled={pending} className="btn-primary">
+        <Button type="submit" disabled={pending} className="btn-primary">
           {pending ? "Uploading…" : "Upload"}
-        </button>
+        </Button>
         {state?.error && (
           <span className="text-sm text-negative">{state.error}</span>
         )}

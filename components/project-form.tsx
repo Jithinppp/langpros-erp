@@ -1,5 +1,7 @@
 "use client";
 
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { useActionState, useState } from "react";
 import Link from "next/link";
 import { createProject, type FormState } from "@/app/pm/actions";
@@ -11,6 +13,7 @@ import { useAreaHref } from "@/components/use-area-href";
 import DateField from "@/components/date-field";
 import SelectMenu from "@/components/select-menu";
 import FieldError from "@/components/field-error";
+import { Button } from "@/components/ui/button";
 
 // Dates validate as you pick them, text fields as you type — the same
 // shared rules the server runs.
@@ -102,7 +105,7 @@ export default function ProjectForm({
 
       <label>
         <span className="label">Event name</span>
-        <input
+        <Input
           {...form.bind("event_name")}
           name="event_name"
           placeholder="e.g. Annual Gala 2026"
@@ -212,7 +215,7 @@ export default function ProjectForm({
         </div>
         <label>
           <span className="label">Hall</span>
-          <input {...form.bind("hall_name")} name="hall_name" placeholder="e.g. Sheikh Rashid Hall" className="input" />
+          <Input {...form.bind("hall_name")} name="hall_name" placeholder="e.g. Sheikh Rashid Hall" className="input" />
           <FieldError error={form.errors.hall_name} />
         </label>
       </div>
@@ -220,19 +223,19 @@ export default function ProjectForm({
       <div className="form-grid">
         <label>
           <span className="label">Address</span>
-          <input {...form.bind("address")} name="address" placeholder="e.g. Sheikh Zayed Rd, Dubai" className="input" />
+          <Input {...form.bind("address")} name="address" placeholder="e.g. Sheikh Zayed Rd, Dubai" className="input" />
           <FieldError error={form.errors.address} />
         </label>
         <label>
           <span className="label">City</span>
-          <input {...form.bind("city")} name="city" placeholder="e.g. Dubai" className="input" />
+          <Input {...form.bind("city")} name="city" placeholder="e.g. Dubai" className="input" />
           <FieldError error={form.errors.city} />
         </label>
       </div>
 
       <label>
         <span className="label">Google Maps link</span>
-        <input
+        <Input
           {...form.bind("gmap_url")}
           name="gmap_url"
           placeholder="https://maps.google.com/… (optional)"
@@ -243,7 +246,7 @@ export default function ProjectForm({
 
       <label>
         <span className="label">Notes</span>
-        <textarea {...form.bind("notes")} name="notes" rows={2} placeholder="Anything the crew should know" className="input" />
+        <Textarea {...form.bind("notes")} name="notes" rows={2} placeholder="Anything the crew should know" className="input" />
         <FieldError error={form.errors.notes} />
       </label>
 
@@ -257,12 +260,12 @@ export default function ProjectForm({
         <Link href={areaLink("/pm")} className="btn-ghost">
           Cancel
         </Link>
-        <button
+        <Button
           disabled={pending || invalid}
           className="btn-primary"
         >
           {pending ? "Saving…" : "Create project"}
-        </button>
+        </Button>
       </div>
     </form>
   );

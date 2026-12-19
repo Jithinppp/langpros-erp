@@ -7,6 +7,7 @@ import StatusBadge from "@/components/status-badge";
 import { companyDay, formatWhen } from "@/lib/when";
 import { purchaseLine } from "@/lib/purchases";
 import type { Asset } from "@/lib/types";
+import { Badge } from "@/components/ui/badge";
 
 type AssetRow = Asset & {
   models: { name: string | null } | null;
@@ -216,7 +217,7 @@ export default async function AssetReadOnlyDetail({
         <div className="mb-2 flex items-center justify-between gap-2">
           <h2 className="card-title">Maintenance</h2>
           {overdue && (
-            <span className="badge bg-negative-soft text-negative">overdue</span>
+            <Badge variant="secondary" className="badge bg-negative-soft text-negative">overdue</Badge>
           )}
         </div>
         {(schedules.data ?? []).length === 0 ? (

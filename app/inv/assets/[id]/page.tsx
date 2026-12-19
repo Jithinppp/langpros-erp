@@ -28,6 +28,10 @@ import { orgName } from "@/lib/org";
 import type { Asset, Frequency, MaintType } from "@/lib/types";
 import type { ReactNode } from "react";
 import { TrashIcon } from "@/components/icons";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 
 type KitItem = Pick<Asset, "id" | "asset_tag" | "name" | "kind"> & {
   models: { name: string | null } | null;
@@ -289,13 +293,13 @@ export default async function AssetDetailPage({
             <h1 className="page-title">{a.name ?? a.asset_tag ?? "Asset"}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               {a.asset_tag && (
-                <span className="badge bg-page font-mono text-muted">
+                <Badge variant="secondary" className="badge bg-page font-mono text-muted">
                   {a.asset_tag}
-                </span>
+                </Badge>
               )}
-              <span className="badge bg-page capitalize text-muted">
+              <Badge variant="secondary" className="badge bg-page capitalize text-muted">
                 {a.kind}
-              </span>
+              </Badge>
               <StatusBadge status={a.status} />
               {parentKit && (
                 <Link
@@ -355,7 +359,7 @@ export default async function AssetDetailPage({
           <div className="mb-3 flex items-center justify-between gap-3">
             <h2 className="card-title flex items-center gap-2">
               Contents
-              <span className="badge bg-page text-muted">{kitItems.length}</span>
+              <Badge variant="secondary" className="badge bg-page text-muted">{kitItems.length}</Badge>
             </h2>
             <Link
               href={areaLink(`/inv/kits/${a.id}`)}
@@ -386,9 +390,9 @@ export default async function AssetDetailPage({
                         {item.models.name}
                       </span>
                     )}
-                    <span className="ml-auto badge bg-page capitalize text-muted">
+                    <Badge variant="secondary" className="ml-auto badge bg-page capitalize text-muted">
                       {item.kind}
-                    </span>
+                    </Badge>
                   </Link>
                 </li>
               ))}
@@ -428,7 +432,7 @@ export default async function AssetDetailPage({
                     <div className="form-grid">
                       <label>
                         <span className="label">Name</span>
-                        <input
+                        <Input
                           name="name"
                           defaultValue={schedule.name}
                           placeholder="e.g. Battery check"
@@ -465,7 +469,7 @@ export default async function AssetDetailPage({
                       </div>
                       <label>
                         <span className="label">Every (n)</span>
-                        <input
+                        <Input
                           name="interval"
                           type="number"
                           min={1}
@@ -486,7 +490,7 @@ export default async function AssetDetailPage({
                     </div>
                     <label>
                       <span className="label">Notes</span>
-                      <textarea
+                      <Textarea
                         name="notes"
                         rows={2}
                         defaultValue={schedule.notes ?? ""}
@@ -501,7 +505,7 @@ export default async function AssetDetailPage({
                       >
                         Cancel
                       </Link>
-                      <button className="btn-primary">Save schedule</button>
+                      <Button className="btn-primary">Save schedule</Button>
                     </div>
                   </form>
                 ) : (
@@ -576,9 +580,9 @@ export default async function AssetDetailPage({
         <div className="mb-3 flex items-center justify-between gap-3">
           <h2 className="card-title flex items-center gap-2">
             Booked
-            <span className="badge bg-page text-muted">
+            <Badge variant="secondary" className="badge bg-page text-muted">
               {(bookings ?? []).length}
-            </span>
+            </Badge>
           </h2>
         </div>
         {(bookings ?? []).length === 0 ? (
@@ -682,19 +686,19 @@ export default async function AssetDetailPage({
                   {doc.name}
                 </a>
                 <span className="flex items-center gap-2">
-                  <span className="badge bg-page capitalize text-muted">
+                  <Badge variant="secondary" className="badge bg-page capitalize text-muted">
                     {doc.kind}
-                  </span>
+                  </Badge>
                   <form action={deleteAssetDocument}>
                     <input type="hidden" name="asset_id" value={a.id} />
                     <input type="hidden" name="id" value={doc.id} />
-                    <button
+                    <Button variant="secondary" size="sm"
                       type="submit"
                       className="btn-small text-muted hover:text-negative"
                       aria-label={`Remove ${doc.name}`}
                     >
                       Remove
-                    </button>
+                    </Button>
                   </form>
                 </span>
               </li>
@@ -709,7 +713,7 @@ export default async function AssetDetailPage({
           <input type="hidden" name="asset_id" value={a.id} />
           <label className="min-w-[10rem] flex-1">
             <span className="label">Name (optional)</span>
-            <input
+            <Input
               name="name"
               maxLength={120}
               placeholder="Defaults to the file name"
@@ -740,7 +744,7 @@ export default async function AssetDetailPage({
               className="input file:mr-2 file:rounded-md file:border-0 file:bg-page file:px-2 file:py-1 file:text-xs"
             />
           </label>
-          <button className="btn-ghost">Upload</button>
+          <Button variant="secondary" className="btn-ghost">Upload</Button>
         </form>
       </section>
 
@@ -775,7 +779,7 @@ export default async function AssetDetailPage({
           <input type="hidden" name="asset_id" value={a.id} />
           <label className="min-w-[12rem] flex-1">
             <span className="label">What happened</span>
-            <input
+            <Input
               name="damage_note"
               required
               maxLength={1000}
@@ -785,7 +789,7 @@ export default async function AssetDetailPage({
           </label>
           <label>
             <span className="label">Repair cost</span>
-            <input
+            <Input
               name="damage_cost"
               type="number"
               step="0.01"
@@ -794,15 +798,15 @@ export default async function AssetDetailPage({
               className="input"
             />
           </label>
-          <button className="btn-ghost">Log damage</button>
+          <Button variant="secondary" className="btn-ghost">Log damage</Button>
         </form>
 
         {a.status !== "retired" && (
           <form action={writeOffAsset} className="mt-3">
             <input type="hidden" name="asset_id" value={a.id} />
-            <button className="btn-small text-muted hover:text-negative">
+            <Button variant="secondary" size="sm" className="btn-small text-muted hover:text-negative">
               Write off this unit
-            </button>
+            </Button>
           </form>
         )}
       </section>

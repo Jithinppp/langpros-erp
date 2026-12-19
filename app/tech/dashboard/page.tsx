@@ -2,7 +2,6 @@ import Link from "next/link";
 import { createServerClient } from "@/lib/supabase/server";
 import { companyDay, companyDayPlus, formatWhen } from "@/lib/when";
 import type { ProjectStatus } from "@/lib/types";
-import StatStrip from "@/components/stat-strip";
 
 type JobRow = {
   id: string;
@@ -96,7 +95,19 @@ export default async function TechDashboardPage() {
         <h1 className="page-title mt-1">Dashboard</h1>
       </div>
 
-      <StatStrip items={cards} className="sm:grid-cols-4" />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {cards.map((card) => (
+          <div
+            key={card.label}
+            className="tile flex min-h-[92px] flex-col justify-between gap-3"
+          >
+            <span className="section-label">{card.label}</span>
+            <p className="text-[28px] leading-8 font-semibold tracking-[-0.035em] tabular-nums text-ink">
+              {card.value}
+            </p>
+          </div>
+        ))}
+      </div>
 
       <section className="card">
         <div className="mb-2 flex items-center justify-between gap-3">
@@ -142,7 +153,7 @@ export default async function TechDashboardPage() {
       </section>
 
       <section className="card">
-        <h2 className="card-title mb-3">Still checked out</h2>
+        <h2 className="card-title mb-3">Still in your hands</h2>
         {checkouts.length === 0 ? (
           <p className="muted py-4">Nothing outstanding.</p>
         ) : (

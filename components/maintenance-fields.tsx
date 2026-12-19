@@ -1,5 +1,7 @@
 "use client";
 
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { useActionState } from "react";
 import {
   createSchedule,
@@ -10,6 +12,7 @@ import AssetPicker from "@/components/asset-picker";
 import DateField from "@/components/date-field";
 import SelectMenu from "@/components/select-menu";
 import { useCloseOnSaved, useEntityModal } from "@/components/entity-modal";
+import { Button } from "@/components/ui/button";
 
 const TYPES = ["repair", "service", "inspection", "safety_test"] as const;
 const FREQUENCIES = [
@@ -56,27 +59,27 @@ export function LogMaintenanceFields() {
       <div className="form-grid">
         <label>
           <span className="label">Cost</span>
-          <input name="cost" type="number" min={0} placeholder="0.00" className="input" />
+          <Input name="cost" type="number" min={0} placeholder="0.00" className="input" />
         </label>
         <label>
           <span className="label">Performed by</span>
-          <input name="performed_by" maxLength={120} placeholder="Who did it" className="input" />
+          <Input name="performed_by" maxLength={120} placeholder="Who did it" className="input" />
         </label>
       </div>
       <label>
         <span className="label">Description</span>
-        <textarea name="description" rows={2} maxLength={1000} placeholder="What was done" className="input" />
+        <Textarea name="description" rows={2} maxLength={1000} placeholder="What was done" className="input" />
       </label>
 
       {state?.error && <p role="alert" className="text-sm text-negative">{state.error}</p>}
 
       <div className="form-actions">
-        <button type="button" onClick={close} className="btn-ghost">
+        <Button variant="secondary" type="button" onClick={close} className="btn-ghost">
           Cancel
-        </button>
-        <button disabled={pending} className="btn-primary">
+        </Button>
+        <Button disabled={pending} className="btn-primary">
           {pending ? "Saving…" : "Log maintenance"}
-        </button>
+        </Button>
       </div>
     </form>
   );
@@ -96,7 +99,7 @@ export function RecurringScheduleFields() {
       <AssetPicker name="asset_id" label="Asset" />
       <label>
         <span className="label">Name</span>
-        <input
+        <Input
           name="name"
           placeholder="e.g. Battery check"
           required
@@ -135,7 +138,7 @@ export function RecurringScheduleFields() {
       <div className="form-grid">
         <label>
           <span className="label">Every (n)</span>
-          <input name="interval" type="number" min={1} max={365} defaultValue={1} placeholder="e.g. 1" className="input" />
+          <Input name="interval" type="number" min={1} max={365} defaultValue={1} placeholder="e.g. 1" className="input" />
         </label>
         <label>
           <span className="label">First due</span>
@@ -144,18 +147,18 @@ export function RecurringScheduleFields() {
       </div>
       <label>
         <span className="label">Notes</span>
-        <textarea name="notes" rows={2} maxLength={1000} placeholder="Parts used, follow-ups…" className="input" />
+        <Textarea name="notes" rows={2} maxLength={1000} placeholder="Parts used, follow-ups…" className="input" />
       </label>
 
       {state?.error && <p role="alert" className="text-sm text-negative">{state.error}</p>}
 
       <div className="form-actions">
-        <button type="button" onClick={close} className="btn-ghost">
+        <Button variant="secondary" type="button" onClick={close} className="btn-ghost">
           Cancel
-        </button>
-        <button disabled={pending} className="btn-primary">
+        </Button>
+        <Button disabled={pending} className="btn-primary">
           {pending ? "Saving…" : "Create schedule"}
-        </button>
+        </Button>
       </div>
     </form>
   );

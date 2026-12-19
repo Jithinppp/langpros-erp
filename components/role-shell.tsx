@@ -8,6 +8,7 @@ import ReceiptBanner from "@/components/receipt";
 import ScrollPreserve from "@/components/scroll-preserve";
 import ContentSkeleton from "@/components/content-skeleton";
 import { ROLE_LABELS } from "@/lib/roles";
+import { Button } from "@/components/ui/button";
 
 // The role shell renders synchronously; only the profile chip and the page
 // wait on data. That keeps the sidebar and header on screen during a refresh
@@ -62,7 +63,7 @@ export default function RoleShell({
             {search}
 
             <form action={logout} className="ml-auto">
-              <button
+              <Button variant="secondary" size="sm"
                 className="btn-small"
                 aria-label="Sign out"
                 title="Sign out"
@@ -82,7 +83,7 @@ export default function RoleShell({
                   <path d="M19 12H9.5" />
                 </svg>
                 <span className="hidden sm:inline">Sign out</span>
-              </button>
+              </Button>
             </form>
           </div>
 

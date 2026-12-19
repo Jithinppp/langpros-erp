@@ -3,6 +3,7 @@ import { createServerClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import StatusBadge from "@/components/status-badge";
 import type { AssetStatus } from "@/lib/types";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 
 // Kits, read-only: the tech opens the kit like any other asset — its
 // detail page lists the contents.
@@ -67,37 +68,37 @@ export default async function TechKitsPage() {
       ) : (
         <section className="card-flush">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[520px] text-sm">
-              <thead>
-                <tr>
-                  <th className="th">Tag</th>
-                  <th className="th">Name</th>
-                  <th className="th">Contents</th>
-                  <th className="th">Status</th>
-                </tr>
-              </thead>
-              <tbody className="row-divide">
+            <Table className="w-full min-w-[520px] text-sm">
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="th">Tag</TableHead>
+                  <TableHead className="th">Name</TableHead>
+                  <TableHead className="th">Contents</TableHead>
+                  <TableHead className="th">Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="row-divide">
                 {rows.map((kit) => (
-                  <tr key={kit.id} className="relative transition-colors hover:bg-row-hover">
-                    <td className="td font-mono text-xs text-muted">
+                  <TableRow key={kit.id} className="relative transition-colors hover:bg-row-hover">
+                    <TableCell className="td font-mono text-xs text-muted">
                       <Link
                         href={`/tech/assets/${kit.id}`}
                         aria-label={`Open ${kit.name ?? kit.asset_tag ?? "kit"}`}
                         className="absolute inset-0 rounded-sm focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none focus-visible:ring-inset"
                       />
                       {kit.asset_tag ?? "—"}
-                    </td>
-                    <td className="td font-medium text-ink">{kit.name ?? "—"}</td>
-                    <td className="td text-muted">
+                    </TableCell>
+                    <TableCell className="td font-medium text-ink">{kit.name ?? "—"}</TableCell>
+                    <TableCell className="td text-muted">
                       {kitCounts.get(kit.id) ?? 0}
-                    </td>
-                    <td className="td">
+                    </TableCell>
+                    <TableCell className="td">
                       <StatusBadge status={kit.status} />
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </section>
       )}

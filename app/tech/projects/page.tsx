@@ -4,6 +4,7 @@ import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { formatWhen } from "@/lib/when";
 import { STATUS_STYLES } from "@/lib/project-status";
 import type { ProjectStatus } from "@/lib/types";
+import { Badge } from "@/components/ui/badge";
 
 type ProjectListRow = {
   id: string;
@@ -81,20 +82,20 @@ export default async function TechPage() {
                   <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
                     {formatWhen(row.load_in_date) ?? "?"} →{" "}
                     {formatWhen(row.load_out_date) ?? "?"}
-                    <span
+                    <Badge variant="secondary"
                       className={`badge ${
                         STATUS_STYLES[row.status as ProjectStatus] ??
                         "bg-page text-muted capitalize"
                       }`}
                     >
                       {row.status.replace("_", " ")}
-                    </span>
+                    </Badge>
                   </p>
                 </div>
                 {assignedIds.has(row.id) && (
-                  <span className="badge bg-info-soft text-info">
+                  <Badge variant="secondary" className="badge bg-info-soft text-info">
                     you&apos;re on it
-                  </span>
+                  </Badge>
                 )}
               </li>
             ))}
@@ -126,14 +127,14 @@ export default async function TechPage() {
                   <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
                     {formatWhen(row.load_in_date) ?? "?"} →{" "}
                     {formatWhen(row.load_out_date) ?? "?"}
-                    <span
+                    <Badge variant="secondary"
                       className={`badge ${
                         STATUS_STYLES[row.status as ProjectStatus] ??
                         "bg-page text-muted capitalize"
                       }`}
                     >
                       {row.status.replace("_", " ")}
-                    </span>
+                    </Badge>
                   </p>
                 </div>
               </li>

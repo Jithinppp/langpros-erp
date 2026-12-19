@@ -21,6 +21,9 @@ import type { ProjectStatus } from "@/lib/types";
 import { STATUS_STYLES } from "@/lib/project-status";
 import type { ReactNode } from "react";
 import { PlusIcon } from "@/components/icons";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 
 type ProjectRow = {
   id: string;
@@ -256,20 +259,20 @@ export default async function ProjectDetailPage({
               {project.job_id}
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <span
+              <Badge variant="secondary"
                 className={`badge ${STATUS_STYLES[project.status]}`}
               >
                 {project.status.replace("_", " ")}
-              </span>
+              </Badge>
               {project.clients?.name && (
-                <span className="badge bg-page text-muted">
+                <Badge variant="secondary" className="badge bg-page text-muted">
                   {project.clients.name}
-                </span>
+                </Badge>
               )}
               {frozen && (
-                <span className="badge bg-page text-muted">
+                <Badge variant="secondary" className="badge bg-page text-muted">
                   read-only once completed or cancelled
-                </span>
+                </Badge>
               )}
             </div>
           </div>
@@ -282,7 +285,7 @@ export default async function ProjectDetailPage({
           <form action={setProjectStatus}>
             <input type="hidden" name="id" value={project.id} />
             <input type="hidden" name="status" value="on_site" />
-            <button className="btn-ghost">Set on site</button>
+            <Button variant="secondary" className="btn-ghost">Set on site</Button>
           </form>
         </div>
       )}
@@ -293,7 +296,7 @@ export default async function ProjectDetailPage({
           <form action={setProjectStatus}>
             <input type="hidden" name="id" value={project.id} />
             <input type="hidden" name="status" value="completed" />
-            <button className="btn-ghost">Mark completed</button>
+            <Button variant="secondary" className="btn-ghost">Mark completed</Button>
           </form>
         </div>
       )}
@@ -325,13 +328,13 @@ export default async function ProjectDetailPage({
                   >
                     <input type="hidden" name="checkout_id" value={row.id} />
                     <input type="hidden" name="project_id" value={project.id} />
-                    <input
+                    <Input
                       name="notes"
                       placeholder="Notes (optional)"
                       aria-label="Note for this item"
                       className="input w-40"
                     />
-                    <button className="btn-small">Mark missing</button>
+                    <Button variant="secondary" size="sm" className="btn-small">Mark missing</Button>
                   </form>
                 </li>
               );
@@ -459,9 +462,9 @@ export default async function ProjectDetailPage({
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-2">
               <h2 className="card-title">Status</h2>
-              <span className={`badge ${STATUS_STYLES[project.status]}`}>
+              <Badge variant="secondary" className={`badge ${STATUS_STYLES[project.status]}`}>
                 {project.status.replace("_", " ")}
-              </span>
+              </Badge>
             </div>
             {!frozen && (
               <form
@@ -480,7 +483,7 @@ export default async function ProjectDetailPage({
                     label: status.replace("_", " "),
                   }))}
                 />
-                <button className="btn-ghost">Update</button>
+                <Button variant="secondary" className="btn-ghost">Update</Button>
               </form>
             )}
           </div>
@@ -491,7 +494,7 @@ export default async function ProjectDetailPage({
         <div className="mb-3 flex items-center justify-between gap-3">
           <h2 className="card-title">
             Crew
-            <span className="badge ml-2 bg-page text-muted">{crew.length}</span>
+            <Badge variant="secondary" className="badge ml-2 bg-page text-muted">{crew.length}</Badge>
           </h2>
         </div>
 
@@ -696,12 +699,12 @@ export default async function ProjectDetailPage({
                       {row.assets ? ` ${row.assets?.name ?? ""}` : ""}
                     </span>
                     {row.assets?.ownership === "subrental" && (
-                      <span className="badge ml-2 bg-warning-soft text-warning">
+                      <Badge variant="secondary" className="badge ml-2 bg-warning-soft text-warning">
                         subrent
                         {row.assets.purchases?.suppliers?.name
                           ? ` · ${row.assets.purchases.suppliers.name}`
                           : ""}
-                      </span>
+                      </Badge>
                     )}
                   </p>
                   <p className="mt-0.5 text-xs text-muted">
@@ -711,13 +714,13 @@ export default async function ProjectDetailPage({
                   </p>
                 </div>
                 {row.checked_in_at ? (
-                  <span className="badge bg-positive-soft text-positive">
+                  <Badge variant="secondary" className="badge bg-positive-soft text-positive">
                     in {formatWhen(row.checked_in_at)}
-                  </span>
+                  </Badge>
                 ) : row.missing_at ? (
-                  <span className="badge bg-warning-soft text-warning">missing</span>
+                  <Badge variant="secondary" className="badge bg-warning-soft text-warning">missing</Badge>
                 ) : (
-                  <span className="badge bg-info-soft text-info">still out</span>
+                  <Badge variant="secondary" className="badge bg-info-soft text-info">still out</Badge>
                 )}
               </li>
             ))}

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { createServerClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import SearchBox from "@/components/search-box";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 
 type UnitRow = {
   id: string;
@@ -77,32 +78,32 @@ export default async function TechUnitsPage({
           />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[560px] text-sm">
-              <thead>
-                <tr>
-                  <th className="th">Code</th>
-                  <th className="th">Model</th>
-                  <th className="th">Case</th>
-                </tr>
-              </thead>
-              <tbody className="row-divide">
+            <Table className="w-full min-w-[560px] text-sm">
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="th">Code</TableHead>
+                  <TableHead className="th">Model</TableHead>
+                  <TableHead className="th">Case</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="row-divide">
                 {rows.map((unit) => (
-                  <tr key={unit.id} className="transition-colors hover:bg-row-hover">
-                    <td className="td font-mono text-xs text-ink">{unit.code}</td>
-                    <td className="td text-muted">
+                  <TableRow key={unit.id} className="transition-colors hover:bg-row-hover">
+                    <TableCell className="td font-mono text-xs text-ink">{unit.code}</TableCell>
+                    <TableCell className="td text-muted">
                       {[unit.models?.make, unit.models?.name]
                         .filter(Boolean)
                         .join(" ") || "—"}
-                    </td>
-                    <td className="td text-muted">
+                    </TableCell>
+                    <TableCell className="td text-muted">
                       {unit.unit_cases
                         ? `${unit.unit_cases.code} · ${unit.unit_cases.name}`
                         : "No case"}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
       </section>

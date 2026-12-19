@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createServerClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { companyDay, companyDayPlus, formatWhen } from "@/lib/when";
+import { Badge } from "@/components/ui/badge";
 
 type ScheduleRow = {
   id: string;
@@ -72,13 +73,13 @@ export default async function TechMaintenancePage() {
       <section className="card">
         <div className="mb-2 flex items-center justify-between gap-2">
           <h2 className="card-title">Overdue</h2>
-          <span
+          <Badge variant="secondary"
             className={`badge ${
               overdue.length > 0 ? "bg-negative-soft text-negative" : "bg-page text-muted"
             }`}
           >
             {overdue.length}
-          </span>
+          </Badge>
         </div>
         {overdue.length === 0 ? (
           <p className="muted">Nothing is overdue.</p>
@@ -107,7 +108,7 @@ export default async function TechMaintenancePage() {
       <section className="card">
         <div className="mb-2 flex items-center justify-between gap-2">
           <h2 className="card-title">Due within 30 days</h2>
-          <span
+          <Badge variant="secondary"
             className={`badge ${
               due.length > 0
                 ? "bg-warning-soft text-warning"
@@ -115,7 +116,7 @@ export default async function TechMaintenancePage() {
             }`}
           >
             {due.length}
-          </span>
+          </Badge>
         </div>
         {due.length === 0 ? (
           <p className="muted">Nothing due soon.</p>

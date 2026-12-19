@@ -5,6 +5,9 @@ import { areaBase } from "@/lib/area.server";
 import { purchaseLine } from "@/lib/purchases";
 import { createDevices } from "../actions";
 import SelectMenu from "@/components/select-menu";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
 
 type ModelOption = {
   id: string;
@@ -114,7 +117,7 @@ export default async function NewDevicesPage({
           <div className="grid gap-3 sm:grid-cols-2">
             <label>
               <span className="label">Quantity</span>
-              <input
+              <Input
                 name="quantity"
                 type="number"
                 min={1}
@@ -144,7 +147,7 @@ export default async function NewDevicesPage({
 
           <label>
             <span className="label">Serials (optional)</span>
-            <textarea
+            <Textarea
               name="serials"
               rows={3}
               maxLength={50000}
@@ -155,7 +158,7 @@ export default async function NewDevicesPage({
 
           <label>
             <span className="label">Notes</span>
-            <input
+            <Input
               name="notes"
               maxLength={500}
               placeholder="Optional — e.g. event stock"
@@ -207,7 +210,7 @@ export default async function NewDevicesPage({
                 </div>
                 <label>
                   <span className="label">Or new supplier / vendor</span>
-                  <input
+                  <Input
                     name="purchase_supplier_new"
                     maxLength={120}
                     placeholder="Type a name to add it"
@@ -216,7 +219,7 @@ export default async function NewDevicesPage({
                 </label>
                 <label>
                   <span className="label">Invoice no</span>
-                  <input
+                  <Input
                     name="purchase_invoice"
                     maxLength={60}
                     placeholder="e.g. INV-2026-041"
@@ -225,7 +228,7 @@ export default async function NewDevicesPage({
                 </label>
                 <label>
                   <span className="label">Purchase date</span>
-                  <input
+                  <Input
                     name="purchase_date"
                     type="date"
                     className="input"
@@ -233,7 +236,7 @@ export default async function NewDevicesPage({
                 </label>
                 <label>
                   <span className="label">Total cost</span>
-                  <input
+                  <Input
                     name="purchase_total"
                     type="number"
                     min={0}
@@ -259,7 +262,7 @@ export default async function NewDevicesPage({
             <Link href={areaLink("/inv/devices")} className="btn-ghost">
               Cancel
             </Link>
-            <button className="btn-primary">Add units</button>
+            <Button className="btn-primary">Add units</Button>
           </div>
         </form>
       )}

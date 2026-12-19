@@ -10,6 +10,10 @@ import { STATUS_FALLBACK, STATUS_STYLES } from "@/lib/project-status";
 import { PlusIcon } from "@/components/icons";
 import AreaLink from "@/components/area-link";
 import Pagination from "@/components/pagination";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 
 type ProjectRow = {
   id: string;
@@ -85,7 +89,7 @@ export default async function ProjectsPage({
   return (
     <div className="space-y-6">
       <div>
-        <p className="section-label">Planning</p>
+        <p className="section-label">Projects</p>
         <h1 className="page-title mt-1">Projects</h1>
         <p className="muted mt-1">
           {total} {total === 1 ? "project" : "projects"}
@@ -99,14 +103,14 @@ export default async function ProjectsPage({
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <form action={areaLink("/pm")} className="flex items-center gap-2">
-          <input
+          <Input
             name="q"
             defaultValue={q ?? ""}
             placeholder="Search job, event or client"
             aria-label="Search projects"
             className="input w-64"
           />
-          <button className="btn-ghost">Search</button>
+          <Button variant="secondary" className="btn-ghost">Search</Button>
         </form>
         {isPM && (
           <Link href={areaLink("/pm/new")} className="btn-primary">
@@ -126,22 +130,22 @@ export default async function ProjectsPage({
         </div>
       ) : (
         <div className="card overflow-x-auto p-0">
-          <table className="w-full min-w-[760px] text-sm">
-            <thead>
-              <tr className="text-left">
-                <th className="th">Job</th>
-                <th className="th">Client</th>
-                <th className="th">Event</th>
-                <th className="th">Load in</th>
-                <th className="th">Load out</th>
-                <th className="th">PM</th>
-                <th className="th">Status</th>
-              </tr>
-            </thead>
-            <tbody className="row-divide">
+          <Table className="w-full min-w-[760px] text-sm">
+            <TableHeader>
+              <TableRow className="text-left">
+                <TableHead className="th">Job</TableHead>
+                <TableHead className="th">Client</TableHead>
+                <TableHead className="th">Event</TableHead>
+                <TableHead className="th">Load in</TableHead>
+                <TableHead className="th">Load out</TableHead>
+                <TableHead className="th">PM</TableHead>
+                <TableHead className="th">Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="row-divide">
               {rows.map((row) => (
-                <tr key={row.id}>
-                  <td className="td">
+                <TableRow key={row.id}>
+                  <TableCell className="td">
                     <AreaLink
                       href={`/pm/projects/${row.id}`}
                       className="flex items-center gap-1.5 font-mono text-[13px] font-medium text-brand"
@@ -155,28 +159,28 @@ export default async function ProjectsPage({
                       />
                       {row.job_id}
                     </AreaLink>
-                  </td>
-                  <td className="td text-ink">{row.clients?.name ?? "—"}</td>
-                  <td className="td">{row.event_name ?? "—"}</td>
-                  <td className="td">{formatWhen(row.load_in_date) ?? "—"}</td>
-                  <td className="td">{formatWhen(row.load_out_date) ?? "—"}</td>
-                  <td className="td">
+                  </TableCell>
+                  <TableCell className="td text-ink">{row.clients?.name ?? "—"}</TableCell>
+                  <TableCell className="td">{row.event_name ?? "—"}</TableCell>
+                  <TableCell className="td">{formatWhen(row.load_in_date) ?? "—"}</TableCell>
+                  <TableCell className="td">{formatWhen(row.load_out_date) ?? "—"}</TableCell>
+                  <TableCell className="td">
                     {row.created_by ? names.get(row.created_by) ?? "—" : "—"}
-                  </td>
-                  <td className="td">
-                    <span className={`badge gap-1.5 ${STATUS_STYLES[row.status]}`}>
+                  </TableCell>
+                  <TableCell className="td">
+                    <Badge variant="secondary" className={`badge gap-1.5 ${STATUS_STYLES[row.status]}`}>
                       <span
                         aria-hidden="true"
                         className="h-1.5 w-1.5 rounded-full"
                         style={{ backgroundColor: STATUS_FALLBACK[row.status] }}
                       />
                       {row.status.replace("_", " ")}
-                    </span>
-                  </td>
-                </tr>
+                    </Badge>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
 

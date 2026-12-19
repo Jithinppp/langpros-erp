@@ -1,9 +1,11 @@
 "use client";
 
+import { Input } from "@/components/ui/input";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAreaHref } from "@/components/use-area-href";
 import SelectMenu from "@/components/select-menu";
+import { Button } from "@/components/ui/button";
 
 const KINDS = [
   { value: "", label: "Everything" },
@@ -106,7 +108,7 @@ export default function GearFilters({
       <div className="ml-auto flex items-end gap-2">
         <label>
           <span className="label">Search</span>
-          <input
+          <Input
             value={filters.lineq}
             onChange={(event) =>
               setFilters((prev) => ({ ...prev, lineq: event.target.value }))
@@ -115,13 +117,13 @@ export default function GearFilters({
             className="input w-52"
           />
         </label>
-        <button
+        <Button variant="secondary"
           type="button"
           onClick={() => apply({ lineq: filters.lineq })}
           className="btn-ghost shrink-0"
         >
           Search
-        </button>
+        </Button>
       </div>
     </div>
   );

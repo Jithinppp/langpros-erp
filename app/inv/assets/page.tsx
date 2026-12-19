@@ -23,6 +23,7 @@ import {
   type AssetKind,
   type AssetStatus,
 } from "@/lib/types";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 
 // The CSV import walks rows one at a time; give hosted runners the headroom
 // to finish a full file (the import is resumable, but one pass is nicer).
@@ -325,33 +326,33 @@ export default async function AssetsPage({
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[860px] text-sm">
-            <thead className="border-b border-line">
-              <tr>
-                <th className="th">Tag</th>
-                <th className="th">Name</th>
-                <th className="th">Kind</th>
-                <th className="th">Serial / Qty</th>
-                <th className="th">Model</th>
-                <th className="th">Location</th>
-                <th className="th">Status</th>
-              </tr>
-            </thead>
-            <tbody className="row-divide">
+          <Table className="w-full min-w-[860px] text-sm">
+            <TableHeader className="border-b border-line">
+              <TableRow>
+                <TableHead className="th">Tag</TableHead>
+                <TableHead className="th">Name</TableHead>
+                <TableHead className="th">Kind</TableHead>
+                <TableHead className="th">Serial / Qty</TableHead>
+                <TableHead className="th">Model</TableHead>
+                <TableHead className="th">Location</TableHead>
+                <TableHead className="th">Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="row-divide">
               {rows.map((asset) => (
-                <tr
+                <TableRow
                   key={asset.id}
                   className="relative transition-colors hover:bg-row-hover"
                 >
-                  <td className="td font-mono text-xs text-muted">
+                  <TableCell className="td font-mono text-xs text-muted">
                     <Link
                       href={areaLink(`/inv/assets/${asset.id}`)}
                       aria-label={`Open ${asset.name ?? asset.asset_tag ?? "asset"}`}
                       className="absolute inset-0 rounded-sm focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none focus-visible:ring-inset"
                     />
                     {asset.asset_tag ?? "—"}
-                  </td>
-                  <td className="td font-medium text-ink">
+                  </TableCell>
+                  <TableCell className="td font-medium text-ink">
                     {asset.name ?? "—"}
                     {asset.kind === "kit" ? (
                       <span className="mt-0.5 block max-w-[34ch] truncate text-[11px] font-normal text-muted">
@@ -367,23 +368,23 @@ export default async function AssetsPage({
                         Matched {matchedIn.get(asset.id)}
                       </span>
                     )}
-                  </td>
-                  <td className="td capitalize">{asset.kind}</td>
-                  <td className="td">
+                  </TableCell>
+                  <TableCell className="td capitalize">{asset.kind}</TableCell>
+                  <TableCell className="td">
                     {asset.kind === "bulk"
                       ? asset.quantity
                       : (asset.serial_number ?? "—")}
-                  </td>
-                  <td className="td">{asset.models?.name ?? "—"}</td>
-                  <td className="td">{asset.locations?.name ?? "—"}</td>
-                  <td className="td">
+                  </TableCell>
+                  <TableCell className="td">{asset.models?.name ?? "—"}</TableCell>
+                  <TableCell className="td">{asset.locations?.name ?? "—"}</TableCell>
+                  <TableCell className="td">
                     <StatusBadge status={asset.status} />
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
               {rows.length === 0 && (
-                <tr>
-                  <td colSpan={7} className="p-0">
+                <TableRow>
+                  <TableCell colSpan={7} className="p-0">
                     <EmptyState
                       title={
                         hasFilters
@@ -413,11 +414,11 @@ export default async function AssetsPage({
                         )
                       }
                     />
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
 
         {!low && (

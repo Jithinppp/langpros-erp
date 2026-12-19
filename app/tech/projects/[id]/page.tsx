@@ -16,6 +16,9 @@ import {
   confirmCountIn,
 } from "../../actions";
 import type { ProjectStatus } from "@/lib/types";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 
 type ProjectRow = {
   id: string;
@@ -245,13 +248,13 @@ export default async function TechProjectPage({
               {formatWhen(project.load_out_date) ?? "?"}
             </p>
           </div>
-          <span
+          <Badge variant="secondary"
             className={`badge ${
               assigned ? "bg-info-soft text-info" : "bg-page text-muted"
             }`}
           >
             {assigned ? "you're on it" : "view only"}
-          </span>
+          </Badge>
         </div>
       </div>
 
@@ -271,14 +274,14 @@ export default async function TechProjectPage({
       {assigned && !frozen && (
         <form action={techScanAsset} className="flex gap-2">
           <input type="hidden" name="project_id" value={project.id} />
-          <input
+          <Input
             name="tag"
             autoComplete="off"
             placeholder="Scan or type an item tag"
             aria-label="Scan an item tag"
             className="input"
           />
-          <button className="btn-primary shrink-0">Scan</button>
+          <Button className="btn-primary shrink-0">Scan</Button>
         </form>
       )}
 
@@ -318,26 +321,26 @@ export default async function TechProjectPage({
                         {item.assets?.kind === "kit" ? " · kit" : ""}
                       </span>
                       {item.subrent && (
-                        <span className="badge ml-2 bg-warning-soft text-warning">
+                        <Badge variant="secondary" className="badge ml-2 bg-warning-soft text-warning">
                           subrent
-                        </span>
+                        </Badge>
                       )}
                       {item.subrent && item.suppliers?.name && (
-                        <span className="badge ml-2 bg-page text-muted">
+                        <Badge variant="secondary" className="badge ml-2 bg-page text-muted">
                           {item.suppliers.name}
-                        </span>
+                        </Badge>
                       )}
                     </p>
                   </div>
 
                   <div className="flex shrink-0 items-center gap-2">
                     {open && (
-                      <span className="badge bg-info-soft text-info">out</span>
+                      <Badge variant="secondary" className="badge bg-info-soft text-info">out</Badge>
                     )}
                     {back && (
-                      <span className="badge bg-positive-soft text-positive">
+                      <Badge variant="secondary" className="badge bg-positive-soft text-positive">
                         back
-                      </span>
+                      </Badge>
                     )}
 
                     {/* A line can only move in one direction: an open
@@ -351,7 +354,7 @@ export default async function TechProjectPage({
                       >
                         <input type="hidden" name="project_id" value={project.id} />
                         <input type="hidden" name="checkout_id" value={open.id} />
-                        <button className="btn-ghost shrink-0">Check in</button>
+                        <Button variant="secondary" className="btn-ghost shrink-0">Check in</Button>
                       </form>
                     )}
                     {assigned && !frozen && !open && !back && (
@@ -365,14 +368,14 @@ export default async function TechProjectPage({
                           name="asset_id"
                           value={item.asset_id ?? ""}
                         />
-                        <input
+                        <Input
                           name="notes"
                           maxLength={200}
                           placeholder="Note (optional)"
                           aria-label="Note"
                           className="input w-40"
                         />
-                        <button className="btn-ghost shrink-0">Check out</button>
+                        <Button variant="secondary" className="btn-ghost shrink-0">Check out</Button>
                       </form>
                     )}
                   </div>
@@ -416,21 +419,21 @@ export default async function TechProjectPage({
                         {item.assets?.kind === "kit" ? " · kit" : ""}
                       </span>
                       {item.suppliers?.name && (
-                        <span className="badge ml-2 bg-page text-muted">
+                        <Badge variant="secondary" className="badge ml-2 bg-page text-muted">
                           {item.suppliers.name}
-                        </span>
+                        </Badge>
                       )}
                     </p>
                   </div>
 
                   <div className="flex shrink-0 items-center gap-2">
                     {open && (
-                      <span className="badge bg-info-soft text-info">out</span>
+                      <Badge variant="secondary" className="badge bg-info-soft text-info">out</Badge>
                     )}
                     {back && (
-                      <span className="badge bg-positive-soft text-positive">
+                      <Badge variant="secondary" className="badge bg-positive-soft text-positive">
                         back
-                      </span>
+                      </Badge>
                     )}
 
                     {assigned && !frozen && open && (
@@ -440,7 +443,7 @@ export default async function TechProjectPage({
                       >
                         <input type="hidden" name="project_id" value={project.id} />
                         <input type="hidden" name="checkout_id" value={open.id} />
-                        <button className="btn-primary shrink-0">Check in</button>
+                        <Button className="btn-primary shrink-0">Check in</Button>
                       </form>
                     )}
                     {assigned && !frozen && !open && !back && (
@@ -454,14 +457,14 @@ export default async function TechProjectPage({
                           name="asset_id"
                           value={item.asset_id ?? ""}
                         />
-                        <input
+                        <Input
                           name="notes"
                           maxLength={200}
                           placeholder="Note (optional)"
                           aria-label="Note"
                           className="input w-40"
                         />
-                        <button className="btn-primary shrink-0">Check out</button>
+                        <Button className="btn-primary shrink-0">Check out</Button>
                       </form>
                     )}
                   </div>
@@ -476,14 +479,14 @@ export default async function TechProjectPage({
         <section className="card">
           <h2 className="card-title mb-3">Scan flight cases</h2>
           <form action={`/tech/projects/${project.id}`} className="flex gap-2">
-            <input
+            <Input
               name="caseq"
               defaultValue={caseq ?? ""}
               placeholder="Type or scan a case code (FLC-00001)"
               aria-label="Case code"
               className="input"
             />
-            <button className="btn-ghost shrink-0">Search</button>
+            <Button variant="secondary" className="btn-ghost shrink-0">Search</Button>
           </form>
 
           {cleanCaseQ && (
@@ -512,7 +515,7 @@ export default async function TechProjectPage({
                           <form action={techCheckoutCase} className="inline">
                             <input type="hidden" name="project_id" value={project.id} />
                             <input type="hidden" name="case_id" value={hit.id} />
-                            <button className="btn-ghost">Check case out</button>
+                            <Button variant="secondary" className="btn-ghost">Check case out</Button>
                           </form>
                           <ConfirmAction
                             action={techCheckinCase}
@@ -527,7 +530,7 @@ export default async function TechProjectPage({
                           />
                         </>
                       ) : (
-                        <span className="badge bg-page text-muted">empty</span>
+                        <Badge variant="secondary" className="badge bg-page text-muted">empty</Badge>
                       ))}
                   </div>
                 );
@@ -576,14 +579,14 @@ export default async function TechProjectPage({
                             .filter(Boolean)
                             .join(" ")}
                       {line.subrent && (
-                        <span className="badge ml-2 bg-warning-soft text-warning">
+                        <Badge variant="secondary" className="badge ml-2 bg-warning-soft text-warning">
                           subrent
-                        </span>
+                        </Badge>
                       )}
                       {line.subrent && line.suppliers?.name && (
-                        <span className="badge ml-2 bg-page text-muted">
+                        <Badge variant="secondary" className="badge ml-2 bg-page text-muted">
                           {line.suppliers.name}
-                        </span>
+                        </Badge>
                       )}
                     </p>
                     <p className="mt-0.5 text-xs text-muted">
@@ -603,7 +606,7 @@ export default async function TechProjectPage({
                           row.asset_id === line.asset_id &&
                           row.quantity)),
                   ) && (
-                    <span className="badge bg-positive-soft text-positive">back</span>
+                    <Badge variant="secondary" className="badge bg-positive-soft text-positive">back</Badge>
                   )}
                   {assigned && !frozen && !openCount && !everCheckedOut && (
                     <form
@@ -617,7 +620,7 @@ export default async function TechProjectPage({
                       {line.asset_id && (
                         <input type="hidden" name="asset_id" value={line.asset_id} />
                       )}
-                      <input
+                      <Input
                         name="qty"
                         type="number"
                         min={1}
@@ -628,7 +631,7 @@ export default async function TechProjectPage({
                         aria-label="Quantity out"
                         className="input w-24"
                       />
-                      <button className="btn-ghost shrink-0">Confirm out</button>
+                      <Button variant="secondary" className="btn-ghost shrink-0">Confirm out</Button>
                     </form>
                   )}
                   {assigned && !frozen && openCount && !openCount.checked_in_at && (
@@ -638,7 +641,7 @@ export default async function TechProjectPage({
                     >
                       <input type="hidden" name="project_id" value={project.id} />
                       <input type="hidden" name="checkout_id" value={openCount.id} />
-                      <input
+                      <Input
                         name="qty_in"
                         type="number"
                         min={1}
@@ -649,7 +652,7 @@ export default async function TechProjectPage({
                         aria-label="Quantity back"
                         className="input w-24"
                       />
-                      <button className="btn-ghost shrink-0">Confirm in</button>
+                      <Button variant="secondary" className="btn-ghost shrink-0">Confirm in</Button>
                     </form>
                   )}
                 </li>
@@ -698,14 +701,14 @@ export default async function TechProjectPage({
                                   .filter(Boolean)
                                   .join(" ")}
                             {line.subrent && (
-                              <span className="badge ml-2 bg-warning-soft text-warning">
+                              <Badge variant="secondary" className="badge ml-2 bg-warning-soft text-warning">
                                 subrent
-                              </span>
+                              </Badge>
                             )}
                             {line.subrent && line.suppliers?.name && (
-                              <span className="badge ml-2 bg-page text-muted">
+                              <Badge variant="secondary" className="badge ml-2 bg-page text-muted">
                                 {line.suppliers.name}
-                              </span>
+                              </Badge>
                             )}
                             {checkouts.some(
                               (row) =>
@@ -715,9 +718,9 @@ export default async function TechProjectPage({
                                     row.asset_id === line.asset_id &&
                                     row.quantity)),
                             ) && (
-                              <span className="badge ml-2 bg-positive-soft text-positive">
+                              <Badge variant="secondary" className="badge ml-2 bg-positive-soft text-positive">
                                 back
-                              </span>
+                              </Badge>
                             )}
                           </p>
                           <p className="mt-0.5 text-xs text-muted">
@@ -737,7 +740,7 @@ export default async function TechProjectPage({
                            row.asset_id === line.asset_id &&
                            row.quantity)),
                    ) && (
-                     <span className="badge bg-positive-soft text-positive">back</span>
+                     <Badge variant="secondary" className="badge bg-positive-soft text-positive">back</Badge>
                    )}
                    {assigned && !frozen && !openCount && !everCheckedOut && (
                           <form
@@ -751,7 +754,7 @@ export default async function TechProjectPage({
                             {line.asset_id && (
                               <input type="hidden" name="asset_id" value={line.asset_id} />
                             )}
-                            <input
+                            <Input
                               name="qty"
                               type="number"
                               min={1}
@@ -762,7 +765,7 @@ export default async function TechProjectPage({
                               aria-label="Quantity out"
                               className="input w-24"
                             />
-                            <button className="btn-primary shrink-0">Confirm out</button>
+                            <Button className="btn-primary shrink-0">Confirm out</Button>
                           </form>
                         )}
                         {assigned && !frozen && openCount && !openCount.checked_in_at && (
@@ -772,7 +775,7 @@ export default async function TechProjectPage({
                           >
                             <input type="hidden" name="project_id" value={project.id} />
                             <input type="hidden" name="checkout_id" value={openCount.id} />
-                            <input
+                            <Input
                               name="qty_in"
                               type="number"
                               min={1}
@@ -783,7 +786,7 @@ export default async function TechProjectPage({
                               aria-label="Quantity back"
                               className="input w-24"
                             />
-                            <button className="btn-primary shrink-0">Confirm in</button>
+                            <Button className="btn-primary shrink-0">Confirm in</Button>
                           </form>
                         )}
                       </li>
@@ -830,12 +833,12 @@ export default async function TechProjectPage({
                       {row.assets ? ` ${row.assets.name ?? ""}` : ""}
                     </span>
                     {row.assets?.ownership === "subrental" && (
-                      <span className="badge ml-2 bg-warning-soft text-warning">
+                      <Badge variant="secondary" className="badge ml-2 bg-warning-soft text-warning">
                         subrent
                         {row.assets.purchases?.suppliers?.name
                           ? ` · ${row.assets.purchases.suppliers.name}`
                           : ""}
-                      </span>
+                      </Badge>
                     )}
                   </p>
                   <p className="mt-0.5 text-xs text-muted">
@@ -845,11 +848,11 @@ export default async function TechProjectPage({
                   </p>
                 </div>
                 {row.checked_in_at ? (
-                  <span className="badge bg-positive-soft text-positive">
+                  <Badge variant="secondary" className="badge bg-positive-soft text-positive">
                     in {formatWhen(row.checked_in_at)}
-                  </span>
+                  </Badge>
                 ) : (
-                  <span className="badge bg-info-soft text-info">still out</span>
+                  <Badge variant="secondary" className="badge bg-info-soft text-info">still out</Badge>
                 )}
               </li>
             ))}

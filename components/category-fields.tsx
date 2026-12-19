@@ -1,7 +1,9 @@
 "use client";
 
+import { Input } from "@/components/ui/input";
 import { useState } from "react";
 import { suggestCategoryCodes } from "@/lib/category-code";
+import { Button } from "@/components/ui/button";
 
 // Name + code for a category, shared by the create form and the edit dialog.
 // The code is generated from the name against every code already in use, so
@@ -27,7 +29,7 @@ export default function CategoryFields({
     <div className="form-grid">
       <label>
         <span className="label">Name</span>
-        <input
+        <Input
           name="name"
           value={name}
           onChange={(event) => {
@@ -48,7 +50,7 @@ export default function CategoryFields({
       <label>
         <span className="label">Code</span>
         <div className="flex gap-2">
-          <input
+          <Input
             name="code"
             value={code}
             onChange={(event) => setCode(event.target.value)}
@@ -58,14 +60,14 @@ export default function CategoryFields({
             placeholder="e.g. AUD"
             className="input uppercase"
           />
-          <button
+          <Button variant="secondary" size="sm"
             type="button"
             onClick={() => setCode(suggestions[0] ?? "")}
             disabled={suggestions.length === 0}
             className="btn-small shrink-0"
           >
             Generate
-          </button>
+          </Button>
         </div>
         {duplicate && (
           <p className="mt-0.5 text-xs text-negative">

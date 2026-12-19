@@ -5,6 +5,7 @@ import { pushTechReceipt } from "@/components/receipt";
 import { assignTech, type FormState } from "@/app/pm/actions";
 import { useEntityModal } from "@/components/entity-modal";
 import SelectMenu from "@/components/select-menu";
+import { Button } from "@/components/ui/button";
 
 // Crew assignment runs inside the Crew card's Add modal: the dialog closes on
 // success and the page refreshes in place, announcing the technician's name.
@@ -45,12 +46,12 @@ export default function AssignTechForm({
       </div>
       {state?.error && <p role="alert" className="text-sm text-negative">{state.error}</p>}
       <div className="form-actions">
-        <button type="button" onClick={close} className="btn-ghost">
+        <Button variant="secondary" type="button" onClick={close} className="btn-ghost">
           Cancel
-        </button>
-        <button disabled={pending} className="btn-primary">
+        </Button>
+        <Button disabled={pending} className="btn-primary">
           {pending ? "Assigning…" : "Assign"}
-        </button>
+        </Button>
       </div>
     </form>
   );

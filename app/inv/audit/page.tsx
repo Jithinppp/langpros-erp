@@ -4,6 +4,8 @@ import { areaHref } from "@/lib/area";
 import { areaBase } from "@/lib/area.server";
 import { formatWhen } from "@/lib/when";
 import type { LogEntry } from "@/lib/types";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
 
 const ACTION_STYLES: Record<string, string> = {
   INSERT: "bg-positive-soft text-positive",
@@ -79,29 +81,29 @@ export default async function AuditPage({
 
       <section className="card-flush">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[680px] text-sm">
-            <thead className="border-b border-line">
-              <tr>
-                <th className="th">When</th>
-                <th className="th">Action</th>
-                <th className="th">Entity</th>
-                <th className="th">Actor</th>
-              </tr>
-            </thead>
-            <tbody className="row-divide">
+          <Table className="w-full min-w-[680px] text-sm">
+            <TableHeader className="border-b border-line">
+              <TableRow>
+                <TableHead className="th">When</TableHead>
+                <TableHead className="th">Action</TableHead>
+                <TableHead className="th">Entity</TableHead>
+                <TableHead className="th">Actor</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="row-divide">
               {logs.map((log) => {
                 const entry = entryStyle(log);
                 return (
-                <tr key={log.id} className="hover:bg-row-hover">
-                  <td className="td whitespace-nowrap text-muted">
+                <TableRow key={log.id} className="hover:bg-row-hover">
+                  <TableCell className="td whitespace-nowrap text-muted">
                     {formatWhen(log.created_at) ?? "—"}
-                  </td>
-                  <td className="td">
-                    <span className={`badge ${entry.className}`}>
+                  </TableCell>
+                  <TableCell className="td">
+                    <Badge variant="secondary" className={`badge ${entry.className}`}>
                       {entry.label}
-                    </span>
-                  </td>
-                  <td className="td">
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="td">
                     <span className="text-ink">
                       {log.entity.replace("_", " ")}
                     </span>
@@ -110,31 +112,31 @@ export default async function AuditPage({
                         {log.entity_id.slice(0, 8)}
                       </span>
                     )}
-                  </td>
-                  <td className="td">
+                  </TableCell>
+                  <TableCell className="td">
                     {log.actor_name ?? (
                       <span className="text-muted">
                         {log.actor_id ? log.actor_id.slice(0, 8) : "system"}
                       </span>
                     )}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
                 );
               })}
               {logs.length === 0 && (
-                <tr>
-                  <td colSpan={4} className="px-4 py-10 text-center">
+                <TableRow>
+                  <TableCell colSpan={4} className="px-4 py-10 text-center">
                     <p className="text-sm font-medium text-ink">
                       No log entries yet
                     </p>
                     <p className="muted mt-1">
                       Changes to inventory will show up here.
                     </p>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </section>
 

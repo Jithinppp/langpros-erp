@@ -93,38 +93,57 @@ One variable family: **Google Sans Flex** loaded via `next/font` as
   - Level 2: prompt/search inputs `0 2px 8px -2px rgba(0,0,0,0.16)`.
 - Spacing on an 8px base: 4/8/12/16/24/32/40px; page gutters 16–32px.
 
-## 5. Components (`app/globals.css`)
+## 5. Components (`components/ui` + `app/globals.css`)
 
-`.card` (white 28px surface, level-1 shadow), `.card-flush` (white table
-surface, no border), `.tile` (white stat surface, no border), `.glow-backdrop`
-(radial `#C2E2FD` glow), `.page-title`, `.card-title`, `.section-label`,
-`.muted`, `.label`, `.input` (white full pill, level-2 shadow, no border;
-focus stays visible), `.select`, `.btn-primary` (sky `#9DD2FF` pill with
-**black** label), `.btn-ghost` / `.btn-small` / `.pill` (chip-grey pills with
-black/ink labels), `.pill-active` (sky pill), `.btn-danger` (red pill),
-`.btn-outline-danger` (soft red pill, no outline), `.th`, `.td`, `.badge`,
-`.link-quiet`, `.row-divide`.
+**shadcn/ui is the component layer** (`components.json`, style `radix-nova`,
+Radix UI + Tailwind + `cn`). The generated primitives in `components/ui/*` are
+themed with the Gemini variables below and used across the app:
 
-- **Shell:** 288px white left rail, no border, active row chip-grey pill with
-  540 weight; canvas `#FAF9F9` main area with soft glow behind the top; top bar
-  is canvas-coloured with pill search and chip sign-out, no hairline.
-- **Tables:** `.th` muted sentence-case labels on transparent; `.td` ink;
-  `tbody.row-divide` is spacing only — no dividers, zebra stripes, header band
-  or hover fill. Availability counts use pastel semantic pills with dots
-  (`2 free` green, `0 free` orange, `None free` orange, clash red, `Already in
-  project` blue).
-- **Status pills:** soft pastel fill + dark readable text + 6px dot; never
-  colour alone.
+- **Tables:** every data table uses `Table`, `TableHeader`, `TableBody`,
+  `TableRow`, `TableHead`, `TableCell` from `components/ui/table.tsx`, styled
+  minimally — muted 13px sentence-case labels, ink cells, no header band, no
+  row dividers, no zebra stripes, no row hover. Wrappers stay `card-flush` or
+  `card`.
+- **Forms:** `Input`, `Textarea`, `Label` from `components/ui/*`; full-pill
+  white fields with level-2 shadow, no border, quiet placeholder, visible
+  Google-blue focus.
+- **Dropdowns:** `components/select-menu.tsx` wraps shadcn `Select` (Radix)
+  under its existing props API and hidden form input; every dropdown in the
+  app uses it, never a native `<select>`. Floating list is white 24px with a
+  level-2 shadow and chip-grey rounded-full items.
+- **Dialogs:** `components/entity-modal.tsx` wraps shadcn `Dialog` for detail
+  and add forms; `components/confirm-action.tsx` and
+  `components/delete-project.tsx` use shadcn `AlertDialog` / `Dialog`. White
+  28px cards with soft shadow; destructive confirm is a red pill; no borders.
+- **Badges:** `components/status-badge.tsx` and inline chips use shadcn
+  `Badge` (pastel semantic colours with dots, rounded-full).
+- **Buttons:** `components/ui/button.tsx` is the primary action primitive
+  (`default` sky pill with black label, `secondary` chip grey, `ghost`,
+  `destructive` red, `link`). Compatibility utility classes `.btn-primary`,
+  `.btn-ghost`, `.btn-small`, `.btn-danger` remain in `globals.css` with the
+  same visual result for markup that has not moved to `<Button>`.
+- **Cards / tiles:** `components/ui/card.tsx` plus `.card`, `.card-flush`,
+  `.tile` aliases share the same white 28px, level-1 shadow surface; no
+  borders.
 - **Toasts (`components/receipt.tsx`):** borderless 22px pastel cards with a
   white/70 rounded icon tile, coloured outline glyph, bold title and muted
   message: success `#DFF6E9` / `#1FC75A`, warning `#FFF3DF` / `#F5A623`, error
   `#FCE9E6` / `#F04438`.
 - **Pagination:** chip-grey icon pills around `Page N of M`.
-- **Dropdowns:** always `components/select-menu.tsx`, full-pill trigger and a
-  floating white list with level-2 shadow; never a native `<select>`.
-- **Confirm dialogs:** native `<dialog>`, white 28px card, red confirm pill,
-  grey cancel pill; Escape/backdrop close. Destructive actions never fire from
-  a bare button.
+- **Shell:** 288px white left rail, no border, active row chip-grey pill with
+  540 weight; canvas `#FAF9F9` main area with soft glow behind the top; top bar
+  is canvas-coloured with pill search and chip sign-out, no hairline.
+- **Status pills:** soft pastel fill + dark readable text + 6px dot; never
+  colour alone. Availability counts use (`2 free` green, `0 free` orange,
+  `None free` orange, clash red, `Already in project` blue).
+- **Confirm dialogs:** white 28px card, red confirm pill, grey cancel pill;
+  Escape closes; destructive actions never fire from a bare button.
+
+Compatibility CSS classes in `app/globals.css`: `.card`, `.card-flush`, `.tile`,
+`.glow-backdrop`, `.page-title`, `.card-title`, `.section-label`, `.muted`,
+`.label`, `.input`, `.select`, `.btn-primary`, `.btn-ghost`, `.btn-small`,
+`.btn-danger`, `.btn-outline-danger`, `.pill`, `.pill-active`, `.th`, `.td`,
+`.badge`, `.link-quiet`, `.row-divide`.
 
 ## 6. Rules
 
@@ -140,6 +159,9 @@ black/ink labels), `.pill-active` (sky pill), `.btn-danger` (red pill),
   and card titles. No uppercase headings or tracked-out labels.
 - No borders everywhere, no gradient washes, no glows except the single sky
   backdrop, no coloured left-border accents.
+- **Component library:** use `components/ui/*` shadcn primitives for tables,
+  forms, dropdowns, dialogs, badges and buttons; do not hand-roll new controls
+  or native `<select>` elements.
 - Status colours stay semantic; every text colour clears 4.5:1 on its surface.
 - Focus is always visible: 2px Google-blue outline with 2px offset.
 

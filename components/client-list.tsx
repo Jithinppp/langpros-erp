@@ -1,5 +1,6 @@
 "use client";
 
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { useState } from "react";
 import ConfirmAction from "@/components/confirm-action";
 import DetailEditModal from "@/components/entity-modal";
@@ -8,6 +9,7 @@ import { removeClient, removeClients } from "@/app/pm/actions";
 import { useAreaHref } from "@/components/use-area-href";
 import type { Client } from "@/lib/types";
 import { EyeIcon, TrashIcon } from "@/components/icons";
+import { Button } from "@/components/ui/button";
 
 // Client rows with tick selection for a bulk delete, like the models table.
 export default function ClientList({ clients }: { clients: Client[] }) {
@@ -30,13 +32,13 @@ export default function ClientList({ clients }: { clients: Client[] }) {
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-page px-3 py-2">
           <span className="text-sm text-ink">{chosen.length} selected</span>
           <div className="flex items-center gap-2">
-            <button
+            <Button variant="secondary" size="sm"
               type="button"
               onClick={() => setSelected([])}
               className="btn-small"
             >
               Clear
-            </button>
+            </Button>
             <ConfirmAction
               action={removeClients}
               toast="removed"
@@ -59,10 +61,10 @@ export default function ClientList({ clients }: { clients: Client[] }) {
       )}
 
       <div className="overflow-x-auto">
-        <table className="w-full table-fixed text-sm">
-          <thead className="border-b border-line">
-            <tr>
-              <th className="th w-14">
+        <Table className="w-full table-fixed text-sm">
+          <TableHeader className="border-b border-line">
+            <TableRow>
+              <TableHead className="th w-14">
                 <input
                   type="checkbox"
                   checked={allChosen}
@@ -77,17 +79,17 @@ export default function ClientList({ clients }: { clients: Client[] }) {
                     }
                   }}
                 />
-              </th>
-              <th className="th">Client</th>
-              <th className="th w-[22%]">Contacts</th>
-              <th className="th w-[20%]">Email</th>
-              <th className="th w-[9%]">Website</th>
-              <th className="th w-24">
+              </TableHead>
+              <TableHead className="th">Client</TableHead>
+              <TableHead className="th w-[22%]">Contacts</TableHead>
+              <TableHead className="th w-[20%]">Email</TableHead>
+              <TableHead className="th w-[9%]">Website</TableHead>
+              <TableHead className="th w-24">
                 <span className="sr-only">Actions</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody className="row-divide">
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody className="row-divide">
             {clients.map((client) => {
               const detail = (
                 <div className="space-y-4">
@@ -157,18 +159,18 @@ export default function ClientList({ clients }: { clients: Client[] }) {
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8" /></svg>
                         Notes
                       </div>
-                      <p className="mt-1 text-sm text-muted">{client.notes}</p>
+                      <p className="mt-1 text-sm italic text-muted">{client.notes}</p>
                     </div>
                   )}
                 </div>
               );
 
               return (
-                <tr
+                <TableRow
                   key={client.id}
                   className="transition-colors hover:bg-row-hover"
                 >
-                  <td className="td w-14">
+                  <TableCell className="td w-14">
                     <input
                       type="checkbox"
                       checked={chosen.includes(client.id)}
@@ -176,23 +178,23 @@ export default function ClientList({ clients }: { clients: Client[] }) {
                       aria-label={`Select ${client.name}`}
                       className="h-4 w-4 accent-brand"
                     />
-                  </td>
-                  <td className="td font-medium text-ink">
+                  </TableCell>
+                  <TableCell className="td font-medium text-ink">
                     <span className="block truncate">{client.name}</span>
                     {client.notes && (
-                      <span className="mt-0.5 block truncate text-xs font-normal text-muted">
+                      <span className="mt-0.5 block truncate text-xs font-normal italic text-muted">
                         {client.notes}
                       </span>
                     )}
-                  </td>
-                  <td className="td truncate">
+                  </TableCell>
+                  <TableCell className="td truncate">
                     {client.contacts.length === 0
                       ? "—"
                       : client.contacts.map((c) => c.name ?? "—").join(", ")}
-                  </td>
-                  <td className="td truncate">{client.email ?? "—"}</td>
-                  <td className="td truncate">{client.website ? "site" : "—"}</td>
-                  <td className="td text-right whitespace-nowrap">
+                  </TableCell>
+                  <TableCell className="td truncate">{client.email ?? "—"}</TableCell>
+                  <TableCell className="td truncate">{client.website ? "site" : "—"}</TableCell>
+                  <TableCell className="td text-right whitespace-nowrap">
                     <DetailEditModal
                       wrapperClassName="contents"
                       buttonClassName="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-soft hover:text-brand"
@@ -215,12 +217,12 @@ export default function ClientList({ clients }: { clients: Client[] }) {
                       title={`Remove ${client.name}?`}
                       description="Projects using this client keep their job records; the Log keeps the client's history."
                     />
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               );
             })}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
     </>
   );

@@ -9,6 +9,10 @@ import { deleteDevices } from "./actions";
 import type { AssetStatus } from "@/lib/types";
 import { TrashIcon, PlusIcon } from "@/components/icons";
 import Pagination from "@/components/pagination";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 
 type ModelOption = {
   id: string;
@@ -176,14 +180,14 @@ export default async function DevicesPage({
             {activeModel && (
               <input type="hidden" name="model" value={activeModel.id} />
             )}
-            <input
+            <Input
               name="q"
               defaultValue={q ?? ""}
               placeholder="Search code or serial"
               aria-label="Search numbered units"
               className="input w-64"
             />
-            <button className="btn-ghost">Search</button>
+            <Button variant="secondary" className="btn-ghost">Search</Button>
           </form>
           <Link href={areaLink("/inv/devices/archived")} className="btn-ghost">
             Archived
@@ -206,7 +210,7 @@ export default async function DevicesPage({
               <div className="grid grid-cols-2 gap-3">
                 <label>
                   <span className="label">From code</span>
-                  <input
+                  <Input
                     name="from"
                     defaultValue={firstCode}
                     placeholder="e.g. REC-00001"
@@ -217,7 +221,7 @@ export default async function DevicesPage({
                 </label>
                 <label>
                   <span className="label">To code</span>
-                  <input
+                  <Input
                     name="to"
                     defaultValue={lastCode}
                     placeholder="e.g. REC-00100"
@@ -274,36 +278,36 @@ export default async function DevicesPage({
             </div>
           ) : (
             <div className="card overflow-x-auto p-0">
-              <table className="w-full min-w-[720px] text-sm">
-                <thead>
-                  <tr className="text-left">
-                    <th className="th">Code</th>
-                    <th className="th">Model</th>
-                    <th className="th">Serial</th>
-                    <th className="th">Location</th>
-                    <th className="th">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="row-divide">
+              <Table className="w-full min-w-[720px] text-sm">
+                <TableHeader>
+                  <TableRow className="text-left">
+                    <TableHead className="th">Code</TableHead>
+                    <TableHead className="th">Model</TableHead>
+                    <TableHead className="th">Serial</TableHead>
+                    <TableHead className="th">Location</TableHead>
+                    <TableHead className="th">Status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="row-divide">
                   {rows.map((row) => (
-                    <tr key={row.id}>
-                      <td className="td">
+                    <TableRow key={row.id}>
+                      <TableCell className="td">
                         <Link
                           href={areaLink(`/inv/devices/${row.id}`)}
                           className="font-mono text-[13px] font-medium text-brand hover:underline"
                         >
                           {row.code}
                         </Link>
-                      </td>
-                      <td className="td font-medium text-ink">
+                      </TableCell>
+                      <TableCell className="td font-medium text-ink">
                         {[row.models?.make, row.models?.name]
                           .filter(Boolean)
                           .join(" ") || "—"}
-                      </td>
-                      <td className="td text-muted">
+                      </TableCell>
+                      <TableCell className="td text-muted">
                         {row.serial_number ?? "—"}
-                      </td>
-                      <td className="td text-muted">
+                      </TableCell>
+                      <TableCell className="td text-muted">
                         {row.unit_cases?.locations?.name ??
                           row.locations?.name ??
                           "—"}
@@ -312,14 +316,14 @@ export default async function DevicesPage({
                             (via {row.unit_cases.code})
                           </span>
                         )}
-                      </td>
-                      <td className="td">
+                      </TableCell>
+                      <TableCell className="td">
                         <StatusBadge status={row.status} />
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           )}
 
@@ -328,7 +332,7 @@ export default async function DevicesPage({
       ) : stocked.length === 0 ? (
         <div className="card">
           <p className="muted">
-            No units yet. Add them from a catalog model — for example Receivers
+            No units yet. Add a few under a catalog model, e.g. Receivers →
             LBB4502/08 (Bosch).
           </p>
         </div>
@@ -352,9 +356,9 @@ export default async function DevicesPage({
                       : ""}
                   </p>
                 </div>
-                <span className="badge bg-page font-mono text-muted group-hover:text-brand">
+                <Badge variant="secondary" className="badge bg-page font-mono text-muted group-hover:text-brand">
                   {option.categories?.code ?? "—"}
-                </span>
+                </Badge>
               </div>
               <p className="mt-4 text-2xl font-semibold tracking-[-0.02em] text-ink">
                 {count.toLocaleString()}

@@ -1,10 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useFormStatus } from "react-dom";
-import { useModalScrollLock } from "@/components/use-modal-scroll-lock";
 import { pushNamedReceipt } from "@/components/receipt";
+import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 type Result = { error?: string; receipt?: string };
 
@@ -39,17 +47,8 @@ export default function ConfirmAction({
   children?: ReactNode;
 }) {
   const router = useRouter();
-  const dialog = useRef<HTMLDialogElement>(null);
-  const { lock, unlock } = useModalScrollLock();
+  const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const close = () => dialog.current?.close();
-
-  useEffect(() => {
-    const el = dialog.current;
-    if (!el) return;
-    el.addEventListener("close", unlock);
-    return () => el.removeEventListener("close", unlock);
-  }, [unlock]);
 
   // With `toast`, the action stays on the page: close here, announce, and
   // refresh the list in place. Without it, the action redirects as before.
@@ -61,7 +60,7 @@ export default function ConfirmAction({
       setError(result.error);
       return;
     }
-    close();
+    setOpen(false);
     pushNamedReceipt(toast, result?.receipt ?? "");
     if (refreshHref) router.replace(refreshHref);
     router.refresh();
@@ -72,41 +71,45 @@ export default function ConfirmAction({
       <button
         type="button"
         onClick={() => {
-          lock();
-          dialog.current?.showModal();
+          setError(null);
+          setOpen(true);
         }}
         aria-label={triggerLabel}
+        aria-haspopup="dialog"
         className={triggerClassName}
       >
         {trigger}
       </button>
 
-      <dialog
-        ref={dialog}
-        aria-label={title}
-        onClick={(event) => {
-          if (event.target === dialog.current) close();
-        }}
-        className="m-auto w-fit min-w-[min(20rem,calc(100vw-2rem))] max-w-[min(26rem,calc(100vw-2rem))] overscroll-contain rounded-[28px] bg-white p-0 text-left whitespace-normal text-ink shadow-[0_12px_40px_rgba(0,0,0,0.12)] backdrop:bg-ink/35"
-      >
-        <form action={run} className="p-5">
-          {Object.entries(hidden).map(([name, value]) => (
-            <input key={name} type="hidden" name={name} value={value} />
-          ))}
+      <AlertDialog open={open} onOpenChange={setOpen}>
+        <AlertDialogContent className="w-[min(26rem,calc(100vw-2rem))] max-w-none sm:max-w-[26rem]">
+          <form action={run}>
+            {Object.entries(hidden).map(([name, value]) => (
+              <input key={name} type="hidden" name={name} value={value} />
+            ))}
 
-          <h2 className="card-title">
-            {title}
-          </h2>
-          <p className="mt-2 text-[13px] leading-[19.5px] text-muted">
-            {description}
-          </p>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{title}</AlertDialogTitle>
+              <AlertDialogDescription>{description}</AlertDialogDescription>
+            </AlertDialogHeader>
 
-          {children ? <div className="mt-3">{children}</div> : null}
-          {error && <p role="alert" className="mt-3 text-[13px] text-negative">{error}</p>}
+            {children ? <div className="mt-4">{children}</div> : null}
+            {error && (
+              <p role="alert" className="mt-3 text-[13px] leading-[17px] text-negative">
+                {error}
+              </p>
+            )}
 
-          <ConfirmButtons danger={danger} confirmLabel={confirmLabel} close={close} />
-        </form>
-      </dialog>
+            <AlertDialogFooter className="mt-5">
+              <ConfirmButtons
+                danger={danger}
+                confirmLabel={confirmLabel}
+                close={() => setOpen(false)}
+              />
+            </AlertDialogFooter>
+          </form>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }
@@ -124,21 +127,22 @@ function ConfirmButtons({
 }) {
   const { pending } = useFormStatus();
   return (
-    <div className="mt-4 flex items-center justify-between gap-3">
-      <button
+    <>
+      <Button
         type="button"
+        variant="ghost"
         onClick={close}
         disabled={pending}
-        className="btn-ghost"
       >
         Cancel
-      </button>
-      <button
-        className={danger ? "btn-danger" : "btn-primary"}
+      </Button>
+      <Button
+        type="submit"
+        variant={danger ? "destructive" : "default"}
         disabled={pending}
       >
         {confirmLabel}
-      </button>
-    </div>
+      </Button>
+    </>
   );
 }

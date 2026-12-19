@@ -9,6 +9,7 @@ import ConfirmAction from "@/components/confirm-action";
 import { deleteCase } from "./actions";
 import type { UnitCase } from "@/lib/types";
 import { TrashIcon, PlusIcon } from "@/components/icons";
+import { Badge } from "@/components/ui/badge";
 
 const TRASH = (
   <TrashIcon />
@@ -100,9 +101,9 @@ export default async function CasesPage() {
                     href={areaLink(`/inv/cases/${unitCase.id}`)}
                     className="flex items-center gap-3 px-4 py-2 transition-colors hover:bg-row-hover"
                   >
-                    <span className="badge bg-page font-mono text-muted">
+                    <Badge variant="secondary" className="badge bg-page font-mono text-muted">
                       {unitCase.code}
-                    </span>
+                    </Badge>
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium text-ink">
                         {unitCase.name}

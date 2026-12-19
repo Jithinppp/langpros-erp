@@ -1,5 +1,7 @@
 "use client";
 
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 // Contact persons as name + phone pairs: add a row per person, remove with
 // the ✕. Serialized to JSON for the server action by the parent form.
 export default function ContactRows({
@@ -32,7 +34,7 @@ export default function ContactRows({
         )}
         {value.map((row, index) => (
           <div key={index} className="flex flex-wrap items-center gap-2">
-            <input
+            <Input
               value={row.name}
               onChange={(event) => update(index, "name", event.target.value)}
               placeholder="Contact name"
@@ -40,7 +42,7 @@ export default function ContactRows({
               maxLength={120}
               className="input flex-1"
             />
-            <input
+            <Input
               value={row.phone}
               onChange={(event) => update(index, "phone", event.target.value)}
               placeholder="Phone"
@@ -49,7 +51,7 @@ export default function ContactRows({
               className="input flex-1"
             />
             {withRole && (
-              <input
+              <Input
                 value={row.role ?? ""}
                 onChange={(event) => update(index, "role", event.target.value)}
                 placeholder="Role (sales, tech…)"
@@ -69,13 +71,13 @@ export default function ContactRows({
           </div>
         ))}
       </div>
-      <button
+      <Button variant="secondary"
         type="button"
         onClick={() => onChange([...value, { name: "", phone: "" }])}
         className="btn-ghost mt-3"
       >
         + Add contact
-      </button>
+      </Button>
     </div>
   );
 }

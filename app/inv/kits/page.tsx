@@ -5,6 +5,7 @@ import { areaBase } from "@/lib/area.server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import StatusBadge from "@/components/status-badge";
 import type { AssetStatus } from "@/lib/types";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 
 type KitRow = {
   id: string;
@@ -64,40 +65,40 @@ export default async function KitsPage() {
 
       <section className="card-flush">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[560px] text-sm">
-            <thead className="border-b border-line">
-              <tr>
-                <th className="th">Tag</th>
-                <th className="th">Name</th>
-                <th className="th">Status</th>
-                <th className="th">Contents</th>
-              </tr>
-            </thead>
-            <tbody className="row-divide">
+          <Table className="w-full min-w-[560px] text-sm">
+            <TableHeader className="border-b border-line">
+              <TableRow>
+                <TableHead className="th">Tag</TableHead>
+                <TableHead className="th">Name</TableHead>
+                <TableHead className="th">Status</TableHead>
+                <TableHead className="th">Contents</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="row-divide">
               {kits.map((kit) => (
-                <tr key={kit.id} className="relative transition-colors hover:bg-row-hover">
-                  <td className="td font-mono text-xs text-muted">
+                <TableRow key={kit.id} className="relative transition-colors hover:bg-row-hover">
+                  <TableCell className="td font-mono text-xs text-muted">
                     <Link
                       href={areaLink(`/inv/assets/${kit.id}`)}
                       aria-label={`Open ${kit.name ?? kit.asset_tag ?? "kit"}`}
                       className="absolute inset-0 rounded-sm focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-inset focus-visible:outline-none"
                     />
                     {kit.asset_tag ?? "—"}
-                  </td>
-                  <td className="td font-medium text-ink">
+                  </TableCell>
+                  <TableCell className="td font-medium text-ink">
                     {kit.name ?? "—"}
-                  </td>
-                  <td className="td">
+                  </TableCell>
+                  <TableCell className="td">
                     <StatusBadge status={kit.status} />
-                  </td>
-                  <td className="td">
+                  </TableCell>
+                  <TableCell className="td">
                     {kitCounts.get(kit.id) ?? 0} items
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
               {kits.length === 0 && (
-                <tr>
-                  <td colSpan={4} className="px-4 py-10 text-center">
+                <TableRow>
+                  <TableCell colSpan={4} className="px-4 py-10 text-center">
                     <p className="text-sm font-medium text-ink">No kits yet</p>
                     <p className="muted mt-1">
                       Create one from{" "}
@@ -106,11 +107,11 @@ export default async function KitsPage() {
                       </Link>{" "}
                       with kind “kit”.
                     </p>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </section>
     </div>

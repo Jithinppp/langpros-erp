@@ -6,6 +6,7 @@ import { updateModel, type ModelFormState } from "@/app/inv/catalog/actions";
 import ModelFields from "@/components/model-fields";
 import { useModalScrollLock } from "@/components/use-modal-scroll-lock";
 import type { Model } from "@/lib/types";
+import { Button } from "@/components/ui/button";
 
 // Edit opens straight from the table: the row data is already on the page, so
 // there is no navigation and no re-fetch before the dialog appears.
@@ -96,16 +97,16 @@ export default function ModelEditor({
           )}
 
           <div className="form-actions">
-            <button
+            <Button variant="secondary"
               type="button"
               onClick={() => dialog.current?.close()}
               className="btn-ghost"
             >
               Cancel
-            </button>
-            <button className="btn-primary" disabled={pending}>
+            </Button>
+            <Button className="btn-primary" disabled={pending}>
               {pending ? "Saving…" : "Save model"}
-            </button>
+            </Button>
           </div>
         </form>
       </dialog>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { formatWhen } from "@/lib/when";
 import type { ProjectStatus } from "@/lib/types";
+import { Badge } from "@/components/ui/badge";
 
 type PastEvent = {
   id: string;
@@ -73,7 +74,7 @@ export default function PastEventsAlert({
                 {formatWhen(project.load_out_date) ?? "?"}
               </p>
             </div>
-            <span className="badge bg-white text-warning">past load-out</span>
+            <Badge variant="secondary" className="badge bg-white text-warning">past load-out</Badge>
           </li>
         ))}
       </ul>

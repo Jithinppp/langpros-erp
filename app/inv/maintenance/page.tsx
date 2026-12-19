@@ -10,6 +10,7 @@ import type {
   MaintenanceRecord,
   MaintenanceSchedule,
 } from "@/lib/types";
+import { Badge } from "@/components/ui/badge";
 
 type ScheduleRow = MaintenanceSchedule & {
   assets: { name: string | null; asset_tag: string | null } | null;
@@ -71,7 +72,7 @@ export default async function MaintenancePage() {
           <section className="card">
             <div className="mb-2 flex items-center justify-between gap-2">
               <h2 className="card-title">Due / overdue</h2>
-              <span
+              <Badge variant="secondary"
                 className={`badge ${
                   overdue.length > 0
                     ? "bg-negative-soft text-negative"
@@ -79,7 +80,7 @@ export default async function MaintenancePage() {
                 }`}
               >
                 {overdue.length}
-              </span>
+              </Badge>
             </div>
             <ScheduleList rows={overdue} tone="danger" />
           </section>

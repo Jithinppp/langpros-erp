@@ -8,6 +8,7 @@ import GearSection from "@/app/pm/projects/[id]/gear";
 import { formatWhen } from "@/lib/when";
 import type { ProjectStatus } from "@/lib/types";
 import { STATUS_STYLES } from "@/lib/project-status";
+import { Badge } from "@/components/ui/badge";
 
 type ProjectRow = {
   id: string;
@@ -116,13 +117,13 @@ export default async function SharedProjectPage({
                   project.color ? "" : "bg-page border border-line"
                 }`}
               />
-              <span className={`badge ${STATUS_STYLES[project.status]}`}>
+              <Badge variant="secondary" className={`badge ${STATUS_STYLES[project.status]}`}>
                 {project.status.replace("_", " ")}
-              </span>
+              </Badge>
               {project.clients?.name && (
-                <span className="badge bg-page text-muted">
+                <Badge variant="secondary" className="badge bg-page text-muted">
                   {project.clients.name}
-                </span>
+                </Badge>
               )}
             </div>
           </div>

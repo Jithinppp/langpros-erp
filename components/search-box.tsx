@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Input } from "@/components/ui/input";
 
 // The one search field: a GET form with a magnifier input. Header searches
 // and per-list filters are the same control; className sizes the form.
@@ -24,13 +25,13 @@ export default function SearchBox({
   return (
     <form action={action} className={`relative ${className}`.trim()}>
       {children}
-      <input
+      <Input
         type="search"
         name="q"
         defaultValue={defaultValue}
         placeholder={placeholder}
         aria-label={label}
-        className={`w-full rounded-full border-0 bg-white py-2 pr-4 pl-10 text-sm text-ink shadow-[0_2px_8px_-2px_rgba(0,0,0,0.16)] placeholder:text-quiet focus:outline-none ${inputClassName}`.trim()}
+        className={`pl-10 ${inputClassName}`.trim()}
       />
       <svg
         viewBox="0 0 24 24"

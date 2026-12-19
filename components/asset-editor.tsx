@@ -5,6 +5,7 @@ import { updateAsset } from "@/app/inv/assets/actions";
 import AssetForm from "@/app/inv/assets/form";
 import { useModalScrollLock } from "@/components/use-modal-scroll-lock";
 import type { Asset } from "@/lib/types";
+import { Button } from "@/components/ui/button";
 
 type Option = { id: string; name: string };
 
@@ -37,7 +38,7 @@ export default function AssetEditor({
 
   return (
     <>
-      <button
+      <Button variant="secondary"
         type="button"
         onClick={() => {
           lock();
@@ -46,7 +47,7 @@ export default function AssetEditor({
         className="btn-ghost"
       >
         Edit
-      </button>
+      </Button>
 
       <dialog
         ref={dialog}

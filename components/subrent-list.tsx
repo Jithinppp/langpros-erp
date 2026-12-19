@@ -1,5 +1,6 @@
 "use client";
 
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { useState } from "react";
 import ConfirmAction from "@/components/confirm-action";
 import DetailEditModal from "@/components/entity-modal";
@@ -12,6 +13,8 @@ import {
 import { formatMoney } from "@/lib/locale";
 import DetailGrid from "@/components/detail-grid";
 import { EyeIcon, TrashIcon } from "@/components/icons";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 
 export type SubrentRow = {
   id: string;
@@ -69,13 +72,13 @@ export default function SubrentList({
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-page px-3 py-2">
           <span className="text-sm text-ink">{chosen.length} selected</span>
           <div className="flex items-center gap-2">
-            <button
+            <Button variant="secondary" size="sm"
               type="button"
               onClick={() => setSelected([])}
               className="btn-small"
             >
               Clear
-            </button>
+            </Button>
             <ConfirmAction
               action={archiveSubrentItems}
               toast="removed"
@@ -98,11 +101,11 @@ export default function SubrentList({
       )}
 
       <div className="overflow-x-auto">
-        <table className="w-full table-fixed text-sm">
-          <thead className="border-b border-line">
-            <tr>
+        <Table className="w-full table-fixed text-sm">
+          <TableHeader className="border-b border-line">
+            <TableRow>
               {canDelete && (
-                <th className="th w-12">
+                <TableHead className="th w-12">
                   <input
                     type="checkbox"
                     checked={allChosen}
@@ -117,20 +120,20 @@ export default function SubrentList({
                       }
                     }}
                   />
-                </th>
+                </TableHead>
               )}
-              <th className="th">Model</th>
-              <th className="th w-[20%]">Category</th>
-              <th className="th w-[8%]">Qty</th>
-              <th className="th w-[12%]">Rate</th>
-              <th className="th w-[18%]">Supplier</th>
-              <th className="th w-[11%]">Status</th>
-              <th className="th w-24">
+              <TableHead className="th">Model</TableHead>
+              <TableHead className="th w-[20%]">Category</TableHead>
+              <TableHead className="th w-[8%]">Qty</TableHead>
+              <TableHead className="th w-[12%]">Rate</TableHead>
+              <TableHead className="th w-[18%]">Supplier</TableHead>
+              <TableHead className="th w-[11%]">Status</TableHead>
+              <TableHead className="th w-24">
                 <span className="sr-only">Actions</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody className="row-divide">
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody className="row-divide">
             {items.map((item) => {
               const modelName = item.models?.name ?? item.models?.make ?? "—";
               const supplierName = item.suppliers?.name ?? "—";
@@ -138,12 +141,12 @@ export default function SubrentList({
               const statusStyle =
                 STATUS_STYLES[item.status] ?? "bg-page text-muted";
               return (
-                <tr
+                <TableRow
                   key={item.id}
                   className="transition-colors hover:bg-row-hover"
                 >
                   {canDelete && (
-                    <td className="td w-12">
+                    <TableCell className="td w-12">
                       <input
                         type="checkbox"
                         checked={chosen.includes(item.id)}
@@ -151,28 +154,28 @@ export default function SubrentList({
                         aria-label={`Select ${modelName}`}
                         className="h-4 w-4 accent-brand"
                       />
-                    </td>
+                    </TableCell>
                   )}
-                  <td className="td font-medium text-ink">
+                  <TableCell className="td font-medium text-ink">
                     <span className="block truncate">{modelName}</span>
                     {item.models?.make && item.models.name && (
                       <span className="mt-0.5 block truncate text-xs font-normal text-muted">
                         {item.models.make}
                       </span>
                     )}
-                  </td>
-                  <td className="td truncate">{category}</td>
-                  <td className="td">{item.quantity}</td>
-                  <td className="td truncate">
+                  </TableCell>
+                  <TableCell className="td truncate">{category}</TableCell>
+                  <TableCell className="td">{item.quantity}</TableCell>
+                  <TableCell className="td truncate">
                     {formatMoney(item.rental_rate)}
-                  </td>
-                  <td className="td truncate">{supplierName}</td>
-                  <td className="td">
-                    <span className={`badge ${statusStyle}`}>
+                  </TableCell>
+                  <TableCell className="td truncate">{supplierName}</TableCell>
+                  <TableCell className="td">
+                    <Badge variant="secondary" className={`badge ${statusStyle}`}>
                       {item.status}
-                    </span>
-                  </td>
-                  <td className="td text-right whitespace-nowrap">
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="td text-right whitespace-nowrap">
                     <DetailEditModal
                       wrapperClassName="contents"
                       buttonClassName="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-soft hover:text-brand"
@@ -199,7 +202,7 @@ export default function SubrentList({
                             { label: "Quantity", value: item.quantity, icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d="M4 4h16v16H4zM4 9h16M9 4v16" /></svg> },
                             { label: "Rental rate", value: formatMoney(item.rental_rate), icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" /></svg> },
                             { label: "Rented from", value: supplierName, icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4M9 9h1M9 13h1M9 17h1" /></svg> },
-                            { label: "Status", value: <span className={`badge ${statusStyle}`}>{item.status}</span>, icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14M22 4L12 14.01l-3-3" /></svg> },
+                            { label: "Status", value: <Badge variant="secondary" className={`badge ${statusStyle}`}>{item.status}</Badge>, icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14M22 4L12 14.01l-3-3" /></svg> },
                             { label: "Industry details", value: item.industry_details ?? "—", icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8" /></svg> },
                           ]}
                         />
@@ -232,12 +235,12 @@ export default function SubrentList({
                         description="Moves this sub-rented item to Archived and hides it from project pickers. Project lines already created from it stay in history; permanent delete is on the Archived page."
                       />
                     )}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               );
             })}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
     </>
   );

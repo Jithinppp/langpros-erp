@@ -1,5 +1,6 @@
 "use client";
 
+import { Input } from "@/components/ui/input";
 import { useEffect, useId, useRef, useState } from "react";
 import { searchAssets, type AssetHit } from "@/app/inv/assets/actions";
 
@@ -64,7 +65,7 @@ export default function AssetPicker({
       <span className="label">{label}</span>
       <input type="hidden" name={name} value={selected} />
       <div className="relative">
-        <input
+        <Input
           type="text"
           value={query}
           placeholder={placeholder}

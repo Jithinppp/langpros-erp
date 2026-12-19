@@ -9,6 +9,7 @@ import {
 } from "@/app/inv/assets/import-actions";
 import { toCsv } from "@/lib/csv";
 import { useAreaHref } from "@/components/use-area-href";
+import { Button } from "@/components/ui/button";
 
 export default function AssetCsv({ action }: { action?: ReactNode }) {
   const areaLink = useAreaHref();
@@ -71,14 +72,14 @@ export default function AssetCsv({ action }: { action?: ReactNode }) {
                 input.value = "";
               }}
             />
-            <button
+            <Button
               type="button"
               onClick={() => input.current?.click()}
               className="btn-primary"
               disabled={pending}
             >
               {pending ? "Importing…" : "Import CSV"}
-            </button>
+            </Button>
           </form>
         </div>
         {action}
@@ -97,13 +98,13 @@ export default function AssetCsv({ action }: { action?: ReactNode }) {
                   <li key={index}>{error}</li>
                 ))}
               </ul>
-              <button
+              <Button variant="secondary"
                 type="button"
                 onClick={downloadErrors}
                 className="btn-ghost"
               >
                 Download errors CSV
-              </button>
+              </Button>
             </>
           )}
         </div>

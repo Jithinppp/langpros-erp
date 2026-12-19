@@ -17,6 +17,8 @@ import ModelFields from "@/components/model-fields";
 import ModelTable from "@/components/model-table";
 import SelectMenu from "@/components/select-menu";
 import { TrashIcon } from "@/components/icons";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 
 type CatNode = Category & { children: CatNode[] };
 
@@ -281,7 +283,7 @@ export default async function CatalogPage({
               <input type="hidden" name="category_id" value={category} />
               <ModelFields model={null} layout="stack" />
               <div className="form-actions">
-                <button className="btn-primary">Add model</button>
+                <Button className="btn-primary">Add model</Button>
               </div>
             </form>
           )}
@@ -292,7 +294,7 @@ export default async function CatalogPage({
         <section className="card">
           <div className="mb-3 flex items-center justify-between gap-3">
             <h2 className="card-title">Models in {categoryName}</h2>
-            <span className="badge bg-page text-muted">{models.length}</span>
+            <Badge variant="secondary" className="badge bg-page text-muted">{models.length}</Badge>
           </div>
 
           {models.length === 0 ? (

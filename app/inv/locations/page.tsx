@@ -9,6 +9,8 @@ import { AddModal } from "@/components/entity-modal";
 import LocationNameForm from "@/components/location-name-form";
 import SelectMenu from "@/components/select-menu";
 import { TrashIcon, PencilIcon } from "@/components/icons";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 
 type LocNode = Location & { children: LocNode[] };
 
@@ -130,7 +132,7 @@ export default async function LocationsPage({
             </p>
             <label>
               <span className="label">Name</span>
-              <input
+              <Input
                 name="name"
                 placeholder="e.g. Rack 1"
                 required
@@ -154,7 +156,7 @@ export default async function LocationsPage({
               />
             </div>
             <div className="form-actions">
-              <button className="btn-primary">Add location</button>
+              <Button className="btn-primary">Add location</Button>
             </div>
           </form>
         </section>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { useState } from "react";
 import ConfirmAction from "@/components/confirm-action";
 import DetailEditModal from "@/components/entity-modal";
@@ -8,6 +9,7 @@ import { archiveSupplier, archiveSuppliers } from "@/app/inv/suppliers/actions";
 import { useAreaHref } from "@/components/use-area-href";
 import type { Supplier } from "@/lib/types";
 import { EyeIcon, TrashIcon } from "@/components/icons";
+import { Button } from "@/components/ui/button";
 
 // Supplier rows with tick selection for a bulk delete, like the models table.
 export default function SupplierList({
@@ -38,13 +40,13 @@ export default function SupplierList({
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-page px-3 py-2">
           <span className="text-sm text-ink">{chosen.length} selected</span>
           <div className="flex items-center gap-2">
-            <button
+            <Button variant="secondary" size="sm"
               type="button"
               onClick={() => setSelected([])}
               className="btn-small"
             >
               Clear
-            </button>
+            </Button>
             <ConfirmAction
               action={archiveSuppliers}
               toast="removed"
@@ -67,11 +69,11 @@ export default function SupplierList({
       )}
 
       <div className="overflow-x-auto">
-        <table className="w-full table-fixed text-sm">
-          <thead className="border-b border-line">
-            <tr>
+        <Table className="w-full table-fixed text-sm">
+          <TableHeader className="border-b border-line">
+            <TableRow>
               {canManage && (
-                <th className="th w-14">
+                <TableHead className="th w-14">
                   <input
                     type="checkbox"
                     checked={allChosen}
@@ -86,20 +88,20 @@ export default function SupplierList({
                       }
                     }}
                   />
-                </th>
+                </TableHead>
               )}
-              <th className="th">Supplier</th>
-              <th className="th w-[22%]">Contacts</th>
-              <th className="th w-[20%]">Email</th>
-              <th className="th w-[9%]">Website</th>
+              <TableHead className="th">Supplier</TableHead>
+              <TableHead className="th w-[22%]">Contacts</TableHead>
+              <TableHead className="th w-[20%]">Email</TableHead>
+              <TableHead className="th w-[9%]">Website</TableHead>
               {canManage && (
-                <th className="th w-24">
+                <TableHead className="th w-24">
                   <span className="sr-only">Actions</span>
-                </th>
+                </TableHead>
               )}
-            </tr>
-          </thead>
-          <tbody className="row-divide">
+            </TableRow>
+          </TableHeader>
+          <TableBody className="row-divide">
             {suppliers.map((supplier) => {
               const detail = (
                 <div className="space-y-4">
@@ -174,7 +176,7 @@ export default function SupplierList({
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8" /></svg>
                         Notes
                       </div>
-                      <p className="mt-1 text-sm text-muted">
+                      <p className="mt-1 text-sm italic text-muted">
                         {supplier.notes}
                       </p>
                     </div>
@@ -183,12 +185,12 @@ export default function SupplierList({
               );
 
               return (
-                <tr
+                <TableRow
                   key={supplier.id}
                   className="transition-colors hover:bg-row-hover"
                 >
                   {canManage && (
-                    <td className="td w-14">
+                    <TableCell className="td w-14">
                       <input
                         type="checkbox"
                         checked={chosen.includes(supplier.id)}
@@ -196,17 +198,17 @@ export default function SupplierList({
                         aria-label={`Select ${supplier.name}`}
                         className="h-4 w-4 accent-brand"
                       />
-                    </td>
+                    </TableCell>
                   )}
-                  <td className="td font-medium text-ink">
+                  <TableCell className="td font-medium text-ink">
                     <span className="block truncate">{supplier.name}</span>
                     {supplier.notes && (
-                      <span className="mt-0.5 block truncate text-xs font-normal text-muted">
+                      <span className="mt-0.5 block truncate text-xs font-normal italic text-muted">
                         {supplier.notes}
                       </span>
                     )}
-                  </td>
-                  <td className="td truncate">
+                  </TableCell>
+                  <TableCell className="td truncate">
                     {supplier.contacts.length === 0
                       ? "—"
                       : supplier.contacts
@@ -215,10 +217,10 @@ export default function SupplierList({
                               `${contact.name ?? "—"}${contact.role ? ` (${contact.role})` : ""}`,
                           )
                           .join(", ")}
-                  </td>
-                  <td className="td truncate">{supplier.email ?? "—"}</td>
-                  <td className="td truncate">{supplier.website ? "site" : "—"}</td>
-                  <td className="td text-right whitespace-nowrap">
+                  </TableCell>
+                  <TableCell className="td truncate">{supplier.email ?? "—"}</TableCell>
+                  <TableCell className="td truncate">{supplier.website ? "site" : "—"}</TableCell>
+                  <TableCell className="td text-right whitespace-nowrap">
                     <DetailEditModal
                       wrapperClassName="contents"
                       buttonClassName="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-soft hover:text-brand"
@@ -247,12 +249,12 @@ export default function SupplierList({
                         description="Moves the supplier to Archived and hides it from pickers. Existing purchases and sub-rents keep the name; permanent delete is on the Archived page."
                       />
                     )}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               );
             })}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
     </>
   );

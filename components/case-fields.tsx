@@ -1,10 +1,12 @@
 "use client";
 
+import { Input } from "@/components/ui/input";
 import { useActionState } from "react";
 import { createCase, updateCase } from "@/app/inv/cases/actions";
 import { useCloseOnSaved, useEntityModal } from "@/components/entity-modal";
 import SelectMenu from "@/components/select-menu";
 import type { UnitCase } from "@/lib/types";
+import { Button } from "@/components/ui/button";
 
 type LocationOption = { id: string; name: string };
 
@@ -36,7 +38,7 @@ export default function CaseFields({
 
       <label>
         <span className="label">Name</span>
-        <input
+        <Input
           name="name"
           defaultValue={unitCase?.name ?? ""}
           required
@@ -51,7 +53,7 @@ export default function CaseFields({
 
       <label>
         <span className="label">Notes</span>
-        <input
+        <Input
           name="notes"
           defaultValue={unitCase?.notes ?? ""}
           maxLength={240}
@@ -83,16 +85,16 @@ export default function CaseFields({
       )}
 
       <div className="form-actions">
-        <button type="button" onClick={close} className="btn-ghost">
+        <Button variant="secondary" type="button" onClick={close} className="btn-ghost">
           Cancel
-        </button>
-        <button disabled={pending} className="btn-primary">
+        </Button>
+        <Button disabled={pending} className="btn-primary">
           {pending
             ? "Saving…"
             : unitCase
               ? "Save case"
               : "Create case"}
-        </button>
+        </Button>
       </div>
     </form>
   );

@@ -1,4 +1,5 @@
 import type { AssetStatus } from "@/lib/types";
+import { Badge } from "@/components/ui/badge";
 
 const STYLES: Record<AssetStatus, string> = {
   available: "bg-positive-soft text-positive",
@@ -18,12 +19,15 @@ const DOTS: Record<AssetStatus, string> = {
 
 export default function StatusBadge({ status }: { status: AssetStatus }) {
   return (
-    <span className={`badge rounded-full pr-2 capitalize ${STYLES[status]}`}>
+    <Badge
+      variant="secondary"
+      className={`gap-1.5 pr-2.5 capitalize ${STYLES[status]}`}
+    >
       <span
         aria-hidden="true"
-        className={`mr-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${DOTS[status]}`}
+        className={`h-1.5 w-1.5 shrink-0 rounded-full ${DOTS[status]}`}
       />
       {status.replace("_", " ")}
-    </span>
+    </Badge>
   );
 }

@@ -10,6 +10,9 @@ import ConfirmAction from "@/components/confirm-action";
 import { updateCaseForm, setUnitCase, addUnitsToCase, deleteCase } from "../actions";
 import type { AssetStatus } from "@/lib/types";
 import { TrashIcon } from "@/components/icons";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 
 type CaseRow = {
   id: string;
@@ -95,14 +98,14 @@ export default async function CaseDetailPage({
         <div>
           <h1 className="page-title">{unitCase.name}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            <span className="badge bg-page font-mono text-muted">
+            <Badge variant="secondary" className="badge bg-page font-mono text-muted">
               {unitCase.code}
-            </span>
-            <span className="badge bg-page text-muted">
+            </Badge>
+            <Badge variant="secondary" className="badge bg-page text-muted">
               {members.length} {members.length === 1 ? "unit" : "units"}
-            </span>
+            </Badge>
             {locationName && (
-              <span className="badge bg-page text-muted">{locationName}</span>
+              <Badge variant="secondary" className="badge bg-page text-muted">{locationName}</Badge>
             )}
           </div>
         </div>
@@ -132,12 +135,12 @@ export default async function CaseDetailPage({
           </p>
           <form action={setUnitCase} className="mt-3 flex gap-2">
             <input type="hidden" name="case_id" value={unitCase.id} />
-            <input
+            <Input
               name="unit_code"
               placeholder="e.g. REC-00042"
               className="input font-mono"
             />
-            <button className="btn-primary shrink-0">Add unit</button>
+            <Button className="btn-primary shrink-0">Add unit</Button>
           </form>
         </div>
 
@@ -168,7 +171,7 @@ export default async function CaseDetailPage({
             </div>
             <label>
               <span className="label">Quantity</span>
-              <input
+              <Input
                 name="quantity"
                 type="number"
                 min={1}
@@ -179,7 +182,7 @@ export default async function CaseDetailPage({
                 className="input w-24"
               />
             </label>
-            <button className="btn-primary shrink-0">Add units</button>
+            <Button className="btn-primary shrink-0">Add units</Button>
           </form>
           <p className="mt-2 text-xs text-muted">
             Takes the next free units of that model — available, not deleted,
@@ -195,7 +198,7 @@ export default async function CaseDetailPage({
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block">
               <span className="label">Name</span>
-              <input
+              <Input
                 name="name"
                 defaultValue={unitCase.name}
                 placeholder="e.g. Rack 1"
@@ -206,7 +209,7 @@ export default async function CaseDetailPage({
             </label>
             <label className="block">
               <span className="label">Notes</span>
-              <input
+              <Input
                 name="notes"
                 defaultValue={unitCase.notes ?? ""}
                 placeholder="Lock number, wheels, anything odd"
@@ -231,7 +234,7 @@ export default async function CaseDetailPage({
             </div>
           </div>
           <div className="flex justify-end">
-            <button className="btn-primary">Save case</button>
+            <Button className="btn-primary">Save case</Button>
           </div>
         </form>
       </section>
@@ -266,7 +269,7 @@ export default async function CaseDetailPage({
                   <form action={setUnitCase}>
                     <input type="hidden" name="case_id" value="" />
                     <input type="hidden" name="unit_code" value={unit.code} />
-                    <button className="btn-small">Remove</button>
+                    <Button variant="secondary" size="sm" className="btn-small">Remove</Button>
                   </form>
                 </div>
               </li>

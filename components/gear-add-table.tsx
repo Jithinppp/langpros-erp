@@ -1,5 +1,6 @@
 "use client";
 
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { useActionState, useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -17,6 +18,8 @@ import {
   togglePicked,
   type PickedGear,
 } from "@/lib/gear-selection";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 
 export type GearAddRow = {
   key: string;
@@ -252,13 +255,13 @@ export default function GearAddTable({
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-page px-3 py-2">
           <span className="text-sm text-ink">{selectedCount} selected</span>
           <div className="flex items-center gap-2">
-            <button
+            <Button variant="secondary" size="sm"
               type="button"
               onClick={() => clearPicked(projectId)}
               className="btn-small"
             >
               Clear
-            </button>
+            </Button>
             <form action={formAction}>
               <input type="hidden" name="project_id" value={projectId} />
               <input
@@ -266,9 +269,9 @@ export default function GearAddTable({
                 name="items"
                 value={JSON.stringify(pickedAddable)}
               />
-              <button disabled={pending} className="btn-primary">
+              <Button disabled={pending} className="btn-primary">
                 {pending ? "Adding…" : "Add to project"}
-              </button>
+              </Button>
             </form>
           </div>
         </div>
@@ -281,10 +284,10 @@ export default function GearAddTable({
       )}
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[900px] text-sm">
-          <thead>
-            <tr>
-              <th className="th w-10">
+        <Table className="w-full min-w-[900px] text-sm">
+          <TableHeader>
+            <TableRow>
+              <TableHead className="th w-10">
                 <input
                   type="checkbox"
                   checked={allChosen}
@@ -298,22 +301,22 @@ export default function GearAddTable({
                     }
                   }}
                 />
-              </th>
-              <th className="th">Model</th>
-              <th className="th">Make</th>
-              <th className="th">Dimensions</th>
-              <th className="th">Hire rate / day</th>
-              <th className="th">Replacement cost</th>
-              <th className="th min-w-[13rem]">Availability</th>
-              <th className="th min-w-[10rem]">
+              </TableHead>
+              <TableHead className="th">Model</TableHead>
+              <TableHead className="th">Make</TableHead>
+              <TableHead className="th">Dimensions</TableHead>
+              <TableHead className="th">Hire rate / day</TableHead>
+              <TableHead className="th">Replacement cost</TableHead>
+              <TableHead className="th min-w-[13rem]">Availability</TableHead>
+              <TableHead className="th min-w-[10rem]">
                 <span className="sr-only">Actions</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody className="row-divide">
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody className="row-divide">
             {rows.map((row) => (
-              <tr key={row.key}>
-                <td className="td w-10">
+              <TableRow key={row.key}>
+                <TableCell className="td w-10">
                   <input
                     type="checkbox"
                     checked={Boolean(picked[row.key])}
@@ -322,29 +325,29 @@ export default function GearAddTable({
                     aria-label={`Select ${row.label}`}
                     className="h-4 w-4 accent-brand"
                   />
-                </td>
-                <td className="td font-medium text-ink">
+                </TableCell>
+                <TableCell className="td font-medium text-ink">
                   {row.label}
                   {row.sublabel && (
                     <span className="block text-[11px] font-normal text-muted">
                       {row.sublabel}
                     </span>
                   )}
-                </td>
-                <td className="td">{row.make ?? "—"}</td>
-                <td className="td">{row.dimensions ?? "—"}</td>
-                <td className="td">
+                </TableCell>
+                <TableCell className="td">{row.make ?? "—"}</TableCell>
+                <TableCell className="td">{row.dimensions ?? "—"}</TableCell>
+                <TableCell className="td">
                   {row.day_rate != null ? formatMoney(row.day_rate) : "—"}
-                </td>
-                <td className="td">
+                </TableCell>
+                <TableCell className="td">
                   {row.replacement_cost != null
                     ? formatMoney(row.replacement_cost)
                     : "—"}
-                </td>
-                <td className="td min-w-[13rem]">
+                </TableCell>
+                <TableCell className="td min-w-[13rem]">
                   {row.free != null ? (
                     <div className="flex flex-col items-start gap-1">
-                      <span
+                      <Badge variant="secondary"
                         className={`badge gap-1.5 ${
                           row.free > 0
                             ? "bg-positive-soft text-positive"
@@ -358,7 +361,7 @@ export default function GearAddTable({
                           }`}
                         />
                         {row.free > 0 ? `${row.free} free` : "0 free"}
-                      </span>
+                      </Badge>
                       {row.already ? (
                         <ProjectHold
                           quantity={row.already}
@@ -380,10 +383,10 @@ export default function GearAddTable({
                   ) : (
                     "—"
                   )}
-                </td>
-                <td className="td min-w-[10rem] text-right whitespace-nowrap">
+                </TableCell>
+                <TableCell className="td min-w-[10rem] text-right whitespace-nowrap">
                   {row.clash ? (
-                    <span className="badge gap-1.5 bg-negative-soft text-negative">
+                    <Badge variant="secondary" className="badge gap-1.5 bg-negative-soft text-negative">
                       <span
                         aria-hidden="true"
                         className="h-1.5 w-1.5 rounded-full bg-negative"
@@ -396,19 +399,19 @@ export default function GearAddTable({
                       >
                         {row.clash.jobId}
                       </Link>
-                    </span>
+                    </Badge>
                   ) : row.inProject ? (
-                    <span className="badge bg-info-soft text-info">
+                    <Badge variant="secondary" className="badge bg-info-soft text-info">
                       Already in project
-                    </span>
+                    </Badge>
                   ) : row.free === 0 ? (
-                    <span className="badge gap-1.5 bg-warning-soft text-warning">
+                    <Badge variant="secondary" className="badge gap-1.5 bg-warning-soft text-warning">
                       <span
                         aria-hidden="true"
                         className="h-1.5 w-1.5 rounded-full bg-warning"
                       />
                       None free
-                    </span>
+                    </Badge>
                   ) : (
                     <LineForm
                       projectId={projectId}
@@ -426,11 +429,11 @@ export default function GearAddTable({
                       onQuantityChange={(value) => changeQty(row, value)}
                     />
                   )}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
     </>
   );

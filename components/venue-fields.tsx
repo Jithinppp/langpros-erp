@@ -1,5 +1,7 @@
 "use client";
 
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { useActionState } from "react";
 import {
   createVenue,
@@ -11,6 +13,7 @@ import { useFormValidation } from "@/lib/use-form-validation";
 import FieldError from "@/components/field-error";
 import { useCloseOnSaved, useEntityModal } from "@/components/entity-modal";
 import type { Venue } from "@/lib/types";
+import { Button } from "@/components/ui/button";
 
 // Venue form for both the Add modal and the detail modal's edit mode.
 export default function VenueFields({ venue }: { venue?: Venue }) {
@@ -44,19 +47,19 @@ export default function VenueFields({ venue }: { venue?: Venue }) {
       <div className="form-grid">
         <label>
           <span className="label">Name</span>
-          <input {...form.bind("name")} name="name" maxLength={120} placeholder="e.g. Coca-Cola Arena" className="input" />
+          <Input {...form.bind("name")} name="name" maxLength={120} placeholder="e.g. Coca-Cola Arena" className="input" />
           <FieldError error={form.errors.name} />
         </label>
         <label>
           <span className="label">Address</span>
-          <input {...form.bind("address")} name="address" maxLength={240} placeholder="e.g. Sheikh Zayed Rd, Dubai" className="input" />
+          <Input {...form.bind("address")} name="address" maxLength={240} placeholder="e.g. Sheikh Zayed Rd, Dubai" className="input" />
           <FieldError error={form.errors.address} />
         </label>
       </div>
 
       <label>
         <span className="label">Google Maps link</span>
-        <input
+        <Input
           {...form.bind("gmap_url")}
           name="gmap_url"
           maxLength={500}
@@ -69,12 +72,12 @@ export default function VenueFields({ venue }: { venue?: Venue }) {
       <div className="form-grid">
         <label>
           <span className="label">Venue contact</span>
-          <input {...form.bind("contact")} name="contact" maxLength={120} placeholder="e.g. Ahmed Khan" className="input" />
+          <Input {...form.bind("contact")} name="contact" maxLength={120} placeholder="e.g. Ahmed Khan" className="input" />
           <FieldError error={form.errors.contact} />
         </label>
         <label>
           <span className="label">Phone</span>
-          <input {...form.bind("phone")} name="phone" maxLength={60} placeholder="e.g. +971 50 123 4567" className="input" />
+          <Input {...form.bind("phone")} name="phone" maxLength={60} placeholder="e.g. +971 50 123 4567" className="input" />
           <FieldError error={form.errors.phone} />
         </label>
       </div>
@@ -102,7 +105,7 @@ export default function VenueFields({ venue }: { venue?: Venue }) {
 
       <label>
         <span className="label">Notes</span>
-        <textarea
+        <Textarea
           {...form.bind("notes")}
           name="notes"
           rows={2}
@@ -118,15 +121,15 @@ export default function VenueFields({ venue }: { venue?: Venue }) {
       )}
 
       <div className="form-actions">
-        <button type="button" onClick={close} className="btn-ghost">
+        <Button variant="secondary" type="button" onClick={close} className="btn-ghost">
           Cancel
-        </button>
-        <button
+        </Button>
+        <Button
           disabled={pending || Object.keys(form.errors).length > 0}
           className="btn-primary"
         >
           {pending ? "Saving…" : venue ? "Save venue" : "Add venue"}
-        </button>
+        </Button>
       </div>
     </form>
   );

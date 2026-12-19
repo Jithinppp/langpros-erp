@@ -1,9 +1,11 @@
 "use client";
 
+import { Input } from "@/components/ui/input";
 import { useActionState } from "react";
 import OrgName from "@/components/org-name";
 import { orgName } from "@/lib/org";
 import { login } from "../actions";
+import { Button } from "@/components/ui/button";
 
 export default function LoginPage() {
   const [state, formAction, pending] = useActionState(login, undefined);
@@ -31,7 +33,7 @@ export default function LoginPage() {
 
           <label>
             <span className="label">Email</span>
-            <input
+            <Input
               name="email"
               type="email"
               required
@@ -43,7 +45,7 @@ export default function LoginPage() {
 
           <label>
             <span className="label">Password</span>
-            <input
+            <Input
               name="password"
               type="password"
               required
@@ -53,13 +55,13 @@ export default function LoginPage() {
             />
           </label>
 
-          <button
+          <Button
             type="submit"
             disabled={pending}
             className="btn-primary mt-1 min-h-11 w-full"
           >
             {pending ? "Signing in…" : "Sign in"}
-          </button>
+          </Button>
 
           {state?.error && (
             <p

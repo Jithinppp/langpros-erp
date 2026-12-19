@@ -1,5 +1,7 @@
 "use client";
 
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import type {
@@ -13,6 +15,7 @@ import ModelPicker from "@/components/model-picker";
 import DateField from "@/components/date-field";
 import SelectMenu from "@/components/select-menu";
 import type { AssetFormState } from "./actions";
+import { Button } from "@/components/ui/button";
 
 const KINDS: AssetKind[] = ["serialized", "bulk", "kit"];
 const STATUSES: AssetStatus[] = [
@@ -91,7 +94,7 @@ export default function AssetForm({
 
           <label>
             <span className="label">Name</span>
-            <input
+            <Input
               name="name"
               defaultValue={initial?.name ?? ""}
               placeholder="e.g. ULXD2 #1"
@@ -114,7 +117,7 @@ export default function AssetForm({
           {kind === "serialized" && (
             <label>
               <span className="label">Serial number</span>
-              <input
+              <Input
                 name="serial_number"
                 defaultValue={initial?.serial_number ?? ""}
                 placeholder="e.g. SN-123456"
@@ -126,7 +129,7 @@ export default function AssetForm({
 
           <label>
             <span className="label">Barcode</span>
-            <input
+            <Input
               name="barcode"
               defaultValue={initial?.barcode ?? ""}
               placeholder="e.g. 5012345678900"
@@ -137,7 +140,7 @@ export default function AssetForm({
 
           <label>
             <span className="label">Supplier serial</span>
-            <input
+            <Input
               name="supplier_serial"
               defaultValue={initial?.supplier_serial ?? ""}
               placeholder="e.g. vendor SN"
@@ -150,7 +153,7 @@ export default function AssetForm({
             <>
               <label>
                 <span className="label">Quantity</span>
-                <input
+                <Input
                   name="quantity"
                   type="number"
                   min={0}
@@ -162,7 +165,7 @@ export default function AssetForm({
               </label>
               <label>
                 <span className="label">Min stock (low-stock alert)</span>
-                <input
+                <Input
                   name="min_stock"
                   type="number"
                   min={0}
@@ -278,7 +281,7 @@ export default function AssetForm({
 
           <label>
             <span className="label">Or new supplier / vendor</span>
-            <input
+            <Input
               name="purchase_supplier_new"
               maxLength={120}
               placeholder="Type a name to add it"
@@ -288,7 +291,7 @@ export default function AssetForm({
 
           <label>
             <span className="label">Invoice no</span>
-            <input
+            <Input
               name="purchase_invoice"
               placeholder="e.g. INV-2026-041"
               maxLength={60}
@@ -303,7 +306,7 @@ export default function AssetForm({
 
           <label>
             <span className="label">Invoice total</span>
-            <input
+            <Input
               name="purchase_total"
               type="number"
               step="0.01"
@@ -315,7 +318,7 @@ export default function AssetForm({
 
           <label>
             <span className="label">Case number</span>
-            <input
+            <Input
               name="case_number"
               defaultValue={initial?.case_number ?? ""}
               placeholder="e.g. FLC-00042"
@@ -326,7 +329,7 @@ export default function AssetForm({
 
           <label>
             <span className="label">Purchase cost</span>
-            <input
+            <Input
               name="purchase_cost"
               type="number"
               step="0.01"
@@ -355,7 +358,7 @@ export default function AssetForm({
       <div className="pt-6">
         <label>
           <span className="label">Notes</span>
-          <textarea
+          <Textarea
             name="notes"
             rows={3}
             maxLength={2000}
@@ -374,17 +377,17 @@ export default function AssetForm({
 
       <div className="form-actions">
         {onCancel ? (
-          <button type="button" onClick={onCancel} className="btn-ghost">
+          <Button variant="secondary" type="button" onClick={onCancel} className="btn-ghost">
             Cancel
-          </button>
+          </Button>
         ) : (
           <Link href={cancelHref} className="btn-ghost">
             Cancel
           </Link>
         )}
-        <button type="submit" disabled={pending} className="btn-primary">
+        <Button type="submit" disabled={pending} className="btn-primary">
           {pending ? "Saving…" : submitLabel}
-        </button>
+        </Button>
       </div>
     </form>
   );

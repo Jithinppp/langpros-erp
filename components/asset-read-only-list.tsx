@@ -6,6 +6,7 @@ import { exactLike } from "@/lib/validate";
 import StatusBadge from "@/components/status-badge";
 import SearchBox from "@/components/search-box";
 import type { Asset, AssetKind } from "@/lib/types";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 
 type AssetRow = Asset & {
   models: { name: string | null } | null;
@@ -153,32 +154,32 @@ export default async function AssetReadOnlyList({
           />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] text-sm">
-              <thead>
-                <tr>
-                  <th className="th">Tag</th>
-                  <th className="th">Name</th>
-                  <th className="th">Kind</th>
-                  <th className="th">Serial / Qty</th>
-                  <th className="th">Location</th>
-                  <th className="th">Status</th>
-                </tr>
-              </thead>
-              <tbody className="row-divide">
+            <Table className="w-full min-w-[760px] text-sm">
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="th">Tag</TableHead>
+                  <TableHead className="th">Name</TableHead>
+                  <TableHead className="th">Kind</TableHead>
+                  <TableHead className="th">Serial / Qty</TableHead>
+                  <TableHead className="th">Location</TableHead>
+                  <TableHead className="th">Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="row-divide">
                 {rows.map((asset) => (
-                  <tr
+                  <TableRow
                     key={asset.id}
                     className="relative transition-colors hover:bg-row-hover"
                   >
-                    <td className="td font-mono text-xs text-muted">
+                    <TableCell className="td font-mono text-xs text-muted">
                       <Link
                         href={`${basePath}/${asset.id}`}
                         aria-label={`Open ${asset.name ?? asset.asset_tag ?? "asset"}`}
                         className="absolute inset-0 rounded-sm focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none focus-visible:ring-inset"
                       />
                       {asset.asset_tag ?? "—"}
-                    </td>
-                    <td className="td font-medium text-ink">
+                    </TableCell>
+                    <TableCell className="td font-medium text-ink">
                       {asset.name ?? "—"}
                       {asset.kind === "kit" && (
                         <span className="mt-0.5 block max-w-[34ch] truncate text-[11px] font-normal text-muted">
@@ -190,23 +191,23 @@ export default async function AssetReadOnlyList({
                           In {asset.parent.name ?? asset.parent.asset_tag}
                         </span>
                       )}
-                    </td>
-                    <td className="td capitalize">{asset.kind}</td>
-                    <td className="td font-mono text-xs text-muted">
+                    </TableCell>
+                    <TableCell className="td capitalize">{asset.kind}</TableCell>
+                    <TableCell className="td font-mono text-xs text-muted">
                       {asset.kind === "bulk"
                         ? `${asset.quantity ?? "—"} units`
                         : (asset.serial_number ?? "—")}
-                    </td>
-                    <td className="td text-muted">
+                    </TableCell>
+                    <TableCell className="td text-muted">
                       {asset.locations?.name ?? "—"}
-                    </td>
-                    <td className="td">
+                    </TableCell>
+                    <TableCell className="td">
                       <StatusBadge status={asset.status} />
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
       </section>

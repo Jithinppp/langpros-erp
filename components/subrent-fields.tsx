@@ -1,5 +1,6 @@
 "use client";
 
+import { Input } from "@/components/ui/input";
 import { useActionState } from "react";
 import {
   createSubrentItem,
@@ -12,6 +13,7 @@ import FieldError from "@/components/field-error";
 import ModelPicker from "@/components/model-picker";
 import SelectMenu from "@/components/select-menu";
 import { useCloseOnSaved, useEntityModal } from "@/components/entity-modal";
+import { Button } from "@/components/ui/button";
 
 type CategoryOption = { id: string; path: string };
 
@@ -73,7 +75,7 @@ export default function SubrentFields({
       <div className="form-grid">
         <label>
           <span className="label">Quantity</span>
-          <input
+          <Input
             {...form.bind("quantity")}
             name="quantity"
             type="number"
@@ -85,7 +87,7 @@ export default function SubrentFields({
         </label>
         <label>
           <span className="label">Rental rate</span>
-          <input
+          <Input
             {...form.bind("rental_rate")}
             name="rental_rate"
             type="number"
@@ -120,7 +122,7 @@ export default function SubrentFields({
         </div>
         <label>
           <span className="label">Industry details</span>
-          <input
+          <Input
             {...form.bind("industry_details")}
             name="industry_details"
             maxLength={1000}
@@ -153,15 +155,15 @@ export default function SubrentFields({
       {state?.error && <p role="alert" className="text-sm text-negative">{state.error}</p>}
 
       <div className="form-actions">
-        <button type="button" onClick={close} className="btn-ghost">
+        <Button variant="secondary" type="button" onClick={close} className="btn-ghost">
           Cancel
-        </button>
-        <button
+        </Button>
+        <Button
           disabled={pending || Object.keys(form.errors).length > 0}
           className="btn-primary"
         >
           {pending ? "Saving…" : item ? "Save item" : "Add item"}
-        </button>
+        </Button>
       </div>
     </form>
   );

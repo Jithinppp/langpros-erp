@@ -21,6 +21,8 @@ import {
 } from "@/lib/availability";
 import { loadClaimsForWindow } from "@/lib/queries/project-availability";
 import type { ProjectStatus } from "@/lib/types";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
 
 type LineRow = {
   id: string;
@@ -612,7 +614,7 @@ export default async function GearSection({
         <div className="mb-3 flex items-center justify-between gap-3">
           <h2 className="card-title">
             Gear
-            <span className="badge ml-2 bg-page text-muted">{lines.length}</span>
+            <Badge variant="secondary" className="badge ml-2 bg-page text-muted">{lines.length}</Badge>
           </h2>
         </div>
 
@@ -623,19 +625,19 @@ export default async function GearSection({
           />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] text-sm">
-              <thead className="border-b border-line">
-                <tr>
-                  <th className="th">Gear</th>
-                  <th className="th">Make</th>
-                  <th className="th">Qty</th>
-                  <th className="th">Status</th>
-                  <th className="th">
+            <Table className="w-full min-w-[720px] text-sm">
+              <TableHeader className="border-b border-line">
+                <TableRow>
+                  <TableHead className="th">Gear</TableHead>
+                  <TableHead className="th">Make</TableHead>
+                  <TableHead className="th">Qty</TableHead>
+                  <TableHead className="th">Status</TableHead>
+                  <TableHead className="th">
                     <span className="sr-only">Actions</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="row-divide">
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="row-divide">
                 {visibleDisplayItems.map((item) => {
                   if (item.kind === "group") {
                     return (
@@ -688,11 +690,11 @@ export default async function GearSection({
                     line.subrent ||
                     isCount;
                   return (
-                    <tr
+                    <TableRow
                       key={line.id}
                       className="align-middle transition-colors hover:bg-row-hover"
                     >
-                      <td className="td font-medium text-ink">
+                      <TableCell className="td font-medium text-ink">
                         {label}
                         {line.assets?.kind === "kit" && (
                           <span className="font-normal text-muted"> (kit)</span>
@@ -702,18 +704,18 @@ export default async function GearSection({
                             {line.notes}
                           </span>
                         )}
-                      </td>
-                      <td className="td text-muted">{make ?? "—"}</td>
-                      <td className="td">
-                        <span className="badge bg-page font-mono text-muted">
+                      </TableCell>
+                      <TableCell className="td text-muted">{make ?? "—"}</TableCell>
+                      <TableCell className="td">
+                        <Badge variant="secondary" className="badge bg-page font-mono text-muted">
                           ×{line.quantity}
-                        </span>
-                      </td>
-                      <td className="td">
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="td">
                         {hasStatus ? (
                           <div className="flex flex-wrap items-center gap-1.5">
                             {isCount && (
-                              <span
+                              <Badge variant="secondary"
                                 className={`badge gap-1.5 ${
                                   short > 0
                                     ? "bg-warning-soft text-warning"
@@ -729,10 +731,10 @@ export default async function GearSection({
                                 {short > 0
                                   ? `short ${short} — sub-rent the rest`
                                   : `${free} free`}
-                              </span>
+                              </Badge>
                             )}
                             {scan && (
-                              <span
+                              <Badge variant="secondary"
                                 className={`badge gap-1.5 ${
                                   scan === "out" || scan.endsWith(" out")
                                     ? "bg-info-soft text-info"
@@ -748,24 +750,24 @@ export default async function GearSection({
                                   }`}
                                 />
                                 {scan}
-                              </span>
+                              </Badge>
                             )}
                             {line.subrent && (
-                              <span className="badge bg-warning-soft text-warning">
+                              <Badge variant="secondary" className="badge bg-warning-soft text-warning">
                                 sub-rented
-                              </span>
+                              </Badge>
                             )}
                             {line.subrent && line.suppliers?.name && (
-                              <span className="badge bg-page text-muted">
+                              <Badge variant="secondary" className="badge bg-page text-muted">
                                 from {line.suppliers.name}
-                              </span>
+                              </Badge>
                             )}
                           </div>
                         ) : (
                           <span className="text-muted">—</span>
                         )}
-                      </td>
-                      <td className="td">
+                      </TableCell>
+                      <TableCell className="td">
                         <div className="flex items-center justify-end gap-1">
                           {/* Only count lines are editable: kits and individual
                               items are one line each, forever. */}
@@ -792,12 +794,12 @@ export default async function GearSection({
                             />
                           )}
                         </div>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   );
                 })}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
 

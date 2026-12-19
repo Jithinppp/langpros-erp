@@ -12,6 +12,7 @@ import {
 } from "../actions";
 import type { ProjectType, Venue } from "@/lib/types";
 import { TrashIcon, PlusIcon } from "@/components/icons";
+import { Badge } from "@/components/ui/badge";
 
 export default async function UtilsPage() {
   const supabase = await createServerClient();
@@ -52,9 +53,9 @@ export default async function UtilsPage() {
           <div className="flex items-center justify-between gap-3">
             <h2 className="card-title">
               Project types
-              <span className="badge ml-2 bg-page text-muted">
+              <Badge variant="secondary" className="badge ml-2 bg-page text-muted">
                 {typeRows.length}
-              </span>
+              </Badge>
             </h2>
             {isPM && (
               <AddModal
@@ -86,9 +87,9 @@ export default async function UtilsPage() {
                           <p className="text-sm text-ink">
                             {type.name}
                             {type.code && (
-                              <span className="badge ml-2 bg-page font-mono text-muted">
+                              <Badge variant="secondary" className="badge ml-2 bg-page font-mono text-muted">
                                 {type.code}
-                              </span>
+                              </Badge>
                             )}
                           </p>
                           {type.description && (
@@ -149,9 +150,9 @@ export default async function UtilsPage() {
           <div className="flex items-center justify-between gap-3">
             <h2 className="card-title">
               Venues
-              <span className="badge ml-2 bg-page text-muted">
+              <Badge variant="secondary" className="badge ml-2 bg-page text-muted">
                 {venueRows.length}
-              </span>
+              </Badge>
             </h2>
             {isPM && (
               <AddModal
@@ -194,14 +195,14 @@ export default async function UtilsPage() {
                         {(venue.passes_required || venue.ppe_required) && (
                           <div className="mt-1 flex flex-wrap gap-1.5">
                             {venue.passes_required && (
-                              <span className="badge bg-warning-soft text-warning">
+                              <Badge variant="secondary" className="badge bg-warning-soft text-warning">
                                 passes required
-                              </span>
+                              </Badge>
                             )}
                             {venue.ppe_required && (
-                              <span className="badge bg-warning-soft text-warning">
+                              <Badge variant="secondary" className="badge bg-warning-soft text-warning">
                                 PPE required
-                              </span>
+                              </Badge>
                             )}
                           </div>
                         )}
@@ -254,14 +255,14 @@ export default async function UtilsPage() {
                         {(venue.passes_required || venue.ppe_required) && (
                           <div className="flex flex-wrap gap-2">
                             {venue.passes_required && (
-                              <span className="badge bg-warning-soft text-warning">
+                              <Badge variant="secondary" className="badge bg-warning-soft text-warning">
                                 access passes required
-                              </span>
+                              </Badge>
                             )}
                             {venue.ppe_required && (
-                              <span className="badge bg-warning-soft text-warning">
+                              <Badge variant="secondary" className="badge bg-warning-soft text-warning">
                                 safety PPE required
-                              </span>
+                              </Badge>
                             )}
                           </div>
                         )}
@@ -271,7 +272,7 @@ export default async function UtilsPage() {
                               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8" /></svg>
                               Notes
                             </div>
-                            <p className="mt-1 text-sm text-muted">
+                            <p className="mt-1 text-sm italic text-muted">
                               {venue.notes}
                             </p>
                           </div>

@@ -4,6 +4,7 @@ import { getProfile } from "@/lib/auth";
 import { homeFor, isPmInv } from "@/lib/roles";
 import { logout } from "@/app/(auth)/actions";
 import OrgName from "@/components/org-name";
+import { Button } from "@/components/ui/button";
 
 export default async function ProjectLayout({
   children,
@@ -39,7 +40,7 @@ export default async function ProjectLayout({
               My area
             </Link>
             <form action={logout}>
-              <button className="btn-ghost">Sign out</button>
+              <Button variant="secondary" className="btn-ghost">Sign out</Button>
             </form>
           </div>
         </div>

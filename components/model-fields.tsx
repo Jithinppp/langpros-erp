@@ -1,5 +1,7 @@
 import type { Model } from "@/lib/types";
 import SelectMenu from "@/components/select-menu";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 
 // Shared model fields: used by the "New model" form and by the edit modal,
 // so the two can never drift apart.
@@ -37,7 +39,7 @@ export default function ModelFields({
         )}
         <label>
           <span className="label">Name</span>
-          <input
+          <Input
             name="name"
             placeholder="e.g. FX6"
             required
@@ -47,7 +49,7 @@ export default function ModelFields({
         </label>
         <label>
           <span className="label">Make</span>
-          <input
+          <Input
             name="make"
             placeholder="e.g. Sony"
             defaultValue={model?.make ?? ""}
@@ -56,7 +58,7 @@ export default function ModelFields({
         </label>
         <label>
           <span className="label">Weight (kg)</span>
-          <input
+          <Input
             name="weight_kg"
             type="number"
             step="0.01"
@@ -69,7 +71,7 @@ export default function ModelFields({
         </label>
         <label>
           <span className="label">Dimensions</span>
-          <input
+          <Input
             name="dimensions"
             placeholder="e.g. 130 x 200 x 220"
             defaultValue={model?.dimensions ?? ""}
@@ -78,7 +80,7 @@ export default function ModelFields({
         </label>
         <label>
           <span className="label">Replacement cost</span>
-          <input
+          <Input
             name="replacement_cost"
             type="number"
             step="0.01"
@@ -91,7 +93,7 @@ export default function ModelFields({
         </label>
         <label>
           <span className="label">Hire rate / day</span>
-          <input
+          <Input
             name="day_rate"
             type="number"
             step="0.01"
@@ -104,7 +106,7 @@ export default function ModelFields({
         </label>
         <label>
           <span className="label">Hire rate / week</span>
-          <input
+          <Input
             name="week_rate"
             type="number"
             step="0.01"
@@ -118,7 +120,7 @@ export default function ModelFields({
       </div>
       <label>
         <span className="label">Description</span>
-        <textarea
+        <Textarea
           name="description"
           placeholder="Notes about this model"
           rows={2}

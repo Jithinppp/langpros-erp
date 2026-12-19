@@ -1,10 +1,12 @@
 "use client";
 
+import { Input } from "@/components/ui/input";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { pushGearReceipt } from "@/components/receipt";
 import { addProjectLine, type FormState } from "@/app/pm/actions";
 import { formatMoney } from "@/lib/locale";
+import { Button } from "@/components/ui/button";
 
 type SubrentItem = {
   id: string;
@@ -100,7 +102,7 @@ export default function SubrentAddForm({
                       : ` · ${remaining} left`}
                   </span>
                   {item.industry_details && (
-                    <span className="mt-0.5 block text-xs text-muted">
+                    <span className="mt-0.5 block text-xs italic text-muted">
                       {item.industry_details}
                     </span>
                   )}
@@ -114,7 +116,7 @@ export default function SubrentAddForm({
       <div className="form-grid">
         <label>
           <span className="label">Quantity</span>
-          <input
+          <Input
             name="quantity"
             type="number"
             min={1}
@@ -132,7 +134,7 @@ export default function SubrentAddForm({
         </label>
         <label>
           <span className="label">Notes</span>
-          <input
+          <Input
             name="notes"
             maxLength={200}
             placeholder="Pickup, return, crew notes"
@@ -142,9 +144,9 @@ export default function SubrentAddForm({
       </div>
 
       <div className="form-actions justify-end">
-        <button type="submit" disabled={pending} className="btn-primary">
+        <Button type="submit" disabled={pending} className="btn-primary">
           {pending ? "Adding…" : "Add sub-rented item"}
-        </button>
+        </Button>
       </div>
       {state?.error && (
         <p role="alert" className="text-right text-xs text-negative">{state.error}</p>

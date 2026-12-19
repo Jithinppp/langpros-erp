@@ -1,5 +1,7 @@
 "use client";
 
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { useActionState } from "react";
 import {
   createProjectType,
@@ -11,6 +13,7 @@ import { useFormValidation } from "@/lib/use-form-validation";
 import FieldError from "@/components/field-error";
 import { useCloseOnSaved, useEntityModal } from "@/components/entity-modal";
 import type { ProjectType } from "@/lib/types";
+import { Button } from "@/components/ui/button";
 
 // Project type form for both the Add modal and the detail modal's edit mode.
 export default function TypeFields({ type }: { type?: ProjectType }) {
@@ -41,12 +44,12 @@ export default function TypeFields({ type }: { type?: ProjectType }) {
       <div className="form-grid">
         <label>
           <span className="label">Name</span>
-          <input {...form.bind("name")} name="name" maxLength={80} placeholder="e.g. Conference" className="input" />
+          <Input {...form.bind("name")} name="name" maxLength={80} placeholder="e.g. Conference" className="input" />
           <FieldError error={form.errors.name} />
         </label>
         <label>
           <span className="label">Code</span>
-          <input
+          <Input
             {...form.bind("code")}
             name="code"
             maxLength={12}
@@ -60,7 +63,7 @@ export default function TypeFields({ type }: { type?: ProjectType }) {
 
       <label>
         <span className="label">Description</span>
-        <textarea
+        <Textarea
           {...form.bind("description")}
           name="description"
           rows={2}
@@ -76,15 +79,15 @@ export default function TypeFields({ type }: { type?: ProjectType }) {
       )}
 
       <div className="form-actions">
-        <button type="button" onClick={close} className="btn-ghost">
+        <Button variant="secondary" type="button" onClick={close} className="btn-ghost">
           Cancel
-        </button>
-        <button
+        </Button>
+        <Button
           disabled={pending || Object.keys(form.errors).length > 0}
           className="btn-primary"
         >
           {pending ? "Saving…" : type ? "Save type" : "Add type"}
-        </button>
+        </Button>
       </div>
     </form>
   );

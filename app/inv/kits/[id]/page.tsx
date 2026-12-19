@@ -8,6 +8,8 @@ import { assembleKit, removeFromKit, dismantleKit } from "../actions";
 import ConfirmAction from "@/components/confirm-action";
 import SearchBox from "@/components/search-box";
 import type { Asset } from "@/lib/types";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 
 type KitAsset = Asset & { models: { name: string | null } | null };
 
@@ -66,15 +68,15 @@ export default async function KitDetailPage({
             <h1 className="page-title">{k.name ?? k.asset_tag}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               {k.asset_tag && (
-                <span className="badge bg-page font-mono text-muted">
+                <Badge variant="secondary" className="badge bg-page font-mono text-muted">
                   {k.asset_tag}
-                </span>
+                </Badge>
               )}
               <StatusBadge status={k.status} />
               {k.models?.name && (
-                <span className="badge bg-page text-muted">
+                <Badge variant="secondary" className="badge bg-page text-muted">
                   {k.models.name}
-                </span>
+                </Badge>
               )}
             </div>
           </div>
@@ -106,9 +108,9 @@ export default async function KitDetailPage({
       <section className="card">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="card-title">Contents</h2>
-          <span className="badge bg-page text-muted">
+          <Badge variant="secondary" className="badge bg-page text-muted">
             {contents.data?.length ?? 0}
-          </span>
+          </Badge>
         </div>
 
         {contents.data?.length === 0 ? (
@@ -132,9 +134,9 @@ export default async function KitDetailPage({
                       {item.models.name}
                     </span>
                   )}
-                  <span className="badge bg-page capitalize text-muted">
+                  <Badge variant="secondary" className="badge bg-page capitalize text-muted">
                     {item.kind}
-                  </span>
+                  </Badge>
                 </div>
                 <form action={removeFromKit}>
                   <input type="hidden" name="child_id" value={item.id} />
@@ -189,15 +191,15 @@ export default async function KitDetailPage({
                         {item.models.name}
                       </span>
                     )}
-                    <span className="ml-auto badge bg-page capitalize text-muted">
+                    <Badge variant="secondary" className="ml-auto badge bg-page capitalize text-muted">
                       {item.kind}
-                    </span>
+                    </Badge>
                   </label>
                 </li>
               ))}
             </ul>
             <div className="form-actions">
-              <button className="btn-primary">Add selected</button>
+              <Button className="btn-primary">Add selected</Button>
             </div>
           </form>
         )}

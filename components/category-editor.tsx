@@ -9,6 +9,7 @@ import {
 import { useModalScrollLock } from "@/components/use-modal-scroll-lock";
 import CategoryFields from "@/components/category-fields";
 import { PencilIcon } from "@/components/icons";
+import { Button } from "@/components/ui/button";
 
 // Category name and code live in a small dialog, the same pattern as models.
 export default function CategoryEditor({
@@ -88,16 +89,16 @@ export default function CategoryEditor({
           )}
 
           <div className="form-actions mt-5">
-            <button
+            <Button variant="secondary"
               type="button"
               onClick={() => dialog.current?.close()}
               className="btn-ghost"
             >
               Cancel
-            </button>
-            <button disabled={pending} className="btn-primary">
+            </Button>
+            <Button disabled={pending} className="btn-primary">
               {pending ? "Saving…" : "Save"}
-            </button>
+            </Button>
           </div>
         </form>
       </dialog>

@@ -1,11 +1,13 @@
 "use client";
 
+import { Input } from "@/components/ui/input";
 import { useActionState } from "react";
 import {
   updateLocation,
   type LocationFormState,
 } from "@/app/inv/locations/actions";
 import { useCloseOnSaved, useEntityModal } from "@/components/entity-modal";
+import { Button } from "@/components/ui/button";
 
 export default function LocationNameForm({
   id,
@@ -26,7 +28,7 @@ export default function LocationNameForm({
       <input type="hidden" name="id" value={id} />
       <label>
         <span className="label">Name</span>
-        <input
+        <Input
           name="name"
           defaultValue={name}
           required
@@ -36,12 +38,12 @@ export default function LocationNameForm({
       </label>
       {state?.error && <p role="alert" className="text-sm text-negative">{state.error}</p>}
       <div className="form-actions">
-        <button type="button" onClick={close} className="btn-ghost">
+        <Button variant="secondary" type="button" onClick={close} className="btn-ghost">
           Cancel
-        </button>
-        <button disabled={pending} className="btn-primary">
+        </Button>
+        <Button disabled={pending} className="btn-primary">
           {pending ? "Saving…" : "Save name"}
-        </button>
+        </Button>
       </div>
     </form>
   );

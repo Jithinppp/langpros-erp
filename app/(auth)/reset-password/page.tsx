@@ -1,9 +1,11 @@
 "use client";
 
+import { Input } from "@/components/ui/input";
 import { useActionState, useEffect, useState } from "react";
 import OrgName from "@/components/org-name";
 import { createClient } from "@/lib/supabase/client";
 import { updatePassword } from "../actions";
+import { Button } from "@/components/ui/button";
 
 // Supabase's recovery link signs the browser in; the browser client picks the
 // session out of the URL and stores the cookie the server action reads.
@@ -48,7 +50,7 @@ export default function ResetPasswordPage() {
             <form action={formAction} className="mt-4 flex flex-col gap-4">
               <label>
                 <span className="label">New password</span>
-                <input
+                <Input
                   name="password"
                   type="password"
                   required
@@ -59,7 +61,7 @@ export default function ResetPasswordPage() {
               </label>
               <label>
                 <span className="label">Confirm password</span>
-                <input
+                <Input
                   name="confirm"
                   type="password"
                   required
@@ -68,13 +70,13 @@ export default function ResetPasswordPage() {
                   className="input"
                 />
               </label>
-              <button
+              <Button
                 type="submit"
                 disabled={pending}
                 className="btn-primary min-h-11 w-full"
               >
                 {pending ? "Saving…" : "Save password"}
-              </button>
+              </Button>
               {state?.error && (
                 <p role="alert" className="text-sm text-negative">
                   {state.error}

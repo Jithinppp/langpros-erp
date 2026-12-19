@@ -1,5 +1,7 @@
 "use client";
 
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { useActionState, useState } from "react";
 import {
   createClient,
@@ -12,6 +14,7 @@ import ContactRows from "@/components/contact-rows";
 import FieldError from "@/components/field-error";
 import { useCloseOnSaved, useEntityModal } from "@/components/entity-modal";
 import type { Client } from "@/lib/types";
+import { Button } from "@/components/ui/button";
 
 // Client form for both the Add modal and the detail modal's edit mode.
 export default function ClientFields({ client }: { client?: Client }) {
@@ -50,12 +53,12 @@ export default function ClientFields({ client }: { client?: Client }) {
       <div className="form-grid">
         <label>
           <span className="label">Name</span>
-          <input {...form.bind("name")} name="name" maxLength={120} placeholder="e.g. Emirates Live" className="input" />
+          <Input {...form.bind("name")} name="name" maxLength={120} placeholder="e.g. Emirates Live" className="input" />
           <FieldError error={form.errors.name} />
         </label>
         <label>
           <span className="label">Email</span>
-          <input
+          <Input
             {...form.bind("email")}
             name="email"
             type="email"
@@ -69,7 +72,7 @@ export default function ClientFields({ client }: { client?: Client }) {
 
       <label>
         <span className="label">Website</span>
-        <input
+        <Input
           {...form.bind("website")}
           name="website"
           maxLength={240}
@@ -83,7 +86,7 @@ export default function ClientFields({ client }: { client?: Client }) {
 
       <label>
         <span className="label">Notes</span>
-        <textarea {...form.bind("notes")} name="notes" rows={2} maxLength={500} placeholder="Billing contact, payment terms…" className="input" />
+        <Textarea {...form.bind("notes")} name="notes" rows={2} maxLength={500} placeholder="Billing contact, payment terms…" className="input" />
         <FieldError error={form.errors.notes} />
       </label>
 
@@ -92,10 +95,10 @@ export default function ClientFields({ client }: { client?: Client }) {
       )}
 
       <div className="form-actions">
-        <button type="button" onClick={close} className="btn-ghost">
+        <Button variant="secondary" type="button" onClick={close} className="btn-ghost">
           Cancel
-        </button>
-        <button
+        </Button>
+        <Button
           disabled={pending || Object.keys(form.errors).length > 0}
           className="btn-primary"
         >
@@ -104,7 +107,7 @@ export default function ClientFields({ client }: { client?: Client }) {
             : client
               ? "Save client"
               : "Add client"}
-        </button>
+        </Button>
       </div>
     </form>
   );

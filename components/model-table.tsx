@@ -1,5 +1,6 @@
 "use client";
 
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { useState } from "react";
 import ConfirmAction from "@/components/confirm-action";
 import ModelEditor from "@/components/model-editor";
@@ -8,6 +9,8 @@ import { useAreaHref } from "@/components/use-area-href";
 import { formatMoney } from "@/lib/locale";
 import { deleteModel, deleteModels } from "@/app/inv/catalog/actions";
 import type { Model } from "@/lib/types";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 
 // Models in the selected category, with tick selection for a bulk delete.
 // The page keeps ?category= in the URL after a delete, so the category and its
@@ -42,13 +45,13 @@ export default function ModelTable({
             {chosen.length} selected
           </span>
           <div className="flex items-center gap-2">
-            <button
+            <Button variant="secondary" size="sm"
               type="button"
               onClick={() => setSelected([])}
               className="btn-small"
             >
               Clear
-            </button>
+            </Button>
             <ConfirmAction
               action={deleteModels}
               toast="removed"
@@ -71,10 +74,10 @@ export default function ModelTable({
       )}
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[820px] text-sm">
-          <thead className="border-b border-line">
-            <tr>
-              <th className="th w-10">
+        <Table className="w-full min-w-[820px] text-sm">
+          <TableHeader className="border-b border-line">
+            <TableRow>
+              <TableHead className="th w-10">
                 <input
                   type="checkbox"
                   checked={allChosen}
@@ -89,25 +92,25 @@ export default function ModelTable({
                     }
                   }}
                 />
-              </th>
-              <th className="th">Model</th>
-              <th className="th">Make</th>
-              <th className="th">Weight</th>
-              <th className="th">Dimensions</th>
-              <th className="th">Hire rate / day</th>
-              <th className="th">Replacement cost</th>
-              <th className="th">
+              </TableHead>
+              <TableHead className="th">Model</TableHead>
+              <TableHead className="th">Make</TableHead>
+              <TableHead className="th">Weight</TableHead>
+              <TableHead className="th">Dimensions</TableHead>
+              <TableHead className="th">Hire rate / day</TableHead>
+              <TableHead className="th">Replacement cost</TableHead>
+              <TableHead className="th">
                 <span className="sr-only">Actions</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody className="row-divide">
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody className="row-divide">
             {models.map((model) => (
-              <tr
+              <TableRow
                 key={model.id}
                 className="transition-colors hover:bg-row-hover"
               >
-                <td className="td w-10">
+                <TableCell className="td w-10">
                   <input
                     type="checkbox"
                     checked={selected.includes(model.id)}
@@ -115,27 +118,27 @@ export default function ModelTable({
                     aria-label={`Select ${model.name}`}
                     className="h-4 w-4 accent-brand"
                   />
-                </td>
-                <td className="td font-medium text-ink">
+                </TableCell>
+                <TableCell className="td font-medium text-ink">
                   {model.name}
                   {model.is_numbered && (
-                    <span className="badge ml-2 bg-info-soft text-info">
+                    <Badge variant="secondary" className="badge ml-2 bg-info-soft text-info">
                       numbered
-                    </span>
+                    </Badge>
                   )}
-                </td>
-                <td className="td">{model.make ?? "—"}</td>
-                <td className="td">
+                </TableCell>
+                <TableCell className="td">{model.make ?? "—"}</TableCell>
+                <TableCell className="td">
                   {model.weight_kg != null ? `${model.weight_kg} kg` : "—"}
-                </td>
-                <td className="td">{model.dimensions ?? "—"}</td>
-                <td className="td">
+                </TableCell>
+                <TableCell className="td">{model.dimensions ?? "—"}</TableCell>
+                <TableCell className="td">
                   {model.day_rate != null
                     ? formatMoney(model.day_rate)
                     : "—"}
-                </td>
-                <td className="td">{formatMoney(model.replacement_cost)}</td>
-                <td className="td text-right whitespace-nowrap">
+                </TableCell>
+                <TableCell className="td">{formatMoney(model.replacement_cost)}</TableCell>
+                <TableCell className="td text-right whitespace-nowrap">
                   <ModelEditor
                     model={model}
                     categoryId={category}
@@ -152,11 +155,11 @@ export default function ModelTable({
                     title={`Delete ${model.name}?`}
                     description="Removes the model from the catalog. Assets still assigned to it block the delete."
                   />
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
     </>
   );

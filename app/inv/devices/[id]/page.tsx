@@ -14,6 +14,10 @@ import DetailGrid from "@/components/detail-grid";
 import { updateDevice, setDeviceStatus } from "../actions";
 import type { AssetStatus } from "@/lib/types";
 import type { ReactNode } from "react";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 
 type Device = {
   id: string;
@@ -113,7 +117,7 @@ export default async function DeviceDetailPage({
             <h1 className="page-title font-mono">{device.code}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               {modelName && (
-                <span className="badge bg-page text-muted">{modelName}</span>
+                <Badge variant="secondary" className="badge bg-page text-muted">{modelName}</Badge>
               )}
               <StatusBadge status={device.status} />
             </div>
@@ -159,7 +163,7 @@ export default async function DeviceDetailPage({
           <div className="form-grid">
             <label>
               <span className="label">Serial number</span>
-              <input
+              <Input
                 name="serial_number"
                 defaultValue={device.serial_number ?? ""}
                 placeholder="e.g. SN-123456"
@@ -185,7 +189,7 @@ export default async function DeviceDetailPage({
           </div>
           <label>
             <span className="label">Notes</span>
-            <textarea
+            <Textarea
               name="notes"
               rows={2}
               maxLength={500}
@@ -195,7 +199,7 @@ export default async function DeviceDetailPage({
             />
           </label>
           <div className="form-actions justify-end">
-            <button className="btn-primary">Save changes</button>
+            <Button className="btn-primary">Save changes</Button>
           </div>
         </form>
       </section>
