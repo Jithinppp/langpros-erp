@@ -1,4 +1,5 @@
 import { getProfile } from "@/lib/auth";
+import { isPmLike } from "@/lib/roles";
 import { logServerError } from "@/lib/errors";
 import { loadProjectExport } from "@/lib/project-export-data";
 import { exportFilename } from "@/lib/project-export";
@@ -14,9 +15,10 @@ export async function GET(
   _request: Request,
   { params }: { params: Promise<{ id: string; format: string }> },
 ) {
-  // Route handlers sit outside the PM layout's gate.
+  // Route handlers sit outside the area layouts' gates. Project pages serve
+  // PM and PM-INV (the /pm and /pm-inv shells).
   const profile = await getProfile();
-  if (profile?.role !== "PM") {
+  if (!isPmLike(profile?.role)) {
     return new Response("Not allowed.", { status: 403 });
   }
 
