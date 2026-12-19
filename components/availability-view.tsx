@@ -88,17 +88,20 @@ export default async function AvailabilityView({
                         <span className="badge ml-2 bg-page text-muted">
                           {row.kind === "units"
                             ? "numbered units"
-                            : "bulk stock"}
+                            : row.kind === "serialized"
+                              ? "serialized units"
+                              : "bulk stock"}
                         </span>
                       </p>
                       {row.make && (
                         <p className="mt-0.5 text-xs text-muted">{row.make}</p>
                       )}
-                      {row.kind === "units" && row.outNow > 0 && (
-                        <p className="mt-1 text-xs text-warning">
-                          {row.outNow} out on shows right now
-                        </p>
-                      )}
+                      {(row.kind === "units" || row.kind === "serialized") &&
+                        row.outNow > 0 && (
+                          <p className="mt-1 text-xs text-warning">
+                            {row.outNow} out on shows right now
+                          </p>
+                        )}
                     </td>
                     <td className="td">
                       {row.claims.length === 0 ? (
