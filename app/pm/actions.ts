@@ -3,15 +3,17 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { getProfile } from "@/lib/auth";
 import { formatJobNumber } from "@/lib/jobs";
 import { isProjectColor, rotateColor } from "@/lib/colors";
-import { holdWindow, windowsOverlap, validateProjectDates } from "@/lib/schedule";
+import { holdWindow, validateProjectDates } from "@/lib/schedule";
 import {
   claimBreakdown,
   claimedQuantity,
   mergeClaims,
   projectFree,
+  type AvailabilityClaim,
 } from "@/lib/availability";
 import { loadClaimsForWindow } from "@/lib/queries/project-availability";
 import { kitFamily } from "@/lib/kits";
@@ -30,7 +32,7 @@ import {
   projectTypeFormSchema,
   venueFormSchema,
 } from "@/lib/forms";
-import type { ProjectStatus } from "@/lib/types";
+import type { Asset, ProjectItem, ProjectStatus } from "@/lib/types";
 
 // Inline form state: the error renders next to the field it names.
 export type FormState =
@@ -284,29 +286,40 @@ export async function updateProject(
     return { field: schemaError.field, error: schemaError.error };
   }
 
-  // Moving the load window can put an exclusive item on two jobs. Only the
-  // serialized/kit lines need it: bulk and count overfills show on the gear
-  // list. Datetimes come back with seconds, so compare to the minute.
+  // Moving the dates re-checks every own gear line on the new window, so a
+  // move cannot put an exclusive item on two jobs or overfill bulk stock or
+  // numbered units. Datetimes come back with seconds, so compare to the minute.
   const { data: currentWindow } = await supabase
     .from("projects")
-    .select("load_in_date, load_out_date")
+    .select("load_in_date, load_out_date, event_start_date, event_end_date")
     .eq("id", id)
     .single();
   const toMinute = (value: string | null | undefined) =>
     value ? value.slice(0, 16) : null;
-  const nextIn =
-    loadIn !== undefined ? loadIn : toMinute(currentWindow?.load_in_date);
-  const nextOut =
-    loadOut !== undefined ? loadOut : toMinute(currentWindow?.load_out_date);
+  const next = {
+    load_in_date:
+      loadIn !== undefined ? loadIn : toMinute(currentWindow?.load_in_date),
+    load_out_date:
+      loadOut !== undefined ? loadOut : toMinute(currentWindow?.load_out_date),
+    event_start_date:
+      eventStart !== undefined
+        ? eventStart
+        : (currentWindow?.event_start_date ?? null),
+    event_end_date:
+      eventEnd !== undefined
+        ? eventEnd
+        : (currentWindow?.event_end_date ?? null),
+  };
+  // Effective windows, load dates with the event-date fallback: a project
+  // with no load dates moves its hold when the event dates change.
+  const oldWindow = currentWindow ? holdWindow(currentWindow) : null;
+  const newWindow = holdWindow(next);
   const windowChanged =
-    currentWindow &&
-    (toMinute(nextIn) !== toMinute(currentWindow.load_in_date) ||
-      toMinute(nextOut) !== toMinute(currentWindow.load_out_date));
-  if (windowChanged && (nextIn || nextOut)) {
-    const clash = await serializedClashOnWindow(supabase, id, {
-      load_in_date: nextIn,
-      load_out_date: nextOut,
-    });
+    oldWindow &&
+    (toMinute(oldWindow.start) !== toMinute(newWindow.start) ||
+      toMinute(oldWindow.end) !== toMinute(newWindow.end));
+  if (windowChanged) {
+    const clash = await windowClashOnMove(supabase, { id, ...next });
     if (clash) return { field: "load_in_date", error: clash };
   }
 
@@ -566,16 +579,137 @@ export async function removeTech(formData: FormData): Promise<FormState> {
   return { receipt: member?.full_name ?? "Technician" };
 }
 
-type ClashingProject = {
-  id: string;
-  job_id: string;
-  status: ProjectStatus;
-  load_in_date: string | null;
-  load_out_date: string | null;
-};
-
 const active = (project: { status: ProjectStatus }) =>
   project.status !== "completed" && project.status !== "cancelled";
+
+// Moving a project's dates re-checks every own gear line on the new window.
+// A serialized item or kit that would sit on two jobs, or a bulk/numbered line
+// that no longer fits beside the jobs now overlapping it, refuses the move and
+// names the holder. Sub-rented lines never touch owned stock.
+async function windowClashOnMove(
+  supabase: Awaited<ReturnType<typeof createServerClient>>,
+  project: {
+    id: string;
+    load_in_date: string | null;
+    load_out_date: string | null;
+    event_start_date: string | null;
+    event_end_date: string | null;
+  },
+): Promise<string | null> {
+  const { data: own, error } = await fetchAllRows<ProjectItem>((from, to) =>
+    supabase
+      .from("project_items")
+      .select("asset_id, model_id, quantity")
+      .eq("project_id", project.id)
+      .eq("subrent", false)
+      .order("id")
+      .range(from, to),
+  );
+  if (error) throw error;
+  const assetIds = own.flatMap((line) => (line.asset_id ? [line.asset_id] : []));
+  const modelIds = own.flatMap((line) => (line.model_id ? [line.model_id] : []));
+  if (assetIds.length === 0 && modelIds.length === 0) return null;
+
+  const assets = new Map<string, Pick<Asset, "id" | "kind" | "quantity" | "status">>();
+  // Keep each query URL short; a big show can hold hundreds of asset lines.
+  for (let i = 0; i < assetIds.length; i += 100) {
+    const { data, error } = await supabase
+      .from("assets")
+      .select("id, kind, quantity, status")
+      .in("id", assetIds.slice(i, i + 100));
+    if (error) throw error;
+    for (const asset of data ?? []) assets.set(asset.id, asset);
+  }
+
+  // A kit and everything in it belong to one job at a time, however deep the
+  // tree goes: each exclusive line is checked against its whole family.
+  const families = new Map<string, Set<string>>();
+  const exclusive = [...assets.values()].filter((asset) => asset.kind !== "bulk");
+  if (exclusive.length > 0) {
+    const { data: allAssets, error } = await fetchAllRows<
+      Pick<Asset, "id" | "parent_kit_id">
+    >((from, to) =>
+      supabase
+        .from("assets")
+        .select("id, parent_kit_id")
+        .order("id")
+        .range(from, to),
+    );
+    if (error) throw error;
+    for (const asset of exclusive) {
+      families.set(asset.id, kitFamily(asset.id, allAssets));
+    }
+  }
+
+  // Units in repair, missing or retired never count; checked-out ones may
+  // return in time for a later window.
+  const unitCounts = new Map(
+    await Promise.all(
+      [...new Set(modelIds)].map(async (modelId) => {
+        const { count } = await supabase
+          .from("numbered_units")
+          .select("id", { head: true, count: "exact" })
+          .eq("model_id", modelId)
+          .in("status", ["available", "checked_out"])
+          .is("deleted_at", null);
+        return [modelId, count ?? 0] as const;
+      }),
+    ),
+  );
+
+  const claims = await loadClaimsForWindow(
+    holdWindow(project),
+    {
+      assetIds: [
+        ...new Set([
+          ...assetIds,
+          ...[...families.values()].flatMap((family) => [...family]),
+        ]),
+      ],
+      modelIds,
+    },
+    project.id,
+  );
+
+  // Reads "in stock" for bulk stock and "free" for numbered units.
+  const shortage = (free: number, list: AvailabilityClaim[], unit: string) => {
+    const breakdown = claimBreakdown(list);
+    return `Only ${free} ${unit} on these dates${breakdown ? ` — ${breakdown}` : ""} — reduce this line or sub-rent the rest.`;
+  };
+
+  for (const line of own) {
+    const family = line.asset_id ? families.get(line.asset_id) : undefined;
+    if (family) {
+      const claim = [...family].flatMap(
+        (member) => claims.byAsset.get(member) ?? [],
+      )[0];
+      if (claim) {
+        return `Already on ${claim.jobId} (${formatDate(claim.loadIn) ?? "?"} → ${formatDate(claim.loadOut) ?? "?"}).`;
+      }
+    } else if (line.asset_id) {
+      const asset = assets.get(line.asset_id);
+      if (!asset) continue;
+      const list = claims.byAsset.get(asset.id) ?? [];
+      const free = projectFree(
+        asset.status === "available" ? asset.quantity : 0,
+        claimedQuantity(list),
+      );
+      if (line.quantity > free) {
+        return shortage(free, list, "in stock");
+      }
+    } else if (line.model_id) {
+      const list = claims.byModel.get(line.model_id) ?? [];
+      const free = projectFree(
+        unitCounts.get(line.model_id) ?? 0,
+        claimedQuantity(list),
+      );
+      if (line.quantity > free) {
+        return shortage(free, list, "free");
+      }
+    }
+  }
+  return null;
+}
 
 // Anything currently checked out on this project: a scanned asset/unit, or a
 // confirmed count for a model. The plan must not change under gear that is
@@ -600,75 +734,6 @@ async function hasOpenCheckout(
       : row.model_id === line.model_id ||
         row.numbered_units?.model_id === line.model_id,
   );
-}
-
-// A serialized item or kit can only be in one place. Moving a project's load
-// window can put one on two jobs at once, and an exclusive item has no "short"
-// badge to warn about it, so re-check those lines when dates change. Bulk and
-// model overfills already show on the gear list.
-async function serializedClashOnWindow(
-  supabase: Awaited<ReturnType<typeof createServerClient>>,
-  projectId: string,
-  window: { load_in_date: string | null; load_out_date: string | null },
-): Promise<string | null> {
-  const { data: own } = await supabase
-    .from("project_items")
-    .select("asset_id")
-    .eq("project_id", projectId)
-    .eq("subrent", false)
-    .not("asset_id", "is", null);
-  const ids = (own ?? [])
-    .map((row) => row.asset_id)
-    .filter(Boolean) as string[];
-  if (ids.length === 0) return null;
-
-  const [{ data: chosen }, { data: allAssets }] = await Promise.all([
-    supabase.from("assets").select("id, kind").in("id", ids),
-    supabase.from("assets").select("id, parent_kit_id"),
-  ]);
-  const families = new Map(
-    (chosen ?? [])
-      .filter((asset) => asset.kind !== "bulk")
-      .map((asset) => [
-        asset.id,
-        kitFamily(asset.id, allAssets ?? []),
-      ]),
-  );
-  if (families.size === 0) return null;
-
-  // Keep each query URL short; a big show can hold hundreds of exclusive ids.
-  const familyIds = [...new Set([...families.values()].flatMap((set) => [...set]))];
-  const clashes: {
-    asset_id: string;
-    projects: ClashingProject | null;
-  }[] = [];
-  for (let i = 0; i < familyIds.length; i += 100) {
-    const { data } = await supabase
-      .from("project_items")
-      .select("asset_id, projects(job_id, status, load_in_date, load_out_date)")
-      .in("asset_id", familyIds.slice(i, i + 100))
-      .neq("project_id", projectId);
-    clashes.push(...((data ?? []) as unknown as typeof clashes));
-  }
-
-  for (const family of families.values()) {
-    const hit = clashes.find(
-      (row) =>
-        row.projects &&
-        family.has(row.asset_id) &&
-        active(row.projects) &&
-        windowsOverlap(
-          window.load_in_date,
-          window.load_out_date,
-          row.projects.load_in_date,
-          row.projects.load_out_date,
-        ),
-    );
-    if (hit?.projects) {
-      return `Already on ${hit.projects.job_id} (${formatDate(hit.projects.load_in_date) ?? "?"} → ${formatDate(hit.projects.load_out_date) ?? "?"}).`;
-    }
-  }
-  return null;
 }
 
 // One asset's kit family (itself, ancestors, descendants) with a few narrow
