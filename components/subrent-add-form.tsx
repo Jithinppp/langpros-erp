@@ -75,7 +75,7 @@ export default function SubrentAddForm({
             return (
               <label
                 key={item.id}
-                className={`flex items-start gap-3 rounded-lg border border-line bg-page px-3 py-2 transition-colors has-[:checked]:border-brand has-[:checked]:bg-brand-soft ${
+                className={`flex items-center gap-3 rounded-lg border border-line bg-page px-3 py-2 transition-colors has-[:checked]:border-brand has-[:checked]:bg-brand-soft ${
                   exhausted
                     ? "cursor-not-allowed opacity-60"
                     : "cursor-pointer hover:bg-row-hover"
@@ -88,7 +88,7 @@ export default function SubrentAddForm({
                   required
                   disabled={exhausted}
                   onChange={() => setSelectedId(item.id)}
-                  className="mt-1 accent-brand"
+                  className="shrink-0 accent-brand"
                 />
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-medium text-ink">
