@@ -19,13 +19,41 @@ function uniqueLocations(rows: AssetListRow[]): string | null {
   return `${names.size} locations`;
 }
 
+const STATUS_ORDER: AssetListRow["status"][] = [
+  "available",
+  "checked_out",
+  "in_repair",
+  "retired",
+  "missing",
+];
+
 function statusCounts(rows: AssetListRow[]) {
   const counts = new Map<AssetListRow["status"], number>();
   for (const row of rows) {
-    if (row.status === "missing") continue;
     counts.set(row.status, (counts.get(row.status) ?? 0) + 1);
   }
-  return [...counts.entries()];
+  return STATUS_ORDER.flatMap((status) => {
+    const count = counts.get(status);
+    return count ? ([[status, count]] as const) : [];
+  });
+}
+
+function StatusSummary({ rows }: { rows: AssetListRow[] }) {
+  const counts = statusCounts(rows);
+  if (counts.length === 0) return <span className="text-muted">—</span>;
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      {counts.map(([status, count], index) => (
+        <Fragment key={status}>
+          {index > 0 && <span className="text-muted">,</span>}
+          <StatusBadge
+            status={status}
+            label={`${count} ${status.replace("_", " ")}`}
+          />
+        </Fragment>
+      ))}
+    </div>
+  );
 }
 
 function AssetCells({
@@ -68,10 +96,7 @@ function AssetCells({
       <TableCell className="td">{row.serialOrQty}</TableCell>
       <TableCell className="td">{row.location ?? "—"}</TableCell>
       <TableCell className="td">
-        <StatusBadge
-          status={row.status}
-          label={row.status === "missing" ? "1 missing" : undefined}
-        />
+        <StatusSummary rows={[row]} />
       </TableCell>
     </>
   );
@@ -128,29 +153,7 @@ export default function AssetTableRows({ items }: { items: AssetListItem[] }) {
               <TableCell className="td">{group.rows.length}</TableCell>
               <TableCell className="td">{uniqueLocations(group.rows) ?? "—"}</TableCell>
               <TableCell className="td">
-                {(() => {
-                  const missing = group.rows.filter(
-                    (row) => row.status === "missing",
-                  ).length;
-                  if (missing > 0) {
-                    return (
-                      <StatusBadge
-                        status="missing"
-                        label={`${missing} missing`}
-                      />
-                    );
-                  }
-                  const counts = statusCounts(group.rows);
-                  return counts.length > 0 ? (
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {counts.map(([status]) => (
-                        <StatusBadge key={status} status={status} />
-                      ))}
-                    </div>
-                  ) : (
-                    <span className="text-muted">—</span>
-                  );
-                })()}
+                <StatusSummary rows={group.rows} />
               </TableCell>
             </TableRow>
             {expanded &&
