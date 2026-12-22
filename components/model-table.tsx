@@ -106,20 +106,26 @@ export default function ModelTable({
           </TableHeader>
           <TableBody className="row-divide">
             {models.map((model) => (
-              <TableRow
-                key={model.id}
-                className="transition-colors hover:bg-row-hover"
-              >
+              <TableRow key={model.id} className="relative">
                 <TableCell className="td w-10">
                   <input
                     type="checkbox"
                     checked={selected.includes(model.id)}
                     onChange={() => toggle(model.id)}
                     aria-label={`Select ${model.name}`}
-                    className="h-4 w-4 accent-brand"
+                    className="relative z-10 h-4 w-4 accent-brand"
                   />
                 </TableCell>
                 <TableCell className="td font-medium text-ink">
+                  <ModelEditor
+                    model={model}
+                    categoryId={category}
+                    categories={categories}
+                    trigger={
+                      <span className="sr-only">Edit {model.name}</span>
+                    }
+                    triggerClassName="row-link"
+                  />
                   {model.name}
                   {model.is_numbered && (
                     <Badge variant="secondary" className="badge ml-2 bg-info-soft text-info">
@@ -139,18 +145,13 @@ export default function ModelTable({
                 </TableCell>
                 <TableCell className="td">{formatMoney(model.replacement_cost)}</TableCell>
                 <TableCell className="td text-right whitespace-nowrap">
-                  <ModelEditor
-                    model={model}
-                    categoryId={category}
-                    categories={categories}
-                  />
                   <ConfirmAction
                     action={deleteModel}
                     toast="removed"
                     refreshHref={refreshHref}
                     hidden={{ id: model.id }}
                     trigger={<TrashIcon />}
-                    triggerClassName="ml-1 icon-action icon-action-danger"
+                    triggerClassName="icon-action icon-action-danger"
                     triggerLabel={`Delete ${model.name}`}
                     title={`Delete ${model.name}?`}
                     description="Removes the model from the catalog. Assets still assigned to it block the delete."

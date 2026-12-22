@@ -8,7 +8,7 @@ import SupplierFields from "@/components/supplier-fields";
 import { archiveSupplier, archiveSuppliers } from "@/app/inv/suppliers/actions";
 import { useAreaHref } from "@/components/use-area-href";
 import type { Supplier } from "@/lib/types";
-import { EyeIcon, TrashIcon } from "@/components/icons";
+import { TrashIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 
 // Supplier rows with tick selection for a bulk delete, like the models table.
@@ -187,7 +187,7 @@ export default function SupplierList({
               return (
                 <TableRow
                   key={supplier.id}
-                  className="transition-colors hover:bg-row-hover"
+                  className="relative"
                 >
                   {canManage && (
                     <TableCell className="td w-14">
@@ -196,11 +196,25 @@ export default function SupplierList({
                         checked={chosen.includes(supplier.id)}
                         onChange={() => toggle(supplier.id)}
                         aria-label={`Select ${supplier.name}`}
-                        className="h-4 w-4 accent-brand"
+                        className="relative z-10 h-4 w-4 accent-brand"
                       />
                     </TableCell>
                   )}
                   <TableCell className="td font-medium text-ink">
+                    <DetailEditModal
+                      wrapperClassName="contents"
+                      buttonClassName="row-link"
+                      title={supplier.name}
+                      trigger={
+                        <span className="sr-only">Open {supplier.name}</span>
+                      }
+                      detail={detail}
+                      edit={
+                        canManage ? (
+                          <SupplierFields supplier={supplier} />
+                        ) : undefined
+                      }
+                    />
                     <span className="block truncate">{supplier.name}</span>
                     {supplier.notes && (
                       <span className="mt-0.5 block truncate text-xs font-normal italic text-muted">
@@ -221,29 +235,12 @@ export default function SupplierList({
                   <TableCell className="td truncate">{supplier.email ?? "—"}</TableCell>
                   <TableCell className="td truncate">{supplier.website ? "site" : "—"}</TableCell>
                   <TableCell className="td text-right whitespace-nowrap">
-                    <DetailEditModal
-                      wrapperClassName="contents"
-                      buttonClassName="icon-action"
-                      title={supplier.name}
-                      trigger={
-                        <>
-                          <EyeIcon />
-                          <span className="sr-only">View {supplier.name}</span>
-                        </>
-                      }
-                      detail={detail}
-                      edit={
-                        canManage ? (
-                          <SupplierFields supplier={supplier} />
-                        ) : undefined
-                      }
-                    />
                     {canManage && (
                       <ConfirmAction
                         action={archiveSupplier}
                         hidden={{ id: supplier.id, return_to: basePath }}
                         trigger={<TrashIcon />}
-                        triggerClassName="ml-1 icon-action icon-action-danger"
+                        triggerClassName="icon-action icon-action-danger"
                         triggerLabel={`Archive ${supplier.name}`}
                         title={`Archive ${supplier.name}?`}
                         description="Moves the supplier to Archived and hides it from pickers. Existing purchases and sub-rents keep the name; permanent delete is on the Archived page."

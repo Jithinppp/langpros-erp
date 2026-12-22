@@ -12,7 +12,7 @@ import {
 } from "@/app/inv/subrent/actions";
 import { formatMoney } from "@/lib/locale";
 import DetailGrid from "@/components/detail-grid";
-import { EyeIcon, TrashIcon } from "@/components/icons";
+import { TrashIcon } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
@@ -128,9 +128,11 @@ export default function SubrentList({
               <TableHead className="th w-[12%]">Rate</TableHead>
               <TableHead className="th w-[18%]">Supplier</TableHead>
               <TableHead className="th w-[11%]">Status</TableHead>
-              <TableHead className="th w-24">
-                <span className="sr-only">Actions</span>
-              </TableHead>
+              {canDelete && (
+                <TableHead className="th w-24">
+                  <span className="sr-only">Actions</span>
+                </TableHead>
+              )}
             </TableRow>
           </TableHeader>
           <TableBody className="row-divide">
@@ -143,7 +145,7 @@ export default function SubrentList({
               return (
                 <TableRow
                   key={item.id}
-                  className="transition-colors hover:bg-row-hover"
+                  className="relative"
                 >
                   {canDelete && (
                     <TableCell className="td w-12">
@@ -152,40 +154,16 @@ export default function SubrentList({
                         checked={chosen.includes(item.id)}
                         onChange={() => toggle(item.id)}
                         aria-label={`Select ${modelName}`}
-                        className="h-4 w-4 accent-brand"
+                        className="relative z-10 h-4 w-4 accent-brand"
                       />
                     </TableCell>
                   )}
                   <TableCell className="td font-medium text-ink">
-                    <span className="block truncate">{modelName}</span>
-                    {item.models?.make && item.models.name && (
-                      <span className="mt-0.5 block truncate text-xs font-normal text-muted">
-                        {item.models.make}
-                      </span>
-                    )}
-                  </TableCell>
-                  <TableCell className="td truncate">{category}</TableCell>
-                  <TableCell className="td">{item.quantity}</TableCell>
-                  <TableCell className="td truncate">
-                    {formatMoney(item.rental_rate)}
-                  </TableCell>
-                  <TableCell className="td truncate">{supplierName}</TableCell>
-                  <TableCell className="td">
-                    <Badge variant="secondary" className={`badge ${statusStyle}`}>
-                      {item.status}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="td text-right whitespace-nowrap">
                     <DetailEditModal
                       wrapperClassName="contents"
-                      buttonClassName="icon-action"
+                      buttonClassName="row-link"
                       title={modelName}
-                      trigger={
-                        <>
-                          <EyeIcon />
-                          <span className="sr-only">View {modelName}</span>
-                        </>
-                      }
+                      trigger={<span className="sr-only">Open {modelName}</span>}
                       detail={
                         <DetailGrid
                           columns={2}
@@ -224,18 +202,37 @@ export default function SubrentList({
                         />
                       }
                     />
-                    {canDelete && (
+                    <span className="block truncate">{modelName}</span>
+                    {item.models?.make && item.models.name && (
+                      <span className="mt-0.5 block truncate text-xs font-normal text-muted">
+                        {item.models.make}
+                      </span>
+                    )}
+                  </TableCell>
+                  <TableCell className="td truncate">{category}</TableCell>
+                  <TableCell className="td">{item.quantity}</TableCell>
+                  <TableCell className="td truncate">
+                    {formatMoney(item.rental_rate)}
+                  </TableCell>
+                  <TableCell className="td truncate">{supplierName}</TableCell>
+                  <TableCell className="td">
+                    <Badge variant="secondary" className={`badge ${statusStyle}`}>
+                      {item.status}
+                    </Badge>
+                  </TableCell>
+                  {canDelete && (
+                    <TableCell className="td text-right whitespace-nowrap">
                       <ConfirmAction
                         action={archiveSubrentItem}
                         hidden={{ id: item.id }}
                         trigger={<TrashIcon />}
-                        triggerClassName="ml-1 icon-action icon-action-danger"
+                        triggerClassName="icon-action icon-action-danger"
                         triggerLabel={`Archive ${modelName}`}
                         title={`Archive ${modelName}?`}
                         description="Moves this sub-rented item to Archived and hides it from project pickers. Project lines already created from it stay in history; permanent delete is on the Archived page."
                       />
-                    )}
-                  </TableCell>
+                    </TableCell>
+                  )}
                 </TableRow>
               );
             })}

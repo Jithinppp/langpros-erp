@@ -102,17 +102,19 @@ export default async function CasesPage() {
                   locations.find((l) => l.id === unitCase.location_id)?.name ??
                   null;
                 return (
-                  <TableRow key={unitCase.id}>
+                  <TableRow key={unitCase.id} className="relative">
                     <TableCell className="td">
                       <Link
                         href={areaLink(`/inv/cases/${unitCase.id}`)}
-                        className="inline-flex items-center gap-2 font-medium text-ink"
-                      >
+                        aria-label={`Open ${unitCase.name}`}
+                        className="row-link"
+                      />
+                      <span className="inline-flex items-center gap-2 font-medium text-ink">
                         <Badge variant="secondary" className="badge bg-page font-mono text-muted">
                           {unitCase.code}
                         </Badge>
                         {unitCase.name}
-                      </Link>
+                      </span>
                       {unitCase.notes && (
                         <span className="mt-0.5 block text-xs text-muted">
                           {unitCase.notes}

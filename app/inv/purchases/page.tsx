@@ -5,7 +5,6 @@ import { areaBase } from "@/lib/area.server";
 import { purchasesHref } from "@/lib/area";
 import { formatDate } from "@/lib/when";
 import { formatMoney } from "@/lib/locale";
-import { EyeIcon } from "@/components/icons";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 
 type PurchaseRow = {
@@ -72,21 +71,20 @@ export default async function PurchasesPage({
                 <TableHead className="th">Supplier / vendor</TableHead>
                 <TableHead className="th">Purchase date</TableHead>
                 <TableHead className="th">Total cost</TableHead>
-                <TableHead className="th">
-                  <span className="sr-only">Actions</span>
-                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody className="row-divide">
               {rows.map((purchase) => (
-                <TableRow key={purchase.id}>
+                <TableRow key={purchase.id} className="relative">
                   <TableCell className="td font-medium">
                     <Link
                       href={purchasesHref(area, purchase.id)}
-                      className="link-quiet"
-                    >
+                      aria-label={`Open ${purchase.invoice_no ?? "purchase"}`}
+                      className="row-link"
+                    />
+                    <span className="link-quiet">
                       {purchase.invoice_no ?? "Purchase"}
-                    </Link>
+                    </span>
                   </TableCell>
                   <TableCell className="td">{purchase.suppliers?.name ?? "—"}</TableCell>
                   <TableCell className="td whitespace-nowrap text-muted">
@@ -96,15 +94,6 @@ export default async function PurchasesPage({
                     {purchase.total_cost != null
                       ? formatMoney(purchase.total_cost)
                       : "—"}
-                  </TableCell>
-                  <TableCell className="td text-right">
-                    <Link
-                      href={purchasesHref(area, purchase.id)}
-                      aria-label={`Open ${purchase.invoice_no ?? "purchase"}`}
-                      className="icon-action"
-                    >
-                      <EyeIcon />
-                    </Link>
                   </TableCell>
                 </TableRow>
               ))}

@@ -1,7 +1,6 @@
 import { createServerClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import DetailEditModal from "@/components/entity-modal";
-import { EyeIcon } from "@/components/icons";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 
 type CaseRow = { id: string; code: string; name: string };
@@ -62,43 +61,21 @@ export default async function TechCasesPage() {
                 <TableHead className="th">Case</TableHead>
                 <TableHead className="th">Units</TableHead>
                 <TableHead className="th">Count</TableHead>
-                <TableHead className="th">
-                  <span className="sr-only">Actions</span>
-                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody className="row-divide">
               {cases.map((unitCase) => {
                 const codes = byCase.get(unitCase.id) ?? [];
                 return (
-                  <TableRow key={unitCase.id}>
+                  <TableRow key={unitCase.id} className="relative">
                     <TableCell className="td">
-                      <p className="font-mono text-[13px] font-medium text-ink">
-                        {unitCase.code}
-                      </p>
-                      <p className="mt-0.5 truncate text-xs text-muted">
-                        {unitCase.name}
-                      </p>
-                    </TableCell>
-                    <TableCell className="td text-muted">
-                      {codes.length === 0
-                        ? "—"
-                        : codes.slice(0, 4).join(", ") +
-                          (codes.length > 4 ? ` +${codes.length - 4}` : "")}
-                    </TableCell>
-                    <TableCell className="td">
-                      {codes.length}
-                    </TableCell>
-                    <TableCell className="td text-right">
                       <DetailEditModal
+                        wrapperClassName="contents"
+                        buttonClassName="row-link"
                         title={unitCase.code}
                         trigger={
-                          <>
-                            <EyeIcon />
-                            <span className="sr-only">View {unitCase.name}</span>
-                          </>
+                          <span className="sr-only">Open {unitCase.name}</span>
                         }
-                        triggerClassName="icon-action"
                         detail={
                           <div className="space-y-4">
                             <div>
@@ -123,6 +100,21 @@ export default async function TechCasesPage() {
                           </div>
                         }
                       />
+                      <p className="font-mono text-[13px] font-medium text-ink">
+                        {unitCase.code}
+                      </p>
+                      <p className="mt-0.5 truncate text-xs text-muted">
+                        {unitCase.name}
+                      </p>
+                    </TableCell>
+                    <TableCell className="td text-muted">
+                      {codes.length === 0
+                        ? "—"
+                        : codes.slice(0, 4).join(", ") +
+                          (codes.length > 4 ? ` +${codes.length - 4}` : "")}
+                    </TableCell>
+                    <TableCell className="td">
+                      {codes.length}
                     </TableCell>
                   </TableRow>
                 );

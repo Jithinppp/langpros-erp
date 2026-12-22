@@ -259,14 +259,16 @@ export default async function CaseDetailPage({
             </TableHeader>
             <TableBody className="row-divide">
               {members.map((unit) => (
-                <TableRow key={unit.id}>
+                <TableRow key={unit.id} className="relative">
                   <TableCell className="td">
                     <Link
                       href={areaLink(`/inv/devices/${unit.id}`)}
-                      className="font-mono text-[13px] font-medium text-brand hover:underline"
-                    >
+                      aria-label={`Open ${unit.code}`}
+                      className="row-link"
+                    />
+                    <span className="font-mono text-[13px] font-medium text-brand">
                       {unit.code}
-                    </Link>
+                    </span>
                   </TableCell>
                   <TableCell className="td font-medium text-ink">
                     {[unit.models?.make, unit.models?.name]
@@ -277,7 +279,7 @@ export default async function CaseDetailPage({
                     <StatusBadge status={unit.status} />
                   </TableCell>
                   <TableCell className="td text-right">
-                    <form action={setUnitCase}>
+                    <form action={setUnitCase} className="relative z-10">
                       <input type="hidden" name="case_id" value="" />
                       <input type="hidden" name="unit_code" value={unit.code} />
                       <Button

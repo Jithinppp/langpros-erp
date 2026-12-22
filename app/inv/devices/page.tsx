@@ -7,7 +7,7 @@ import StatusBadge from "@/components/status-badge";
 import ConfirmAction from "@/components/confirm-action";
 import { deleteDevices } from "./actions";
 import type { AssetStatus } from "@/lib/types";
-import { TrashIcon, PlusIcon, EyeIcon } from "@/components/icons";
+import { TrashIcon, PlusIcon } from "@/components/icons";
 import Pagination from "@/components/pagination";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
@@ -288,14 +288,16 @@ export default async function DevicesPage({
                 </TableHeader>
                 <TableBody className="row-divide">
                   {rows.map((row) => (
-                    <TableRow key={row.id}>
+                    <TableRow key={row.id} className="relative">
                       <TableCell className="td">
                         <Link
                           href={areaLink(`/inv/devices/${row.id}`)}
-                          className="font-mono text-[13px] font-medium text-brand hover:underline"
-                        >
+                          aria-label={`Open ${row.code}`}
+                          className="row-link"
+                        />
+                        <span className="font-mono text-[13px] font-medium text-brand">
                           {row.code}
-                        </Link>
+                        </span>
                       </TableCell>
                       <TableCell className="td font-medium text-ink">
                         {[row.models?.make, row.models?.name]
@@ -342,15 +344,17 @@ export default async function DevicesPage({
                 <TableHead className="th">Model</TableHead>
                 <TableHead className="th">Category</TableHead>
                 <TableHead className="th text-right">Units</TableHead>
-                <TableHead className="th">
-                  <span className="sr-only">Actions</span>
-                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody className="row-divide">
               {stocked.map(({ option, count }) => (
-                <TableRow key={option.id}>
+                <TableRow key={option.id} className="relative">
                   <TableCell className="td font-medium text-ink">
+                    <Link
+                      href={areaLink(`/inv/devices?model=${option.id}`)}
+                      aria-label={`Open units for ${modelLabel(option)}`}
+                      className="row-link"
+                    />
                     {modelLabel(option)}
                   </TableCell>
                   <TableCell className="td text-muted">
@@ -361,15 +365,6 @@ export default async function DevicesPage({
                   </TableCell>
                   <TableCell className="td text-right">
                     {count.toLocaleString()}
-                  </TableCell>
-                  <TableCell className="td text-right">
-                    <Link
-                      href={areaLink(`/inv/devices?model=${option.id}`)}
-                      aria-label={`Open units for ${modelLabel(option)}`}
-                      className="icon-action"
-                    >
-                      <EyeIcon />
-                    </Link>
                   </TableCell>
                 </TableRow>
               ))}

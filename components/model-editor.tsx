@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { updateModel, type ModelFormState } from "@/app/inv/catalog/actions";
 import ModelFields from "@/components/model-fields";
@@ -18,10 +18,14 @@ export default function ModelEditor({
   model,
   categoryId,
   categories,
+  trigger,
+  triggerClassName,
 }: {
   model: Model;
   categoryId: string;
   categories: { id: string; path: string }[];
+  trigger?: ReactNode;
+  triggerClassName?: string;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -40,26 +44,36 @@ export default function ModelEditor({
 
   return (
     <>
-      <button
-        type="button"
-        title="Edit model"
-        aria-label="Edit model"
-        onClick={() => setOpen(true)}
-        className="icon-action"
-      >
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.7"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-          className="h-4 w-4"
+      {trigger ? (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className={triggerClassName}
         >
-          <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z" />
-        </svg>
-      </button>
+          {trigger}
+        </button>
+      ) : (
+        <button
+          type="button"
+          title="Edit model"
+          aria-label="Edit model"
+          onClick={() => setOpen(true)}
+          className="icon-action"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+            className="h-4 w-4"
+          >
+            <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z" />
+          </svg>
+        </button>
+      )}
 
       <Dialog open={open} onOpenChange={setOpen}>
         {open && (

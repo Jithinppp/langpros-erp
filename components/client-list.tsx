@@ -8,7 +8,7 @@ import ClientFields from "@/components/client-fields";
 import { removeClient, removeClients } from "@/app/pm/actions";
 import { useAreaHref } from "@/components/use-area-href";
 import type { Client } from "@/lib/types";
-import { EyeIcon, TrashIcon } from "@/components/icons";
+import { TrashIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 
 // Client rows with tick selection for a bulk delete, like the models table.
@@ -168,7 +168,7 @@ export default function ClientList({ clients }: { clients: Client[] }) {
               return (
                 <TableRow
                   key={client.id}
-                  className="transition-colors hover:bg-row-hover"
+                  className="relative"
                 >
                   <TableCell className="td w-14">
                     <input
@@ -176,10 +176,18 @@ export default function ClientList({ clients }: { clients: Client[] }) {
                       checked={chosen.includes(client.id)}
                       onChange={() => toggle(client.id)}
                       aria-label={`Select ${client.name}`}
-                      className="h-4 w-4 accent-brand"
+                      className="relative z-10 h-4 w-4 accent-brand"
                     />
                   </TableCell>
                   <TableCell className="td font-medium text-ink">
+                    <DetailEditModal
+                      wrapperClassName="contents"
+                      buttonClassName="row-link"
+                      title={client.name}
+                      trigger={<span className="sr-only">Open {client.name}</span>}
+                      detail={detail}
+                      edit={<ClientFields client={client} />}
+                    />
                     <span className="block truncate">{client.name}</span>
                     {client.notes && (
                       <span className="mt-0.5 block truncate text-xs font-normal italic text-muted">
@@ -195,24 +203,11 @@ export default function ClientList({ clients }: { clients: Client[] }) {
                   <TableCell className="td truncate">{client.email ?? "—"}</TableCell>
                   <TableCell className="td truncate">{client.website ? "site" : "—"}</TableCell>
                   <TableCell className="td text-right whitespace-nowrap">
-                    <DetailEditModal
-                      wrapperClassName="contents"
-                      buttonClassName="icon-action"
-                      title={client.name}
-                      trigger={
-                        <>
-                          <EyeIcon />
-                          <span className="sr-only">View {client.name}</span>
-                        </>
-                      }
-                      detail={detail}
-                      edit={<ClientFields client={client} />}
-                    />
                     <ConfirmAction
                       action={removeClient}
                       hidden={{ id: client.id }}
                       trigger={<TrashIcon />}
-                      triggerClassName="ml-1 icon-action icon-action-danger"
+                      triggerClassName="icon-action icon-action-danger"
                       triggerLabel={`Delete ${client.name}`}
                       title={`Remove ${client.name}?`}
                       description="Projects using this client keep their job records; the Log keeps the client's history."

@@ -5,7 +5,6 @@ import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { formatDate } from "@/lib/when";
 import { formatMoney } from "@/lib/locale";
 import StatusBadge from "@/components/status-badge";
-import { EyeIcon } from "@/components/icons";
 import { areaBase } from "@/lib/area.server";
 import type { AssetKind, AssetStatus } from "@/lib/types";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
@@ -129,17 +128,21 @@ export default async function PurchasePage({
                 <TableHead className="th">Serial</TableHead>
                 <TableHead className="th">Location</TableHead>
                 <TableHead className="th">Status</TableHead>
-                <TableHead className="th">
-                  <span className="sr-only">Actions</span>
-                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody className="row-divide">
               {units.map((unit) => {
                 const href = deviceHref(unit.id);
                 return (
-                <TableRow key={unit.id}>
+                <TableRow key={unit.id} className="relative">
                   <TableCell className="td font-mono text-xs text-muted">
+                    {href && (
+                      <Link
+                        href={href}
+                        aria-label={`Open ${unit.code}`}
+                        className="row-link"
+                      />
+                    )}
                     {unit.code}
                   </TableCell>
                   <TableCell className="td font-medium text-ink">
@@ -156,17 +159,6 @@ export default async function PurchasePage({
                       <span className="text-muted">deleted</span>
                     ) : (
                       <StatusBadge status={unit.status} />
-                    )}
-                  </TableCell>
-                  <TableCell className="td text-right">
-                    {href && (
-                      <Link
-                        href={href}
-                        aria-label={`Open ${unit.code}`}
-                        className="icon-action"
-                      >
-                        <EyeIcon />
-                      </Link>
                     )}
                   </TableCell>
                 </TableRow>
@@ -188,15 +180,17 @@ export default async function PurchasePage({
                 <TableHead className="th">Model</TableHead>
                 <TableHead className="th">Location</TableHead>
                 <TableHead className="th">Status</TableHead>
-                <TableHead className="th">
-                  <span className="sr-only">Actions</span>
-                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody className="row-divide">
               {assets.map((asset) => (
-                <TableRow key={asset.id}>
+                <TableRow key={asset.id} className="relative">
                   <TableCell className="td font-mono text-xs text-muted">
+                    <Link
+                      href={assetHref(asset.id)}
+                      aria-label={`Open ${asset.name ?? asset.asset_tag ?? "asset"}`}
+                      className="row-link"
+                    />
                     {asset.asset_tag ?? "—"}
                   </TableCell>
                   <TableCell className="td font-medium text-ink">
@@ -220,15 +214,6 @@ export default async function PurchasePage({
                   <TableCell className="td">{asset.locations?.name ?? "—"}</TableCell>
                   <TableCell className="td">
                     <StatusBadge status={asset.status} />
-                  </TableCell>
-                  <TableCell className="td text-right">
-                    <Link
-                      href={assetHref(asset.id)}
-                      aria-label={`Open ${asset.name ?? asset.asset_tag ?? "asset"}`}
-                      className="icon-action"
-                    >
-                      <EyeIcon />
-                    </Link>
                   </TableCell>
                 </TableRow>
               ))}

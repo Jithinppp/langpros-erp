@@ -202,7 +202,11 @@ h4 {
   }
 
   .icon-action {
-    @apply relative inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted transition-colors hover:bg-soft hover:text-brand disabled:cursor-not-allowed disabled:opacity-55;
+    @apply relative z-10 inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted transition-colors hover:bg-soft hover:text-brand disabled:cursor-not-allowed disabled:opacity-55;
+  }
+
+  .row-link {
+    @apply absolute inset-0 cursor-pointer rounded-full focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none focus-visible:ring-inset;
   }
 
   .icon-action::after {
