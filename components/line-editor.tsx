@@ -2,12 +2,16 @@
 
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useState } from "react";
 import { useRouter } from "next/navigation";
 import { updateProjectLine, type FormState } from "@/app/pm/actions";
-import { useModalScrollLock } from "@/components/use-modal-scroll-lock";
 import { pushReceipt } from "@/components/receipt";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 // Edit a count line's quantity and notes (bulk stock, unit models and
 // sub-rented lines). Kits and individual items never get the pencil — the
@@ -24,30 +28,21 @@ export default function LineEditor({
     subrent: boolean;
   };
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const router = useRouter();
-  const { lock, unlock } = useModalScrollLock();
-  const close = () => dialog.current?.close();
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
   const [state, formAction, pending] = useActionState<
     FormState,
     FormData
-  >(updateProjectLine, undefined);
-
-  useEffect(() => {
-    const el = dialog.current;
-    if (!el) return;
-    el.addEventListener("close", unlock);
-    return () => el.removeEventListener("close", unlock);
-  }, [unlock]);
-
-  const receipt = `Updated ${line.label}`;
-  useEffect(() => {
-    if (state && !state.error) {
-      pushReceipt(receipt);
+  >(async (prev, formData) => {
+    const result = await updateProjectLine(prev, formData);
+    if (result && !result.error) {
+      pushReceipt(`Updated ${line.label}`);
       close();
       router.refresh();
     }
-  }, [state, router, receipt]);
+    return result;
+  }, undefined);
 
   return (
     <>
@@ -55,10 +50,7 @@ export default function LineEditor({
         type="button"
         title="Edit line"
         aria-label={`Edit ${line.label}`}
-        onClick={() => {
-          lock();
-          dialog.current?.showModal();
-        }}
+        onClick={() => setOpen(true)}
         className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-soft hover:text-brand"
       >
         <svg
@@ -75,72 +67,77 @@ export default function LineEditor({
         </svg>
       </button>
 
-      <dialog
-        ref={dialog}
-        aria-label={`Edit ${line.label}`}
-        onClick={(event) => {
-          if (event.target === dialog.current) close();
-        }}
-        className="m-auto max-h-[85vh] w-[min(40rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain rounded-[28px] bg-white p-0 text-left whitespace-normal text-ink shadow-[0_12px_40px_rgba(0,0,0,0.12)] backdrop:bg-ink/35"
-      >
-        <form action={formAction} className="p-5">
-          <h2 className="card-title">
-            Edit {line.label}
-          </h2>
-          <input type="hidden" name="id" value={line.id} />
-          <input type="hidden" name="project_id" value={line.project_id} />
+      <Dialog open={open} onOpenChange={setOpen}>
+        {open && (
+          <DialogContent className="max-h-[85vh] w-[min(40rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain rounded-[28px] bg-white text-ink sm:max-w-none">
+            <DialogTitle className="card-title">Edit {line.label}</DialogTitle>
+            <form action={formAction}>
+              <input type="hidden" name="id" value={line.id} />
+              <input type="hidden" name="project_id" value={line.project_id} />
 
-          <div className="form-stack mt-4">
-            <label>
-              <span className="label">Quantity</span>
-              <Input
-                name="quantity"
-                type="number"
-                min={1}
-                max={10000}
-                defaultValue={line.quantity}
-                placeholder="e.g. 1"
-                required
-                className="input w-32"
-              />
-              {state?.field === "quantity" && (
-                <p role="alert" className="mt-1 text-xs text-negative">{state.error}</p>
+              <div className="form-stack">
+                <label>
+                  <span className="label">Quantity</span>
+                  <Input
+                    name="quantity"
+                    type="number"
+                    min={1}
+                    max={10000}
+                    defaultValue={line.quantity}
+                    placeholder="e.g. 1"
+                    required
+                    className="input w-32"
+                  />
+                  {state?.field === "quantity" && (
+                    <p role="alert" className="mt-1 text-xs text-negative">
+                      {state.error}
+                    </p>
+                  )}
+                  {line.subrent && (
+                    <span className="mt-1 block text-xs text-muted">
+                      Sub-rented lines have no stock limit.
+                    </span>
+                  )}
+                </label>
+                <label>
+                  <span className="label">Notes</span>
+                  <Textarea
+                    name="notes"
+                    rows={2}
+                    maxLength={200}
+                    defaultValue={line.notes ?? ""}
+                    placeholder="Anything about this line"
+                    className="input"
+                  />
+                </label>
+              </div>
+
+              {state?.error && !state.field && (
+                <p
+                  role="alert"
+                  className="mt-4 rounded-lg border border-negative/15 bg-negative-soft px-3 py-2 text-sm text-negative"
+                >
+                  {state.error}
+                </p>
               )}
-              {line.subrent && (
-                <span className="mt-1 block text-xs text-muted">
-                  Sub-rented lines have no stock limit.
-                </span>
-              )}
-            </label>
-            <label>
-              <span className="label">Notes</span>
-              <Textarea
-                name="notes"
-                rows={2}
-                maxLength={200}
-                defaultValue={line.notes ?? ""}
-                placeholder="Anything about this line"
-                className="input"
-              />
-            </label>
-          </div>
 
-          {state?.error && !state.field && (
-            <p role="alert" className="mt-4 rounded-lg border border-negative/15 bg-negative-soft px-3 py-2 text-sm text-negative">
-              {state.error}
-            </p>
-          )}
-
-          <div className="form-actions">
-            <Button variant="secondary" type="button" onClick={close} className="btn-ghost">
-              Cancel
-            </Button>
-            <Button disabled={pending} className="btn-primary">
-              {pending ? "Saving…" : "Save line"}
-            </Button>
-          </div>
-        </form>
-      </dialog>
+              <div className="form-actions">
+                <Button
+                  variant="secondary"
+                  type="button"
+                  onClick={close}
+                  className="btn-ghost"
+                >
+                  Cancel
+                </Button>
+                <Button disabled={pending} className="btn-primary">
+                  {pending ? "Saving…" : "Save line"}
+                </Button>
+              </div>
+            </form>
+          </DialogContent>
+        )}
+      </Dialog>
     </>
   );
 }
