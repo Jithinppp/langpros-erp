@@ -68,18 +68,10 @@ function AssetCells({
       <TableCell className="td">{row.serialOrQty}</TableCell>
       <TableCell className="td">{row.location ?? "—"}</TableCell>
       <TableCell className="td">
-        {row.status === "missing" ? (
-          <span className="text-muted">—</span>
-        ) : (
-          <StatusBadge status={row.status} />
-        )}
-      </TableCell>
-      <TableCell className="td">
-        {row.status === "missing" ? (
-          <StatusBadge status="missing" />
-        ) : (
-          <span className="text-muted">—</span>
-        )}
+        <StatusBadge
+          status={row.status}
+          label={row.status === "missing" ? "1 missing" : undefined}
+        />
       </TableCell>
     </>
   );
@@ -136,22 +128,29 @@ export default function AssetTableRows({ items }: { items: AssetListItem[] }) {
               <TableCell className="td">{group.rows.length}</TableCell>
               <TableCell className="td">{uniqueLocations(group.rows) ?? "—"}</TableCell>
               <TableCell className="td">
-                {statusCounts(group.rows).length > 0 ? (
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {statusCounts(group.rows).map(([status]) => (
-                      <StatusBadge key={status} status={status} />
-                    ))}
-                  </div>
-                ) : (
-                  <span className="text-muted">—</span>
-                )}
-              </TableCell>
-              <TableCell className="td">
-                {group.rows.some((row) => row.status === "missing") ? (
-                  <StatusBadge status="missing" />
-                ) : (
-                  <span className="text-muted">—</span>
-                )}
+                {(() => {
+                  const missing = group.rows.filter(
+                    (row) => row.status === "missing",
+                  ).length;
+                  if (missing > 0) {
+                    return (
+                      <StatusBadge
+                        status="missing"
+                        label={`${missing} missing`}
+                      />
+                    );
+                  }
+                  const counts = statusCounts(group.rows);
+                  return counts.length > 0 ? (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {counts.map(([status]) => (
+                        <StatusBadge key={status} status={status} />
+                      ))}
+                    </div>
+                  ) : (
+                    <span className="text-muted">—</span>
+                  );
+                })()}
               </TableCell>
             </TableRow>
             {expanded &&

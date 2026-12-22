@@ -9,13 +9,19 @@ const STYLES: Record<AssetStatus, string> = {
   missing: "bg-negative-soft text-negative font-medium",
 };
 
-export default function StatusBadge({ status }: { status: AssetStatus }) {
+export default function StatusBadge({
+  status,
+  label,
+}: {
+  status: AssetStatus;
+  label?: string;
+}) {
   return (
     <Badge
       variant="secondary"
       className={`capitalize ${STYLES[status]}`}
     >
-      {status.replace("_", " ")}
+      {label ?? status.replace("_", " ")}
     </Badge>
   );
 }
