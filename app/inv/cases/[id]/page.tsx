@@ -7,11 +7,12 @@ import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import StatusBadge from "@/components/status-badge";
 import SelectMenu from "@/components/select-menu";
 import ConfirmAction from "@/components/confirm-action";
-import { updateCaseForm, setUnitCase, addUnitsToCase, deleteCase } from "../actions";
+import { updateCaseForm, setUnitCase, deleteCase } from "../actions";
 import type { AssetStatus } from "@/lib/types";
 import { TrashIcon } from "@/components/icons";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import CaseAddUnitsForm from "@/components/case-add-units-form";
 import { Button } from "@/components/ui/button";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 
@@ -56,26 +57,42 @@ export default async function CaseDetailPage({
     .select("id, name, make")
     .eq("is_numbered", true)
     .order("name");
-  const unitModels = await fetchAllRows<{ model_id: string | null }>(
-    (from, to) =>
-      supabase
-        .from("numbered_units")
-        .select("model_id")
-        .is("deleted_at", null)
-        .order("id")
-        .range(from, to),
+  const unitModels = await fetchAllRows<{
+    model_id: string | null;
+    status: string;
+    case_id: string | null;
+  }>((from, to) =>
+    supabase
+      .from("numbered_units")
+      .select("model_id, status, case_id")
+      .is("deleted_at", null)
+      .order("id")
+      .range(from, to),
   );
   const stockPerModel = new Map<string, number>();
+  const availablePerModel = new Map<string, number>();
   for (const unit of unitModels.data) {
     if (!unit.model_id) continue;
     stockPerModel.set(
       unit.model_id,
       (stockPerModel.get(unit.model_id) ?? 0) + 1,
     );
+    if (unit.status === "available" && !unit.case_id) {
+      availablePerModel.set(
+        unit.model_id,
+        (availablePerModel.get(unit.model_id) ?? 0) + 1,
+      );
+    }
   }
   const models = (
     (allModels ?? []) as { id: string; name: string; make: string | null }[]
-  ).filter((model) => (stockPerModel.get(model.id) ?? 0) > 0);
+  )
+    .filter((model) => (stockPerModel.get(model.id) ?? 0) > 0)
+    .map((model) => ({
+      id: model.id,
+      label: [model.make, model.name].filter(Boolean).join(" "),
+      available: availablePerModel.get(model.id) ?? 0,
+    }));
 
   const { data: units } = await supabase
     .from("numbered_units")
@@ -162,45 +179,7 @@ export default async function CaseDetailPage({
           <p className="mt-0.5 text-xs text-muted">
             Pull the next free units of a model into this case.
           </p>
-          <form
-            action={addUnitsToCase}
-            className="mt-3 flex flex-wrap items-end gap-3"
-          >
-            <input type="hidden" name="case_id" value={unitCase.id} />
-            <div className="flex-1 min-w-[12rem]">
-              <span className="label">Model</span>
-              <SelectMenu
-                name="model_id"
-                ariaLabel="Model"
-                defaultValue=""
-                options={[
-                  { value: "", label: "— pick a model —" },
-                  ...(models ?? []).map((model) => ({
-                    value: model.id,
-                    label: [model.make, model.name].filter(Boolean).join(" "),
-                  })),
-                ]}
-              />
-            </div>
-            <label>
-              <span className="label">Quantity</span>
-              <Input
-                name="quantity"
-                type="number"
-                min={1}
-                max={5000}
-                defaultValue={100}
-                placeholder="e.g. 100"
-                required
-                className="input w-24"
-              />
-            </label>
-            <Button className="shrink-0">Add units</Button>
-          </form>
-          <p className="mt-2 text-xs text-muted">
-            Takes the next free units of that model: available, not deleted,
-            not already in another case.
-          </p>
+          <CaseAddUnitsForm caseId={unitCase.id} models={models} />
         </div>
       </div>
 
