@@ -107,7 +107,7 @@ themed with the Gemini variables below and used across the app:
 - **Tables:** every data table uses `Table`, `TableHeader`, `TableBody`,
   `TableRow`, `TableHead`, `TableCell` from `components/ui/table.tsx`, styled
   minimally — muted 13px sentence-case labels, ink cells, no header band, no
-  row dividers, no zebra stripes, subtle chip-grey row hover. Every table sits inside the
+  row dividers, no zebra stripes, subtle chip-grey row hover (`hover:bg-soft`). Every table sits inside the
   padded white `.card` (28px corners) so it is inset from the card edges; use
   no tick column unless the table has a bulk action.
 - **Forms:** `Input`, `Textarea`, `Label` from `components/ui/*`; 40px
