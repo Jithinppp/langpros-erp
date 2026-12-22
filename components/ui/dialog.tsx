@@ -47,10 +47,36 @@ function DialogOverlay({
   )
 }
 
+// Radix selects the value of the first input it focuses on open, which shows
+// the whole field as blue text when an edit modal appears. Focus the first
+// field and put the caret at the end instead of selecting everything.
+function focusFirstField(event: Event) {
+  event.preventDefault();
+  const content =
+    event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
+  const target = content?.querySelector<HTMLElement>(
+    'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not(:disabled), textarea:not(:disabled), select:not(:disabled), [data-slot="select-trigger"]:not(:disabled)'
+  );
+  if (!target) {
+    content?.focus({ preventScroll: true });
+    return;
+  }
+  target.focus({ preventScroll: true });
+  if (
+    target instanceof HTMLInputElement &&
+    ["text", "search", "email", "url", "tel", "password"].includes(target.type)
+  ) {
+    target.setSelectionRange(target.value.length, target.value.length);
+  } else if (target instanceof HTMLTextAreaElement) {
+    target.setSelectionRange(target.value.length, target.value.length);
+  }
+}
+
 function DialogContent({
   className,
   children,
   showCloseButton = true,
+  onOpenAutoFocus,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
@@ -64,6 +90,7 @@ function DialogContent({
           "fixed top-1/2 left-1/2 z-50 flex max-h-[85vh] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-0 overflow-hidden rounded-[var(--radius-card)] bg-popover text-sm text-popover-foreground shadow-modal duration-100 outline-none sm:max-w-md data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
           className
         )}
+        onOpenAutoFocus={onOpenAutoFocus ?? focusFirstField}
         {...props}
       >
         <div
