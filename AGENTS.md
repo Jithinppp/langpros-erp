@@ -23,6 +23,12 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Reuse the classes in `app/globals.css` (`.card`, `.input`, `.th`, `.td`, `.badge`, `.form-*`) instead of new arbitrary values.
 - Every dropdown uses `components/select-menu.tsx` (`SelectMenu`) — never a native `<select>` anywhere in the app. Keep triggers readable (≥~10rem) and let the list fit its longest option (≥ trigger, ≥12rem, cap 24rem) so labels never clip; see `DESIGN.md` §5.
 - Never invent copy that claims a capability the app does not have.
+- **Action placement:** keep all page-level actions (edit, export, labels,
+  delete) together in the detail page header top-right. Never put a lone
+  delete button at the bottom or center of a page. Delete actions use the
+  circular `.icon-action icon-action-danger` trash button with the shared
+  confirm dialog; form actions stay in the form bottom row; table row actions
+  sit above the row click target.
 
 <!-- ASTRYX:START -->
 Astryx v0.7.32 · 180 components

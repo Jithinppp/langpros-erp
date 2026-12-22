@@ -174,6 +174,13 @@ Compatibility CSS classes in `app/globals.css`: `.card`, `.card-flush`, `.tile`,
 - **Component library:** use `components/ui/*` shadcn primitives for tables,
   forms, dropdowns, dialogs, badges and buttons; do not hand-roll new controls
   or native `<select>` elements.
+- **Action placement:** every detail page keeps its page actions (edit,
+  export, labels, delete) together in the header's top-right action group.
+  Never float a delete button alone at the bottom or center of a detail page.
+  Delete actions use the circular `.icon-action icon-action-danger` trash
+  button; destructive confirmations stay in the shared alert dialog. Form
+  submit/cancel actions stay in the form's bottom action row, and table row
+  actions use the row-level icon action above the row click target.
 - Status colours stay semantic; every text colour clears 4.5:1 on its surface.
 - Focus is always visible: 2px Google-blue outline with 2px offset.
 
