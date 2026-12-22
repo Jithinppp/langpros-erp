@@ -21,7 +21,8 @@ available / free / on-site, blue pastel for checked out / confirmed / info,
 orange pastel for prep / repair / warning / zero-free, coral-red pastel for
 missing / short / clash, neutral chip grey for draft / completed / retired.
 Tables stay minimal: muted 13px column labels, ink cells, whitespace only —
-no header band, no zebra stripes, no row dividers, no table hover fills.
+no header band, no zebra stripes, no row dividers, and a subtle chip-grey row
+hover matching sidebar tabs.
 
 Design direction adapted from `gemini/DESIGN.md` (getdesign.md analysis; a
 third-party analysis, not affiliated with Gemini). Google Sans Flex is loaded
@@ -54,7 +55,7 @@ the earlier supplied boards remain in the data layer.
 | `--color-positive` / `-soft` | `#146C2E` / `#D7F5DA` | Available / free / on-site pills |
 | `--color-warning` / `-soft` | `#9A4300` / `#FFE8D6` | Prep / repair / warning / zero-free pills |
 | `--color-negative` / `-soft` | `#B3261E` / `#FCE7E7` | Missing / short / clash pills |
-| `--color-row-hover` | `transparent` | Table hover intentionally removed |
+| `--color-row-hover` | `#F2F0F0` | Subtle table-row hover matching sidebar tabs |
 | `--color-row-stripe` | `transparent` | Table zebra intentionally removed |
 | text selection | `#C2E2FD` on `#000000` | Sky glow highlighter |
 
@@ -106,7 +107,7 @@ themed with the Gemini variables below and used across the app:
 - **Tables:** every data table uses `Table`, `TableHeader`, `TableBody`,
   `TableRow`, `TableHead`, `TableCell` from `components/ui/table.tsx`, styled
   minimally — muted 13px sentence-case labels, ink cells, no header band, no
-  row dividers, no zebra stripes, no row hover. Every table sits inside the
+  row dividers, no zebra stripes, subtle chip-grey row hover. Every table sits inside the
   padded white `.card` (28px corners) so it is inset from the card edges; use
   no tick column unless the table has a bulk action.
 - **Forms:** `Input`, `Textarea`, `Label` from `components/ui/*`; 40px

@@ -25,7 +25,7 @@
   --color-quiet: #737373;
   --color-icon: #727676;
   --color-line: transparent;
-  --color-row-hover: transparent;
+  --color-row-hover: #f2f0f0;
   --color-row-stripe: transparent;
 
   /* Operational status colours kept semantic inside the new shell. */
