@@ -186,7 +186,7 @@ export async function setUnitCase(formData: FormData) {
   redirect(
     await areaPath(
       caseId
-        ? `/inv/cases/${caseId}?ok=${encodeURIComponent(`Moved ${code}`)}`
+        ? `/inv/cases/${caseId}?ok=${encodeURIComponent(`Moved ${code}`)}#units-in-case`
         : "/inv/cases",
     ),
   );

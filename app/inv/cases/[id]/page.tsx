@@ -231,7 +231,7 @@ export default async function CaseDetailPage({
         </form>
       </section>
 
-      <section className="card">
+      <section id="units-in-case" className="card scroll-mt-24">
         <h2 className="card-title mb-3">Units in this case</h2>
 
         {members.length === 0 ? (

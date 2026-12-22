@@ -16,6 +16,17 @@ export default function ScrollPreserve() {
     const hadResult = params.has("ok") || params.has("error");
     if (!hadResult) return;
 
+    const hash = window.location.hash;
+    if (hash) {
+      const target = document.getElementById(decodeURIComponent(hash.slice(1)));
+      if (target) {
+        requestAnimationFrame(() =>
+          target.scrollIntoView({ behavior: "instant", block: "start" }),
+        );
+        return;
+      }
+    }
+
     const raw = sessionStorage.getItem(KEY);
     sessionStorage.removeItem(KEY);
 
