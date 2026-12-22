@@ -165,10 +165,13 @@ export default async function NewDevicesPage({
             />
           </label>
 
-          <fieldset className="rounded-xl border border-line p-4">
-            <legend className="px-1 text-sm font-medium text-ink">
+          <section
+            aria-labelledby="purchase-heading"
+            className="space-y-4 rounded-[var(--radius-popover)] bg-soft/50 p-5"
+          >
+            <h2 id="purchase-heading" className="card-title">
               Purchase (optional)
-            </legend>
+            </h2>
             <div className="space-y-4">
               {purchases.length > 0 && (
                 <div>
@@ -250,7 +253,7 @@ export default async function NewDevicesPage({
                 both blank to skip. A new supplier name is added to Suppliers.
               </p>
             </div>
-          </fieldset>
+          </section>
 
           <p className="muted text-[13px]">
             The category needs a code in Catalog. Codes are never reused, so a
