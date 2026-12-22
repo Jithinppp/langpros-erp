@@ -180,7 +180,7 @@ export default async function AssetReadOnlyList({
           />
         ) : (
           <div className="overflow-x-auto">
-            <Table className="w-full min-w-[720px] text-sm">
+            <Table className="w-full min-w-[800px] text-sm">
               <TableHeader>
                 <TableRow>
                   <TableHead className="th">Name</TableHead>
@@ -189,6 +189,7 @@ export default async function AssetReadOnlyList({
                   <TableHead className="th">Serial / Qty</TableHead>
                   <TableHead className="th">Location</TableHead>
                   <TableHead className="th">Status</TableHead>
+                  <TableHead className="th w-28">Missing</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody className="row-divide">

@@ -22,6 +22,7 @@ function uniqueLocations(rows: AssetListRow[]): string | null {
 function statusCounts(rows: AssetListRow[]) {
   const counts = new Map<AssetListRow["status"], number>();
   for (const row of rows) {
+    if (row.status === "missing") continue;
     counts.set(row.status, (counts.get(row.status) ?? 0) + 1);
   }
   return [...counts.entries()];
@@ -67,7 +68,18 @@ function AssetCells({
       <TableCell className="td">{row.serialOrQty}</TableCell>
       <TableCell className="td">{row.location ?? "—"}</TableCell>
       <TableCell className="td">
-        <StatusBadge status={row.status} />
+        {row.status === "missing" ? (
+          <span className="text-muted">—</span>
+        ) : (
+          <StatusBadge status={row.status} />
+        )}
+      </TableCell>
+      <TableCell className="td">
+        {row.status === "missing" ? (
+          <StatusBadge status="missing" />
+        ) : (
+          <span className="text-muted">—</span>
+        )}
       </TableCell>
     </>
   );
@@ -124,11 +136,22 @@ export default function AssetTableRows({ items }: { items: AssetListItem[] }) {
               <TableCell className="td">{group.rows.length}</TableCell>
               <TableCell className="td">{uniqueLocations(group.rows) ?? "—"}</TableCell>
               <TableCell className="td">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {statusCounts(group.rows).map(([status]) => (
-                    <StatusBadge key={status} status={status} />
-                  ))}
-                </div>
+                {statusCounts(group.rows).length > 0 ? (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {statusCounts(group.rows).map(([status]) => (
+                      <StatusBadge key={status} status={status} />
+                    ))}
+                  </div>
+                ) : (
+                  <span className="text-muted">—</span>
+                )}
+              </TableCell>
+              <TableCell className="td">
+                {group.rows.some((row) => row.status === "missing") ? (
+                  <StatusBadge status="missing" />
+                ) : (
+                  <span className="text-muted">—</span>
+                )}
               </TableCell>
             </TableRow>
             {expanded &&

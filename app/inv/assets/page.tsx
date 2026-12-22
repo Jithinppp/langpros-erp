@@ -351,7 +351,7 @@ export default async function AssetsPage({
         </div>
 
         <div className="overflow-x-auto">
-          <Table className="w-full min-w-[760px] text-sm">
+          <Table className="w-full min-w-[840px] text-sm">
             <TableHeader className="border-b border-line">
               <TableRow>
                 <TableHead className="th">Name</TableHead>
@@ -360,13 +360,14 @@ export default async function AssetsPage({
                 <TableHead className="th">Serial / Qty</TableHead>
                 <TableHead className="th">Location</TableHead>
                 <TableHead className="th">Status</TableHead>
+                <TableHead className="th w-28">Missing</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody className="row-divide">
               <AssetTableRows items={visibleItems} />
               {visibleItems.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={6} className="p-0">
+                  <TableCell colSpan={7} className="p-0">
                     <EmptyState
                       title={
                         hasFilters
