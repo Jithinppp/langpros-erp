@@ -42,7 +42,7 @@ export default async function CaseDetailPage({
 
   const { data: raw } = await supabase
     .from("unit_cases")
-    .select("id, code, name, notes")
+    .select("id, code, name, notes, location_id")
     .eq("id", id)
     .single();
   if (!raw) notFound();
