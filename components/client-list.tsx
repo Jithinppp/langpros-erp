@@ -94,12 +94,12 @@ export default function ClientList({ clients }: { clients: Client[] }) {
               const detail = (
                 <div className="space-y-4">
                   <div>
-                    <div className="flex items-center gap-2 text-xs font-medium tracking-wide text-muted">
+                    <div className="flex items-center gap-2 text-xs font-medium text-muted">
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></svg>
                       Contacts
                     </div>
                     {client.contacts.length === 0 ? (
-                      <p className="muted mt-1 text-sm">—</p>
+                      <p className="muted mt-1 text-sm">None</p>
                     ) : (
                       <ul className="mt-1 space-y-1">
                         {client.contacts.map((contact, index) => (
@@ -115,7 +115,7 @@ export default function ClientList({ clients }: { clients: Client[] }) {
                   </div>
                   <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
                     <div>
-                      <div className="flex items-center gap-2 text-xs font-medium tracking-wide text-muted">
+                      <div className="flex items-center gap-2 text-xs font-medium text-muted">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2zM22 6l-10 7L2 6" /></svg>
                         Email
                       </div>
@@ -128,12 +128,12 @@ export default function ClientList({ clients }: { clients: Client[] }) {
                             {client.email}
                           </a>
                         ) : (
-                          <span className="text-muted">—</span>
+                          <span className="text-muted">None</span>
                         )}
                       </p>
                     </div>
                     <div>
-                      <div className="flex items-center gap-2 text-xs font-medium tracking-wide text-muted">
+                      <div className="flex items-center gap-2 text-xs font-medium text-muted">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></svg>
                         Website
                       </div>
@@ -148,14 +148,14 @@ export default function ClientList({ clients }: { clients: Client[] }) {
                             {client.website.replace(/^https?:\/\//, "")}
                           </a>
                         ) : (
-                          <span className="text-muted">—</span>
+                          <span className="text-muted">None</span>
                         )}
                       </p>
                     </div>
                   </div>
                   {client.notes && (
                     <div>
-                      <div className="flex items-center gap-2 text-xs font-medium tracking-wide text-muted">
+                      <div className="flex items-center gap-2 text-xs font-medium text-muted">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8" /></svg>
                         Notes
                       </div>
@@ -197,7 +197,7 @@ export default function ClientList({ clients }: { clients: Client[] }) {
                   <TableCell className="td text-right whitespace-nowrap">
                     <DetailEditModal
                       wrapperClassName="contents"
-                      buttonClassName="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-soft hover:text-brand"
+                      buttonClassName="icon-action"
                       title={client.name}
                       trigger={
                         <>
@@ -212,7 +212,7 @@ export default function ClientList({ clients }: { clients: Client[] }) {
                       action={removeClient}
                       hidden={{ id: client.id }}
                       trigger={<TrashIcon />}
-                      triggerClassName="ml-1 inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-negative-soft hover:text-negative"
+                      triggerClassName="ml-1 icon-action icon-action-danger"
                       triggerLabel={`Delete ${client.name}`}
                       title={`Remove ${client.name}?`}
                       description="Projects using this client keep their job records; the Log keeps the client's history."

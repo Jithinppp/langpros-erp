@@ -19,7 +19,7 @@ export default function ColorPicker({
       <button
         type="button"
         onClick={() => setColor(AUTO_COLOR)}
-        className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+        className={`rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
           color === AUTO_COLOR
             ? "border-brand bg-brand-soft text-brand"
             : "border-line bg-white text-muted hover:bg-page"

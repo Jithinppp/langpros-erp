@@ -199,7 +199,7 @@ export default async function DeviceDetailPage({
             />
           </label>
           <div className="form-actions justify-end">
-            <Button className="btn-primary">Save changes</Button>
+            <Button>Save changes</Button>
           </div>
         </form>
       </section>

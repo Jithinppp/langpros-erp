@@ -6,7 +6,7 @@ import { getProfile } from "@/lib/auth";
 import { isPmLike } from "@/lib/roles";
 import { formatWhen } from "@/lib/when";
 import type { ProjectStatus } from "@/lib/types";
-import { STATUS_FALLBACK, STATUS_STYLES } from "@/lib/project-status";
+import { STATUS_STYLES } from "@/lib/project-status";
 import { EyeIcon, PlusIcon } from "@/components/icons";
 import AreaLink from "@/components/area-link";
 import Pagination from "@/components/pagination";
@@ -89,7 +89,6 @@ export default async function ProjectsPage({
   return (
     <div className="space-y-6">
       <div>
-        <p className="section-label">Projects</p>
         <h1 className="page-title mt-1">Projects</h1>
         <p className="muted mt-1">
           {total} {total === 1 ? "project" : "projects"}
@@ -110,7 +109,7 @@ export default async function ProjectsPage({
             aria-label="Search projects"
             className="input w-64"
           />
-          <Button variant="secondary" className="btn-ghost">Search</Button>
+          <Button variant="secondary">Search</Button>
         </form>
         {isPM && (
           <Link href={areaLink("/pm/new")} className="btn-primary">
@@ -153,13 +152,6 @@ export default async function ProjectsPage({
                       href={`/pm/projects/${row.id}`}
                       className="flex items-center gap-1.5 font-mono text-[13px] font-medium text-ink hover:text-brand"
                     >
-                      <span
-                        style={{
-                          backgroundColor:
-                            row.color ?? STATUS_FALLBACK[row.status],
-                        }}
-                        className="h-2 w-2 rounded-full"
-                      />
                       {row.job_id}
                     </AreaLink>
                   </TableCell>
@@ -171,12 +163,7 @@ export default async function ProjectsPage({
                     {row.created_by ? names.get(row.created_by) ?? "—" : "—"}
                   </TableCell>
                   <TableCell className="td">
-                    <Badge variant="secondary" className={`badge gap-1.5 ${STATUS_STYLES[row.status]}`}>
-                      <span
-                        aria-hidden="true"
-                        className="h-1.5 w-1.5 rounded-full"
-                        style={{ backgroundColor: STATUS_FALLBACK[row.status] }}
-                      />
+                    <Badge variant="secondary" className={`badge ${STATUS_STYLES[row.status]}`}>
                       {row.status.replace("_", " ")}
                     </Badge>
                   </TableCell>
@@ -184,7 +171,7 @@ export default async function ProjectsPage({
                     <AreaLink
                       href={`/pm/projects/${row.id}`}
                       aria-label={`Open ${row.event_name ?? row.job_id}`}
-                      className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-soft hover:text-brand"
+                      className="icon-action"
                     >
                       <EyeIcon />
                     </AreaLink>

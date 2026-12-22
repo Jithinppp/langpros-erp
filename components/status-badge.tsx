@@ -9,24 +9,12 @@ const STYLES: Record<AssetStatus, string> = {
   missing: "bg-negative-soft text-negative font-medium",
 };
 
-const DOTS: Record<AssetStatus, string> = {
-  available: "bg-positive",
-  checked_out: "bg-info",
-  in_repair: "bg-warning",
-  retired: "bg-muted",
-  missing: "bg-negative",
-};
-
 export default function StatusBadge({ status }: { status: AssetStatus }) {
   return (
     <Badge
       variant="secondary"
-      className={`gap-1.5 pr-2.5 capitalize ${STYLES[status]}`}
+      className={`capitalize ${STYLES[status]}`}
     >
-      <span
-        aria-hidden="true"
-        className={`h-1.5 w-1.5 shrink-0 rounded-full ${DOTS[status]}`}
-      />
       {status.replace("_", " ")}
     </Badge>
   );

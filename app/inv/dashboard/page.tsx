@@ -21,7 +21,6 @@ export default async function DashboardPage() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="section-label">Inventory</p>
         <h1 className="page-title mt-1">Dashboard</h1>
       </div>
 
@@ -33,7 +32,7 @@ export default async function DashboardPage() {
           >
             <span className="section-label">{card.label}</span>
             <p
-              className={`text-[28px] leading-8 font-semibold tracking-[-0.035em] tabular-nums ${
+              className={`text-[28px] leading-8 font-[540] tracking-[-0.035em] tabular-nums ${
                 card.warn ? "text-warning" : "text-ink"
               }`}
             >

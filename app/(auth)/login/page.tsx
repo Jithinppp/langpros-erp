@@ -23,7 +23,7 @@ export default function LoginPage() {
 
         <form action={formAction} className="card flex flex-col gap-4 p-7">
           <div>
-            <h1 className="text-[32px] leading-10 text-ink" style={{ fontWeight: 320 }}>
+            <h1 className="page-title">
               Welcome back
             </h1>
             <p className="mt-1 text-[15px] leading-6 text-muted">
@@ -58,8 +58,7 @@ export default function LoginPage() {
           <Button
             type="submit"
             disabled={pending}
-            className="btn-primary mt-1 min-h-11 w-full"
-          >
+            className="mt-1 min-h-11 w-full">
             {pending ? "Signing in…" : "Sign in"}
           </Button>
 

@@ -321,7 +321,6 @@ export default async function AssetsPage({
   return (
     <div className="space-y-6">
       <div>
-        <p className="section-label">Inventory</p>
         <h1 className="page-title mt-1">Assets</h1>
         <p className="muted mt-1">
           {low

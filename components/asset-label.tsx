@@ -47,10 +47,10 @@ export default function AssetLabel({
             )}
           </div>
           <div className="flex flex-col items-center gap-1">
-            <span className="text-[11px] font-medium text-muted">{org}</span>
-            <span className="font-mono text-[13px] font-semibold text-ink">{assetTag}</span>
-            <span className="text-[12px] text-muted">{displayName}</span>
-            {serialNumber && <span className="text-[12px] text-muted">SN {serialNumber}</span>}
+            <span className="text-xs font-medium text-muted">{org}</span>
+            <span className="font-mono text-[13px] font-[540] text-ink">{assetTag}</span>
+            <span className="text-xs text-muted">{displayName}</span>
+            {serialNumber && <span className="text-xs text-muted">SN {serialNumber}</span>}
           </div>
         </div>
 

@@ -107,9 +107,9 @@ export default function DetailEditModal({
         </button>
 
         <Dialog open={open} onOpenChange={setOpen}>
-          <DialogContent className="max-h-[85vh] w-[min(40rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain rounded-[28px] bg-white text-ink sm:max-w-none">
+          <DialogContent className="w-[min(40rem,calc(100vw-2rem))] sm:max-w-none">
             <div>
-              <DialogTitle className="card-title">{title}</DialogTitle>
+              <DialogTitle className="modal-title">{title}</DialogTitle>
               <div className="mt-4">
                 {editing && edit ? (
                   edit
@@ -178,9 +178,9 @@ export function AddModal({
 
         <Dialog open={open} onOpenChange={setOpen}>
           {open && (
-            <DialogContent className="max-h-[85vh] w-[min(40rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain rounded-[28px] bg-white text-ink sm:max-w-none">
+            <DialogContent className="w-[min(40rem,calc(100vw-2rem))] sm:max-w-none">
               <div>
-                <DialogTitle className="card-title">{title}</DialogTitle>
+                <DialogTitle className="modal-title">{title}</DialogTitle>
                 <div className="mt-4">{children}</div>
               </div>
             </DialogContent>

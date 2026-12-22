@@ -40,7 +40,7 @@ export default async function ProjectLayout({
               My area
             </Link>
             <form action={logout}>
-              <Button variant="secondary" className="btn-ghost">Sign out</Button>
+              <Button variant="secondary">Sign out</Button>
             </form>
           </div>
         </div>

@@ -10,7 +10,6 @@ export default async function TechAssetPage({
     <AssetReadOnlyDetail
       id={id}
       basePath="/tech/assets"
-      sectionLabel="Gear"
     />
   );
 }

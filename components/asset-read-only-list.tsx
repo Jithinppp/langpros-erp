@@ -36,13 +36,11 @@ const KINDS: { value: AssetKind | ""; label: string }[] = [
 // The warehouse, read-only: PM and TECH recognize gear, never manage it.
 export default async function AssetReadOnlyList({
   basePath,
-  sectionLabel,
   kind,
   q,
 }: {
   /** Where this copy of the list lives, e.g. /pm/assets or /tech/assets. */
   basePath: string;
-  sectionLabel: string;
   kind?: string;
   q?: string;
 }) {
@@ -141,7 +139,6 @@ export default async function AssetReadOnlyList({
   return (
     <div className="space-y-6">
       <div>
-        <p className="section-label">{sectionLabel}</p>
         <h1 className="page-title mt-1">Assets</h1>
         <p className="muted mt-1">
           {rows.length} {rows.length === 1 ? "item" : "items"}

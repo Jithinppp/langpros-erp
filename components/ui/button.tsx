@@ -4,12 +4,12 @@ import { cn } from "cn"
 import { Slot } from "radix-ui"
 
 const buttonVariants = cva(
-  "group/button inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-full px-4 text-sm leading-5 font-medium whitespace-nowrap transition-colors outline-none select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link disabled:pointer-events-none disabled:opacity-50 aria-invalid:outline-2 aria-invalid:outline-offset-2 aria-invalid:outline-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex min-h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full px-4 text-sm leading-5 font-medium whitespace-nowrap transition-colors outline-none select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link disabled:cursor-not-allowed disabled:opacity-55 aria-invalid:outline-2 aria-invalid:outline-offset-2 aria-invalid:outline-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground shadow-[0_2px_8px_-2px_rgba(0,0,0,0.16)] hover:bg-primary-hover",
+          "bg-primary text-primary-foreground shadow-primary hover:bg-primary-hover",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-soft-hover",
         ghost:
@@ -17,7 +17,7 @@ const buttonVariants = cva(
         outline:
           "bg-soft text-ink-black hover:bg-soft-hover",
         destructive:
-          "bg-negative text-white shadow-[0_2px_8px_-2px_rgba(0,0,0,0.16)] hover:bg-negative-dark",
+          "bg-negative text-white shadow-primary hover:bg-negative-dark",
         link:
           "min-h-0 px-0 text-link hover:text-link-hover hover:underline",
       },

@@ -45,8 +45,8 @@ export default function AssetEditor({
 
       <Dialog open={open} onOpenChange={setOpen}>
         {open && (
-          <DialogContent className="max-h-[85vh] w-[min(40rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain rounded-[28px] bg-white text-ink sm:max-w-none">
-            <DialogTitle className="card-title">
+          <DialogContent className="w-[min(40rem,calc(100vw-2rem))] sm:max-w-none">
+            <DialogTitle className="modal-title">
               Edit {asset.name ?? asset.asset_tag ?? "asset"}
             </DialogTitle>
             <div>

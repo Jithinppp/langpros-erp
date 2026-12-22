@@ -77,7 +77,6 @@ export default async function NewDevicesPage({
   return (
     <div className="space-y-6">
       <div>
-        <p className="section-label">Inventory</p>
         <h1 className="page-title mt-1">Add numbered units</h1>
         <p className="muted mt-1">
           Pick a catalog model and a quantity. Each unit gets its own code from
@@ -262,7 +261,7 @@ export default async function NewDevicesPage({
             <Link href={areaLink("/inv/devices")} className="btn-ghost">
               Cancel
             </Link>
-            <Button className="btn-primary">Add units</Button>
+            <Button>Add units</Button>
           </div>
         </form>
       )}

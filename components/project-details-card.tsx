@@ -26,7 +26,7 @@ export default function ProjectDetailsCard({
             onClick={() => setEditing((open) => !open)}
             aria-label={editing ? "Cancel editing details" : "Edit details"}
             title={editing ? "Cancel editing details" : "Edit details"}
-            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-soft hover:text-brand"
+            className="icon-action"
           >
             {editing ? <CloseIcon /> : <PencilIcon />}
           </button>

@@ -25,17 +25,16 @@ export default async function ProfileView() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="section-label">Account</p>
         <h1 className="page-title mt-1">Profile</h1>
       </div>
 
       <div className="card">
         <div className="flex items-center gap-4">
-          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-soft text-[15px] font-semibold text-brand">
+          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-soft text-[15px] font-[540] text-brand">
             {initials(profile?.full_name ?? user?.email ?? null)}
           </span>
           <div className="min-w-0">
-            <p className="truncate text-[17px] leading-6 font-semibold tracking-[-0.02em] text-ink">
+            <p className="truncate text-[17px] leading-6 font-[540] tracking-[-0.02em] text-ink">
               {profile?.full_name ?? "Account"}
             </p>
             <p className="text-[13px] text-muted">

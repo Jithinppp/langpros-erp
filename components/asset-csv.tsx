@@ -88,8 +88,7 @@ export default function AssetCsv({ action }: { action?: ReactNode }) {
       {state && (
         <div className="card space-y-3">
           <p className="text-sm text-ink">
-            {state.created} created · {state.updated} updated ·{" "}
-            {state.failed} failed
+            {state.created} created, {state.updated} updated, {state.failed} failed
           </p>
           {state.errors.length > 0 && (
             <>
@@ -100,9 +99,7 @@ export default function AssetCsv({ action }: { action?: ReactNode }) {
               </ul>
               <Button variant="secondary"
                 type="button"
-                onClick={downloadErrors}
-                className="btn-ghost"
-              >
+                onClick={downloadErrors}>
                 Download errors CSV
               </Button>
             </>

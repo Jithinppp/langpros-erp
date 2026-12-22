@@ -281,7 +281,7 @@ export default async function TechProjectPage({
             aria-label="Scan an item tag"
             className="input"
           />
-          <Button className="btn-primary shrink-0">Scan</Button>
+          <Button className="shrink-0">Scan</Button>
         </form>
       )}
 
@@ -354,7 +354,7 @@ export default async function TechProjectPage({
                       >
                         <input type="hidden" name="project_id" value={project.id} />
                         <input type="hidden" name="checkout_id" value={open.id} />
-                        <Button variant="secondary" className="btn-ghost shrink-0">Check in</Button>
+                        <Button variant="secondary" className="shrink-0">Check in</Button>
                       </form>
                     )}
                     {assigned && !frozen && !open && !back && (
@@ -375,7 +375,7 @@ export default async function TechProjectPage({
                           aria-label="Note"
                           className="input w-40"
                         />
-                        <Button variant="secondary" className="btn-ghost shrink-0">Check out</Button>
+                        <Button variant="secondary" className="shrink-0">Check out</Button>
                       </form>
                     )}
                   </div>
@@ -443,7 +443,7 @@ export default async function TechProjectPage({
                       >
                         <input type="hidden" name="project_id" value={project.id} />
                         <input type="hidden" name="checkout_id" value={open.id} />
-                        <Button className="btn-primary shrink-0">Check in</Button>
+                        <Button className="shrink-0">Check in</Button>
                       </form>
                     )}
                     {assigned && !frozen && !open && !back && (
@@ -464,7 +464,7 @@ export default async function TechProjectPage({
                           aria-label="Note"
                           className="input w-40"
                         />
-                        <Button className="btn-primary shrink-0">Check out</Button>
+                        <Button className="shrink-0">Check out</Button>
                       </form>
                     )}
                   </div>
@@ -486,7 +486,7 @@ export default async function TechProjectPage({
               aria-label="Case code"
               className="input"
             />
-            <Button variant="secondary" className="btn-ghost shrink-0">Search</Button>
+            <Button variant="secondary" className="shrink-0">Search</Button>
           </form>
 
           {cleanCaseQ && (
@@ -515,7 +515,7 @@ export default async function TechProjectPage({
                           <form action={techCheckoutCase} className="inline">
                             <input type="hidden" name="project_id" value={project.id} />
                             <input type="hidden" name="case_id" value={hit.id} />
-                            <Button variant="secondary" className="btn-ghost">Check case out</Button>
+                            <Button variant="secondary">Check case out</Button>
                           </form>
                           <ConfirmAction
                             action={techCheckinCase}
@@ -631,7 +631,7 @@ export default async function TechProjectPage({
                         aria-label="Quantity out"
                         className="input w-24"
                       />
-                      <Button variant="secondary" className="btn-ghost shrink-0">Confirm out</Button>
+                      <Button variant="secondary" className="shrink-0">Confirm out</Button>
                     </form>
                   )}
                   {assigned && !frozen && openCount && !openCount.checked_in_at && (
@@ -652,7 +652,7 @@ export default async function TechProjectPage({
                         aria-label="Quantity back"
                         className="input w-24"
                       />
-                      <Button variant="secondary" className="btn-ghost shrink-0">Confirm in</Button>
+                      <Button variant="secondary" className="shrink-0">Confirm in</Button>
                     </form>
                   )}
                 </li>
@@ -765,7 +765,7 @@ export default async function TechProjectPage({
                               aria-label="Quantity out"
                               className="input w-24"
                             />
-                            <Button className="btn-primary shrink-0">Confirm out</Button>
+                            <Button className="shrink-0">Confirm out</Button>
                           </form>
                         )}
                         {assigned && !frozen && openCount && !openCount.checked_in_at && (
@@ -786,7 +786,7 @@ export default async function TechProjectPage({
                               aria-label="Quantity back"
                               className="input w-24"
                             />
-                            <Button className="btn-primary shrink-0">Confirm in</Button>
+                            <Button className="shrink-0">Confirm in</Button>
                           </form>
                         )}
                       </li>
@@ -823,7 +823,7 @@ export default async function TechProjectPage({
                       </span>
                     ) : (
                       <span className="text-ink">
-                        {row.models?.name ?? "Count"} —{" "}
+                        {row.models?.name ?? "Count"}{" "}
                         {row.quantity_in != null
                           ? `${row.quantity_in} of ${row.quantity}`
                           : `${row.quantity} out`}

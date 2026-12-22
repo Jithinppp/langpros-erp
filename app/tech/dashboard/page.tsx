@@ -91,7 +91,6 @@ export default async function TechDashboardPage() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="section-label">Field</p>
         <h1 className="page-title mt-1">Dashboard</h1>
       </div>
 
@@ -102,7 +101,7 @@ export default async function TechDashboardPage() {
             className="tile flex min-h-[92px] flex-col justify-between gap-3"
           >
             <span className="section-label">{card.label}</span>
-            <p className="text-[28px] leading-8 font-semibold tracking-[-0.035em] tabular-nums text-ink">
+            <p className="text-[28px] leading-8 font-[540] tracking-[-0.035em] tabular-nums text-ink">
               {card.value}
             </p>
           </div>
@@ -181,7 +180,7 @@ export default async function TechDashboardPage() {
                   ) : (
                     <>
                       <span className="text-muted">
-                        {row.models?.name ?? "Count"} — {row.quantity ?? "?"} out
+                        {row.models?.name ?? "Count"}: {row.quantity ?? "?"} out
                       </span>
                     </>
                   )}

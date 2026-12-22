@@ -109,7 +109,6 @@ export default async function PurchasePage({
   return (
     <div className="space-y-6">
       <div>
-        <p className="section-label">Inventory</p>
         <h1 className="page-title mt-1">
           {purchase.invoice_no ?? "Purchase"}
         </h1>
@@ -164,7 +163,7 @@ export default async function PurchasePage({
                       <Link
                         href={href}
                         aria-label={`Open ${unit.code}`}
-                        className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-soft hover:text-brand"
+                        className="icon-action"
                       >
                         <EyeIcon />
                       </Link>
@@ -203,11 +202,11 @@ export default async function PurchasePage({
                   <TableCell className="td font-medium text-ink">
                     {asset.name ?? "—"}
                     {asset.kind === "bulk" ? (
-                      <span className="mt-0.5 block text-[11px] font-normal text-muted">
+                      <span className="mt-0.5 block text-xs font-normal text-muted">
                         {asset.quantity} units
                       </span>
                     ) : asset.serial_number ? (
-                      <span className="mt-0.5 block font-mono text-[11px] font-normal text-muted">
+                      <span className="mt-0.5 block font-mono text-xs font-normal text-muted">
                         {asset.serial_number}
                       </span>
                     ) : null}
@@ -226,7 +225,7 @@ export default async function PurchasePage({
                     <Link
                       href={assetHref(asset.id)}
                       aria-label={`Open ${asset.name ?? asset.asset_tag ?? "asset"}`}
-                      className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-soft hover:text-brand"
+                      className="icon-action"
                     >
                       <EyeIcon />
                     </Link>

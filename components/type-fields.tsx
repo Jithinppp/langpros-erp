@@ -79,7 +79,7 @@ export default function TypeFields({ type }: { type?: ProjectType }) {
       )}
 
       <div className="form-actions">
-        <Button variant="secondary" type="button" onClick={close} className="btn-ghost">
+        <Button variant="secondary" type="button" onClick={close}>
           Cancel
         </Button>
         <Button

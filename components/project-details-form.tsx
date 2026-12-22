@@ -101,7 +101,7 @@ export default function ProjectDetailsForm({
             ariaInvalid={state?.field === "event_end_date"}
           />
           <span className="mt-1 block text-xs text-muted">
-            The last show day and end time — same as start for one-day shows.
+            The last show day and end time, same as start for one-day shows.
           </span>
           <FieldError state={state} field="event_end_date" />
         </label>
@@ -116,7 +116,7 @@ export default function ProjectDetailsForm({
             ariaInvalid={state?.field === "load_in_date"}
           />
           <span className="mt-1 block text-xs text-muted">
-            Gear goes into the venue, at this time — before the show.
+            Gear goes into the venue at this time, before the show.
           </span>
           <FieldError state={state} field="load_in_date" />
         </label>
@@ -129,7 +129,7 @@ export default function ProjectDetailsForm({
             ariaInvalid={state?.field === "load_out_date"}
           />
           <span className="mt-1 block text-xs text-muted">
-            Gear comes out, at this time — after the show.
+            Gear comes out at this time, after the show.
           </span>
           <FieldError state={state} field="load_out_date" />
         </label>
@@ -235,7 +235,7 @@ export default function ProjectDetailsForm({
       )}
 
       <div className="form-actions justify-end">
-        <Button disabled={pending} className="btn-primary">
+        <Button disabled={pending}>
           {pending ? "Saving…" : "Save details"}
         </Button>
       </div>

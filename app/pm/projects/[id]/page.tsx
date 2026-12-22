@@ -281,11 +281,11 @@ export default async function ProjectDetailPage({
 
       {nudgeOnSite && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning/15 bg-warning-soft px-4 py-3 text-sm text-warning">
-          <span>All gear is scanned out — this show is live.</span>
+          <span>All gear is scanned out. This show is live.</span>
           <form action={setProjectStatus}>
             <input type="hidden" name="id" value={project.id} />
             <input type="hidden" name="status" value="on_site" />
-            <Button variant="secondary" className="btn-ghost">Set on site</Button>
+            <Button variant="secondary">Set on site</Button>
           </form>
         </div>
       )}
@@ -296,7 +296,7 @@ export default async function ProjectDetailPage({
           <form action={setProjectStatus}>
             <input type="hidden" name="id" value={project.id} />
             <input type="hidden" name="status" value="completed" />
-            <Button variant="secondary" className="btn-ghost">Mark completed</Button>
+            <Button variant="secondary">Mark completed</Button>
           </form>
         </div>
       )}
@@ -334,7 +334,7 @@ export default async function ProjectDetailPage({
                       aria-label="Note for this item"
                       className="input w-40"
                     />
-                    <Button variant="secondary" size="sm" className="btn-small">Mark missing</Button>
+                    <Button variant="secondary" size="sm">Mark missing</Button>
                   </form>
                 </li>
               );
@@ -483,7 +483,7 @@ export default async function ProjectDetailPage({
                     label: status.replace("_", " "),
                   }))}
                 />
-                <Button variant="secondary" className="btn-ghost">Update</Button>
+                <Button variant="secondary">Update</Button>
               </form>
             )}
           </div>
@@ -508,7 +508,7 @@ export default async function ProjectDetailPage({
                 className="flex items-center justify-between gap-3 border-b border-line px-1 py-3 last:border-0"
               >
                 <div className="flex min-w-0 items-center gap-3">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[11px] font-semibold text-brand">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-[540] text-brand">
                     {initials(member.name)}
                   </span>
                   <span className="min-w-0 truncate text-sm font-medium text-ink">
@@ -629,7 +629,7 @@ export default async function ProjectDetailPage({
                   <ul className="mt-1 space-y-1 text-sm">
                     {openCounts.map((row) => (
                       <li key={row.id}>
-                        {row.models?.name ?? "Count"} — {row.quantity} still out
+                        {row.models?.name ?? "Count"}: {row.quantity} still out
                       </li>
                     ))}
                   </ul>
@@ -644,7 +644,7 @@ export default async function ProjectDetailPage({
                   <ul className="mt-1 space-y-1 text-sm">
                     {shortfalls.map((row) => (
                       <li key={row.id}>
-                        {row.models?.name ?? "Count"} — {row.quantity_in} of{" "}
+                        {row.models?.name ?? "Count"}: {row.quantity_in} of{" "}
                         {row.quantity} came back,{" "}
                         <span className="text-warning">
                           {row.quantity! - row.quantity_in!} missing
@@ -653,7 +653,7 @@ export default async function ProjectDetailPage({
                     ))}
                   </ul>
                   <p className="muted mt-1 text-xs">
-                    Chase the client or log it against the sub-rent — INV can
+                    Chase the client or log it against the sub-rent. INV can
                     retire a lost unit from its page.
                   </p>
                 </div>
@@ -689,7 +689,7 @@ export default async function ProjectDetailPage({
                       </span>
                     ) : (
                       <span className="text-ink">
-                        {row.models?.name ?? "Count"} —{" "}
+                        {row.models?.name ?? "Count"}{" "}
                         {row.quantity_in != null
                           ? `${row.quantity_in} of ${row.quantity}`
                           : `${row.quantity} out`}

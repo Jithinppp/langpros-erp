@@ -46,7 +46,7 @@ export default function PastEventsAlert({
       </div>
       <p className="mt-1 text-sm text-ink">
         {total === 1 ? "This event is" : "These events are"} past the load-out
-        date but still active — open {total === 1 ? "it" : "each one"} and mark
+        date but still active. Open {total === 1 ? "it" : "each one"} and mark
         it completed.
       </p>
 

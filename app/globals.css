@@ -1,3 +1,4 @@
+/* Hallmark · genre modern-minimal · scope app · system Gemini (project) · keep the warm canvas, sky primary and pill controls; unify spacing, type, focus and modal chrome */
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
@@ -11,7 +12,7 @@
   --color-brand-soft: #e8f0fe;
   --color-primary: #9dd2ff;
   --color-primary-hover: #8ac5f5;
-  --color-on-primary: #000000;
+  --color-on-primary: #0f1113;
   --color-link: #0b57d0;
   --color-link-hover: #0842a0;
   --color-glow: #c2e2fd;
@@ -19,7 +20,7 @@
   --color-soft: #f2f0f0;
   --color-soft-hover: #e8e6e6;
   --color-ink: #1f1f1f;
-  --color-ink-black: #000000;
+  --color-ink-black: #0f1113;
   --color-muted: #444746;
   --color-quiet: #737373;
   --color-icon: #727676;
@@ -38,6 +39,27 @@
   --color-warning: #9a4300;
   --color-warning-soft: #ffe8d6;
 
+  --color-glow-soft: rgba(194, 226, 253, 0.42);
+  --color-glow-clear: rgba(250, 249, 249, 0);
+  --color-negative-soft-hover: #f8d7d7;
+  --color-toast-success: #dff6e9;
+  --color-toast-success-ink: #1fc75a;
+  --color-toast-warning: #fff3df;
+  --color-toast-warning-ink: #f5a623;
+  --color-toast-error: #fce9e6;
+  --color-toast-error-ink: #f04438;
+
+  --shadow-card: 0 0 20px rgba(0, 0, 0, 0.04);
+  --shadow-control: 0 2px 8px -2px rgba(0, 0, 0, 0.14);
+  --shadow-control-focus: 0 2px 10px -2px rgba(0, 0, 0, 0.22);
+  --shadow-primary: 0 2px 8px -2px rgba(0, 0, 0, 0.16);
+  --shadow-popover: 0 8px 28px rgba(0, 0, 0, 0.14);
+  --shadow-modal: 0 12px 40px rgba(0, 0, 0, 0.12);
+  --shadow-toast: 0 10px 28px rgba(15, 23, 42, 0.08);
+
+  --radius-card: 28px;
+  --radius-popover: 24px;
+
   --font-sans: var(--font-google-sans), "Google Sans Flex", "Google Sans",
     ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
@@ -45,19 +67,42 @@
 html {
   /* No global smooth scrolling: form confirmations must not glide. */
   scroll-behavior: auto;
+  overflow-x: clip;
+  color-scheme: light;
+  scrollbar-color: var(--color-soft-hover) transparent;
 }
 
 body {
   background-color: var(--color-page);
   color: var(--color-ink);
-  font-size: 15px;
-  line-height: 20px;
+  font-size: 16px;
+  line-height: 24px;
+  overflow-x: clip;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  overflow-wrap: break-word;
+  min-width: 0;
+  text-wrap: balance;
 }
 
 @layer base {
   :focus-visible {
     outline: 2px solid var(--color-link);
     outline-offset: 2px;
+  }
+
+  :where(button:not(:disabled), a):active {
+    filter: brightness(0.96);
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  input[type="checkbox"]:not(:disabled) {
+    cursor: pointer;
   }
 
   ::selection {
@@ -74,31 +119,39 @@ body {
     background: radial-gradient(
       ellipse 62% 72% at 50% 34%,
       var(--color-glow) 0%,
-      rgba(194, 226, 253, 0.42) 32%,
-      rgba(250, 249, 249, 0) 72%
+      var(--color-glow-soft) 32%,
+      var(--color-glow-clear) 72%
     );
   }
 
   .card {
-    @apply rounded-[28px] bg-white p-5 shadow-[0_0_20px_rgba(0,0,0,0.04)] sm:p-6;
+    @apply rounded-[var(--radius-card)] bg-white p-5 shadow-card sm:p-6;
   }
 
   .card-flush {
-    @apply rounded-[28px] bg-white shadow-[0_0_20px_rgba(0,0,0,0.04)];
+    @apply rounded-[var(--radius-card)] bg-white shadow-card;
   }
 
   .tile {
-    @apply rounded-[28px] bg-white p-4 shadow-[0_0_20px_rgba(0,0,0,0.04)];
+    @apply rounded-[var(--radius-card)] bg-white p-4 shadow-card;
   }
 
   .page-title {
     @apply text-[32px] leading-9 text-ink sm:text-[36px] sm:leading-[44px];
     font-weight: 320;
+    text-wrap: balance;
   }
 
   .card-title {
-    @apply text-[15px] leading-5 text-ink;
+    @apply text-[16px] leading-[22px] text-ink;
     font-weight: 540;
+    text-wrap: balance;
+  }
+
+  .modal-title {
+    @apply text-[18px] leading-6 text-ink;
+    font-weight: 540;
+    text-wrap: balance;
   }
 
   .section-label {
@@ -114,7 +167,7 @@ body {
   }
 
   .input {
-    @apply block min-h-11 w-full rounded-full border-0 bg-white px-4 py-2 text-sm text-ink caret-link shadow-[0_2px_8px_-2px_rgba(0,0,0,0.14)] outline-none placeholder:text-quiet focus:shadow-[0_2px_10px_-2px_rgba(0,0,0,0.22)] disabled:bg-soft disabled:text-quiet;
+    @apply block min-h-10 w-full rounded-full border-0 bg-white px-4 py-2 text-sm text-ink caret-link shadow-control outline-none placeholder:text-quiet focus-visible:shadow-control-focus focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link disabled:cursor-not-allowed disabled:bg-soft disabled:text-quiet disabled:opacity-55;
   }
 
   /* Native select arrows sit too close to the edge; draw our own chevron so
@@ -129,44 +182,58 @@ body {
   }
 
   .btn-primary {
-    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-primary px-4 text-sm leading-5 font-medium text-on-primary shadow-[0_2px_8px_-2px_rgba(0,0,0,0.16)] transition-colors hover:bg-primary-hover disabled:opacity-50;
+    @apply inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-full bg-primary px-4 text-sm leading-5 font-medium text-on-primary shadow-primary transition-colors hover:bg-primary-hover active:brightness-95 disabled:cursor-not-allowed disabled:opacity-55 whitespace-nowrap;
   }
 
   .btn-ghost {
-    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-soft px-4 text-sm leading-5 font-medium text-ink-black transition-colors hover:bg-soft-hover disabled:opacity-50;
+    @apply inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-full bg-soft px-4 text-sm leading-5 font-medium text-ink-black transition-colors hover:bg-soft-hover active:brightness-95 disabled:cursor-not-allowed disabled:opacity-55 whitespace-nowrap;
   }
 
   .btn-danger {
-    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-negative px-4 text-sm leading-5 font-medium text-white shadow-[0_2px_8px_-2px_rgba(0,0,0,0.16)] transition-colors hover:bg-negative-dark disabled:opacity-50;
+    @apply inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-full bg-negative px-4 text-sm leading-5 font-medium text-white shadow-primary transition-colors hover:bg-negative-dark active:brightness-95 disabled:cursor-not-allowed disabled:opacity-55 whitespace-nowrap;
   }
 
   .btn-outline-danger {
-    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-negative-soft px-4 text-sm leading-5 font-medium text-negative transition-colors hover:bg-[#f8d7d7] disabled:opacity-50;
+    @apply inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-full bg-negative-soft px-4 text-sm leading-5 font-medium text-negative transition-colors hover:bg-negative-soft-hover active:brightness-95 disabled:cursor-not-allowed disabled:opacity-55 whitespace-nowrap;
   }
 
   .btn-small {
-    @apply inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full bg-soft px-3.5 text-[13px] leading-[17px] font-medium text-ink-black transition-colors hover:bg-soft-hover disabled:opacity-50;
+    @apply inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-soft px-3.5 text-[13px] leading-[17px] font-medium text-ink-black transition-colors hover:bg-soft-hover active:brightness-95 disabled:cursor-not-allowed disabled:opacity-55 whitespace-nowrap;
+  }
+
+  .icon-action {
+    @apply relative inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted transition-colors hover:bg-soft hover:text-brand disabled:cursor-not-allowed disabled:opacity-55;
+  }
+
+  .icon-action::after {
+    content: "";
+    position: absolute;
+    inset: -6px;
+  }
+
+  .icon-action-danger {
+    @apply text-negative hover:bg-negative-soft hover:text-negative-dark;
   }
 
   .pill {
-    @apply inline-flex min-h-8 items-center rounded-full bg-soft px-3 text-[13px] leading-[17px] font-medium text-ink transition-colors hover:bg-soft-hover;
+    @apply inline-flex min-h-8 cursor-pointer items-center rounded-full bg-soft px-3 text-[13px] leading-[17px] font-medium text-ink transition-colors hover:bg-soft-hover;
   }
 
   .pill-active {
-    @apply inline-flex min-h-8 items-center rounded-full bg-primary px-3 text-[13px] leading-[17px] font-medium text-on-primary shadow-[0_1px_4px_rgba(0,0,0,0.08)];
+    @apply inline-flex min-h-8 cursor-pointer items-center rounded-full bg-primary px-3 text-[13px] leading-[17px] font-medium text-on-primary shadow-sm;
   }
 
   .th {
-    @apply px-4 py-2.5 text-left text-[13px] leading-[17px] font-medium tracking-normal whitespace-nowrap text-muted normal-case tabular-nums;
+    @apply px-4 py-3 text-left text-[13px] leading-[17px] font-medium tracking-normal whitespace-nowrap text-muted normal-case tabular-nums;
     background-color: transparent;
   }
 
   .td {
-    @apply px-4 py-2.5 text-sm leading-5 text-ink tabular-nums;
+    @apply px-4 py-3 text-sm leading-5 text-ink tabular-nums;
   }
 
   .badge {
-    @apply inline-flex items-center rounded-full border border-transparent px-2 py-0.5 text-[11px] leading-4 font-semibold whitespace-nowrap;
+    @apply inline-flex items-center rounded-full border border-transparent px-2.5 py-0.5 text-xs leading-4 font-medium whitespace-nowrap;
   }
 
   .link-quiet {
@@ -193,7 +260,7 @@ body {
   }
 
   .form-actions {
-    @apply mt-2 flex items-center justify-between gap-3;
+    @apply mt-4 flex items-center justify-between gap-3;
   }
 }
 
@@ -268,13 +335,13 @@ body {
   --popover: #ffffff;
   --popover-foreground: #1f1f1f;
   --primary: #9dd2ff;
-  --primary-foreground: #000000;
+  --primary-foreground: #0f1113;
   --secondary: #f2f0f0;
-  --secondary-foreground: #000000;
+  --secondary-foreground: #0f1113;
   --muted: #444746;
   --muted-foreground: #444746;
   --accent: #f2f0f0;
-  --accent-foreground: #000000;
+  --accent-foreground: #0f1113;
   --destructive: #b3261e;
   --border: transparent;
   --input: transparent;
@@ -288,9 +355,9 @@ body {
   --sidebar: #ffffff;
   --sidebar-foreground: #1f1f1f;
   --sidebar-primary: #9dd2ff;
-  --sidebar-primary-foreground: #000000;
+  --sidebar-primary-foreground: #0f1113;
   --sidebar-accent: #f2f0f0;
-  --sidebar-accent-foreground: #000000;
+  --sidebar-accent-foreground: #0f1113;
   --sidebar-border: transparent;
   --sidebar-ring: #0b57d0;
 }

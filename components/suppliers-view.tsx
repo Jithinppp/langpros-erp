@@ -36,7 +36,6 @@ export default async function SuppliersView({
   return (
     <div className="space-y-6">
       <div>
-        <p className="section-label">{canManage ? "Inventory" : "Projects"}</p>
         <h1 className="page-title mt-1">Suppliers</h1>
         <p className="muted mt-1">
           {suppliers.length} {suppliers.length === 1 ? "supplier" : "suppliers"}

@@ -150,7 +150,7 @@ export default function ModelTable({
                     refreshHref={refreshHref}
                     hidden={{ id: model.id }}
                     trigger={<TrashIcon />}
-                    triggerClassName="ml-1 inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-negative-soft hover:text-negative"
+                    triggerClassName="ml-1 icon-action icon-action-danger"
                     triggerLabel={`Delete ${model.name}`}
                     title={`Delete ${model.name}?`}
                     description="Removes the model from the catalog. Assets still assigned to it block the delete."

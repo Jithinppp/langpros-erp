@@ -377,7 +377,7 @@ export default function AssetForm({
 
       <div className="form-actions">
         {onCancel ? (
-          <Button variant="secondary" type="button" onClick={onCancel} className="btn-ghost">
+          <Button variant="secondary" type="button" onClick={onCancel}>
             Cancel
           </Button>
         ) : (
@@ -385,7 +385,7 @@ export default function AssetForm({
             Cancel
           </Link>
         )}
-        <Button type="submit" disabled={pending} className="btn-primary">
+        <Button type="submit" disabled={pending}>
           {pending ? "Saving…" : submitLabel}
         </Button>
       </div>

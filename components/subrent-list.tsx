@@ -178,7 +178,7 @@ export default function SubrentList({
                   <TableCell className="td text-right whitespace-nowrap">
                     <DetailEditModal
                       wrapperClassName="contents"
-                      buttonClassName="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-soft hover:text-brand"
+                      buttonClassName="icon-action"
                       title={modelName}
                       trigger={
                         <>
@@ -229,7 +229,7 @@ export default function SubrentList({
                         action={archiveSubrentItem}
                         hidden={{ id: item.id }}
                         trigger={<TrashIcon />}
-                        triggerClassName="ml-1 inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-negative-soft hover:text-negative"
+                        triggerClassName="ml-1 icon-action icon-action-danger"
                         triggerLabel={`Archive ${modelName}`}
                         title={`Archive ${modelName}?`}
                         description="Moves this sub-rented item to Archived and hides it from project pickers. Project lines already created from it stay in history; permanent delete is on the Archived page."

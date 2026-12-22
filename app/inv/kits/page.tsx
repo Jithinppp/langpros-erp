@@ -50,7 +50,6 @@ export default async function KitsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="section-label">Inventory</p>
         <h1 className="page-title mt-1">Kits</h1>
         <p className="muted mt-1">
           {kits.length} {kits.length === 1 ? "kit" : "kits"}

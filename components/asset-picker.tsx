@@ -105,7 +105,7 @@ export default function AssetPicker({
           id={listId}
           role="listbox"
           aria-label={label}
-          className="absolute z-30 mt-1 max-h-64 w-full overflow-y-auto rounded-[24px] bg-white py-1 shadow-[0_8px_28px_rgba(0,0,0,0.14)]"
+          className="absolute z-30 mt-1 max-h-64 w-full overflow-y-auto rounded-[var(--radius-popover)] bg-white py-1 shadow-popover"
         >
           {results.length === 0 && !loading && (
             <li className="px-3 py-2 text-[13px] text-muted">No matches</li>

@@ -10,7 +10,6 @@ export default async function PmAssetsPage({
   return (
     <AssetReadOnlyList
       basePath="/pm/assets"
-      sectionLabel="Inventory"
       kind={kind}
       q={q}
     />

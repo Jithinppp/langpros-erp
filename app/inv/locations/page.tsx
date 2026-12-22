@@ -49,7 +49,7 @@ async function LocTree({
               title={`Rename ${node.name}`}
               trigger={
                 <span
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-soft hover:text-ink"
+                  className="icon-action"
                   title="Rename location"
                   aria-label={`Rename ${node.name}`}
                 >
@@ -72,7 +72,7 @@ async function LocTree({
               trigger={
                 <TrashIcon />
               }
-              triggerClassName="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-negative-soft hover:text-negative"
+              triggerClassName="icon-action icon-action-danger"
               triggerLabel={`Delete ${node.name}`}
               title={`Delete ${node.name}?`}
               description="Removes the location. Sub-locations and assets must be moved or deleted first."
@@ -108,10 +108,9 @@ export default async function LocationsPage({
   return (
     <div className="space-y-6">
       <div>
-        <p className="section-label">Inventory</p>
         <h1 className="page-title mt-1">Locations</h1>
         <p className="muted mt-1">
-          Warehouses, racks and cabins — nested however you store gear.
+          Warehouses, racks and cabins, nested however you store gear.
         </p>
       </div>
 
@@ -156,7 +155,7 @@ export default async function LocationsPage({
               />
             </div>
             <div className="form-actions">
-              <Button className="btn-primary">Add location</Button>
+              <Button>Add location</Button>
             </div>
           </form>
         </section>

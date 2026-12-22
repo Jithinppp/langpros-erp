@@ -17,7 +17,6 @@ export default async function ArchivedSubrentPage() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="section-label">Inventory</p>
         <h1 className="page-title mt-1">Archived sub-rented items</h1>
         <p className="muted mt-1">
           {rows.length} archived {rows.length === 1 ? "item" : "items"}.

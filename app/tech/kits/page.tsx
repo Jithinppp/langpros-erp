@@ -54,7 +54,6 @@ export default async function TechKitsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="section-label">Gear</p>
         <h1 className="page-title mt-1">Kits</h1>
         <p className="muted mt-1">
           {rows.length} {rows.length === 1 ? "kit" : "kits"} · read-only

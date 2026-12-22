@@ -47,17 +47,17 @@ export default async function CaseLabelPage({
       `}</style>
       <div className="print-only bg-white border border-line rounded-md shadow-sm p-1 inline-block">
         <div className="flex flex-col items-center gap-1 px-2 pb-2">
-          <span className="text-[11px] font-medium text-muted">{orgName}</span>
-          <span className="font-mono text-[14px] font-semibold text-ink">{unitCase.code}</span>
-          <span className="text-[12px] text-muted">{unitCase.name}</span>
-          <span className="text-[12px] text-muted">{subtitle}</span>
+          <span className="text-xs font-medium text-muted">{orgName}</span>
+          <span className="font-mono text-sm font-[540] text-ink">{unitCase.code}</span>
+          <span className="text-xs text-muted">{unitCase.name}</span>
+          <span className="text-xs text-muted">{subtitle}</span>
         </div>
         <div className="mx-auto" dangerouslySetInnerHTML={{ __html: sticker }} />
       </div>
 
       <div className="no-print px-4 py-4 space-y-4">
         <p className="muted">
-          Sticker prints at ~2×1 inch. Scanning it checks the whole case —
+          Sticker prints at ~2×1 inch. Scanning it checks the whole case.
           every unit recorded inside goes out or in together.
         </p>
         <LabelButtons autoPrint={autoPrint} />

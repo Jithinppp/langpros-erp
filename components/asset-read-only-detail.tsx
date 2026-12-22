@@ -39,13 +39,11 @@ function publicUrl(path: string): string {
 export default async function AssetReadOnlyDetail({
   id,
   basePath,
-  sectionLabel,
   purchasesBase,
 }: {
   id: string;
   /** Where this copy lives, e.g. /pm/assets or /tech/assets. */
   basePath: string;
-  sectionLabel: string;
   /** Where this role reads purchases, if it has a purchases page. */
   purchasesBase?: string;
 }) {
@@ -106,7 +104,6 @@ export default async function AssetReadOnlyDetail({
   return (
     <div className="space-y-6">
       <div>
-        <p className="section-label">{sectionLabel}</p>
         <h1 className="page-title mt-1">{a.name ?? a.asset_tag ?? "Asset"}</h1>
         <p className="muted mt-1">
           <span className="font-mono">{a.asset_tag ?? "—"}</span>

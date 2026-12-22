@@ -94,7 +94,7 @@ export default function AssetImages({
           >
             <PhotoZoom src={publicUrl(img.storage_path)} />
             {img.is_primary && (
-              <span className="absolute top-2 left-2 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-semibold text-ink">
+              <span className="absolute top-2 left-2 rounded-full bg-white/90 px-2 py-0.5 text-xs font-[540] text-ink">
                 Cover
               </span>
             )}
@@ -121,7 +121,7 @@ export default function AssetImages({
                 trigger={
                   <TrashIcon />
                 }
-                triggerClassName="inline-flex h-7 w-7 items-center justify-center rounded-md text-negative transition-colors hover:bg-negative-soft hover:text-negative-dark"
+                triggerClassName="icon-action icon-action-danger"
                 title="Delete this photo?"
                 description="The photo is removed from the asset and from storage. This cannot be undone."
               />
@@ -143,9 +143,9 @@ export default function AssetImages({
           type="file"
           name="file"
           accept="image/*"
-          className="text-sm text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-soft file:px-3 file:py-2 file:text-xs file:font-semibold file:text-ink"
+          className="text-sm text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-soft file:px-3 file:py-2 file:text-xs file:font-[540] file:text-ink"
         />
-        <Button type="submit" disabled={pending} className="btn-primary">
+        <Button type="submit" disabled={pending}>
           {pending ? "Uploading…" : "Upload"}
         </Button>
         {state?.error && (

@@ -57,16 +57,15 @@ export default async function TechMaintenancePage() {
 
   const assetLabel = (row: ScheduleRow | RecordRow) =>
     row.assets
-      ? [row.assets.asset_tag, row.assets.name].filter(Boolean).join(" · ")
-      : "—";
+      ? [row.assets.asset_tag, row.assets.name].filter(Boolean).join(" ")
+      : "None";
 
   return (
     <div className="space-y-6">
       <div>
-        <p className="section-label">Schedule</p>
         <h1 className="page-title mt-1">Maintenance</h1>
         <p className="muted mt-1">
-          {overdue.length} overdue · {due.length} due within 30 days · read-only
+          {overdue.length} overdue, {due.length} due within 30 days, read-only
         </p>
       </div>
 
@@ -94,7 +93,7 @@ export default async function TechMaintenancePage() {
                   href={`/tech/assets/${row.assets?.id}`}
                   className="min-w-0 truncate font-medium text-ink hover:text-brand"
                 >
-                  {assetLabel(row)} — {row.name}
+                  {assetLabel(row)}: {row.name}
                 </Link>
                 <span className="shrink-0 font-medium text-negative">
                   {formatWhen(row.next_due_date) ?? "—"}
@@ -131,7 +130,7 @@ export default async function TechMaintenancePage() {
                   href={`/tech/assets/${row.assets?.id}`}
                   className="min-w-0 truncate font-medium text-ink hover:text-brand"
                 >
-                  {assetLabel(row)} — {row.name}
+                  {assetLabel(row)}: {row.name}
                 </Link>
                 <span className="shrink-0 font-medium text-warning">
                   {formatWhen(row.next_due_date) ?? "—"}
@@ -164,7 +163,7 @@ export default async function TechMaintenancePage() {
                   {row.description && (
                     <span className="hidden truncate text-muted sm:inline">
                       {" "}
-                      — {row.description}
+                      {row.description}
                     </span>
                   )}
                 </span>

@@ -63,16 +63,16 @@ function ProjectHover({
         : `${formatWhen(project.event_start_date)} → ${formatWhen(project.event_end_date)}`
       : null;
   return (
-    <span className="pointer-events-none absolute bottom-full left-0 z-20 mb-1 hidden w-72 rounded-lg border border-line bg-white p-3 text-left shadow-[0_12px_32px_rgba(16,17,20,0.14)] group-hover:block">
+    <span className="pointer-events-none absolute bottom-full left-0 z-20 mb-1 hidden w-72 rounded-lg border border-line bg-white p-3 text-left shadow-modal group-hover:block">
       <span className="flex items-center gap-1.5">
         <span
           style={{ backgroundColor: dotColor(project) }}
           className="h-2 w-2 rounded-full"
         />
-        <span className="font-mono text-[11px] font-semibold text-ink">
+        <span className="font-mono text-xs font-[540] text-ink">
           {project.job_id}
         </span>
-        <span className="text-[11px] capitalize text-muted">
+        <span className="text-xs capitalize text-muted">
           {project.status.replace("_", " ")}
         </span>
       </span>
@@ -82,21 +82,21 @@ function ProjectHover({
         </span>
       )}
       {show && (
-        <span className="mt-1 block text-[11px] text-muted">Show: {show}</span>
+        <span className="mt-1 block text-xs text-muted">Show: {show}</span>
       )}
       {(project.load_in_date || project.load_out_date) && (
-        <span className="mt-0.5 block text-[11px] text-muted">
+        <span className="mt-0.5 block text-xs text-muted">
           Load in {formatWhen(project.load_in_date) ?? "—"} · out{" "}
           {formatWhen(project.load_out_date) ?? "—"}
         </span>
       )}
       {(project.venues?.name || project.hall_name) && (
-        <span className="mt-0.5 block text-[11px] text-muted">
+        <span className="mt-0.5 block text-xs text-muted">
           {[project.venues?.name, project.hall_name].filter(Boolean).join(" · ")}
         </span>
       )}
       {(pm || crew) && (
-        <span className="mt-1 block text-[11px] text-muted">
+        <span className="mt-1 block text-xs text-muted">
           {pm ? `PM ${pm}` : ""}
           {pm && crew ? " · " : ""}
           {crew ? `Crew ${crew}` : ""}
@@ -193,7 +193,6 @@ export default async function CalendarMonth({
   return (
     <div className="space-y-6">
       <div>
-        <p className="section-label">Projects</p>
         <h1 className="page-title mt-1">
           Calendar · {MONTHS[monthIndex]} {year}
         </h1>
@@ -205,15 +204,17 @@ export default async function CalendarMonth({
       <div className="flex items-center justify-between">
         <Link
           href={`${base}?month=${monthParam(-1, year, monthIndex)}`}
+          aria-label={`Previous month: ${MONTHS[new Date(year, monthIndex - 1, 1).getMonth()]}`}
           className="btn-ghost"
         >
-          ← {MONTHS[new Date(year, monthIndex - 1, 1).getMonth()]}
+          {MONTHS[new Date(year, monthIndex - 1, 1).getMonth()]}
         </Link>
         <Link
           href={`${base}?month=${monthParam(1, year, monthIndex)}`}
+          aria-label={`Next month: ${MONTHS[new Date(year, monthIndex + 1, 1).getMonth()]}`}
           className="btn-ghost"
         >
-          {MONTHS[new Date(year, monthIndex + 1, 1).getMonth()]} →
+          {MONTHS[new Date(year, monthIndex + 1, 1).getMonth()]}
         </Link>
       </div>
 
@@ -248,7 +249,7 @@ export default async function CalendarMonth({
                     className="min-h-24 space-y-1 border-b border-r border-line/50 p-1.5 last:border-r-0"
                   >
                     <p
-                      className={`text-right text-xs ${isToday ? "font-bold text-brand" : "text-muted"}`}
+                      className={`text-right text-xs ${isToday ? "font-[540] text-brand" : "text-muted"}`}
                     >
                       {day.getDate()}
                     </p>
@@ -260,7 +261,7 @@ export default async function CalendarMonth({
                         ? names.get(project.created_by) ?? ""
                         : "";
                       const chip = (
-                        <span className="group relative flex items-center gap-1 rounded-md bg-page px-1.5 py-1 text-[11px] leading-tight text-ink">
+                        <span className="group relative flex items-center gap-1 rounded-md bg-page px-1.5 py-1 text-xs leading-tight text-ink">
                           <span
                             style={{ backgroundColor: dotColor(project) }}
                             className="h-2 w-2 shrink-0 rounded-full"
@@ -297,7 +298,7 @@ export default async function CalendarMonth({
                       );
                     })}
                     {chips.length > 3 && (
-                      <p className="px-1.5 text-[11px] text-muted">
+                      <p className="px-1.5 text-xs text-muted">
                         +{chips.length - 3} more
                       </p>
                     )}

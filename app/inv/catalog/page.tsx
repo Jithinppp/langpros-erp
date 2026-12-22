@@ -121,7 +121,7 @@ async function CatTree({
               href={areaLink(`/inv/catalog?parent=${node.id}`)}
               title="Add subcategory"
               aria-label={`Add subcategory to ${node.name}`}
-              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-soft hover:text-ink"
+              className="icon-action"
             >
               +
             </Link>
@@ -134,7 +134,7 @@ async function CatTree({
               toast="removed"
               hidden={{ id: node.id }}
               trigger={<TrashIcon />}
-              triggerClassName="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-negative-soft hover:text-negative"
+              triggerClassName="icon-action icon-action-danger"
               triggerLabel="Delete category"
               title={`Delete ${node.name}?`}
               description={
@@ -227,7 +227,6 @@ export default async function CatalogPage({
   return (
     <div className="space-y-6">
       <div>
-        <p className="section-label">Inventory</p>
         <h1 className="page-title mt-1">Catalog</h1>
         <p className="muted mt-1">
           Categories, subcategories and the models behind every asset.
@@ -283,7 +282,7 @@ export default async function CatalogPage({
               <input type="hidden" name="category_id" value={category} />
               <ModelFields model={null} layout="stack" />
               <div className="form-actions">
-                <Button className="btn-primary">Add model</Button>
+                <Button>Add model</Button>
               </div>
             </form>
           )}

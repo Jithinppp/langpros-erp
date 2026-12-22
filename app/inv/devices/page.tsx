@@ -147,7 +147,6 @@ export default async function DevicesPage({
   return (
     <div className="space-y-6">
       <div>
-        <p className="section-label">Inventory</p>
         {listing ? (
           <>
             <h1 className="page-title mt-1">
@@ -186,7 +185,7 @@ export default async function DevicesPage({
               aria-label="Search numbered units"
               className="input w-64"
             />
-            <Button variant="secondary" className="btn-ghost">Search</Button>
+            <Button variant="secondary">Search</Button>
           </form>
           <Link href={areaLink("/inv/devices/archived")} className="btn-ghost">
             Archived
@@ -367,7 +366,7 @@ export default async function DevicesPage({
                     <Link
                       href={areaLink(`/inv/devices?model=${option.id}`)}
                       aria-label={`Open units for ${modelLabel(option)}`}
-                      className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-soft hover:text-brand"
+                      className="icon-action"
                     >
                       <EyeIcon />
                     </Link>

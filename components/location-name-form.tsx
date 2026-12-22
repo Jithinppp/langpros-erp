@@ -38,10 +38,10 @@ export default function LocationNameForm({
       </label>
       {state?.error && <p role="alert" className="text-sm text-negative">{state.error}</p>}
       <div className="form-actions">
-        <Button variant="secondary" type="button" onClick={close} className="btn-ghost">
+        <Button variant="secondary" type="button" onClick={close}>
           Cancel
         </Button>
-        <Button disabled={pending} className="btn-primary">
+        <Button disabled={pending}>
           {pending ? "Saving…" : "Save name"}
         </Button>
       </div>

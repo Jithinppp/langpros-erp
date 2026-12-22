@@ -37,7 +37,7 @@ export default function Error({
             keeps happening.
           </p>
           <div className="mt-6 flex items-center justify-center gap-2">
-            <Button type="button" onClick={reset} className="btn-primary">
+            <Button type="button" onClick={reset}>
               Try again
             </Button>
             <Link href="/" className="btn-ghost">

@@ -71,14 +71,14 @@ One variable family: **Google Sans Flex** loaded via `next/font` as
 
 - Page title (`display`): 36/44, weight 320, tracking 0 (32/36 below `sm`)
 - Section heading: 28/36, weight 350
-- Card title: 15/20, weight 540
-- Body: 15/20, weight 400; supporting copy 14/20 in `muted`
+- Card title: 16/22, weight 540; modal title 18/24, weight 540
+- Body: 16/24, weight 400; supporting copy 14/20 in `muted`
 - Button: 14/20, weight 500
 - Label: 13/17, weight 400; strong label 13/17 weight 540
 - Section/rail group label: 13/17, weight 400, `muted` — sentence case, no
   uppercase or tracking
 - Table head: 13/17, weight 500, `muted`, sentence case
-- Table cell: 14/20, weight 400, `ink`, tabular numerals
+- Table cell: 14/20, weight 400, `ink`, tabular numerals; 12px row padding
 - Code/IDs: monospace only for identifiers, job numbers and codes
 
 ## 4. Shape and elevation
@@ -92,6 +92,10 @@ One variable family: **Google Sans Flex** loaded via `next/font` as
   - Level 1: cards/tiles `0 0 20px rgba(0,0,0,0.04)`.
   - Level 2: prompt/search inputs `0 2px 8px -2px rgba(0,0,0,0.16)`.
 - Spacing on an 8px base: 4/8/12/16/24/32/40px; page gutters 16–32px.
+- Semantic tokens in `globals.css`: `--radius-card` (28px), `--radius-popover`
+  (24px), and `--shadow-card`, `--shadow-control`, `--shadow-control-focus`,
+  `--shadow-primary`, `--shadow-popover`, `--shadow-modal`, `--shadow-toast`.
+  Components use these tokens instead of raw shadow/radius literals.
 
 ## 5. Components (`components/ui` + `app/globals.css`)
 
@@ -105,38 +109,44 @@ themed with the Gemini variables below and used across the app:
   row dividers, no zebra stripes, no row hover. Every table sits inside the
   padded white `.card` (28px corners) so it is inset from the card edges; use
   no tick column unless the table has a bulk action.
-- **Forms:** `Input`, `Textarea`, `Label` from `components/ui/*`; full-pill
-  white fields with level-2 shadow, no border, quiet placeholder, visible
-  Google-blue focus.
+- **Forms:** `Input`, `Textarea`, `Label` from `components/ui/*`; 40px
+  full-pill white fields with the `shadow-control` token, no border, quiet
+  placeholder, and an explicit 2px Google-blue `focus-visible` outline.
+  Disabled fields use cursor, opacity and native disabled together.
 - **Dropdowns:** `components/select-menu.tsx` wraps shadcn `Select` (Radix)
   under its existing props API and hidden form input; every dropdown in the
-  app uses it, never a native `<select>`. Floating list is white 24px with a
-  level-2 shadow and chip-grey rounded-full items.
+  app uses it, never a native `<select>`. Triggers are 40px pills with the
+  same focus outline as fields; floating list is a 24px `--radius-popover`
+  surface with `shadow-popover`, chip-grey rounded-full rows (min 36px) and
+  z-index above dialogs.
 - **Dialogs:** `components/entity-modal.tsx` wraps shadcn `Dialog` for detail
   and add forms; `components/confirm-action.tsx` and
   `components/delete-project.tsx` use shadcn `AlertDialog` / `Dialog`. White
-  28px cards with soft shadow; destructive confirm is a red pill; no borders.
+  28px cards with `shadow-modal`, padded `p-6 sm:p-7`, a fixed header/close
+  button with a scrollable body, and dropdown layers above the dialog.
+  Destructive confirm is a red pill; no borders.
 - **Badges:** `components/status-badge.tsx` and inline chips use shadcn
-  `Badge` (pastel semantic colours with dots, rounded-full).
+  `Badge` (pastel semantic fill + label, rounded-full, no decorative dots).
 - **Buttons:** `components/ui/button.tsx` is the primary action primitive
   (`default` sky pill with black label, `secondary` chip grey, `ghost`,
-  `destructive` red, `link`). Compatibility utility classes `.btn-primary`,
-  `.btn-ghost`, `.btn-small`, `.btn-danger` remain in `globals.css` with the
-  same visual result for markup that has not moved to `<Button>`.
+  `destructive` red, `link`). Default height 40px, small 36px; icon actions
+  use `.icon-action` (32px visual, 44px hit target). Every button has focus,
+  active, hover and disabled states. Compatibility utility classes
+  `.btn-primary`, `.btn-ghost`, `.btn-small`, `.btn-danger` remain tokens for
+  links and modal triggers; do not layer them on `<Button>`.
 - **Cards / tiles:** `components/ui/card.tsx` plus `.card`, `.card-flush`,
   `.tile` aliases share the same white 28px, level-1 shadow surface; no
   borders.
-- **Toasts (`components/receipt.tsx`):** borderless 22px pastel cards with a
-  white/70 rounded icon tile, coloured outline glyph, bold title and muted
-  message: success `#DFF6E9` / `#1FC75A`, warning `#FFF3DF` / `#F5A623`, error
-  `#FCE9E6` / `#F04438`.
+- **Toasts (`components/receipt.tsx`):** borderless pastel cards using the
+  `--color-toast-*` tokens, white/70 rounded icon tile, decorative glyphs
+  marked `aria-hidden`, 540 title and muted message.
 - **Pagination:** chip-grey icon pills around `Page N of M`.
 - **Shell:** 288px white left rail, no border, active row chip-grey pill with
   540 weight; canvas `#FAF9F9` main area with soft glow behind the top; top bar
   is canvas-coloured with pill search and chip sign-out, no hairline.
-- **Status pills:** soft pastel fill + dark readable text + 6px dot; never
-  colour alone. Availability counts use (`2 free` green, `0 free` orange,
-  `None free` orange, clash red, `Already in project` blue).
+- **Status pills:** soft pastel fill + dark readable text; no decorative dot.
+  Availability counts use (`2 free` green, `0 free` orange, `None free`
+  orange, clash red, `Already in project` blue).
 - **Confirm dialogs:** white 28px card, red confirm pill, grey cancel pill;
   Escape closes; destructive actions never fire from a bare button.
 
@@ -170,8 +180,8 @@ Compatibility CSS classes in `app/globals.css`: `.card`, `.card-flush`, `.tile`,
 
 - No decorative arrows except real direction/date separators (`→`).
 - No interpunct decoration; `·` separates real fields only.
-- No uppercase eyebrows restating the page title; `.section-label` is normal
-  case and names the area/group.
+- No page eyebrow above the `<h1>`; `.section-label` is only for inner
+  card/form groups, normal case, and never restates the page title.
 - No cream/beige paper bands; the canvas is warm off-white `#FAF9F9`.
 - No italic emphasis, sparkle/wand icons, numbered section markers, pulsing
   dots, scroll reveal animations or invented numbers.

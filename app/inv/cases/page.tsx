@@ -59,7 +59,6 @@ export default async function CasesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="section-label">Inventory</p>
         <h1 className="page-title mt-1">Flight cases</h1>
         <p className="muted mt-1">
           {cases.length} {cases.length === 1 ? "case" : "cases"} · a case QR
@@ -79,7 +78,7 @@ export default async function CasesPage() {
       {cases.length === 0 ? (
         <div className="card">
           <p className="muted">
-            No cases yet. Add one, then fill it by model — its QR stands for
+            No cases yet. Add one, then fill it by model. Its QR stands for
             everything inside.
           </p>
         </div>
@@ -131,7 +130,7 @@ export default async function CasesPage() {
                         action={deleteCase}
                         hidden={{ id: unitCase.id }}
                         trigger={TRASH}
-                        triggerClassName="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-negative-soft hover:text-negative"
+                        triggerClassName="icon-action icon-action-danger"
                         triggerLabel={`Delete ${unitCase.name}`}
                         title={`Delete ${unitCase.name}?`}
                         description={`Removes the case (${unitCase.code}). The ${count} unit${count === 1 ? "" : "s"} inside are released back to the pool — gear is never deleted.`}

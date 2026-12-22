@@ -48,7 +48,6 @@ export default async function PurchasesPage({
   return (
     <div className="space-y-6">
       <div>
-        <p className="section-label">Inventory</p>
         <h1 className="page-title mt-1">Purchases</h1>
         <p className="muted mt-1">
           {total} {total === 1 ? "purchase" : "purchases"}.
@@ -102,7 +101,7 @@ export default async function PurchasesPage({
                     <Link
                       href={purchasesHref(area, purchase.id)}
                       aria-label={`Open ${purchase.invoice_no ?? "purchase"}`}
-                      className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-soft hover:text-brand"
+                      className="icon-action"
                     >
                       <EyeIcon />
                     </Link>

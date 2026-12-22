@@ -85,10 +85,10 @@ export default function CaseFields({
       )}
 
       <div className="form-actions">
-        <Button variant="secondary" type="button" onClick={close} className="btn-ghost">
+        <Button variant="secondary" type="button" onClick={close}>
           Cancel
         </Button>
-        <Button disabled={pending} className="btn-primary">
+        <Button disabled={pending}>
           {pending
             ? "Saving…"
             : unitCase

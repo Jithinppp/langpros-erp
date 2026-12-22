@@ -45,15 +45,15 @@ export default function CategoryEditor({
         title="Edit category"
         aria-label={`Edit ${category.name}`}
         onClick={() => setOpen(true)}
-        className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-soft hover:text-brand"
+        className="icon-action"
       >
         <PencilIcon />
       </button>
 
       <Dialog open={open} onOpenChange={setOpen}>
         {open && (
-          <DialogContent className="max-h-[85vh] w-[min(40rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain rounded-[28px] bg-white text-ink sm:max-w-none">
-            <DialogTitle className="card-title">
+          <DialogContent className="w-[min(40rem,calc(100vw-2rem))] sm:max-w-none">
+            <DialogTitle className="modal-title">
               Edit {category.name}
             </DialogTitle>
             <form action={formAction}>
@@ -83,12 +83,10 @@ export default function CategoryEditor({
                 <Button
                   variant="secondary"
                   type="button"
-                  onClick={close}
-                  className="btn-ghost"
-                >
+                  onClick={close}>
                   Cancel
                 </Button>
-                <Button disabled={pending} className="btn-primary">
+                <Button disabled={pending}>
                   {pending ? "Saving…" : "Save"}
                 </Button>
               </div>

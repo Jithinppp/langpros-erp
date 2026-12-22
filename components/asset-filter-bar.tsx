@@ -269,7 +269,7 @@ export default function AssetFilterBar({
 
         {resultCount != null && hasFilters && (
           <p className="text-base text-ink">
-            <span className="text-lg font-semibold">{resultCount}</span>{" "}
+            <span className="text-lg font-[540]">{resultCount}</span>{" "}
             {resultCount === 1 ? "result" : "results"}
             {search ? ` for “${search}”` : ""}
           </p>

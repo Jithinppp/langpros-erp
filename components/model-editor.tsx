@@ -45,7 +45,7 @@ export default function ModelEditor({
         title="Edit model"
         aria-label="Edit model"
         onClick={() => setOpen(true)}
-        className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-soft hover:text-brand"
+        className="icon-action"
       >
         <svg
           viewBox="0 0 24 24"
@@ -63,8 +63,8 @@ export default function ModelEditor({
 
       <Dialog open={open} onOpenChange={setOpen}>
         {open && (
-          <DialogContent className="max-h-[85vh] w-[min(40rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain rounded-[28px] bg-white text-ink sm:max-w-none">
-            <DialogTitle className="card-title">Edit {model.name}</DialogTitle>
+          <DialogContent className="w-[min(40rem,calc(100vw-2rem))] sm:max-w-none">
+            <DialogTitle className="modal-title">Edit {model.name}</DialogTitle>
             <form action={formAction}>
               <input type="hidden" name="id" value={model.id} />
 
@@ -90,12 +90,10 @@ export default function ModelEditor({
                 <Button
                   variant="secondary"
                   type="button"
-                  onClick={close}
-                  className="btn-ghost"
-                >
+                  onClick={close}>
                   Cancel
                 </Button>
-                <Button className="btn-primary" disabled={pending}>
+                <Button  disabled={pending}>
                   {pending ? "Saving…" : "Save model"}
                 </Button>
               </div>

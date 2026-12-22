@@ -149,7 +149,7 @@ export default function ProjectForm({
             ariaInvalid={Boolean(dateErrors.event_end_date)}
           />
           <span className="mt-1 block text-xs text-muted">
-            The last show day and end time — same as start for one-day shows.
+            The last show day and end time, same as start for one-day shows.
           </span>
           <FieldError error={dateErrors.event_end_date} />
         </label>
@@ -166,7 +166,7 @@ export default function ProjectForm({
             ariaInvalid={Boolean(dateErrors.load_in_date)}
           />
           <span className="mt-1 block text-xs text-muted">
-            Gear goes into the venue, at this time — before the show.
+            Gear goes into the venue at this time, before the show.
           </span>
           <FieldError error={dateErrors.load_in_date} />
         </label>
@@ -180,7 +180,7 @@ export default function ProjectForm({
             ariaInvalid={Boolean(dateErrors.load_out_date)}
           />
           <span className="mt-1 block text-xs text-muted">
-            Gear comes out, at this time — after the show.
+            Gear comes out at this time, after the show.
           </span>
           <FieldError error={dateErrors.load_out_date} />
         </label>
@@ -261,9 +261,7 @@ export default function ProjectForm({
           Cancel
         </Link>
         <Button
-          disabled={pending || invalid}
-          className="btn-primary"
-        >
+          disabled={pending || invalid}>
           {pending ? "Saving…" : "Create project"}
         </Button>
       </div>

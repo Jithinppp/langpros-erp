@@ -84,7 +84,7 @@ function ProjectHold({
   title: string;
 }) {
   return (
-    <span className="inline-flex items-center gap-1 whitespace-nowrap text-[11px] leading-4 text-muted">
+    <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs leading-4 text-muted">
       <span className="font-medium text-ink">{quantity}</span>
       <span>on</span>
       <Link
@@ -269,7 +269,7 @@ export default function GearAddTable({
                 name="items"
                 value={JSON.stringify(pickedAddable)}
               />
-              <Button disabled={pending} className="btn-primary">
+              <Button disabled={pending}>
                 {pending ? "Adding…" : "Add to project"}
               </Button>
             </form>
@@ -327,7 +327,7 @@ export default function GearAddTable({
                 <TableCell className="td font-medium text-ink">
                   {row.label}
                   {row.sublabel && (
-                    <span className="block text-[11px] font-normal text-muted">
+                    <span className="block text-xs font-normal text-muted">
                       {row.sublabel}
                     </span>
                   )}
@@ -346,12 +346,6 @@ export default function GearAddTable({
                             : "bg-warning-soft text-warning"
                         }`}
                       >
-                        <span
-                          aria-hidden="true"
-                          className={`h-1.5 w-1.5 rounded-full ${
-                            row.free > 0 ? "bg-positive" : "bg-warning"
-                          }`}
-                        />
                         {row.free > 0 ? `${row.free} free` : "0 free"}
                       </Badge>
                       {row.already ? (
@@ -379,10 +373,6 @@ export default function GearAddTable({
                 <TableCell className="td min-w-[10rem] text-right whitespace-nowrap">
                   {row.clash ? (
                     <Badge variant="secondary" className="badge gap-1.5 bg-negative-soft text-negative">
-                      <span
-                        aria-hidden="true"
-                        className="h-1.5 w-1.5 rounded-full bg-negative"
-                      />
                       On{" "}
                       <Link
                         href={projectHref(row.clash.projectId)}
@@ -398,10 +388,6 @@ export default function GearAddTable({
                     </Badge>
                   ) : row.free === 0 ? (
                     <Badge variant="secondary" className="badge gap-1.5 bg-warning-soft text-warning">
-                      <span
-                        aria-hidden="true"
-                        className="h-1.5 w-1.5 rounded-full bg-warning"
-                      />
                       None free
                     </Badge>
                   ) : (

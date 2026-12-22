@@ -49,7 +49,6 @@ export default async function TechPage() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="section-label">Tech</p>
         <h1 className="page-title mt-1">Projects</h1>
         <p className="muted mt-1">
           Open a project to see its gear list and check gear in and out.

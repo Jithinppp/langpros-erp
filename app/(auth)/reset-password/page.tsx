@@ -35,7 +35,7 @@ export default function ResetPasswordPage() {
         </div>
 
         <div className="card p-7">
-          <h1 className="text-[32px] leading-10 text-ink" style={{ fontWeight: 320 }}>
+          <h1 className="page-title">
             Set a new password
           </h1>
 
@@ -73,8 +73,7 @@ export default function ResetPasswordPage() {
               <Button
                 type="submit"
                 disabled={pending}
-                className="btn-primary min-h-11 w-full"
-              >
+                className="min-h-11 w-full">
                 {pending ? "Saving…" : "Save password"}
               </Button>
               {state?.error && (

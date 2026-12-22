@@ -17,7 +17,6 @@ export default async function ArchivedAssetsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="section-label">Inventory</p>
         <h1 className="page-title mt-1">Archived assets</h1>
         <p className="muted mt-1">
           {rows.length} archived {rows.length === 1 ? "asset" : "assets"}.
@@ -66,7 +65,7 @@ export default async function ArchivedAssetsPage() {
                       <>
                         {asset.name ?? "—"}
                         {asset.serial_number && (
-                          <span className="mt-0.5 block font-mono text-[11px] font-normal text-muted">
+                          <span className="mt-0.5 block font-mono text-xs font-normal text-muted">
                             {asset.serial_number}
                           </span>
                         )}

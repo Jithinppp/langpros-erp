@@ -9,7 +9,6 @@ export default async function TechAssetsPage({
   return (
     <AssetReadOnlyList
       basePath="/tech/assets"
-      sectionLabel="Gear"
       kind={kind}
       q={q}
     />

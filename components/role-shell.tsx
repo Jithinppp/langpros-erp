@@ -64,10 +64,9 @@ export default function RoleShell({
 
             <form action={logout} className="ml-auto">
               <Button variant="secondary" size="sm"
-                className="btn-small"
+                
                 aria-label="Sign out"
-                title="Sign out"
-              >
+                title="Sign out">
                 <svg
                   viewBox="0 0 24 24"
                   fill="none"
@@ -126,14 +125,14 @@ async function SidebarProfile({ href }: { href: string }) {
       href={href}
       className="flex items-center gap-2.5 rounded-full px-3 py-2 transition-colors hover:bg-soft"
     >
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-soft text-[11px] font-medium text-ink-black">
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-soft text-xs font-medium text-ink-black">
         {initials(profile.full_name)}
       </span>
       <span className="min-w-0 text-[13px] leading-[17px]">
         <span className="block truncate font-medium text-ink">
           {profile.full_name ?? "Account"}
         </span>
-        <span className="block text-[12px] leading-4 text-quiet">
+        <span className="block text-xs leading-4 text-quiet">
           {ROLE_LABELS[profile.role] ?? profile.role}
         </span>
       </span>

@@ -10,7 +10,6 @@ export default async function PmAssetPage({
     <AssetReadOnlyDetail
       id={id}
       basePath="/pm/assets"
-      sectionLabel="Inventory"
       purchasesBase="/pm/purchases"
     />
   );

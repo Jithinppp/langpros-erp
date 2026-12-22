@@ -155,7 +155,7 @@ export default function SubrentFields({
       {state?.error && <p role="alert" className="text-sm text-negative">{state.error}</p>}
 
       <div className="form-actions">
-        <Button variant="secondary" type="button" onClick={close} className="btn-ghost">
+        <Button variant="secondary" type="button" onClick={close}>
           Cancel
         </Button>
         <Button

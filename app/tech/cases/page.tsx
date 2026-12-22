@@ -43,7 +43,6 @@ export default async function TechCasesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="section-label">Gear</p>
         <h1 className="page-title mt-1">Flight cases</h1>
         <p className="muted mt-1">
           {cases.length} {cases.length === 1 ? "case" : "cases"} · a case QR
@@ -99,11 +98,11 @@ export default async function TechCasesPage() {
                             <span className="sr-only">View {unitCase.name}</span>
                           </>
                         }
-                        triggerClassName="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-soft hover:text-brand"
+                        triggerClassName="icon-action"
                         detail={
                           <div className="space-y-4">
                             <div>
-                              <div className="flex items-center gap-2 text-xs font-medium tracking-wide text-muted">
+                              <div className="flex items-center gap-2 text-xs font-medium text-muted">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16zM3.27 6.96L12 12.01l8.73-5.05M12 22.08V12" /></svg>
                                 Units inside ({codes.length})
                               </div>

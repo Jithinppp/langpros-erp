@@ -43,7 +43,6 @@ export default async function UtilsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="section-label">Projects</p>
         <h1 className="page-title mt-1">Utils</h1>
       </div>
 
@@ -73,7 +72,7 @@ export default async function UtilsPage() {
 
           {typeRows.length === 0 ? (
             <p className="muted mt-4">
-              No types yet — add SI, RSI, dry hire, AV…
+              No types yet. Add SI, RSI, dry hire, AV…
             </p>
           ) : (
             <ul className="row-divide mt-4">
@@ -103,7 +102,7 @@ export default async function UtilsPage() {
                     detail={
                       <div className="space-y-4">
                         <div>
-                          <div className="flex items-center gap-2 text-xs font-medium tracking-wide text-muted">
+                          <div className="flex items-center gap-2 text-xs font-medium text-muted">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82zM7 7h.01" /></svg>
                             Code
                           </div>
@@ -112,7 +111,7 @@ export default async function UtilsPage() {
                           </p>
                         </div>
                         <div>
-                          <div className="flex items-center gap-2 text-xs font-medium tracking-wide text-muted">
+                          <div className="flex items-center gap-2 text-xs font-medium text-muted">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8" /></svg>
                             Description
                           </div>
@@ -131,7 +130,7 @@ export default async function UtilsPage() {
                           trigger={
                             <TrashIcon />
                           }
-                          triggerClassName="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-negative-soft hover:text-negative"
+                          triggerClassName="icon-action icon-action-danger"
                           triggerLabel={`Remove ${type.name}`}
                           title={`Remove ${type.name}?`}
                           description="Projects using this type block the removal."
@@ -170,7 +169,7 @@ export default async function UtilsPage() {
 
           {venueRows.length === 0 ? (
             <p className="muted mt-4">
-              No venues yet — add the places you keep going back to.
+              No venues yet. Add the places you keep going back to.
             </p>
           ) : (
             <ul className="row-divide mt-4">
@@ -211,7 +210,7 @@ export default async function UtilsPage() {
                     detail={
                       <div className="space-y-4">
                         <div>
-                          <div className="flex items-center gap-2 text-xs font-medium tracking-wide text-muted">
+                          <div className="flex items-center gap-2 text-xs font-medium text-muted">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0zM12 10m-3 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0" /></svg>
                             Address
                           </div>
@@ -221,7 +220,7 @@ export default async function UtilsPage() {
                         </div>
                         <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
                           <div>
-                            <div className="flex items-center gap-2 text-xs font-medium tracking-wide text-muted">
+                            <div className="flex items-center gap-2 text-xs font-medium text-muted">
                               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" /></svg>
                               Contact
                             </div>
@@ -232,7 +231,7 @@ export default async function UtilsPage() {
                             </p>
                           </div>
                           <div>
-                            <div className="flex items-center gap-2 text-xs font-medium tracking-wide text-muted">
+                            <div className="flex items-center gap-2 text-xs font-medium text-muted">
                               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0zM12 10m-3 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0" /></svg>
                               Map
                             </div>
@@ -268,7 +267,7 @@ export default async function UtilsPage() {
                         )}
                         {venue.notes && (
                           <div>
-                            <div className="flex items-center gap-2 text-xs font-medium tracking-wide text-muted">
+                            <div className="flex items-center gap-2 text-xs font-medium text-muted">
                               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8" /></svg>
                               Notes
                             </div>
@@ -288,7 +287,7 @@ export default async function UtilsPage() {
                           trigger={
                             <TrashIcon />
                           }
-                          triggerClassName="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-negative-soft hover:text-negative"
+                          triggerClassName="icon-action icon-action-danger"
                           triggerLabel={`Remove ${venue.name}`}
                           title={`Remove ${venue.name}?`}
                           description="Projects using this venue lose the link but keep their own address details."

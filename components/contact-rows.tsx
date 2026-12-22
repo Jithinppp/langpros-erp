@@ -29,7 +29,7 @@ export default function ContactRows({
       <div className="mt-2 space-y-2">
         {value.length === 0 && (
           <p className="muted text-xs">
-            No contacts yet — add the people you actually call.
+            No contacts yet. Add the people you actually call.
           </p>
         )}
         {value.map((row, index) => (

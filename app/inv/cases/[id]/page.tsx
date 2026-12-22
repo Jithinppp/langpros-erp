@@ -141,7 +141,7 @@ export default async function CaseDetailPage({
               placeholder="e.g. REC-00042"
               className="input font-mono"
             />
-            <Button className="btn-primary shrink-0">Add unit</Button>
+            <Button className="shrink-0">Add unit</Button>
           </form>
         </div>
 
@@ -183,10 +183,10 @@ export default async function CaseDetailPage({
                 className="input w-24"
               />
             </label>
-            <Button className="btn-primary shrink-0">Add units</Button>
+            <Button className="shrink-0">Add units</Button>
           </form>
           <p className="mt-2 text-xs text-muted">
-            Takes the next free units of that model — available, not deleted,
+            Takes the next free units of that model: available, not deleted,
             not already in another case.
           </p>
         </div>
@@ -235,7 +235,7 @@ export default async function CaseDetailPage({
             </div>
           </div>
           <div className="flex justify-end">
-            <Button className="btn-primary">Save case</Button>
+            <Button>Save case</Button>
           </div>
         </form>
       </section>
@@ -283,9 +283,8 @@ export default async function CaseDetailPage({
                       <Button
                         variant="secondary"
                         size="sm"
-                        className="btn-small"
-                        aria-label={`Remove ${unit.code} from case`}
-                      >
+                        
+                        aria-label={`Remove ${unit.code} from case`}>
                         Remove
                       </Button>
                     </form>

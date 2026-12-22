@@ -57,7 +57,6 @@ export default async function AuditPage({
   return (
     <div className="space-y-6">
       <div>
-        <p className="section-label">History</p>
         <h1 className="page-title mt-1">Log</h1>
         <p className="muted mt-1">
           Every create, edit and delete across inventory.

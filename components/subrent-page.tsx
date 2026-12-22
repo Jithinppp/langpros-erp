@@ -9,13 +9,7 @@ import { PlusIcon } from "@/components/icons";
 
 // Shared by /inv/subrent and /pm/subrent. INV can also archive entries; PMs
 // can read, add and edit (the RLS policies allow no PM delete).
-export default async function SubrentPage({
-  canDelete,
-  sectionLabel = "Inventory",
-}: {
-  canDelete: boolean;
-  sectionLabel?: string;
-}) {
+export default async function SubrentPage({ canDelete }: { canDelete: boolean }) {
   const supabase = await createServerClient();
   const area = await areaBase();
   const [{ data: categories }, { data: suppliers }, { data: rows }] =
@@ -52,7 +46,6 @@ export default async function SubrentPage({
   return (
     <div className="space-y-6">
       <div>
-        <p className="section-label">{sectionLabel}</p>
         <h1 className="page-title mt-1">Sub-rented gear</h1>
         <p className="muted mt-1">
           {items.length} {items.length === 1 ? "item" : "items"} rented in from

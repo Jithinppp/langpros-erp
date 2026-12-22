@@ -144,7 +144,7 @@ export default function SubrentAddForm({
       </div>
 
       <div className="form-actions justify-end">
-        <Button type="submit" disabled={pending} className="btn-primary">
+        <Button type="submit" disabled={pending}>
           {pending ? "Adding…" : "Add sub-rented item"}
         </Button>
       </div>

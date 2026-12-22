@@ -39,10 +39,10 @@ export default async function LabelPage({
       `}</style>
       <div className="print-only bg-white border border-line rounded-md shadow-sm p-1 inline-block">
         <div className="flex flex-col items-center gap-1 px-2 pb-2">
-          <span className="text-[11px] font-medium text-muted">{orgName}</span>
-          <span className="font-mono text-[14px] font-semibold text-ink">{data.asset_tag}</span>
-          <span className="text-[12px] text-muted">{displayName}</span>
-          {data.serial_number && <span className="text-[12px] text-muted">SN {data.serial_number}</span>}
+          <span className="text-xs font-medium text-muted">{orgName}</span>
+          <span className="font-mono text-sm font-[540] text-ink">{data.asset_tag}</span>
+          <span className="text-xs text-muted">{displayName}</span>
+          {data.serial_number && <span className="text-xs text-muted">SN {data.serial_number}</span>}
         </div>
         <div className="mx-auto" dangerouslySetInnerHTML={{ __html: sticker }} />
       </div>

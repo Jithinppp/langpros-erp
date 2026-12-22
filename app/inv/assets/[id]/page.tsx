@@ -505,7 +505,7 @@ export default async function AssetDetailPage({
                       >
                         Cancel
                       </Link>
-                      <Button className="btn-primary">Save schedule</Button>
+                      <Button>Save schedule</Button>
                     </div>
                   </form>
                 ) : (
@@ -552,7 +552,7 @@ export default async function AssetDetailPage({
                     {record.description && (
                       <span className="text-muted">
                         {" "}
-                        — {record.description}
+                        {record.description}
                       </span>
                     )}
                     {(record.performed_by || record.cost != null) && (
@@ -694,9 +694,8 @@ export default async function AssetDetailPage({
                     <input type="hidden" name="id" value={doc.id} />
                     <Button variant="secondary" size="sm"
                       type="submit"
-                      className="btn-small text-muted hover:text-negative"
-                      aria-label={`Remove ${doc.name}`}
-                    >
+                      className="text-muted hover:text-negative"
+                      aria-label={`Remove ${doc.name}`}>
                       Remove
                     </Button>
                   </form>
@@ -744,7 +743,7 @@ export default async function AssetDetailPage({
               className="input file:mr-2 file:rounded-md file:border-0 file:bg-page file:px-2 file:py-1 file:text-xs"
             />
           </label>
-          <Button variant="secondary" className="btn-ghost">Upload</Button>
+          <Button variant="secondary">Upload</Button>
         </form>
       </section>
 
@@ -798,13 +797,13 @@ export default async function AssetDetailPage({
               className="input"
             />
           </label>
-          <Button variant="secondary" className="btn-ghost">Log damage</Button>
+          <Button variant="secondary">Log damage</Button>
         </form>
 
         {a.status !== "retired" && (
           <form action={writeOffAsset} className="mt-3">
             <input type="hidden" name="asset_id" value={a.id} />
-            <Button variant="secondary" size="sm" className="btn-small text-muted hover:text-negative">
+            <Button variant="secondary" size="sm" className="text-muted hover:text-negative">
               Write off this unit
             </Button>
           </form>

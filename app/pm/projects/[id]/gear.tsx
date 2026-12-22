@@ -722,12 +722,6 @@ export default async function GearSection({
                                     : "bg-positive-soft text-positive"
                                 }`}
                               >
-                                <span
-                                  aria-hidden="true"
-                                  className={`h-1.5 w-1.5 rounded-full ${
-                                    short > 0 ? "bg-warning" : "bg-positive"
-                                  }`}
-                                />
                                 {short > 0
                                   ? `short ${short} — sub-rent the rest`
                                   : `${free} free`}
@@ -741,14 +735,6 @@ export default async function GearSection({
                                     : "bg-positive-soft text-positive"
                                 }`}
                               >
-                                <span
-                                  aria-hidden="true"
-                                  className={`h-1.5 w-1.5 rounded-full ${
-                                    scan === "out" || scan.endsWith(" out")
-                                      ? "bg-info"
-                                      : "bg-positive"
-                                  }`}
-                                />
                                 {scan}
                               </Badge>
                             )}
@@ -764,7 +750,7 @@ export default async function GearSection({
                             )}
                           </div>
                         ) : (
-                          <span className="text-muted">—</span>
+                          <span className="text-muted">None</span>
                         )}
                       </TableCell>
                       <TableCell className="td">
@@ -872,7 +858,7 @@ export default async function GearSection({
           <h2 className="card-title mb-1">Add sub-rented gear</h2>
           <p className="muted mb-3 text-[13px]">
             Add overflow gear rented in from suppliers. You can add up to
-            the quantity that was rented in — no more.
+            the quantity that was rented in; no more.
           </p>
           <SubrentAddForm projectId={project.id} items={subrentChoices} />
         </section>

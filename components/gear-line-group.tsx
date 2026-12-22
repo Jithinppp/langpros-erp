@@ -91,25 +91,17 @@ export default function GearLineGroup({
             <div className="flex flex-wrap items-center gap-1.5">
               {out > 0 && (
                 <Badge variant="secondary" className="badge gap-1.5 bg-info-soft text-info">
-                  <span
-                    aria-hidden="true"
-                    className="h-1.5 w-1.5 rounded-full bg-info"
-                  />
                   {out} of {lines.length} out
                 </Badge>
               )}
               {back > 0 && (
                 <Badge variant="secondary" className="badge gap-1.5 bg-positive-soft text-positive">
-                  <span
-                    aria-hidden="true"
-                    className="h-1.5 w-1.5 rounded-full bg-positive"
-                  />
                   {back} back
                 </Badge>
               )}
             </div>
           ) : (
-            <span className="text-muted">—</span>
+            <span className="text-muted">None</span>
           )}
         </TableCell>
         <TableCell className="td">
@@ -125,7 +117,7 @@ export default function GearLineGroup({
                   disabled={pending}
                   aria-label={`Remove ${lines.length} × ${label}`}
                   title={`Remove ${lines.length} × ${label}`}
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-negative-soft hover:text-negative disabled:opacity-50"
+                  className="icon-action icon-action-danger disabled:opacity-55"
                 >
                   <CloseIcon />
                 </button>
@@ -159,18 +151,10 @@ export default function GearLineGroup({
                       : "bg-positive-soft text-positive"
                   }`}
                 >
-                  <span
-                    aria-hidden="true"
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      l.scan === "out" || l.scan.endsWith(" out")
-                        ? "bg-info"
-                        : "bg-positive"
-                    }`}
-                  />
                   {l.scan}
                 </Badge>
               ) : (
-                <span className="text-muted">—</span>
+                <span className="text-muted">None</span>
               )}
             </TableCell>
             <TableCell className="td">

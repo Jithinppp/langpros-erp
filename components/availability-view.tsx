@@ -32,7 +32,6 @@ export default async function AvailabilityView({
   return (
     <div className="space-y-6">
       <div>
-        <p className="section-label">Availability</p>
         <h1 className="page-title mt-1">Availability</h1>
       </div>
 
@@ -54,13 +53,13 @@ export default async function AvailabilityView({
             className="input w-52"
           />
         </label>
-        <Button className="btn-primary shrink-0">Check</Button>
+        <Button className="shrink-0">Check</Button>
       </form>
 
       {rows.length === 0 ? (
         <div className="card">
           <p className="muted">
-            No count items match — bulk stock, numbered units and serialized
+            No count items match. Bulk stock, numbered units and serialized
             units appear here once they exist.
           </p>
         </div>
@@ -109,7 +108,7 @@ export default async function AvailabilityView({
                     </TableCell>
                     <TableCell className="td">
                       {row.claims.length === 0 ? (
-                        <span className="text-muted">—</span>
+                        <span className="text-muted">None</span>
                       ) : (
                         <ul className="space-y-1.5">
                           {row.claims.map((claim, index) => (
@@ -144,10 +143,6 @@ export default async function AvailabilityView({
                     <TableCell className="td text-right">
                       {row.free < 0 ? (
                         <Badge variant="secondary" className="badge gap-1.5 bg-negative-soft text-negative">
-                          <span
-                            aria-hidden="true"
-                            className="h-1.5 w-1.5 rounded-full bg-negative"
-                          />
                           short {Math.abs(row.free).toLocaleString()}
                         </Badge>
                       ) : (
@@ -158,12 +153,6 @@ export default async function AvailabilityView({
                               : "bg-warning-soft text-warning"
                           }`}
                         >
-                          <span
-                            aria-hidden="true"
-                            className={`h-1.5 w-1.5 rounded-full ${
-                              row.free > 0 ? "bg-positive" : "bg-warning"
-                            }`}
-                          />
                           {row.free.toLocaleString()} free
                         </Badge>
                       )}

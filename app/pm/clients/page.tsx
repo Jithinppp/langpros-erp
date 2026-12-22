@@ -22,7 +22,6 @@ export default async function ClientsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="section-label">Projects</p>
         <h1 className="page-title mt-1">Clients</h1>
         <p className="muted mt-1">
           {clients.length} {clients.length === 1 ? "client" : "clients"}

@@ -43,7 +43,7 @@ function AssetCells({
         {row.notes?.map((note) => (
           <span
             key={note.text}
-            className={`mt-0.5 block max-w-[34ch] truncate text-[11px] font-normal ${
+            className={`mt-0.5 block max-w-[34ch] truncate text-xs font-normal ${
               note.accent ? "text-brand" : "text-muted"
             }`}
           >

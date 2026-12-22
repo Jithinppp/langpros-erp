@@ -127,7 +127,6 @@ export default async function PmDashboardPage() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="section-label">Planning</p>
         <h1 className="page-title mt-1">Dashboard</h1>
         <p className="muted mt-1">
           The next two weeks, and what needs a hand.
@@ -149,7 +148,7 @@ export default async function PmDashboardPage() {
           >
             <span className="section-label">{tile.label}</span>
             <p
-              className={`text-[28px] leading-8 font-semibold tracking-[-0.035em] tabular-nums ${
+              className={`text-[28px] leading-8 font-[540] tracking-[-0.035em] tabular-nums ${
                 tile.warn ? "text-warning" : "text-ink"
               }`}
             >

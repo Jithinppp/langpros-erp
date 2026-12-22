@@ -98,7 +98,7 @@ export default function SupplierFields({ supplier }: { supplier?: Supplier }) {
       )}
 
       <div className="form-actions">
-        <Button variant="secondary" type="button" onClick={close} className="btn-ghost">
+        <Button variant="secondary" type="button" onClick={close}>
           Cancel
         </Button>
         <Button
