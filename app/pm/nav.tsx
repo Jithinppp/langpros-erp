@@ -181,7 +181,7 @@ export default function Nav({ variant = "sidebar" }: { variant?: "sidebar" | "mo
   }
 
   return (
-    <nav className="flex flex-col gap-0.5">
+    <nav className="flex flex-col gap-1.5">
       {groups.map((group, index) => (
         <div key={group.label}>
           <p

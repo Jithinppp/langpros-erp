@@ -61,7 +61,7 @@ function DialogContent({
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          "fixed top-1/2 left-1/2 z-50 flex max-h-[85vh] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-0 overflow-hidden rounded-[var(--radius-card)] bg-popover p-6 pr-14 text-sm text-popover-foreground shadow-modal duration-100 outline-none sm:max-w-md sm:p-7 sm:pr-16 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          "fixed top-1/2 left-1/2 z-50 flex max-h-[85vh] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-0 overflow-hidden rounded-[var(--radius-card)] bg-popover p-6 text-sm text-popover-foreground shadow-modal duration-100 outline-none sm:max-w-md sm:p-7 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
           className
         )}
         {...props}
@@ -76,7 +76,7 @@ function DialogContent({
           <DialogPrimitive.Close data-slot="dialog-close" asChild>
             <Button
               variant="ghost"
-              className="absolute top-4 right-4 cursor-pointer"
+              className="absolute top-6 right-6 cursor-pointer sm:top-7 sm:right-7"
               size="icon-sm"
             >
               <XIcon
@@ -135,7 +135,7 @@ function DialogTitle({
     <DialogPrimitive.Title
       data-slot="dialog-title"
       className={cn(
-        "font-heading text-[18px] leading-6 font-[540] text-ink",
+        "font-heading pr-12 text-[18px] leading-6 font-[540] text-ink",
         className
       )}
       {...props}
