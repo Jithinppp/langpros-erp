@@ -111,32 +111,32 @@ export default async function CaseDetailPage({
             )}
           </div>
           </div>
-          <ConfirmAction
-            action={deleteCase}
-            hidden={{ id: unitCase.id }}
-            triggerLabel="Delete case"
-            trigger={<TrashIcon />}
-            triggerClassName="icon-action icon-action-danger"
-            title={`Delete ${unitCase.name}?`}
-            description={`Removes the case (${unitCase.code}). The ${members.length} unit${members.length === 1 ? "" : "s"} inside are released back to the pool — gear is never deleted.`}
-            confirmLabel="Delete case"
-          />
-        </div>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <Link
-            href={areaLink(`/inv/cases/${unitCase.id}/label?format=qr`)}
-            target="_blank"
-            className="btn-ghost"
-          >
-            QR label
-          </Link>
-          <Link
-            href={areaLink(`/inv/cases/${unitCase.id}/label?format=barcode`)}
-            target="_blank"
-            className="btn-ghost"
-          >
-            Barcode label
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href={areaLink(`/inv/cases/${unitCase.id}/label?format=qr`)}
+              target="_blank"
+              className="btn-ghost"
+            >
+              QR label
+            </Link>
+            <Link
+              href={areaLink(`/inv/cases/${unitCase.id}/label?format=barcode`)}
+              target="_blank"
+              className="btn-ghost"
+            >
+              Barcode label
+            </Link>
+            <ConfirmAction
+              action={deleteCase}
+              hidden={{ id: unitCase.id }}
+              triggerLabel="Delete case"
+              trigger={<TrashIcon />}
+              triggerClassName="icon-action icon-action-danger"
+              title={`Delete ${unitCase.name}?`}
+              description={`Removes the case (${unitCase.code}). The ${members.length} unit${members.length === 1 ? "" : "s"} inside are released back to the pool — gear is never deleted.`}
+              confirmLabel="Delete case"
+            />
+          </div>
         </div>
       </div>
 

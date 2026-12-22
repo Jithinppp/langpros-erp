@@ -250,7 +250,7 @@ export default async function ProjectDetailPage({
   return (
     <div className="space-y-6">
       <div>
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h1 className="page-title">
               {project.event_name ?? "Untitled project"}
@@ -275,6 +275,16 @@ export default async function ProjectDetailPage({
                 </Badge>
               )}
             </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Route handlers stream a download; Link would client-navigate. */}
+            <a href={areaLink(`/pm/projects/${project.id}/export/pdf`)} className="btn-ghost">
+              PDF
+            </a>
+            <a href={areaLink(`/pm/projects/${project.id}/export/xls`)} className="btn-ghost">
+              Excel
+            </a>
+            {isPM && <DeleteProject projectId={project.id} jobId={project.job_id} />}
           </div>
         </div>
       </div>
@@ -728,16 +738,6 @@ export default async function ProjectDetailPage({
         )}
       </section>
 
-      <div className="flex flex-wrap items-center justify-center gap-2">
-        {/* Route handlers stream a download; Link would client-navigate. */}
-        <a href={areaLink(`/pm/projects/${project.id}/export/pdf`)} className="btn-ghost">
-          PDF
-        </a>
-        <a href={areaLink(`/pm/projects/${project.id}/export/xls`)} className="btn-ghost">
-          Excel
-        </a>
-        {isPM && <DeleteProject projectId={project.id} jobId={project.job_id} />}
-      </div>
     </div>
   );
 }

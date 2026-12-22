@@ -288,7 +288,7 @@ export default async function AssetDetailPage({
   return (
     <div className="space-y-6">
       <div>
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h1 className="page-title">{a.name ?? a.asset_tag ?? "Asset"}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-2">

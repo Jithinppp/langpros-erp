@@ -12,9 +12,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { TrashIcon } from "@/components/icons";
 
-// A centered Delete button at the bottom of the project; the modal asks
-// for the exact job number before anything happens.
+// The project header's delete action; the modal asks for the exact job
+// number before anything happens.
 export default function DeleteProject({
   projectId,
   jobId,
@@ -30,17 +31,19 @@ export default function DeleteProject({
   >(deleteProject, undefined);
 
   return (
-    <div className="flex justify-center py-4">
-      <Button
+    <>
+      <button
         type="button"
-        variant="destructive"
+        aria-label="Delete project"
+        title="Delete project"
         onClick={() => {
           setConfirm("");
           setOpen(true);
         }}
+        className="icon-action icon-action-danger"
       >
-        Delete project
-      </Button>
+        <TrashIcon />
+      </button>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="w-[min(26rem,calc(100vw-2rem))] max-w-none sm:max-w-[26rem]">
@@ -97,6 +100,6 @@ export default function DeleteProject({
           </form>
         </DialogContent>
       </Dialog>
-    </div>
+    </>
   );
 }
