@@ -329,7 +329,7 @@ export default async function AssetDetailPage({
               trigger={
                 <TrashIcon />
               }
-              triggerClassName="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted transition-colors hover:bg-negative-soft hover:text-negative"
+              triggerClassName="icon-action icon-action-danger"
               title={`Delete ${a.name ?? a.asset_tag ?? "this asset"}?`}
               description={`Removes the asset from the inventory${plannedOn ? ` and takes it off ${plannedOn} project ${plannedOn === 1 ? "gear list" : "gear lists"}` : ""}. Its record and photos stay in the database and the Log, so it can be restored from Supabase if ever needed.`}
             />

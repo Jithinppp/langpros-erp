@@ -96,7 +96,8 @@ export default async function CaseDetailPage({
   return (
     <div className="space-y-6">
       <div>
-        <div>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
           <h1 className="page-title">{unitCase.name}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <Badge variant="secondary" className="badge bg-page font-mono text-muted">
@@ -109,6 +110,17 @@ export default async function CaseDetailPage({
               <Badge variant="secondary" className="badge bg-page text-muted">{locationName}</Badge>
             )}
           </div>
+          </div>
+          <ConfirmAction
+            action={deleteCase}
+            hidden={{ id: unitCase.id }}
+            triggerLabel="Delete case"
+            trigger={<TrashIcon />}
+            triggerClassName="icon-action icon-action-danger"
+            title={`Delete ${unitCase.name}?`}
+            description={`Removes the case (${unitCase.code}). The ${members.length} unit${members.length === 1 ? "" : "s"} inside are released back to the pool — gear is never deleted.`}
+            confirmLabel="Delete case"
+          />
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <Link
@@ -298,20 +310,6 @@ export default async function CaseDetailPage({
         )}
       </section>
 
-      <div className="flex justify-center pt-2">
-        <ConfirmAction
-          action={deleteCase}
-          hidden={{ id: unitCase.id }}
-          triggerLabel="Delete case"
-          trigger={
-            <TrashIcon />
-          }
-          triggerClassName="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted transition-colors hover:bg-negative-soft hover:text-negative"
-          title={`Delete ${unitCase.name}?`}
-          description={`Removes the case (${unitCase.code}). The ${members.length} unit${members.length === 1 ? "" : "s"} inside are released back to the pool — gear is never deleted.`}
-          confirmLabel="Delete case"
-        />
-      </div>
     </div>
   );
 }

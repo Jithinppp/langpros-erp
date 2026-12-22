@@ -200,7 +200,7 @@ export default async function DevicesPage({
               trigger={
                 <TrashIcon />
               }
-              triggerClassName="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted transition-colors hover:bg-negative-soft hover:text-negative"
+              triggerClassName="icon-action icon-action-danger"
               title={`Delete ${modelLabel(activeModel)} units?`}
               description="Permanently removes every unit whose code falls in this range. Their codes are never reused. This cannot be undone."
               confirmLabel="Delete units"
