@@ -33,6 +33,10 @@ export default async function AvailabilityView({
     <div className="space-y-6">
       <div>
         <h1 className="page-title mt-1">Availability</h1>
+        <p className="muted mt-1">
+          Pick a period to see owned stock and the active projects that claim
+          it.
+        </p>
       </div>
 
       <form action={area} className="flex flex-wrap items-end gap-3">
@@ -76,10 +80,6 @@ export default async function AvailabilityView({
             </TableHeader>
             <TableBody className="row-divide">
               {rows.map((row) => {
-                const committed = row.claims.reduce(
-                  (sum, claim) => sum + claim.quantity,
-                  0,
-                );
                 return (
                   <TableRow
                     key={`${row.kind}:${row.id}`}
@@ -134,9 +134,9 @@ export default async function AvailabilityView({
                           {row.unavailable.toLocaleString()} unavailable
                         </span>
                       )}
-                      {committed > 0 && (
+                      {row.peak > 0 && (
                         <span className="block text-xs text-muted">
-                          −{committed.toLocaleString()} claimed
+                          −{row.peak.toLocaleString()} claimed at peak
                         </span>
                       )}
                     </TableCell>
@@ -166,7 +166,9 @@ export default async function AvailabilityView({
       )}
 
       <p className="muted text-xs">
-        Free = stock minus what active projects in the period have claimed.
+        Free = stock minus unavailable units and the highest simultaneous
+        claim in the period. Jobs in the period that don&apos;t overlap can
+        reuse the same stock, so their claims are not added together.
         Sub-rented lines never count against it; gear physically out shows as
         the amber note until it is scanned back in.
       </p>

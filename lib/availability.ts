@@ -142,3 +142,35 @@ export function freeStock(
 ): number {
   return total - unavailable - Math.max(claimed, includesToday ? outNow : 0);
 }
+
+// The largest quantity claimed at the same moment inside a period. Sequential
+// jobs in the same period reuse the same stock, so summing them would invent a
+// shortage; overlapping jobs still add up (touching endpoints clash too).
+export function peakClaims(
+  claims: AvailabilityClaim[],
+  window: { start: string; end: string },
+): number {
+  if (claims.length === 0) return 0;
+  const windowStart = Date.parse(window.start);
+  const windowEnd = Date.parse(window.end);
+  if (Number.isNaN(windowStart) || Number.isNaN(windowEnd)) return 0;
+  const events: { at: number; delta: number }[] = [];
+  for (const claim of claims) {
+    const parsedStart = claim.loadIn ? Date.parse(claim.loadIn) : windowStart;
+    const parsedEnd = claim.loadOut ? Date.parse(claim.loadOut) : windowEnd;
+    const start = Math.max(windowStart, Number.isNaN(parsedStart) ? windowStart : parsedStart);
+    const end = Math.min(windowEnd, Number.isNaN(parsedEnd) ? windowEnd : parsedEnd);
+    if (end < start) continue;
+    events.push({ at: start, delta: claim.quantity });
+    // Include the end moment so a job ending when another starts still clashes.
+    events.push({ at: end + 1, delta: -claim.quantity });
+  }
+  events.sort((a, b) => a.at - b.at || b.delta - a.delta);
+  let current = 0;
+  let peak = 0;
+  for (const event of events) {
+    current += event.delta;
+    if (current > peak) peak = current;
+  }
+  return peak;
+}

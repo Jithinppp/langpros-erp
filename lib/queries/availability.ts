@@ -1,9 +1,9 @@
 import { createServerClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import {
-  claimedQuantity,
   freeStock,
   mergeClaims,
+  peakClaims,
   type AvailabilityClaim,
 } from "@/lib/availability";
 import { loadClaimsForWindow } from "@/lib/queries/project-availability";
@@ -19,6 +19,8 @@ export type AvailabilityRow = {
   unavailable: number;
   outNow: number;
   claims: AvailabilityClaim[];
+  /** Highest quantity claimed at the same moment anywhere in the period. */
+  peak: number;
   free: number;
 };
 
@@ -54,8 +56,9 @@ export async function getAvailability(
     }>((rangeFrom, rangeTo) =>
       supabase
         .from("assets")
-        .select("id, name, quantity, models(make)")
+        .select("id, name, quantity, status, models(make)")
         .eq("kind", "bulk")
+        .is("deleted_at", null)
         .order("name")
         .order("id")
         .range(rangeFrom, rangeTo),
@@ -82,6 +85,7 @@ export async function getAvailability(
         .select("id, model_id, status, models(name, make)")
         .eq("kind", "serialized")
         .is("parent_kit_id", null)
+        .is("deleted_at", null)
         .order("id")
         .range(rangeFrom, rangeTo),
     ),
@@ -171,10 +175,12 @@ export async function getAvailability(
   );
 
   const rows: AvailabilityRow[] = [];
+  const period = { start: periodIn, end: periodOut };
 
   for (const stat of unitStats) {
     if (stat.total === 0) continue;
     const modelClaims = claims.byModel.get(stat.model.id) ?? [];
+    const peak = peakClaims(modelClaims, period);
     rows.push({
       id: stat.model.id,
       kind: "units",
@@ -184,10 +190,11 @@ export async function getAvailability(
       unavailable: stat.unavailable,
       outNow: stat.outNow,
       claims: modelClaims,
+      peak,
       free: freeStock(
         stat.total,
         stat.unavailable,
-        claimedQuantity(modelClaims),
+        peak,
         stat.outNow,
         includesToday,
       ),
@@ -198,8 +205,15 @@ export async function getAvailability(
     const bulkClaims = claims.byAsset.get(bulk.id) ?? [];
     if ((bulk.quantity ?? 0) === 0 && bulkClaims.length === 0) continue;
     const total = bulk.quantity ?? 0;
-    // Bulk stock in repair/missing/retired is not bookable either.
-    const unavailable = bulk.status === "available" ? 0 : total;
+    // Bulk stock in repair/missing/retired is not bookable; checked-out bulk
+    // stock is handled by its count checkouts, not by wiping the whole line.
+    const unavailable =
+      bulk.status === "in_repair" ||
+      bulk.status === "missing" ||
+      bulk.status === "retired"
+        ? total
+        : 0;
+    const peak = peakClaims(bulkClaims, period);
     rows.push({
       id: bulk.id,
       kind: "bulk",
@@ -209,10 +223,8 @@ export async function getAvailability(
       unavailable,
       outNow: 0,
       claims: bulkClaims,
-      free:
-        total -
-        unavailable -
-        bulkClaims.reduce((sum, c) => sum + c.quantity, 0),
+      peak,
+      free: total - unavailable - peak,
     });
   }
 
@@ -230,6 +242,7 @@ export async function getAvailability(
     const modelClaims = mergeClaims(
       ...group.assets.map((asset) => claims.byAsset.get(asset.id) ?? []),
     );
+    const peak = peakClaims(modelClaims, period);
     rows.push({
       id: group.modelId,
       kind: "serialized",
@@ -239,10 +252,11 @@ export async function getAvailability(
       unavailable,
       outNow,
       claims: modelClaims,
+      peak,
       free: freeStock(
         total,
         unavailable,
-        claimedQuantity(modelClaims),
+        peak,
         outNow,
         includesToday,
       ),

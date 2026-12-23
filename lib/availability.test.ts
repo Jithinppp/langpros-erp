@@ -9,6 +9,7 @@ import {
   claimBreakdown,
   projectFree,
   addableFree,
+  peakClaims,
   type ClaimProjectRow,
   type ClaimSourceRow,
   type KeyedClaimRow,
@@ -313,5 +314,47 @@ describe("projectFree and addableFree", () => {
   it("addableFree also subtracts own allocation and clamps at zero", () => {
     expect(addableFree(3, 1, 1)).toBe(1);
     expect(addableFree(3, 4, 1)).toBe(0);
+  });
+});
+
+describe("peakClaims", () => {
+  const claim = (jobId: string, loadIn: string | null, loadOut: string | null, quantity: number) => ({
+    projectId: `proj-${jobId}`,
+    jobId,
+    eventName: null,
+    loadIn,
+    loadOut,
+    quantity,
+  });
+  const period = { start: "2026-12-23T00:00", end: "2027-01-22T23:59" };
+
+  it("does not add sequential jobs in the same period", () => {
+    expect(
+      peakClaims(
+        [
+          claim("A", "2026-12-22T21:22:00", "2026-12-25T12:22:00", 10),
+          claim("B", "2027-01-06T18:00:00", "2027-01-10T23:00:00", 50),
+        ],
+        period,
+      ),
+    ).toBe(50);
+  });
+
+  it("adds up claims that overlap in time", () => {
+    expect(
+      peakClaims(
+        [
+          claim("A", "2026-12-22T21:22:00", "2026-12-25T12:22:00", 10),
+          claim("B", "2026-12-25T12:22:00", "2026-12-28T12:22:00", 50),
+        ],
+        period,
+      ),
+    ).toBe(60);
+  });
+
+  it("treats jobs with no dates as holding the whole period", () => {
+    expect(
+      peakClaims([claim("A", null, null, 5), claim("B", null, null, 7)], period),
+    ).toBe(12);
   });
 });
