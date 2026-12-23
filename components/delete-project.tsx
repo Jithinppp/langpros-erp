@@ -4,17 +4,19 @@ import { useActionState, useState } from "react";
 import { deleteProject, type FormState } from "@/app/pm/actions";
 import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
 import { TrashIcon } from "@/components/icons";
 
-// The project header's delete action; the modal asks for the exact job
-// number before anything happens.
+// The project header's delete action; the confirmation asks for the exact job
+// number before anything happens, using the shared AlertDialog pattern so the
+// destructive modal has no floating close button over its title.
 export default function DeleteProject({
   projectId,
   jobId,
@@ -44,17 +46,17 @@ export default function DeleteProject({
         <TrashIcon />
       </button>
 
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="w-[min(26rem,calc(100vw-2rem))] max-w-none sm:max-w-[26rem]">
+      <AlertDialog open={open} onOpenChange={setOpen}>
+        <AlertDialogContent className="w-[min(26rem,calc(100vw-2rem))] max-w-none sm:max-w-[26rem]">
           <form action={formAction}>
-            <DialogHeader>
-              <DialogTitle>Delete {jobId}?</DialogTitle>
-              <DialogDescription>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Delete {jobId}?</AlertDialogTitle>
+              <AlertDialogDescription>
                 Removes the project from every list, the calendar and all
                 availability windows. Recorded scans stay in the Log. Gear still
                 out blocks the delete.
-              </DialogDescription>
-            </DialogHeader>
+              </AlertDialogDescription>
+            </AlertDialogHeader>
 
             <div className="mt-4">
               <input type="hidden" name="id" value={projectId} />
@@ -80,10 +82,10 @@ export default function DeleteProject({
               </p>
             )}
 
-            <div className="form-actions">
+            <AlertDialogFooter className="mt-5">
               <Button
                 type="button"
-                variant="secondary"
+                variant="ghost"
                 onClick={() => setOpen(false)}
               >
                 Cancel
@@ -95,10 +97,10 @@ export default function DeleteProject({
               >
                 {pending ? "Deleting…" : "Delete project"}
               </Button>
-            </div>
+            </AlertDialogFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }

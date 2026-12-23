@@ -121,24 +121,16 @@ themed with the Gemini variables below and used across the app:
   surface with `shadow-popover`, chip-grey rounded-full rows (min 36px) and
   z-index above dialogs.
 - **Dialogs:** `components/entity-modal.tsx` wraps shadcn `Dialog` for detail
-  and add forms; `components/confirm-action.tsx` and
-  `components/delete-project.tsx` use shadcn `AlertDialog` / `Dialog`. White
-  28px cards with `shadow-modal`, padded `p-6 sm:p-7`, a fixed header/close
-  button with a scrollable body, and dropdown layers above the dialog.
-  Destructive confirm is a red pill; no borders.
-- **Modal anatomy (rule):** never hand-roll an overlay, portal or custom
-  padding — every modal uses the shared `Dialog` / `AlertDialog` primitives.
-  The card is a white `--radius-card` surface with `--shadow-modal`, capped at
-  `85vh`; the scroll body owns the symmetric `p-6 sm:p-7` padding (no outer
-  padding on the content, no extra wrapper margins); the close X stays fixed
-  at `top-6 right-6 sm:top-7 sm:right-7`; the title uses `modal-title` with
-  `pr-12` so it never runs under the close button; help text is muted.
-- **Modal actions (rule):** every modal ends with one `.form-actions` row
-  inside the form: **Cancel as a grey `secondary` pill on the left**, and the
-  primary or destructive pill on the right. No transparent/ghost Cancel text,
-  no footer buttons pushed together on the right, no lone delete action at the
-  bottom of a page. Form fields inside modals use the shared `.form-stack` /
-  field spacing; errors stay in the body above the action row.
+  and add forms; destructive confirmations (`components/confirm-action.tsx`,
+  `components/delete-project.tsx`) use shadcn `AlertDialog`. White 28px cards
+  with `shadow-modal`, padded `p-6 sm:p-7`, a fixed header/close button with a
+  scrollable body, and dropdown layers above the dialog. Destructive confirm is
+  a red pill; no borders.
+- **Dialog close button:** form/detail dialogs may keep the top-right X, but
+  the title must always use `DialogTitle` (which reserves right padding) and
+  never let the close button sit over text or controls. Destructive
+  confirmation dialogs use the `AlertDialog` pattern (Cancel + red confirm,
+  Escape closes) and have **no** X close button.
 - **Badges:** `components/status-badge.tsx` and inline chips use shadcn
   `Badge` (pastel semantic fill + label, rounded-full, no decorative dots).
 - **Buttons:** `components/ui/button.tsx` is the primary action primitive
@@ -162,7 +154,10 @@ themed with the Gemini variables below and used across the app:
   Availability counts use (`2 free` green, `0 free` orange, `None free`
   orange, clash red, `Already in project` blue).
 - **Confirm dialogs:** white 28px card, red confirm pill, grey cancel pill;
-  Escape closes; destructive actions never fire from a bare button.
+  Escape closes; destructive actions never fire from a bare button. Use the
+  shared `AlertDialog` pattern (`ConfirmAction` / `DeleteProject`) with no
+  top-right X button. Any modal that keeps an X close button must reserve space
+  for it so it never overlaps the title or content.
 
 Compatibility CSS classes in `app/globals.css`: `.card`, `.card-flush`, `.tile`,
 `.glow-backdrop`, `.page-title`, `.card-title`, `.section-label`, `.muted`,
@@ -187,6 +182,12 @@ Compatibility CSS classes in `app/globals.css`: `.card`, `.card-flush`, `.tile`,
 - **Component library:** use `components/ui/*` shadcn primitives for tables,
   forms, dropdowns, dialogs, badges and buttons; do not hand-roll new controls
   or native `<select>` elements.
+- **Modal close button:** destructive confirmations use the shared
+  `AlertDialog` pattern (`ConfirmAction`, `DeleteProject`) with Cancel + red
+  confirm pills and no X close button. Form/detail `Dialog`s keep the X close
+  button, and their title must use `DialogTitle` so the reserved right padding
+  keeps the button from overlapping text; never place custom content under the
+  close button.
 - **Action placement:** every detail page keeps its page actions (edit,
   export, labels, delete) together in the header's top-right action group.
   Never float a delete button alone at the bottom or center of a detail page.
