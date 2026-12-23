@@ -67,13 +67,14 @@ export default async function ProjectDetailPage({
   searchParams: Promise<{
     lineq?: string;
     cat?: string;
-    kind?: string;
     page?: string;
+    bpage?: string;
+    npage?: string;
     lpage?: string;
   }>;
 }) {
   const { id } = await params;
-  const { lineq, cat, kind, page, lpage } = await searchParams;
+  const { lineq, cat, page, bpage, npage, lpage } = await searchParams;
   const area = await areaBase();
   const areaLink = (path: string) => areaHref(path, area);
   const supabase = await createServerClient();
@@ -576,9 +577,10 @@ export default async function ProjectDetailPage({
         }}
         isPM={isPM}
         cat={cat}
-        kind={kind}
         lineq={lineq}
         page={page}
+        bpage={bpage}
+        npage={npage}
         lpage={lpage}
       />
 

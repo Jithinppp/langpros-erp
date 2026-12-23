@@ -105,23 +105,24 @@ function ProjectHold({
 
 // Picks live at module scope and mirror to sessionStorage, so they survive
 // page turns (the table re-renders per page of rows) and stay put until the
-// bulk add or Clear — even if the tab reloads.
+// bulk add or Clear — even if the tab reloads. Each Add gear section keeps
+// its own selection key.
 type SelectionStore = {
-  projectId: string;
+  key: string;
   picked: Record<string, PickedGear>;
 };
-let selection: SelectionStore = { projectId: "", picked: {} };
+let selection: SelectionStore = { key: "", picked: {} };
 const EMPTY: Record<string, PickedGear> = {};
 const listeners = new Set<() => void>();
 
-function storageKey(projectId: string) {
-  return `gear-add:${projectId}`;
+function storageKey(key: string) {
+  return `gear-add:${key}`;
 }
 
-function readStored(projectId: string): Record<string, PickedGear> {
+function readStored(key: string): Record<string, PickedGear> {
   if (typeof window === "undefined") return EMPTY;
   try {
-    const raw = window.sessionStorage.getItem(storageKey(projectId));
+    const raw = window.sessionStorage.getItem(storageKey(key));
     if (!raw) return EMPTY;
     const parsed: unknown = JSON.parse(raw);
     return parsed && typeof parsed === "object"
@@ -132,22 +133,22 @@ function readStored(projectId: string): Record<string, PickedGear> {
   }
 }
 
-function persist(projectId: string, picked: Record<string, PickedGear>) {
+function persist(key: string, picked: Record<string, PickedGear>) {
   if (typeof window === "undefined") return;
   try {
     if (Object.keys(picked).length === 0) {
-      window.sessionStorage.removeItem(storageKey(projectId));
+      window.sessionStorage.removeItem(storageKey(key));
     } else {
-      window.sessionStorage.setItem(storageKey(projectId), JSON.stringify(picked));
+      window.sessionStorage.setItem(storageKey(key), JSON.stringify(picked));
     }
   } catch {
     // Private mode or full storage: in-memory picks still work this session.
   }
 }
 
-function snapshot(projectId: string): Record<string, PickedGear> {
-  if (selection.projectId !== projectId) {
-    selection = { projectId, picked: readStored(projectId) };
+function snapshot(key: string): Record<string, PickedGear> {
+  if (selection.key !== key) {
+    selection = { key, picked: readStored(key) };
   }
   return selection.picked;
 }
@@ -160,18 +161,18 @@ function subscribe(listener: () => void) {
 }
 
 function mutate(
-  projectId: string,
+  key: string,
   update: (picked: Record<string, PickedGear>) => Record<string, PickedGear>,
 ) {
-  const next = update(snapshot(projectId));
-  selection = { projectId, picked: next };
-  persist(projectId, next);
+  const next = update(snapshot(key));
+  selection = { key, picked: next };
+  persist(key, next);
   listeners.forEach((listener) => listener());
 }
 
-function clearPicked(projectId: string) {
-  selection = { projectId, picked: {} };
-  persist(projectId, {});
+function clearPicked(key: string) {
+  selection = { key, picked: {} };
+  persist(key, {});
   listeners.forEach((listener) => listener());
 }
 
@@ -182,17 +183,21 @@ export default function GearAddTable({
   rows,
   area,
   project,
+  storeKey = "",
 }: {
   projectId: string;
   rows: GearAddRow[];
   area: Area;
   project: GearAddProject;
+  /** Keeps picks separate for serialized, bulk and numbered sections. */
+  storeKey?: string;
 }) {
   const router = useRouter();
   const projectHref = (id: string) => areaHref(`/pm/projects/${id}`, area);
+  const selectionKey = `${projectId}:${storeKey}`;
   const picked = useSyncExternalStore(
     subscribe,
-    () => snapshot(projectId),
+    () => snapshot(selectionKey),
     () => EMPTY,
   );
   const [quantities, setQuantities] = useState<Record<string, number>>({});
@@ -213,7 +218,7 @@ export default function GearAddTable({
       row.fixedQty ? 1 : row.maxQty,
     );
     setQuantities((prev) => ({ ...prev, [row.key]: next }));
-    mutate(projectId, (current) =>
+    mutate(selectionKey, (current) =>
       setPickedQuantity(current, row.key, next, row.fixedQty ? 1 : row.maxQty),
     );
   };
@@ -230,12 +235,12 @@ export default function GearAddTable({
   const pickedAddable = pickedPayload(picked);
 
   const toggle = (row: GearAddRow) =>
-    mutate(projectId, (current) =>
+    mutate(selectionKey, (current) =>
       togglePicked(current, row, qtyFor(row)),
     );
 
   const toggleAll = () =>
-    mutate(projectId, (current) => {
+    mutate(selectionKey, (current) => {
       if (allChosen) {
         const next = { ...current };
         for (const row of addable) delete next[row.key];
@@ -252,10 +257,10 @@ export default function GearAddTable({
     if (!state) return;
     if (state.receipt) {
       pushGearReceipt(state.receipt);
-      clearPicked(projectId);
+      clearPicked(selectionKey);
     }
     router.refresh();
-  }, [state, projectId, router]);
+  }, [state, selectionKey, router]);
 
   return (
     <>
@@ -265,7 +270,7 @@ export default function GearAddTable({
           <div className="flex items-center gap-2">
             <Button variant="secondary" size="sm"
               type="button"
-              onClick={() => clearPicked(projectId)}
+              onClick={() => clearPicked(selectionKey)}
               className="btn-small"
             >
               Clear

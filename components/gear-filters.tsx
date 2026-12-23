@@ -7,35 +7,23 @@ import { useAreaHref } from "@/components/use-area-href";
 import SelectMenu from "@/components/select-menu";
 import { Button } from "@/components/ui/button";
 
-const KINDS = [
-  { value: "", label: "Everything" },
-  { value: "kit", label: "Kits" },
-  { value: "serialized", label: "Serialized items" },
-  { value: "bulk", label: "Bulk stock" },
-  { value: "units", label: "Numbered units" },
-  { value: "cases", label: "Flight cases" },
-];
-
 // Filters apply themselves: a select change navigates immediately, the
 // search debounces. scroll: false keeps the list where your eyes are.
 export default function GearFilters({
   projectId,
   categories,
   cat,
-  kind,
   lineq,
 }: {
   projectId: string;
   categories: { id: string; label: string }[];
   cat?: string;
-  kind?: string;
   lineq?: string;
 }) {
   const areaLink = useAreaHref();
   const router = useRouter();
   const [filters, setFilters] = useState({
     cat: cat ?? "",
-    kind: kind ?? "",
     lineq: lineq ?? "",
   });
   const pushed = useRef(filters);
@@ -45,7 +33,6 @@ export default function GearFilters({
     pushed.current = merged;
     const params = new URLSearchParams();
     if (merged.cat) params.set("cat", merged.cat);
-    if (merged.kind) params.set("kind", merged.kind);
     if (merged.lineq) params.set("lineq", merged.lineq);
     router.push(
       areaLink(`/pm/projects/${projectId}${params.size ? `?${params}` : ""}`),
@@ -61,7 +48,6 @@ export default function GearFilters({
       pushed.current = merged;
       const params = new URLSearchParams();
       if (merged.cat) params.set("cat", merged.cat);
-      if (merged.kind) params.set("kind", merged.kind);
       if (merged.lineq) params.set("lineq", merged.lineq);
       router.push(
         areaLink(`/pm/projects/${projectId}${params.size ? `?${params}` : ""}`),
@@ -91,21 +77,6 @@ export default function GearFilters({
           ]}
         />
       </div>
-      <div>
-        <span className="label">Type</span>
-        <SelectMenu
-          ariaLabel="Type"
-          value={filters.kind}
-          onChange={(event) => {
-            setFilters((prev) => ({ ...prev, kind: event.target.value }));
-            apply({ kind: event.target.value });
-          }}
-          options={KINDS.map((option) => ({
-            value: option.value,
-            label: option.label,
-          }))}
-        />
-      </div>
       <div className="ml-auto flex items-end gap-2">
         <label>
           <span className="label">Search</span>
@@ -114,7 +85,7 @@ export default function GearFilters({
             onChange={(event) =>
               setFilters((prev) => ({ ...prev, lineq: event.target.value }))
             }
-            placeholder="Type to search asset"
+            placeholder="Type to search gear"
             className="input w-52"
           />
         </label>
