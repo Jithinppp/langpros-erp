@@ -14,9 +14,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { TrashIcon } from "@/components/icons";
 
-// The project header's delete action; the confirmation asks for the exact job
-// number before anything happens, using the shared AlertDialog pattern so the
-// destructive modal has no floating close button over its title.
+// The project header's delete action; the modal asks for the exact job
+// number before anything happens.
 export default function DeleteProject({
   projectId,
   jobId,
