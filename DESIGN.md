@@ -126,6 +126,19 @@ themed with the Gemini variables below and used across the app:
   28px cards with `shadow-modal`, padded `p-6 sm:p-7`, a fixed header/close
   button with a scrollable body, and dropdown layers above the dialog.
   Destructive confirm is a red pill; no borders.
+- **Modal anatomy (rule):** never hand-roll an overlay, portal or custom
+  padding — every modal uses the shared `Dialog` / `AlertDialog` primitives.
+  The card is a white `--radius-card` surface with `--shadow-modal`, capped at
+  `85vh`; the scroll body owns the symmetric `p-6 sm:p-7` padding (no outer
+  padding on the content, no extra wrapper margins); the close X stays fixed
+  at `top-6 right-6 sm:top-7 sm:right-7`; the title uses `modal-title` with
+  `pr-12` so it never runs under the close button; help text is muted.
+- **Modal actions (rule):** every modal ends with one `.form-actions` row
+  inside the form: **Cancel as a grey `secondary` pill on the left**, and the
+  primary or destructive pill on the right. No transparent/ghost Cancel text,
+  no footer buttons pushed together on the right, no lone delete action at the
+  bottom of a page. Form fields inside modals use the shared `.form-stack` /
+  field spacing; errors stay in the body above the action row.
 - **Badges:** `components/status-badge.tsx` and inline chips use shadcn
   `Badge` (pastel semantic fill + label, rounded-full, no decorative dots).
 - **Buttons:** `components/ui/button.tsx` is the primary action primitive

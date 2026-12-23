@@ -122,7 +122,7 @@ export default function DetailEditModal({
                         {edit && (
                           <Button
                             type="button"
-                            variant="ghost"
+                            variant="secondary"
                             size="sm"
                             onClick={() => setEditing(true)}
                           >

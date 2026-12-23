@@ -29,6 +29,13 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   circular `.icon-action icon-action-danger` trash button with the shared
   confirm dialog; form actions stay in the form bottom row; table row actions
   sit above the row click target.
+- **Modal design:** always use the shared `Dialog` / `AlertDialog` components;
+  never hand-roll overlays, portals or padding. Modals are white cards with
+  `--radius-card`/`--shadow-modal`, a scroll body padded `p-6 sm:p-7`, a fixed
+  close X at the same padding, and a `pr-12` title. Every modal action row uses
+  `.form-actions` with a grey `secondary` Cancel pill on the left and the
+  primary/destructive pill on the right — no ghost Cancel text and no extra
+  outer margins around the body.
 
 <!-- ASTRYX:START -->
 Astryx v0.7.32 · 180 components

@@ -7,7 +7,6 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -81,10 +80,10 @@ export default function DeleteProject({
               </p>
             )}
 
-            <DialogFooter className="mt-5">
+            <div className="form-actions">
               <Button
                 type="button"
-                variant="ghost"
+                variant="secondary"
                 onClick={() => setOpen(false)}
               >
                 Cancel
@@ -96,7 +95,7 @@ export default function DeleteProject({
               >
                 {pending ? "Deleting…" : "Delete project"}
               </Button>
-            </DialogFooter>
+            </div>
           </form>
         </DialogContent>
       </Dialog>
