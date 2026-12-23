@@ -60,9 +60,13 @@ export default async function NewProjectPage({
         <h1 className="page-title mt-1">New project</h1>
         <p className="muted mt-1">
           The job number is assigned automatically when you save, like
-          JOB-20261122-001. Types and venues are managed in{" "}
+          JOB-20261122-001. Project types are managed in{" "}
           <Link href={areaLink("/pm/utils")} className="text-brand hover:underline">
             Utils
+          </Link>{" "}
+          and venues in{" "}
+          <Link href={areaLink("/pm/venues")} className="text-brand hover:underline">
+            Venues
           </Link>
           .
         </p>

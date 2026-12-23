@@ -1869,7 +1869,7 @@ export async function createVenue(
     };
   }
 
-  revalidatePath("/pm/utils");
+  revalidatePath("/pm/venues");
   revalidatePath("/pm/new");
   return {};
 }
@@ -1882,7 +1882,7 @@ export async function removeVenue(formData: FormData) {
   const supabase = await createServerClient();
 
   const id = text(formData, "id", 36);
-  if (!id) return fail("Missing venue id.", "/pm/utils");
+  if (!id) return fail("Missing venue id.", "/pm/venues");
 
   const { data: existing } = await supabase
     .from("venues")
@@ -1898,14 +1898,14 @@ export async function removeVenue(formData: FormData) {
       error.code === "23503"
         ? "That venue is used by a project."
         : "Could not remove the venue.",
-      "/pm/utils",
+      "/pm/venues",
     );
   }
 
-  revalidatePath("/pm/utils");
+  revalidatePath("/pm/venues");
   redirect(
     await areaPath(
-      `/pm/utils?ok=${encodeURIComponent(`Venue removed · ${venueName}`)}`,
+      `/pm/venues?ok=${encodeURIComponent(`Venue removed · ${venueName}`)}`,
     ),
   );
 }
@@ -1957,7 +1957,7 @@ export async function updateProjectType(
   return {};
 }
 
-// Edit a venue from its modal in Utils.
+// Edit a venue from its modal in Venues.
 export async function updateVenue(
   _prev: FormState,
   formData: FormData,
@@ -2002,7 +2002,7 @@ export async function updateVenue(
     return { error: friendlyDbError(error) ?? "Could not save the changes." };
   }
 
-  revalidatePath("/pm/utils");
+  revalidatePath("/pm/venues");
   revalidatePath("/pm/new");
   return {};
 }

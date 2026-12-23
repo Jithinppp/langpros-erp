@@ -132,6 +132,14 @@ const groups: { label: string; items: NavItem[] }[] = [
         </Icon>,
       ),
       item(
+        "/pm/venues",
+        "Venues",
+        <Icon>
+          <path d="M12 21s6.5-5.4 6.5-10.5a6.5 6.5 0 1 0-13 0C5.5 15.6 12 21 12 21Z" />
+          <circle cx="12" cy="10.5" r="2.4" />
+        </Icon>,
+      ),
+      item(
         "/pm/utils",
         "Utils",
         <Icon>
