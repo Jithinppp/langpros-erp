@@ -71,6 +71,29 @@ describe("isHoldingStatus", () => {
   });
 });
 
+describe("deleted projects", () => {
+  it("do not hold gear after soft delete", () => {
+    expect(
+      summarizeClaims(
+        [
+          row(4, { job_id: "JOB-DELETED", deleted_at: "2026-12-01T00:00:00Z" }),
+          row(1, { job_id: "JOB-LIVE" }),
+        ],
+        window,
+      ),
+    ).toEqual([
+      {
+        projectId: "proj-a",
+        jobId: "JOB-LIVE",
+        eventName: "Annual Gala",
+        loadIn: "2026-11-01",
+        loadOut: "2026-11-05",
+        quantity: 1,
+      },
+    ]);
+  });
+});
+
 describe("summarizeClaims", () => {
   it("ignores null projects, completed and cancelled projects, and non-overlapping windows", () => {
     expect(

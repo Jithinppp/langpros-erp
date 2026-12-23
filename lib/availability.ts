@@ -21,6 +21,7 @@ export type ClaimProjectRow = {
   load_out_date: string | null;
   event_start_date: string | null;
   event_end_date: string | null;
+  deleted_at?: string | null;
 };
 
 export type ClaimSourceRow = {
@@ -42,7 +43,9 @@ export function isHoldingStatus(status: ProjectStatus | string): boolean {
 
 export function claimMatchesWindow(row: ClaimSourceRow, window: HoldWindow): boolean {
   const project = row.projects;
-  if (!project || !isHoldingStatus(project.status)) return false;
+  if (!project || project.deleted_at || !isHoldingStatus(project.status)) {
+    return false;
+  }
   const other = holdWindow(project);
   return windowsOverlap(window.start, window.end, other.start, other.end);
 }

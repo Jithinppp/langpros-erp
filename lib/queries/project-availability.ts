@@ -46,7 +46,7 @@ export async function loadClaimsForWindow(
       const base = supabase
         .from("project_items")
         .select(
-          "asset_id, quantity, projects(id, job_id, event_name, status, load_in_date, load_out_date, event_start_date, event_end_date)",
+          "asset_id, quantity, projects(id, job_id, event_name, status, load_in_date, load_out_date, event_start_date, event_end_date, deleted_at)",
         )
         .eq("subrent", false)
         .in("asset_id", batch);
@@ -64,7 +64,7 @@ export async function loadClaimsForWindow(
       const base = supabase
         .from("project_items")
         .select(
-          "model_id, quantity, projects(id, job_id, event_name, status, load_in_date, load_out_date, event_start_date, event_end_date)",
+          "model_id, quantity, projects(id, job_id, event_name, status, load_in_date, load_out_date, event_start_date, event_end_date, deleted_at)",
         )
         .eq("subrent", false)
         .in("model_id", batch);
@@ -82,7 +82,7 @@ export async function loadClaimsForWindow(
       const base = supabase
         .from("project_items")
         .select(
-          "case_id, quantity, projects(id, job_id, event_name, status, load_in_date, load_out_date, event_start_date, event_end_date)",
+          "case_id, quantity, projects(id, job_id, event_name, status, load_in_date, load_out_date, event_start_date, event_end_date, deleted_at)",
         )
         .eq("subrent", false)
         .in("case_id", batch);
@@ -106,7 +106,7 @@ export async function loadClaimsForWindow(
           const base = supabase
             .from("project_items")
             .select(
-              "case_id, projects(id, job_id, event_name, status, load_in_date, load_out_date, event_start_date, event_end_date)",
+              "case_id, projects(id, job_id, event_name, status, load_in_date, load_out_date, event_start_date, event_end_date, deleted_at)",
             )
             .eq("subrent", false)
             .not("case_id", "is", null);
