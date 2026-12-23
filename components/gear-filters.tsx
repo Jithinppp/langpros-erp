@@ -13,6 +13,7 @@ const KINDS = [
   { value: "serialized", label: "Serialized items" },
   { value: "bulk", label: "Bulk stock" },
   { value: "units", label: "Numbered units" },
+  { value: "cases", label: "Flight cases" },
 ];
 
 // Filters apply themselves: a select change navigates immediately, the

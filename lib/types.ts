@@ -219,6 +219,7 @@ export type ProjectItem = {
   project_id: string;
   asset_id: string | null;
   model_id: string | null;
+  case_id: string | null;
   supplier_id: string | null;
   quantity: number;
   subrent: boolean;
@@ -486,6 +487,12 @@ export interface Database {
             referencedRelation: "suppliers";
             referencedColumns: ["id"];
           },
+          {
+            foreignKeyName: "project_items_case_id_fkey";
+            columns: ["case_id"];
+            referencedRelation: "unit_cases";
+            referencedColumns: ["id"];
+          },
         ]
       >;
       checkouts: Table<
@@ -575,6 +582,12 @@ export interface Database {
             foreignKeyName: "numbered_units_purchase_id_fkey";
             columns: ["purchase_id"];
             referencedRelation: "purchases";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "numbered_units_case_id_fkey";
+            columns: ["case_id"];
+            referencedRelation: "unit_cases";
             referencedColumns: ["id"];
           },
         ]

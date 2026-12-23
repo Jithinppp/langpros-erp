@@ -9,6 +9,7 @@ import { formatJobNumber } from "@/lib/jobs";
 import { isProjectColor, rotateColor } from "@/lib/colors";
 import { holdWindow, validateProjectDates } from "@/lib/schedule";
 import {
+  addableFree,
   claimBreakdown,
   claimedQuantity,
   mergeClaims,
@@ -16,6 +17,11 @@ import {
   type AvailabilityClaim,
 } from "@/lib/availability";
 import { loadClaimsForWindow } from "@/lib/queries/project-availability";
+import {
+  loadCaseUnits,
+  loadProjectCaseUnits,
+} from "@/lib/queries/project-cases";
+import { summarizeCaseUnits } from "@/lib/project-cases";
 import { kitFamily } from "@/lib/kits";
 import { companyDay, formatDate } from "@/lib/when";
 import { areaPath } from "@/lib/area.server";
@@ -602,7 +608,7 @@ async function windowClashOnMove(
   const { data: own, error } = await fetchAllRows<ProjectItem>((from, to) =>
     supabase
       .from("project_items")
-      .select("asset_id, model_id, quantity")
+      .select("asset_id, model_id, case_id, quantity")
       .eq("project_id", project.id)
       .eq("subrent", false)
       .order("id")
@@ -610,8 +616,21 @@ async function windowClashOnMove(
   );
   if (error) throw error;
   const assetIds = own.flatMap((line) => (line.asset_id ? [line.asset_id] : []));
-  const modelIds = own.flatMap((line) => (line.model_id ? [line.model_id] : []));
-  if (assetIds.length === 0 && modelIds.length === 0) return null;
+  const caseIds = own.flatMap((line) => (line.case_id ? [line.case_id] : []));
+  const ownCaseUnits = await loadProjectCaseUnits(supabase, project.id);
+  const ownCaseSummary = summarizeCaseUnits(ownCaseUnits);
+  const ownCaseDemand = new Map(
+    ownCaseSummary.map((row) => [row.modelId, row.quantity]),
+  );
+  const modelIds = [
+    ...new Set([
+      ...own.flatMap((line) => (line.model_id ? [line.model_id] : [])),
+      ...ownCaseSummary.map((row) => row.modelId),
+    ]),
+  ];
+  if (assetIds.length === 0 && modelIds.length === 0 && caseIds.length === 0) {
+    return null;
+  }
 
   const assets = new Map<string, Pick<Asset, "id" | "kind" | "quantity" | "status">>();
   // Keep each query URL short; a big show can hold hundreds of asset lines.
@@ -648,7 +667,7 @@ async function windowClashOnMove(
   // return in time for a later window.
   const unitCounts = new Map(
     await Promise.all(
-      [...new Set(modelIds)].map(async (modelId) => {
+      modelIds.map(async (modelId) => {
         const { count, error: countError } = await supabase
           .from("numbered_units")
           .select("id", { head: true, count: "exact" })
@@ -671,6 +690,7 @@ async function windowClashOnMove(
         ]),
       ],
       modelIds,
+      caseIds,
     },
     project.id,
   );
@@ -704,15 +724,34 @@ async function windowClashOnMove(
         }
         return shortage(free, list, "in stock");
       }
-    } else if (line.model_id) {
-      const list = claims.byModel.get(line.model_id) ?? [];
-      const free = projectFree(
-        unitCounts.get(line.model_id) ?? 0,
-        claimedQuantity(list),
-      );
-      if (line.quantity > free) {
-        return shortage(free, list, "free");
-      }
+    }
+  }
+
+  // Numbered units: loose count lines plus the units inside booked cases are
+  // one demand per model, matched against the model's free stock.
+  const ownLooseDemand = new Map<string, number>();
+  for (const line of own) {
+    if (!line.model_id) continue;
+    ownLooseDemand.set(
+      line.model_id,
+      (ownLooseDemand.get(line.model_id) ?? 0) + line.quantity,
+    );
+  }
+  for (const modelId of modelIds) {
+    const demand =
+      (ownLooseDemand.get(modelId) ?? 0) +
+      (ownCaseDemand.get(modelId) ?? 0);
+    if (demand === 0) continue;
+    const list = claims.byModel.get(modelId) ?? [];
+    const free = projectFree(unitCounts.get(modelId) ?? 0, claimedQuantity(list));
+    if (demand > free) return shortage(free, list, "free");
+  }
+
+  for (const line of own) {
+    if (!line.case_id) continue;
+    const claim = claims.byCase.get(line.case_id)?.[0];
+    if (claim) {
+      return `Already on ${claim.jobId} (${formatDate(claim.loadIn) ?? "?"} → ${formatDate(claim.loadOut) ?? "?"}).`;
     }
   }
   return null;
@@ -724,23 +763,29 @@ async function windowClashOnMove(
 async function hasOpenCheckout(
   supabase: Awaited<ReturnType<typeof createServerClient>>,
   projectId: string,
-  line: { asset_id: string | null; model_id: string | null },
+  line: {
+    asset_id: string | null;
+    model_id: string | null;
+    case_id?: string | null;
+  },
 ): Promise<boolean> {
   const { data } = await supabase
     .from("checkouts")
-    .select("asset_id, model_id, numbered_units(model_id)")
+    .select("asset_id, model_id, numbered_units(model_id, case_id)")
     .eq("project_id", projectId)
     .is("checked_in_at", null);
   return ((data ?? []) as unknown as {
     asset_id: string | null;
     model_id: string | null;
-    numbered_units: { model_id: string | null } | null;
-  }[]).some((row) =>
-    line.asset_id
-      ? row.asset_id === line.asset_id
-      : row.model_id === line.model_id ||
-        row.numbered_units?.model_id === line.model_id,
-  );
+    numbered_units: { model_id: string | null; case_id: string | null } | null;
+  }[]).some((row) => {
+    if (line.case_id) return row.numbered_units?.case_id === line.case_id;
+    if (line.asset_id) return row.asset_id === line.asset_id;
+    return (
+      row.model_id === line.model_id ||
+      row.numbered_units?.model_id === line.model_id
+    );
+  });
 }
 
 // One asset's kit family (itself, ancestors, descendants) with a few narrow
@@ -834,6 +879,7 @@ export async function addProjectLine(
   const projectId = text(formData, "project_id", 36);
   const assetId = text(formData, "asset_id", 36);
   let modelId = text(formData, "model_id", 36);
+  const caseId = text(formData, "case_id", 36);
   const quantity = Number(formData.get("quantity") ?? 1);
   const subrent = formData.get("subrent") === "on";
   const notes = text(formData, "notes", 200);
@@ -856,9 +902,16 @@ export async function addProjectLine(
   }
 
   if (!projectId) return { error: "Missing project." };
-  const picked = [assetId, modelId, serializedModelId].filter(Boolean).length;
+  const picked = [assetId, modelId, serializedModelId, caseId].filter(
+    Boolean,
+  ).length;
   if (picked !== 1) {
-    return { error: "Pick exactly one asset, model, or serialized model." };
+    return {
+      error: "Pick exactly one asset, model, serialized model, or flight case.",
+    };
+  }
+  if (caseId && (quantity !== 1 || subrent)) {
+    return { error: "A flight case is one owned line with no quantity." };
   }
   const lineIssue = firstIssue(
     lineFormSchema.safeParse({
@@ -986,8 +1039,9 @@ export async function addProjectLine(
     };
   }
 
-  // Duplicates: an asset appears once and a model carries one own line. A
-  // sub-rented item merges into its existing line instead (below).
+  // Duplicates: an asset appears once, a model carries one own line and a
+  // flight case appears once. A sub-rented item merges into its existing line
+  // instead (below).
   if (assetId) {
     const { data: dup } = await supabase
       .from("project_items")
@@ -996,6 +1050,14 @@ export async function addProjectLine(
       .eq("asset_id", assetId)
       .maybeSingle();
     if (dup) return { error: "This asset is already on the gear list." };
+  } else if (caseId) {
+    const { data: dup } = await supabase
+      .from("project_items")
+      .select("id")
+      .eq("project_id", projectId)
+      .eq("case_id", caseId)
+      .maybeSingle();
+    if (dup) return { error: "This flight case is already on the gear list." };
   } else if (!subrent) {
     const { data: dup } = await supabase
       .from("project_items")
@@ -1013,6 +1075,87 @@ export async function addProjectLine(
   // saving the last item at the same instant can both pass. Upgrade to a
   // security-definer RPC with a per-asset advisory lock if that ever happens.
   let addedAssetLabel: string | null = null;
+  let addedCaseLabel: string | null = null;
+  if (caseId) {
+    const { data: unitCase } = await supabase
+      .from("unit_cases")
+      .select("id, code, name")
+      .eq("id", caseId)
+      .maybeSingle();
+    if (!unitCase) return { error: "That flight case was not found." };
+    const caseUnits = await loadCaseUnits(supabase, [caseId]);
+    if (caseUnits.length === 0) {
+      return { error: "That flight case is empty — add units before booking it." };
+    }
+    const summary = summarizeCaseUnits(caseUnits);
+    const caseModelIds = summary.map((row) => row.modelId);
+    const [claims, ownCaseUnits, ownLooseRows, totals] = await Promise.all([
+      loadClaimsForWindow(
+        window,
+        { modelIds: caseModelIds, caseIds: [caseId] },
+        projectId,
+      ),
+      loadProjectCaseUnits(supabase, projectId),
+      supabase
+        .from("project_items")
+        .select("model_id, quantity")
+        .eq("project_id", projectId)
+        .eq("subrent", false)
+        .not("model_id", "is", null),
+      Promise.all(
+        caseModelIds.map(async (modelId) => {
+          const { count, error: countError } = await supabase
+            .from("numbered_units")
+            .select("id", { head: true, count: "exact" })
+            .eq("model_id", modelId)
+            .in("status", ["available", "checked_out"])
+            .is("deleted_at", null);
+          if (countError) throw countError;
+          return [modelId, count ?? 0] as const;
+        }),
+      ),
+    ]);
+    const clash = claims.byCase.get(caseId)?.[0];
+    if (clash) {
+      return {
+        error: `Already on ${clash.jobId} (${formatDate(clash.loadIn) ?? "?"} → ${formatDate(clash.loadOut) ?? "?"}).`,
+      };
+    }
+    const ownCaseByModel = new Map(
+      summarizeCaseUnits(ownCaseUnits).map((row) => [row.modelId, row.quantity]),
+    );
+    const ownLooseByModel = new Map<string, number>();
+    for (const row of (ownLooseRows.data ?? []) as {
+      model_id: string | null;
+      quantity: number;
+    }[]) {
+      if (!row.model_id) continue;
+      ownLooseByModel.set(
+        row.model_id,
+        (ownLooseByModel.get(row.model_id) ?? 0) + row.quantity,
+      );
+    }
+    const totalsByModel = new Map(totals);
+    for (const row of summary) {
+      const list = claims.byModel.get(row.modelId) ?? [];
+      const ownAllocated =
+        (ownLooseByModel.get(row.modelId) ?? 0) +
+        (ownCaseByModel.get(row.modelId) ?? 0);
+      const free = addableFree(
+        totalsByModel.get(row.modelId) ?? 0,
+        claimedQuantity(list),
+        ownAllocated,
+      );
+      if (free < row.quantity) {
+        const breakdown = claimBreakdown(list);
+        const label = [row.make, row.label].filter(Boolean).join(" ") || "that model";
+        return {
+          error: `Only ${free} free of ${label} on these dates${breakdown ? ` — ${breakdown}` : ""} — remove or reduce the other lines first.`,
+        };
+      }
+    }
+    addedCaseLabel = [unitCase.code, unitCase.name].filter(Boolean).join(" · ");
+  }
   if (assetId && !subrent) {
     const { data: asset } = await supabase
       .from("assets")
@@ -1086,8 +1229,17 @@ export async function addProjectLine(
       { modelIds: [modelId] },
       projectId,
     );
+    const ownCaseByModel = new Map(
+      summarizeCaseUnits(await loadProjectCaseUnits(supabase, projectId)).map(
+        (row) => [row.modelId, row.quantity],
+      ),
+    );
     const list = claims.byModel.get(modelId) ?? [];
-    const free = projectFree(own ?? 0, claimedQuantity(list));
+    const free = addableFree(
+      own ?? 0,
+      claimedQuantity(list),
+      ownCaseByModel.get(modelId) ?? 0,
+    );
     const breakdown = claimBreakdown(list);
     if (free < quantity) {
       return {
@@ -1126,6 +1278,7 @@ export async function addProjectLine(
         project_id: projectId,
         asset_id: assetId ?? null,
         model_id: modelId ?? null,
+        case_id: caseId ?? null,
         supplier_id: subrent ? supplierId : null,
         quantity,
         subrent,
@@ -1136,8 +1289,8 @@ export async function addProjectLine(
     return { error: friendlyDbError(error) ?? "Could not add that line." };
   }
 
-  let item = addedAssetLabel ?? "Gear item";
-  if (!addedAssetLabel && modelId) {
+  let item = addedAssetLabel ?? addedCaseLabel ?? "Gear item";
+  if (!addedAssetLabel && !addedCaseLabel && modelId) {
     const { data: model } = await supabase
       .from("models")
       .select("name, make")
@@ -1162,6 +1315,7 @@ export async function addProjectLines(
     asset_id?: string;
     model_id?: string;
     serialized_model_id?: string;
+    case_id?: string;
     quantity?: number;
   }[] = [];
   try {
@@ -1183,6 +1337,7 @@ export async function addProjectLines(
     else if (item.model_id) fd.set("model_id", String(item.model_id));
     else if (item.serialized_model_id)
       fd.set("serialized_model_id", String(item.serialized_model_id));
+    else if (item.case_id) fd.set("case_id", String(item.case_id));
     else continue;
     const result = await addProjectLine(undefined, fd);
     if (result?.receipt) added++;
@@ -1230,7 +1385,7 @@ export async function updateProjectLine(
 
   const { data: line } = await supabase
     .from("project_items")
-    .select("id, asset_id, model_id, supplier_id, subrent, quantity")
+    .select("id, asset_id, model_id, case_id, supplier_id, subrent, quantity")
     .eq("id", id)
     .eq("project_id", projectId)
     .maybeSingle();
@@ -1281,6 +1436,13 @@ export async function updateProjectLine(
     if (limit) return { field: "quantity", error: limit };
   }
 
+  if (line.case_id && quantity !== 1) {
+    return {
+      field: "quantity",
+      error: "A flight case is one line; remove it and book another case instead.",
+    };
+  }
+
   if (line.asset_id && !line.subrent) {
     const { data: asset } = await supabase
       .from("assets")
@@ -1328,8 +1490,17 @@ export async function updateProjectLine(
       { modelIds: [line.model_id] },
       projectId,
     );
+    const ownCaseByModel = new Map(
+      summarizeCaseUnits(await loadProjectCaseUnits(supabase, projectId)).map(
+        (row) => [row.modelId, row.quantity],
+      ),
+    );
     const list = claims.byModel.get(line.model_id) ?? [];
-    const free = projectFree(own ?? 0, claimedQuantity(list));
+    const free = addableFree(
+      own ?? 0,
+      claimedQuantity(list),
+      ownCaseByModel.get(line.model_id) ?? 0,
+    );
     const breakdown = claimBreakdown(list);
     if (free < quantity) {
       return {
@@ -1370,7 +1541,7 @@ export async function removeProjectLine(
   const { data: line } = await supabase
     .from("project_items")
     .select(
-      "asset_id, model_id, assets(name, asset_tag, models(name)), models(name, make)",
+      "asset_id, model_id, case_id, assets(name, asset_tag, models(name)), models(name, make), unit_cases(code, name)",
     )
     .eq("id", id)
     .eq("project_id", projectId)
@@ -1389,6 +1560,7 @@ export async function removeProjectLine(
     (await hasOpenCheckout(supabase, projectId, {
       asset_id: line.asset_id,
       model_id: line.model_id,
+      case_id: line.case_id,
     }))
   ) {
     return { error: "Check the gear back in before removing this line." };
@@ -1396,10 +1568,12 @@ export async function removeProjectLine(
 
   const asset = line?.assets;
   const model = line?.models;
+  const unitCase = line?.unit_cases;
   const item =
     [asset?.asset_tag, asset?.name ?? asset?.models?.name]
       .filter(Boolean)
       .join(" · ") ||
+    [unitCase?.code, unitCase?.name].filter(Boolean).join(" · ") ||
     [model?.make, model?.name].filter(Boolean).join(" ") ||
     "Gear item";
 

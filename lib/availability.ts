@@ -28,11 +28,12 @@ export type ClaimSourceRow = {
   projects: ClaimProjectRow | null;
 };
 
-export type ClaimKey = "asset_id" | "model_id";
+export type ClaimKey = "asset_id" | "model_id" | "case_id";
 
 export type KeyedClaimRow = ClaimSourceRow & {
   asset_id?: string | null;
   model_id?: string | null;
+  case_id?: string | null;
 };
 
 export function isHoldingStatus(status: ProjectStatus | string): boolean {

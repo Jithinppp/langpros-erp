@@ -26,6 +26,7 @@ export type GearAddRow = {
   asset_id?: string;
   model_id?: string;
   serialized_model_id?: string;
+  case_id?: string;
   label: string;
   sublabel: string | null;
   make: string | null;
@@ -35,6 +36,10 @@ export type GearAddRow = {
   replacement_cost: number | null;
   /** Count available on this project's dates; null for single assets. */
   free: number | null;
+  /** Flight cases show the models/units inside instead of a free count. */
+  detail?: string | null;
+  /** A flight case with no units cannot be added. */
+  emptyCase?: boolean;
   /** Other jobs holding this row's stock, shown under Free. */
   claims?: AvailabilityClaim[];
   /** Units of this model already on the project (serialized group rows). */
@@ -214,7 +219,10 @@ export default function GearAddTable({
   };
 
   const canAdd = (row: GearAddRow) =>
-    !row.clash && !row.inProject && (row.free == null || row.free > 0);
+    !row.clash &&
+    !row.inProject &&
+    !row.emptyCase &&
+    (row.free == null || row.free > 0);
   const addable = rows.filter(canAdd);
   const pageChosen = addable.filter((row) => picked[row.key]).length;
   const allChosen = addable.length > 0 && pageChosen === addable.length;
@@ -366,6 +374,8 @@ export default function GearAddTable({
                         />
                       ))}
                     </div>
+                  ) : row.detail ? (
+                    <span className="text-xs text-muted">{row.detail}</span>
                   ) : (
                     "—"
                   )}
@@ -386,6 +396,10 @@ export default function GearAddTable({
                     <Badge variant="secondary" className="badge bg-info-soft text-info">
                       Already in project
                     </Badge>
+                  ) : row.emptyCase ? (
+                    <Badge variant="secondary" className="badge bg-page text-muted">
+                      Empty
+                    </Badge>
                   ) : row.free === 0 ? (
                     <Badge variant="secondary" className="badge gap-1.5 bg-warning-soft text-warning">
                       None free
@@ -396,9 +410,11 @@ export default function GearAddTable({
                       hidden={
                         row.serialized_model_id
                           ? { serialized_model_id: row.serialized_model_id }
-                          : row.asset_id
-                            ? { asset_id: row.asset_id }
-                            : { model_id: row.model_id! }
+                          : row.case_id
+                            ? { case_id: row.case_id }
+                            : row.asset_id
+                              ? { asset_id: row.asset_id }
+                              : { model_id: row.model_id! }
                       }
                       label={row.label}
                       maxQty={row.maxQty}

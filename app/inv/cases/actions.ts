@@ -220,6 +220,17 @@ export async function deleteCase(formData: FormData) {
     );
   }
 
+  const { count: planned } = await supabase
+    .from("project_items")
+    .select("id", { head: true, count: "exact" })
+    .eq("case_id", id);
+  if (planned) {
+    return fail(
+      `Remove ${caseCode ? `${caseCode} ` : "this case "}from ${planned === 1 ? "its project" : `${planned} projects`} first.`,
+      id,
+    );
+  }
+
   // Units that lived in this case are released back to the pool
   // (case_id is on delete set null in the database), so deleting a
   // case never deletes gear.

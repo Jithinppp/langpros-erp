@@ -10,6 +10,7 @@ import { areaBase } from "@/lib/area.server";
 import GearRemoveButton from "@/components/gear-remove-button";
 import Pagination from "@/components/pagination";
 import GearLineGroup from "@/components/gear-line-group";
+import NumberedModelGroup from "@/components/numbered-model-group";
 import { groupSerializedAssets, groupGearLines } from "@/lib/serialized-grouping";
 import { holdWindow } from "@/lib/schedule";
 import { kitFamily } from "@/lib/kits";
@@ -20,6 +21,8 @@ import {
   projectFree,
 } from "@/lib/availability";
 import { loadClaimsForWindow } from "@/lib/queries/project-availability";
+import { loadCaseUnits } from "@/lib/queries/project-cases";
+import { summarizeCaseUnits } from "@/lib/project-cases";
 import type { ProjectStatus } from "@/lib/types";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
@@ -31,6 +34,7 @@ type LineRow = {
   notes: string | null;
   asset_id: string | null;
   model_id: string | null;
+  case_id: string | null;
   supplier_id: string | null;
   suppliers: { name: string | null } | null;
   assets: {
@@ -43,6 +47,7 @@ type LineRow = {
     models: { name: string | null; make: string | null } | null;
   } | null;
   models: { name: string | null; make: string | null } | null;
+  unit_cases: { id: string; code: string; name: string } | null;
 };
 
 type AssetHit = {
@@ -85,6 +90,20 @@ type CheckoutRow = {
   checked_in_at: string | null;
 };
 
+type CaseHit = { id: string; code: string; name: string };
+
+type CaseUnitHit = {
+  id: string;
+  case_id: string | null;
+  model_id: string | null;
+  status: string;
+  models: {
+    name: string | null;
+    make: string | null;
+    category_id?: string | null;
+  } | null;
+};
+
 type SubrentInventoryItem = {
   id: string;
   model_id: string;
@@ -103,6 +122,7 @@ const KINDS = [
   { value: "serialized", label: "Serialized items" },
   { value: "bulk", label: "Bulk stock" },
   { value: "units", label: "Numbered units" },
+  { value: "cases", label: "Flight cases" },
 ];
 
 const active = (status: ProjectStatus) =>
@@ -155,7 +175,7 @@ export default async function GearSection({
       supabase
         .from("project_items")
         .select(
-          "id, quantity, subrent, notes, asset_id, model_id, supplier_id, suppliers(name), assets(asset_tag, name, kind, model_id, quantity, status, models(name, make)), models(name, make)",
+          "id, quantity, subrent, notes, asset_id, model_id, case_id, supplier_id, suppliers(name), assets(asset_tag, name, kind, model_id, quantity, status, models(name, make)), models(name, make), unit_cases(id, code, name)",
         )
         .eq("project_id", project.id)
         .order("created_at", { ascending: false }),
@@ -184,6 +204,25 @@ export default async function GearSection({
   const checkouts = checkoutData;
   const subrentInventory =
     ((subrentData ?? []) as unknown as SubrentInventoryItem[]) ?? [];
+
+  // Units inside the flight cases booked on this project: the project totals
+  // are derived live from these, never copied out of inventory.
+  const ownCaseIds = [
+    ...new Set(
+      lines
+        .map((line) => line.case_id)
+        .filter((id): id is string => Boolean(id)),
+    ),
+  ];
+  const ownCaseUnits = ownCaseIds.length
+    ? await loadCaseUnits(supabase, ownCaseIds)
+    : [];
+  const caseModelSummary = summarizeCaseUnits(ownCaseUnits);
+  const caseHasModelUnits = new Set(
+    ownCaseUnits
+      .filter((unit) => unit.case_id && unit.model_id)
+      .map((unit) => unit.case_id as string),
+  );
 
   // What the project already booked, grouped by model + supplier (a project
   // line has no link to the specific inventory row).
@@ -239,10 +278,11 @@ export default async function GearSection({
   };
 
   // ---- browse list (PM, not frozen) ----
-  const showAssets = kindFilter !== "units";
+  const showAssets = kindFilter !== "units" && kindFilter !== "cases";
   const showUnits = kindFilter === "units" || kindFilter === "";
+  const showCases = kindFilter === "cases" || kindFilter === "";
 
-  const [assetBrowse, modelBrowse] = await Promise.all([
+  const [assetBrowse, modelBrowse, caseBrowse, caseUnitBrowse] = await Promise.all([
     showAssets
       ? fetchAllRows<AssetHit>((from, to) =>
           supabase
@@ -266,7 +306,58 @@ export default async function GearSection({
             .range(from, to),
         )
       : Promise.resolve({ data: [] as ModelHit[], error: null }),
+    showCases
+      ? fetchAllRows<CaseHit>((from, to) =>
+          supabase
+            .from("unit_cases")
+            .select("id, code, name")
+            .order("code")
+            .order("id")
+            .range(from, to),
+        )
+      : Promise.resolve({ data: [] as CaseHit[], error: null }),
+    showCases
+      ? fetchAllRows<CaseUnitHit>((from, to) =>
+          supabase
+            .from("numbered_units")
+            .select("id, case_id, model_id, status, models(name, make, category_id)")
+            .not("case_id", "is", null)
+            .is("deleted_at", null)
+            .order("id")
+            .range(from, to),
+        )
+      : Promise.resolve({ data: [] as CaseUnitHit[], error: null }),
   ]);
+
+  const unitsByCase = new Map<string, CaseUnitHit[]>();
+  for (const unit of caseUnitBrowse.data) {
+    if (!unit.case_id) continue;
+    const list = unitsByCase.get(unit.case_id) ?? [];
+    list.push(unit);
+    unitsByCase.set(unit.case_id, list);
+  }
+
+  const caseMatches = caseBrowse.data.filter((unitCase) => {
+    const units = unitsByCase.get(unitCase.id) ?? [];
+    if (
+      cat &&
+      !units.some((unit) => unit.models?.category_id === cat)
+    ) {
+      return false;
+    }
+    if (cleanQ) {
+      const haystack = [
+        unitCase.code,
+        unitCase.name,
+        ...units.flatMap((unit) => [unit.models?.name, unit.models?.make]),
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      if (!haystack.includes(cleanQ.toLowerCase())) return false;
+    }
+    return true;
+  });
 
   const assetMatches = assetBrowse.data.filter((hit) => {
     // Kit members are not individually addable — they leave stock only
@@ -305,12 +396,14 @@ export default async function GearSection({
   // "in project", never offer a duplicate add, and leave its own count lines
   // out of what can still be added.
   const onProjectAssetIds = new Set<string>();
+  const onProjectCaseIds = new Set<string>();
   const onProjectNumberedModels = new Set<string>();
   const onProjectSerializedByModel = new Map<string, number>();
   const ownAssetQty = new Map<string, number>();
   const ownModelQty = new Map<string, number>();
   for (const line of lines) {
     if (line.subrent) continue;
+    if (line.case_id) onProjectCaseIds.add(line.case_id);
     if (line.asset_id) {
       onProjectAssetIds.add(line.asset_id);
       ownAssetQty.set(
@@ -338,7 +431,11 @@ export default async function GearSection({
   // candidates (a kit with its whole family) where the Add gear table shows.
   const holdWin = holdWindow(project);
   const assetIds = new Set(onProjectAssetIds);
-  const modelIds = new Set(ownModelQty.keys());
+  const modelIds = new Set([
+    ...ownModelQty.keys(),
+    ...caseModelSummary.map((row) => row.modelId),
+  ]);
+  const caseIds = new Set(onProjectCaseIds);
   if (isPM && !frozen) {
     for (const hit of assetMatches) {
       const family = hit.kind === "kit"
@@ -347,12 +444,16 @@ export default async function GearSection({
       for (const id of family) assetIds.add(id);
     }
     for (const model of modelMatches) modelIds.add(model.id);
+    for (const hit of caseMatches) caseIds.add(hit.id);
   }
+  const ownCaseDemand = new Map(
+    caseModelSummary.map((row) => [row.modelId, row.quantity]),
+  );
   const unitCount = new Map<string, number>();
   const [claims] = await Promise.all([
     loadClaimsForWindow(
       holdWin,
-      { assetIds: [...assetIds], modelIds: [...modelIds] },
+      { assetIds: [...assetIds], modelIds: [...modelIds], caseIds: [...caseIds] },
       project.id,
     ),
     (async () => {
@@ -375,6 +476,7 @@ export default async function GearSection({
   ]);
   const assetClaims = (id: string) => claims.byAsset.get(id) ?? [];
   const modelClaims = (id: string) => claims.byModel.get(id) ?? [];
+  const caseClaims = (id: string) => claims.byCase.get(id) ?? [];
 
   // How much stock each count line can still draw on, for the "not enough"
   // badge: the project's own lines are part of the total here.
@@ -431,9 +533,11 @@ export default async function GearSection({
   const PAGE = 15;
   const LINE_PAGE = 10;
 
-  // Serialized lines collapse into groups, so paginate display items (a group
-  // is one row) rather than the raw lines. "returned" means checked in and not
-  // currently out again, matching the per-line badge.
+  // Serialized lines collapse into groups, and numbered-unit lines fold by
+  // model across their booked flight cases, so paginate display items (a
+  // group is one row) rather than the raw lines. "returned" means checked in
+  // and not currently out again, matching the per-line badge.
+  const lineOrder = new Map(lines.map((line, index) => [line.id, index]));
   const openAssetIds = new Set(
     checkouts
       .filter((c) => c.asset_id && !c.checked_in_at)
@@ -446,18 +550,187 @@ export default async function GearSection({
       )
       .map((c) => c.asset_id as string),
   );
-  const gearDisplayItems = groupGearLines(
-    lines,
+  const openUnitIds = new Set(
+    checkouts
+      .filter((c) => c.unit_id && !c.checked_in_at)
+      .map((c) => c.unit_id as string),
+  );
+  const returnedUnitIds = new Set(
+    checkouts
+      .filter(
+        (c) => c.unit_id && c.checked_in_at && !openUnitIds.has(c.unit_id),
+      )
+      .map((c) => c.unit_id as string),
+  );
+
+  const caseLineByCaseId = new Map<string, LineRow>();
+  for (const line of lines) {
+    if (line.case_id) caseLineByCaseId.set(line.case_id, line);
+  }
+  const looseLinesByModel = new Map<string, LineRow[]>();
+  for (const line of lines) {
+    if (!line.model_id || line.subrent) continue;
+    const list = looseLinesByModel.get(line.model_id) ?? [];
+    list.push(line);
+    looseLinesByModel.set(line.model_id, list);
+  }
+  const caseOutBack = (caseId: string, modelId: string) => {
+    let out = 0;
+    let back = 0;
+    for (const unit of ownCaseUnits) {
+      if (unit.case_id !== caseId || unit.model_id !== modelId) continue;
+      if (openUnitIds.has(unit.id)) out += 1;
+      else if (returnedUnitIds.has(unit.id)) back += 1;
+    }
+    return { out, back };
+  };
+  const looseOutBack = (modelId: string) => {
+    let out = 0;
+    let back = 0;
+    for (const row of checkouts) {
+      if (row.model_id !== modelId || row.quantity == null) continue;
+      if (!row.checked_in_at) out += row.quantity;
+      else back += row.quantity_in ?? row.quantity;
+    }
+    return { out, back };
+  };
+
+  type NumberedGroupDisplay = {
+    kind: "numbered";
+    modelId: string;
+    label: string;
+    make: string | null;
+    total: number;
+    free: number;
+    short: number;
+    cases: {
+      lineId: string;
+      caseId: string;
+      code: string;
+      name: string;
+      quantity: number;
+      out: number;
+      back: number;
+      order: number;
+    }[];
+    looseLines: {
+      id: string;
+      quantity: number;
+      notes: string | null;
+      out: number;
+      back: number;
+    }[];
+    out: number;
+    back: number;
+    order: number;
+  };
+
+  const numberedModelIds = [
+    ...new Set([
+      ...caseModelSummary.map((row) => row.modelId),
+      ...looseLinesByModel.keys(),
+    ]),
+  ];
+  const numberedGroups: NumberedGroupDisplay[] = numberedModelIds.map((modelId) => {
+    const caseRow = caseModelSummary.find((row) => row.modelId === modelId);
+    const looseLines = looseLinesByModel.get(modelId) ?? [];
+    const label =
+      caseRow?.label ?? looseLines[0]?.models?.name ?? "Unnamed model";
+    const make = caseRow?.make ?? looseLines[0]?.models?.make ?? null;
+    const cases = Object.entries(caseRow?.byCase ?? {})
+      .map(([caseId, quantity]) => {
+        const line = caseLineByCaseId.get(caseId);
+        if (!line) return null;
+        const ob = caseOutBack(caseId, modelId);
+        return {
+          lineId: line.id,
+          caseId,
+          code: line.unit_cases?.code ?? "Case",
+          name: line.unit_cases?.name ?? "",
+          quantity,
+          out: ob.out,
+          back: ob.back,
+          order: lineOrder.get(line.id) ?? lines.length,
+        };
+      })
+      .filter((entry): entry is NonNullable<typeof entry> => entry !== null)
+      .sort((a, b) => a.order - b.order);
+    const loose = looseOutBack(modelId);
+    const looseEntries = looseLines.map((line) => ({
+      id: line.id,
+      quantity: line.quantity,
+      notes: line.notes,
+      out: loose.out,
+      back: loose.back,
+    }));
+    const total =
+      (caseRow?.quantity ?? 0) +
+      looseLines.reduce((sum, line) => sum + line.quantity, 0);
+    const free = projectFree(
+      unitCount.get(modelId) ?? 0,
+      claimedQuantity(modelClaims(modelId)),
+    );
+    const orderValues = [
+      ...cases.map((entry) => entry.order),
+      ...looseLines.map((line) => lineOrder.get(line.id) ?? lines.length),
+    ];
+    return {
+      kind: "numbered" as const,
+      modelId,
+      label,
+      make,
+      total,
+      free,
+      short: Math.max(0, total - free),
+      cases,
+      looseLines: looseEntries,
+      out:
+        cases.reduce((sum, entry) => sum + entry.out, 0) +
+        (looseLines.length > 0 ? loose.out : 0),
+      back:
+        cases.reduce((sum, entry) => sum + entry.back, 0) +
+        (looseLines.length > 0 ? loose.back : 0),
+      order: orderValues.length ? Math.min(...orderValues) : lines.length,
+    };
+  });
+
+  const baseLines = lines.filter((line) => {
+    if (line.model_id && !line.subrent) return false;
+    if (line.case_id && caseHasModelUnits.has(line.case_id)) return false;
+    return true;
+  });
+  const baseDisplayItems = groupGearLines(
+    baseLines,
     openAssetIds,
     returnedAssetIds,
   );
-  const linePages = Math.max(1, Math.ceil(gearDisplayItems.length / LINE_PAGE));
+  const combinedDisplay = [
+    ...baseDisplayItems.map((item) => ({
+      kind: "base" as const,
+      item,
+      order:
+        item.kind === "group"
+          ? Math.min(
+              ...item.group.lines.map(
+                (line) => lineOrder.get(line.id) ?? lines.length,
+              ),
+            )
+          : (lineOrder.get(item.line.id) ?? lines.length),
+    })),
+    ...numberedGroups.map((group) => ({
+      kind: "numbered" as const,
+      group,
+      order: group.order,
+    })),
+  ].sort((a, b) => a.order - b.order);
+
+  const linePages = Math.max(1, Math.ceil(combinedDisplay.length / LINE_PAGE));
   const lineRequested = Number.parseInt(lpage ?? "1", 10);
   const linePageNumber = Math.min(
     Math.max(Number.isFinite(lineRequested) ? lineRequested : 1, 1),
     linePages,
   );
-  const visibleDisplayItems = gearDisplayItems.slice(
+  const visibleDisplayItems = combinedDisplay.slice(
     (linePageNumber - 1) * LINE_PAGE,
     linePageNumber * LINE_PAGE,
   );
@@ -466,7 +739,10 @@ export default async function GearSection({
   // single assets, then numbered-unit models. Rows with nothing free stay
   // listed, so every match counts toward the pages.
   const total =
-    serializedGroups.length + singleAssets.length + modelMatches.length;
+    serializedGroups.length +
+    singleAssets.length +
+    modelMatches.length +
+    caseMatches.length;
   const pages = Math.max(1, Math.ceil(total / PAGE));
   const requested = Number.parseInt(page ?? "1", 10);
   const pageNumber = Math.min(
@@ -488,6 +764,23 @@ export default async function GearSection({
   const modelHits = modelMatches.slice(
     modelOffset,
     Math.max(0, pageEnd - serializedGroups.length - singleAssets.length),
+  );
+  const caseOffset = Math.max(
+    0,
+    start -
+      serializedGroups.length -
+      singleAssets.length -
+      modelMatches.length,
+  );
+  const caseHits = caseMatches.slice(
+    caseOffset,
+    Math.max(
+      0,
+      pageEnd -
+        serializedGroups.length -
+        singleAssets.length -
+        modelMatches.length,
+    ),
   );
 
   const pageHrefFor = (next: { page?: number; lpage?: number }) => {
@@ -583,10 +876,13 @@ export default async function GearSection({
       };
     }),
     ...modelHits.map((model) => {
+      const ownAllocated =
+        (ownModelQty.get(model.id) ?? 0) +
+        (ownCaseDemand.get(model.id) ?? 0);
       const free = addableFree(
         unitCount.get(model.id) ?? 0,
         claimedQuantity(modelClaims(model.id)),
-        ownModelQty.get(model.id) ?? 0,
+        ownAllocated,
       );
       return {
         key: `m:${model.id}`,
@@ -604,6 +900,38 @@ export default async function GearSection({
         inProject: onProjectNumberedModels.has(model.id),
         clash: null,
         claims: modelClaims(model.id),
+      };
+    }),
+    ...caseHits.map((unitCase) => {
+      const units = unitsByCase.get(unitCase.id) ?? [];
+      const summary = summarizeCaseUnits(units);
+      const totalUnits = summary.reduce((sum, row) => sum + row.quantity, 0);
+      return {
+        key: `c:${unitCase.id}`,
+        case_id: unitCase.id,
+        label: `${unitCase.code} · ${unitCase.name}`,
+        sublabel: `flight case · ${totalUnits} ${totalUnits === 1 ? "unit" : "units"}`,
+        make: null,
+        weight_kg: null,
+        dimensions: null,
+        day_rate: null,
+        replacement_cost: null,
+        free: null,
+        detail:
+          summary.length > 0
+            ? summary
+                .map(
+                  (row) =>
+                    `${[row.make, row.label].filter(Boolean).join(" ")} ×${row.quantity}`,
+                )
+                .join(", ")
+            : "Empty case",
+        emptyCase: totalUnits === 0,
+        fixedQty: true,
+        maxQty: 1,
+        inProject: onProjectCaseIds.has(unitCase.id),
+        clash: caseClaims(unitCase.id)[0] ?? null,
+        claims: undefined,
       };
     }),
   ];
@@ -638,7 +966,28 @@ export default async function GearSection({
                 </TableRow>
               </TableHeader>
               <TableBody className="row-divide">
-                {visibleDisplayItems.map((item) => {
+                {visibleDisplayItems.map((entry) => {
+                  if (entry.kind === "numbered") {
+                    const group = entry.group;
+                    return (
+                      <NumberedModelGroup
+                        key={`nm:${group.modelId}`}
+                        projectId={project.id}
+                        isPM={isPM}
+                        frozen={frozen}
+                        label={group.label}
+                        make={group.make}
+                        total={group.total}
+                        free={group.free}
+                        short={group.short}
+                        cases={group.cases}
+                        looseLines={group.looseLines}
+                        out={group.out}
+                        back={group.back}
+                      />
+                    );
+                  }
+                  const item = entry.item;
                   if (item.kind === "group") {
                     return (
                       <GearLineGroup
@@ -673,9 +1022,13 @@ export default async function GearSection({
                       ]
                         .filter(Boolean)
                         .join(" · ")
-                    : [line.models?.make, line.models?.name]
-                        .filter(Boolean)
-                        .join(" ");
+                    : line.case_id
+                      ? [line.unit_cases?.code, line.unit_cases?.name]
+                          .filter(Boolean)
+                          .join(" · ") || "Flight case"
+                      : [line.models?.make, line.models?.name]
+                          .filter(Boolean)
+                          .join(" ");
                   const make =
                     line.assets?.models?.make ?? line.models?.make ?? null;
                   const isCount =

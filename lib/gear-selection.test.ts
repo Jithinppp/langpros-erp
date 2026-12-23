@@ -29,6 +29,11 @@ const serializedModelRow = {
   fixedQty: false,
   maxQty: 30,
 };
+const caseRow = {
+  key: "c:1",
+  case_id: "case-1",
+  fixedQty: true,
+};
 
 describe("gear selection", () => {
   it("keeps the typed quantity for count rows and one for single assets", () => {
@@ -46,6 +51,13 @@ describe("gear selection", () => {
     const picked = togglePicked({}, serializedModelRow, 30);
     expect(pickedPayload(picked)).toEqual([
       { serialized_model_id: "model-2", quantity: 30 },
+    ]);
+  });
+
+  it("picks a flight case as one fixed line", () => {
+    const picked = togglePicked({}, caseRow, 30);
+    expect(pickedPayload(picked)).toEqual([
+      { case_id: "case-1", quantity: 1 },
     ]);
   });
 
