@@ -9,7 +9,9 @@ import { text } from "@/lib/validate";
 import { logServerError, friendlyDbError } from "@/lib/errors";
 import { areaPath } from "@/lib/area.server";
 
-export type KitFormState = { error?: string; field?: string } | undefined;
+export type KitFormState =
+  | { error?: string; field?: string; receipt?: string }
+  | undefined;
 
 async function fail(message: string, path = "/inv/kits"): Promise<never> {
   redirect(await areaPath(`${path}?error=${encodeURIComponent(message)}`));
@@ -40,6 +42,72 @@ export async function createKit(
 
   revalidatePath("/inv/kits");
   redirect(await areaPath(`/inv/kits/${data.id}`));
+}
+
+export async function addKitItemsByModel(
+  _prev: KitFormState,
+  formData: FormData,
+): Promise<KitFormState> {
+  const profile = await getProfile();
+  if (!profile || !isInvLike(profile.role)) redirect("/no-access");
+
+  const supabase = await createServerClient();
+  const kitId = text(formData, "kit_id", 36);
+  const modelId = text(formData, "model_id", 36);
+  const quantity = Number(formData.get("quantity") ?? 1);
+  if (!kitId) return { error: "Missing kit." };
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > 5000) {
+    return { error: "Enter a whole number between 1 and 5000." };
+  }
+
+  const { data: kit } = await supabase
+    .from("kits")
+    .select("id")
+    .eq("id", kitId)
+    .maybeSingle();
+  if (!kit) return { error: "That kit was not found." };
+
+  let assetQuery = supabase
+    .from("assets")
+    .select("id")
+    .eq("kind", "serialized")
+    .eq("status", "available")
+    .is("deleted_at", null);
+  assetQuery = modelId
+    ? assetQuery.eq("model_id", modelId)
+    : assetQuery.is("model_id", null);
+
+  const [{ data: candidates, error: candidatesError }, { data: kitItems, error: kitItemsError }] =
+    await Promise.all([
+      assetQuery.order("asset_tag").order("id"),
+      supabase.from("kit_items").select("asset_id"),
+    ]);
+  if (candidatesError || kitItemsError) {
+    logServerError("kits.addByModel.candidates", candidatesError ?? kitItemsError);
+    return { error: "Could not load available assets." };
+  }
+  const assigned = new Set((kitItems ?? []).map((row) => row.asset_id));
+  const free = (candidates ?? []).filter((asset) => !assigned.has(asset.id));
+  const picked = free.slice(0, quantity);
+  if (picked.length < quantity) {
+    return {
+      error: `Only ${free.length} free ${free.length === 1 ? "asset is" : "assets are"} available for that model.`,
+    };
+  }
+
+  const { error } = await supabase.from("kit_items").insert(
+    picked.map((asset) => ({ kit_id: kitId, asset_id: asset.id })),
+  );
+  if (error) {
+    logServerError("kits.addByModel.insert", error);
+    return { error: friendlyDbError(error) ?? "Could not add those assets to the kit." };
+  }
+
+  revalidatePath(`/inv/kits/${kitId}`);
+  revalidatePath("/inv/kits");
+  return {
+    receipt: `Added ${picked.length} ${picked.length === 1 ? "asset" : "assets"} to the kit`,
+  };
 }
 
 export async function addKitItems(formData: FormData) {

@@ -7,15 +7,16 @@ import { areaBase } from "@/lib/area.server";
 import StatusBadge from "@/components/status-badge";
 import SearchBox from "@/components/search-box";
 import ConfirmAction from "@/components/confirm-action";
-import { addKitItems, removeKitItem, deleteKit } from "../actions";
+import { removeKitItem, deleteKit } from "../actions";
 import type { AssetStatus } from "@/lib/types";
 import { TrashIcon, CloseIcon } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import KitAddAssetsTable, { type KitAssetGroup } from "@/components/kit-add-assets-table";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 
 type KitAsset = {
   id: string;
+  model_id: string | null;
   asset_tag: string | null;
   name: string | null;
   kind: string;
@@ -50,7 +51,7 @@ export default async function KitDetailPage({
         supabase
           .from("kit_items")
           .select(
-            "asset_id, assets(id, asset_tag, name, kind, status, models(name, make))",
+            "asset_id, assets(id, model_id, asset_tag, name, kind, status, models(name, make))",
           )
           .eq("kit_id", id)
           .order("asset_id")
@@ -66,7 +67,7 @@ export default async function KitDetailPage({
       (() => {
         let query = supabase
           .from("assets")
-          .select("id, asset_tag, name, kind, status, models(name, make)")
+          .select("id, model_id, asset_tag, name, kind, status, models(name, make)")
           .eq("kind", "serialized")
           .eq("status", "available")
           .is("deleted_at", null)
@@ -87,6 +88,29 @@ export default async function KitDetailPage({
     .filter((asset): asset is KitAsset => Boolean(asset));
   const availableItems = ((available ?? []) as unknown as KitAsset[]).filter(
     (asset) => !assignedIds.has(asset.id),
+  );
+
+  // Group standalone serialized assets by model, like the project Add gear
+  // serialized list.
+  const groupMap = new Map<string, KitAssetGroup>();
+  for (const asset of availableItems) {
+    const key = asset.model_id ?? "__none__";
+    const existing = groupMap.get(key);
+    if (existing) {
+      existing.free += 1;
+    } else {
+      groupMap.set(key, {
+        key,
+        modelId: asset.model_id,
+        label:
+          asset.models?.name ?? asset.name ?? asset.asset_tag ?? "Serialized asset",
+        make: asset.models?.make ?? null,
+        free: 1,
+      });
+    }
+  }
+  const assetGroups = [...groupMap.values()].sort(
+    (a, b) => a.label.localeCompare(b.label) || a.key.localeCompare(b.key),
   );
 
   const category = kit.categories as
@@ -216,57 +240,14 @@ export default async function KitDetailPage({
           />
         </div>
 
-        {availableItems.length === 0 ? (
+        {assetGroups.length === 0 ? (
           <p className="muted py-4">
             {cleanQ
               ? `No standalone serialized assets matching “${q}”.`
               : "No standalone serialized assets available."}
           </p>
         ) : (
-          <form action={addKitItems}>
-            <input type="hidden" name="kit_id" value={kit.id} />
-            <div className="overflow-x-auto">
-              <Table className="w-full min-w-[620px] text-sm">
-                <TableHeader>
-                  <TableRow className="text-left">
-                    <TableHead className="th w-12">
-                      <span className="sr-only">Select</span>
-                    </TableHead>
-                    <TableHead className="th">Asset</TableHead>
-                    <TableHead className="th">Tag</TableHead>
-                    <TableHead className="th">Model</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody className="row-divide">
-                  {availableItems.map((asset) => (
-                    <TableRow key={asset.id}>
-                      <TableCell className="td w-12">
-                        <input
-                          type="checkbox"
-                          name="asset_id"
-                          value={asset.id}
-                          aria-label={`Select ${asset.name ?? asset.asset_tag ?? "asset"}`}
-                          className="h-4 w-4 accent-brand"
-                        />
-                      </TableCell>
-                      <TableCell className="td font-medium text-ink">
-                        {asset.name ?? "—"}
-                      </TableCell>
-                      <TableCell className="td font-mono text-xs text-muted">
-                        {asset.asset_tag ?? "—"}
-                      </TableCell>
-                      <TableCell className="td truncate text-muted">
-                        {modelLabel(asset)}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-            <div className="form-actions justify-end">
-              <Button>Add selected</Button>
-            </div>
-          </form>
+          <KitAddAssetsTable kitId={kit.id} groups={assetGroups} />
         )}
       </section>
     </div>
