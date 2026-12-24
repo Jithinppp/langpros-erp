@@ -54,7 +54,7 @@ export default function AvailabilityClaimLink({
         )}
       </HoverCardTrigger>
       <HoverCardContent side="right" align="start">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
           <span className="font-mono text-[13px] font-medium text-ink">
             {claim.jobId}
           </span>
@@ -65,7 +65,7 @@ export default function AvailabilityClaimLink({
           )}
           <Badge
             variant="secondary"
-            className="badge ml-auto bg-info-soft text-info"
+            className="badge bg-info-soft text-info"
           >
             ×{claim.quantity} on this job
           </Badge>
