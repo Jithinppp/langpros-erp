@@ -120,6 +120,13 @@ themed with the Gemini variables below and used across the app:
   same focus outline as fields; floating list is a 24px `--radius-popover`
   surface with `shadow-popover`, chip-grey rounded-full rows (min 36px) and
   z-index above dialogs.
+- **Hover cards:** rich hover details use `components/ui/hover-card.tsx`
+  (Radix HoverCard portal) — white `--radius-popover` card, `shadow-modal`,
+  `p-4`, `z-[60]`, portaled above tables/calendars so it never clips. Triggers
+  are focusable and keep a `cursor-help` affordance. Reference pattern:
+  `components/availability-claim.tsx` for claims and the calendar project chip.
+  Never hand-roll absolute `group-hover:block` cards or native `title` for rich
+  project details.
 - **Dialogs:** `components/entity-modal.tsx` wraps shadcn `Dialog` for detail
   and add forms; destructive confirmations (`components/confirm-action.tsx`,
   `components/delete-project.tsx`) use shadcn `AlertDialog`. White 28px cards

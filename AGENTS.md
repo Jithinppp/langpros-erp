@@ -29,6 +29,13 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   circular `.icon-action icon-action-danger` trash button with the shared
   confirm dialog; form actions stay in the form bottom row; table row actions
   sit above the row click target.
+- **Hover cards:** any rich hover detail (project/job claims, calendar chips,
+  etc.) uses the shared `components/ui/hover-card.tsx` (`HoverCard`,
+  `HoverCardTrigger`, `HoverCardContent`): portal white card with
+  `--radius-popover`, `shadow-modal`, `p-4` and `z-[60]`. Never hand-roll
+  absolute `group-hover` tooltips or use native `title` for rich project
+  details. Keep the trigger focusable, and show job id, status, client/event,
+  dates, venue/address and PM/crew where available.
 - **Destructive modals:** use the shared `AlertDialog` pattern (`ConfirmAction`
   / `DeleteProject`) with Cancel + red confirm pills and no top-right X close
   button. Form/detail modals may keep `Dialog` + X, but must use `DialogTitle`

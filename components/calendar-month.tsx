@@ -6,7 +6,13 @@ import { isPmInv } from "@/lib/roles";
 import { companyDay, formatWhen } from "@/lib/when";
 import { monthGrid, coversDay } from "@/lib/calendar";
 import type { ProjectStatus } from "@/lib/types";
-import { STATUS_FALLBACK } from "@/lib/project-status";
+import { STATUS_FALLBACK, STATUS_STYLES } from "@/lib/project-status";
+import { Badge } from "@/components/ui/badge";
+import {
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
+} from "@/components/ui/hover-card";
 
 type ProjectRow = {
   id: string;
@@ -44,9 +50,9 @@ const MONTHS = [
 const dotColor = (project: { status: ProjectStatus; color: string | null }) =>
   project.color ?? STATUS_FALLBACK[project.status];
 
-// The details card that appears above a chip on hover: the event at a
-// glance without leaving the calendar.
-function ProjectHover({
+// The hover card's project details: the event at a glance without leaving
+// the calendar. Uses the shared HoverCard shell.
+function ProjectHoverContent({
   project,
   pm,
   crew,
@@ -61,48 +67,57 @@ function ProjectHover({
         project.event_end_date.slice(0, 10)
         ? formatWhen(project.event_start_date)
         : `${formatWhen(project.event_start_date)} → ${formatWhen(project.event_end_date)}`
-      : null;
+      : formatWhen(project.event_start_date ?? project.event_end_date);
   return (
-    <span className="pointer-events-none absolute bottom-full left-0 z-20 mb-1 hidden w-72 rounded-lg border border-line bg-white p-3 text-left shadow-modal group-hover:block">
-      <span className="flex items-center gap-1.5">
-        <span
-          style={{ backgroundColor: dotColor(project) }}
-          className="h-2 w-2 rounded-full"
-        />
-        <span className="font-mono text-xs font-[540] text-ink">
+    <>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-mono text-[13px] font-medium text-ink">
           {project.job_id}
         </span>
-        <span className="text-xs capitalize text-muted">
+        <Badge
+          variant="secondary"
+          className={`badge ${STATUS_STYLES[project.status] ?? "bg-page text-muted"}`}
+        >
           {project.status.replace("_", " ")}
-        </span>
-      </span>
+        </Badge>
+      </div>
       {(project.clients?.name || project.event_name) && (
-        <span className="mt-1.5 block text-xs font-medium text-ink">
-          {[project.clients?.name, project.event_name].filter(Boolean).join(" · ")}
-        </span>
+        <p className="mt-3 text-sm font-medium text-ink">
+          {[project.clients?.name, project.event_name]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
       )}
-      {show && (
-        <span className="mt-1 block text-xs text-muted">Show: {show}</span>
-      )}
-      {(project.load_in_date || project.load_out_date) && (
-        <span className="mt-0.5 block text-xs text-muted">
-          Load in {formatWhen(project.load_in_date) ?? "—"} · out{" "}
-          {formatWhen(project.load_out_date) ?? "—"}
-        </span>
-      )}
-      {(project.venues?.name || project.hall_name) && (
-        <span className="mt-0.5 block text-xs text-muted">
-          {[project.venues?.name, project.hall_name].filter(Boolean).join(" · ")}
-        </span>
-      )}
-      {(pm || crew) && (
-        <span className="mt-1 block text-xs text-muted">
-          {pm ? `PM ${pm}` : ""}
-          {pm && crew ? " · " : ""}
-          {crew ? `Crew ${crew}` : ""}
-        </span>
-      )}
-    </span>
+      <div className="mt-2 space-y-1 text-xs text-muted">
+        {(project.load_in_date || project.load_out_date) && (
+          <p>
+            <span className="font-medium text-ink">Load in/out:</span>{" "}
+            {formatWhen(project.load_in_date) ?? "?"} →{" "}
+            {formatWhen(project.load_out_date) ?? "?"}
+          </p>
+        )}
+        {show && (
+          <p>
+            <span className="font-medium text-ink">Show:</span> {show}
+          </p>
+        )}
+        {(project.venues?.name || project.hall_name) && (
+          <p>
+            <span className="font-medium text-ink">Venue:</span>{" "}
+            {[project.venues?.name, project.hall_name]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+        )}
+        {(pm || crew) && (
+          <p>
+            {pm ? `PM ${pm}` : ""}
+            {pm && crew ? " · " : ""}
+            {crew ? `Crew ${crew}` : ""}
+          </p>
+        )}
+      </div>
+    </>
   );
 }
 
@@ -261,7 +276,7 @@ export default async function CalendarMonth({
                         ? names.get(project.created_by) ?? ""
                         : "";
                       const chip = (
-                        <span className="group relative flex items-center gap-1 rounded-md bg-page px-1.5 py-1 text-xs leading-tight text-ink">
+                        <span className="flex items-center gap-1 rounded-md bg-page px-1.5 py-1 text-xs leading-tight text-ink">
                           <span
                             style={{ backgroundColor: dotColor(project) }}
                             className="h-2 w-2 shrink-0 rounded-full"
@@ -280,21 +295,34 @@ export default async function CalendarMonth({
                             `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}` && (
                             <span className="shrink-0 font-medium text-warning">out</span>
                           )}
-                          <ProjectHover
-                            project={project}
-                            pm={pm}
-                            crew={crew}
-                          />
                         </span>
                       );
                       return (
-                        <Link
+                        <HoverCard
                           key={project.id}
-                          href={projectHref(project.id)}
-                          className="rounded-md transition-colors hover:bg-brand-soft"
+                          openDelay={120}
+                          closeDelay={80}
                         >
-                          {chip}
-                        </Link>
+                          <HoverCardTrigger asChild>
+                            <Link
+                              href={projectHref(project.id)}
+                              className="rounded-md transition-colors hover:bg-brand-soft"
+                            >
+                              {chip}
+                            </Link>
+                          </HoverCardTrigger>
+                          <HoverCardContent
+                            side="right"
+                            align="start"
+                            className="w-72"
+                          >
+                            <ProjectHoverContent
+                              project={project}
+                              pm={pm}
+                              crew={crew}
+                            />
+                          </HoverCardContent>
+                        </HoverCard>
                       );
                     })}
                     {chips.length > 3 && (
