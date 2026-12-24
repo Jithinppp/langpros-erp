@@ -1,12 +1,15 @@
 import { createServerClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import {
+  claimMatchesWindow,
   freeStock,
   mergeClaims,
   peakClaims,
   type AvailabilityClaim,
   type AvailabilityProject,
+  type ClaimProjectRow,
 } from "@/lib/availability";
+import { matchesExact } from "@/lib/asset-search";
 import { loadClaimsForWindow } from "@/lib/queries/project-availability";
 import { companyDay } from "@/lib/when";
 
@@ -25,84 +28,203 @@ export type AvailabilityRow = {
   free: number;
 };
 
-// What every active project overlapping the period has claimed of an item.
-// Sub-rent lines are skipped: rented-in stock never touches the warehouse.
+type ActiveProjectLine = {
+  asset_id: string | null;
+  model_id: string | null;
+  case_id: string | null;
+  quantity: number;
+  projects: ClaimProjectRow | null;
+};
+
+type ClaimedAssetRow = {
+  id: string;
+  kind: string;
+  model_id: string | null;
+  name: string | null;
+  quantity: number | null;
+  status: string;
+  models: { name: string | null; make: string | null } | null;
+};
+
+type SerializedAssetRow = {
+  id: string;
+  model_id: string | null;
+  status: string;
+  models: { name: string | null; make: string | null } | null;
+};
+
+type NumberedModelRow = {
+  id: string;
+  name: string;
+  make: string | null;
+};
+
+function chunks<T>(items: T[], size = 100): T[][] {
+  const batches: T[][] = [];
+  for (let i = 0; i < items.length; i += size) {
+    batches.push(items.slice(i, i + size));
+  }
+  return batches;
+}
+
+// What active projects overlapping the period have claimed. Only claimed
+// items are loaded and shown — never the whole inventory.
 export async function getAvailability(
   from: string,
   to: string,
   q?: string,
+  exact = false,
 ): Promise<AvailabilityRow[]> {
   const supabase = await createServerClient();
   const cleanQ = q?.trim().replace(/[,%()]/g, " ") || "";
   // Datetime bounds so a load-in at 10:00 on the period's last day counts.
   const periodIn = `${from}T00:00`;
   const periodOut = `${to}T23:59`;
+  const periodWindow = { start: periodIn, end: periodOut };
+  const matches = (...parts: (string | null | undefined)[]) => {
+    if (!cleanQ) return true;
+    const label = parts.filter(Boolean).join(" ");
+    return exact
+      ? matchesExact(label, cleanQ)
+      : label.toLowerCase().includes(cleanQ.toLowerCase());
+  };
 
-  const [models, bulks, unitRows, serializedRows] = await Promise.all([
-    fetchAllRows<{ id: string; name: string; make: string | null }>(
+  // Start from active project lines overlapping the selected period, so a
+  // warehouse with thousands of assets doesn't load them all to show a few.
+  const { data: projectLines, error: linesError } = await fetchAllRows<
+    ActiveProjectLine
+  >((rangeFrom, rangeTo) =>
+    supabase
+      .from("project_items")
+      .select(
+        "asset_id, model_id, case_id, quantity, projects!inner(id, job_id, event_name, status, load_in_date, load_out_date, event_start_date, event_end_date, deleted_at)",
+      )
+      .eq("subrent", false)
+      .in("projects.status", ["draft", "confirmed", "prep", "on_site"])
+      .is("projects.deleted_at", null)
+      .order("id")
+      .range(rangeFrom, rangeTo),
+  );
+  if (linesError) throw linesError;
+
+  const activeLines = projectLines.filter(
+    (line) =>
+      line.projects &&
+      claimMatchesWindow(
+        { quantity: line.quantity, projects: line.projects },
+        periodWindow,
+      ),
+  );
+
+  const claimedAssetIds = new Set<string>();
+  const claimedCaseIds = new Set<string>();
+  const claimedModelIds = new Set<string>();
+  for (const line of activeLines) {
+    if (line.asset_id) claimedAssetIds.add(line.asset_id);
+    if (line.model_id) claimedModelIds.add(line.model_id);
+    if (line.case_id) claimedCaseIds.add(line.case_id);
+  }
+
+  // Units inside booked flight cases claim their numbered-unit model too.
+  for (const batch of chunks([...claimedCaseIds])) {
+    const { data, error } = await fetchAllRows<{
+      model_id: string | null;
+    }>((rangeFrom, rangeTo) =>
+      supabase
+        .from("numbered_units")
+        .select("model_id")
+        .in("case_id", batch)
+        .in("status", ["available", "checked_out"])
+        .is("deleted_at", null)
+        .order("id")
+        .range(rangeFrom, rangeTo),
+    );
+    if (error) throw error;
+    for (const unit of data) {
+      if (unit.model_id) claimedModelIds.add(unit.model_id);
+    }
+  }
+
+  if (claimedAssetIds.size === 0 && claimedModelIds.size === 0) return [];
+
+  const claimedAssets: ClaimedAssetRow[] = [];
+  for (const batch of chunks([...claimedAssetIds])) {
+    const { data, error } = await fetchAllRows<ClaimedAssetRow>(
+      (rangeFrom, rangeTo) =>
+        supabase
+          .from("assets")
+          .select("id, kind, model_id, name, quantity, status, models(name, make)")
+          .in("id", batch)
+          .is("deleted_at", null)
+          .order("id")
+          .range(rangeFrom, rangeTo),
+    );
+    if (error) throw error;
+    claimedAssets.push(...data);
+  }
+
+  const modelRows: NumberedModelRow[] = [];
+  for (const batch of chunks([...claimedModelIds])) {
+    const { data, error } = await fetchAllRows<NumberedModelRow>(
       (rangeFrom, rangeTo) =>
         supabase
           .from("models")
           .select("id, name, make")
-          .order("name")
+          .in("id", batch)
           .order("id")
           .range(rangeFrom, rangeTo),
-    ),
-    fetchAllRows<{
-      id: string;
-      name: string | null;
-      quantity: number | null;
-      status: string;
-      models: { make: string | null } | null;
-    }>((rangeFrom, rangeTo) =>
-      supabase
-        .from("assets")
-        .select("id, name, quantity, status, models(make)")
-        .eq("kind", "bulk")
-        .is("deleted_at", null)
-        .order("name")
-        .order("id")
-        .range(rangeFrom, rangeTo),
-    ),
-    // Every live unit's model and status in one pass — counting per model
-    // in the database would be two round-trips per model.
-    fetchAllRows<{ model_id: string | null; status: string }>(
-      (rangeFrom, rangeTo) =>
-        supabase
-          .from("numbered_units")
-          .select("model_id, status")
-          .is("deleted_at", null)
-          .order("id")
-          .range(rangeFrom, rangeTo),
-    ),
-    fetchAllRows<{
-      id: string;
+    );
+    if (error) throw error;
+    modelRows.push(...data);
+  }
+
+  const unitRows: { model_id: string | null; status: string }[] = [];
+  for (const batch of chunks([...claimedModelIds])) {
+    const { data, error } = await fetchAllRows<{
       model_id: string | null;
       status: string;
-      models: { name: string; make: string | null } | null;
     }>((rangeFrom, rangeTo) =>
       supabase
-        .from("assets")
-        .select("id, model_id, status, models(name, make)")
-        .eq("kind", "serialized")
-        .is("parent_kit_id", null)
+        .from("numbered_units")
+        .select("model_id, status")
+        .in("model_id", batch)
         .is("deleted_at", null)
         .order("id")
         .range(rangeFrom, rangeTo),
-    ),
-  ]);
+    );
+    if (error) throw error;
+    unitRows.push(...data);
+  }
 
-  const modelRows = models.data;
-  const bulkRows = bulks.data;
-
-  const matches = (label: string) =>
-    !cleanQ || label.toLowerCase().includes(cleanQ.toLowerCase());
+  const serializedClaimedModelIds = new Set<string>();
+  for (const asset of claimedAssets) {
+    if (asset.kind === "serialized" && asset.model_id) {
+      serializedClaimedModelIds.add(asset.model_id);
+    }
+  }
+  const serializedRows: SerializedAssetRow[] = [];
+  for (const batch of chunks([...serializedClaimedModelIds])) {
+    const { data, error } = await fetchAllRows<SerializedAssetRow>(
+      (rangeFrom, rangeTo) =>
+        supabase
+          .from("assets")
+          .select("id, model_id, status, models(name, make)")
+          .eq("kind", "serialized")
+          .is("parent_kit_id", null)
+          .is("deleted_at", null)
+          .in("model_id", batch)
+          .order("id")
+          .range(rangeFrom, rangeTo),
+    );
+    if (error) throw error;
+    serializedRows.push(...data);
+  }
 
   const totals = new Map<
     string,
     { total: number; unavailable: number; outNow: number }
   >();
-  for (const row of unitRows.data) {
+  for (const row of unitRows) {
     if (!row.model_id) continue;
     const stat =
       totals.get(row.model_id) ?? { total: 0, unavailable: 0, outNow: 0 };
@@ -121,9 +243,7 @@ export async function getAvailability(
   const includesToday = from <= today && today <= to;
 
   const unitStats = modelRows
-    .filter((model) =>
-      matches([model.make, model.name].filter(Boolean).join(" ")),
-    )
+    .filter((model) => matches(model.make, model.name))
     .map((model) => ({
       model,
       total: totals.get(model.id)?.total ?? 0,
@@ -131,8 +251,8 @@ export async function getAvailability(
       outNow: totals.get(model.id)?.outNow ?? 0,
     }));
 
-  const bulkHits = bulkRows.filter((bulk) =>
-    matches([bulk.name, bulk.models?.make].filter(Boolean).join(" ")),
+  const bulkHits = claimedAssets.filter(
+    (asset) => asset.kind === "bulk" && matches(asset.name, asset.models?.make),
   );
   const bulkIds = bulkHits.map((bulk) => bulk.id);
 
@@ -142,10 +262,10 @@ export async function getAvailability(
     {
       name: string;
       make: string | null;
-      assets: typeof serializedRows.data;
+      assets: SerializedAssetRow[];
     }
   >();
-  for (const asset of serializedRows.data) {
+  for (const asset of serializedRows) {
     if (!asset.model_id) continue;
     const group = serializedByModel.get(asset.model_id) ?? {
       name:
@@ -160,28 +280,24 @@ export async function getAvailability(
     serializedByModel.set(asset.model_id, group);
   }
   const serializedModels = [...serializedByModel.entries()]
-    .filter(([, group]) =>
-      matches([group.make, group.name].filter(Boolean).join(" ")),
-    )
+    .filter(([, group]) => matches(group.make, group.name))
     .map(([modelId, group]) => ({ modelId, ...group }));
-
   const serializedAssetIds = serializedModels.flatMap((group) =>
     group.assets.map((asset) => asset.id),
   );
 
-  const modelIds = unitStats.filter((s) => s.total > 0).map((s) => s.model.id);
+  const modelIds = unitStats
+    .filter((stat) => stat.total > 0)
+    .map((stat) => stat.model.id);
   const claims = await loadClaimsForWindow(
-    { start: periodIn, end: periodOut },
+    periodWindow,
     { assetIds: [...bulkIds, ...serializedAssetIds], modelIds },
   );
 
   // Project details for the hover cards on each claim.
   const projectIds = [
     ...new Set(
-      [
-        ...claims.byAsset.values(),
-        ...claims.byModel.values(),
-      ]
+      [...claims.byAsset.values(), ...claims.byModel.values()]
         .flat()
         .map((claim) => claim.projectId),
     ),
@@ -205,8 +321,7 @@ export async function getAvailability(
       venues: { name: string | null } | null;
     };
     const projectRows: ProjectDetailRow[] = [];
-    for (let i = 0; i < projectIds.length; i += 100) {
-      const batch = projectIds.slice(i, i + 100);
+    for (const batch of chunks(projectIds)) {
       const { data, error } = await supabase
         .from("projects")
         .select(
@@ -217,13 +332,15 @@ export async function getAvailability(
       projectRows.push(...((data ?? []) as unknown as ProjectDetailRow[]));
     }
     const assignments: { project_id: string; user_id: string }[] = [];
-    for (let i = 0; i < projectIds.length; i += 100) {
+    for (const batch of chunks(projectIds)) {
       const { data, error } = await supabase
         .from("project_assignments")
         .select("project_id, user_id")
-        .in("project_id", projectIds.slice(i, i + 100));
+        .in("project_id", batch);
       if (error) throw error;
-      assignments.push(...((data ?? []) as { project_id: string; user_id: string }[]));
+      assignments.push(
+        ...((data ?? []) as { project_id: string; user_id: string }[]),
+      );
     }
     const crewByProject = new Map<string, string[]>();
     const userIds = new Set<string>();
@@ -237,20 +354,17 @@ export async function getAvailability(
       crewByProject.set(row.project_id, list);
     }
     const names = new Map<string, string>();
-    if (userIds.size > 0) {
-      const ids = [...userIds];
-      for (let i = 0; i < ids.length; i += 100) {
-        const { data, error } = await supabase
-          .from("profiles")
-          .select("id, full_name")
-          .in("id", ids.slice(i, i + 100));
-        if (error) throw error;
-        for (const row of (data ?? []) as {
-          id: string;
-          full_name: string | null;
-        }[]) {
-          if (row.full_name) names.set(row.id, row.full_name);
-        }
+    for (const batch of chunks([...userIds])) {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("id, full_name")
+        .in("id", batch);
+      if (error) throw error;
+      for (const row of (data ?? []) as {
+        id: string;
+        full_name: string | null;
+      }[]) {
+        if (row.full_name) names.set(row.id, row.full_name);
       }
     }
     for (const row of projectRows) {
@@ -268,7 +382,7 @@ export async function getAvailability(
         address: row.address,
         city: row.city,
         clientName: row.clients?.name ?? null,
-        pmName: row.created_by ? names.get(row.created_by) ?? null : null,
+        pmName: row.created_by ? (names.get(row.created_by) ?? null) : null,
         crew: (crewByProject.get(row.id) ?? [])
           .map((id) => names.get(id))
           .filter((name): name is string => Boolean(name))
@@ -282,7 +396,7 @@ export async function getAvailability(
   });
 
   const rows: AvailabilityRow[] = [];
-  const period = { start: periodIn, end: periodOut };
+  const period = periodWindow;
 
   for (const stat of unitStats) {
     if (stat.total === 0) continue;
@@ -362,15 +476,10 @@ export async function getAvailability(
       outNow,
       claims: modelClaims,
       peak,
-      free: freeStock(
-        total,
-        unavailable,
-        peak,
-        outNow,
-        includesToday,
-      ),
+      free: freeStock(total, unavailable, peak, outNow, includesToday),
     });
   }
 
-  return rows;
+  // Only items actually assigned to active projects in this period.
+  return rows.filter((row) => row.claims.length > 0);
 }

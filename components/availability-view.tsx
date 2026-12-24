@@ -13,11 +13,13 @@ export default async function AvailabilityView({
   from,
   to,
   q,
+  exact = false,
   area,
 }: {
   from?: string;
   to?: string;
   q?: string;
+  exact?: boolean;
   /** For the period form's action: /inv/availability or /pm/availability. */
   area: string;
 }) {
@@ -28,15 +30,15 @@ export default async function AvailabilityView({
     ? (to as string)
     : companyDayPlus(30);
 
-  const rows = await getAvailability(periodFrom, periodTo, q);
+  const rows = await getAvailability(periodFrom, periodTo, q, exact);
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="page-title mt-1">Availability</h1>
         <p className="muted mt-1">
-          Pick a period to see owned stock and the active projects that claim
-          it.
+          Pick a period to see only the items assigned to active projects in
+          that period.
         </p>
       </div>
 
@@ -58,14 +60,32 @@ export default async function AvailabilityView({
             className="input w-52"
           />
         </label>
+        <label
+          title="Only match whole words: BNC won't match BNC2"
+          className="inline-flex min-h-10 cursor-pointer items-center gap-2 text-sm text-muted transition-colors hover:text-ink"
+        >
+          <input
+            type="checkbox"
+            name="exact"
+            value="1"
+            defaultChecked={exact}
+            className="peer sr-only"
+          />
+          <span
+            aria-hidden="true"
+            className="inline-flex h-5 w-9 shrink-0 items-center justify-start rounded-full bg-muted/30 p-0.5 transition-colors peer-checked:justify-end peer-checked:bg-primary peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-link"
+          >
+            <span className="h-4 w-4 rounded-full bg-white shadow-sm" />
+          </span>
+          Exact match
+        </label>
         <Button className="shrink-0">Check</Button>
       </form>
 
       {rows.length === 0 ? (
         <div className="card">
           <p className="muted">
-            No count items match. Bulk stock, numbered units and serialized
-            units appear here once they exist.
+            No assigned items match this period and search.
           </p>
         </div>
       ) : (
