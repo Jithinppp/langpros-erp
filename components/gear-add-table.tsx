@@ -392,9 +392,7 @@ export default function GearAddTable({
                     <Badge variant="secondary" className="badge bg-page text-muted">
                       Empty
                     </Badge>
-                  ) : row.free === 0 ? (
-                    <span className="text-muted">—</span>
-                  ) : (
+                  ) : row.free === 0 ? null : (
                     <LineForm
                       projectId={projectId}
                       hidden={
