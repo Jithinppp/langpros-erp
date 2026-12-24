@@ -135,10 +135,10 @@ export default async function ProjectsPage({
                 <TableHead className="th">Job</TableHead>
                 <TableHead className="th">Client</TableHead>
                 <TableHead className="th">Event</TableHead>
-                <TableHead className="th">Load in</TableHead>
-                <TableHead className="th">Load out</TableHead>
                 <TableHead className="th">PM</TableHead>
                 <TableHead className="th">Status</TableHead>
+                <TableHead className="th">Load in</TableHead>
+                <TableHead className="th">Load out</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody className="row-divide">
@@ -156,8 +156,6 @@ export default async function ProjectsPage({
                   </TableCell>
                   <TableCell className="td text-ink">{row.clients?.name ?? "—"}</TableCell>
                   <TableCell className="td">{row.event_name ?? "—"}</TableCell>
-                  <TableCell className="td">{formatWhen(row.load_in_date) ?? "—"}</TableCell>
-                  <TableCell className="td">{formatWhen(row.load_out_date) ?? "—"}</TableCell>
                   <TableCell className="td">
                     {row.created_by ? names.get(row.created_by) ?? "—" : "—"}
                   </TableCell>
@@ -166,6 +164,8 @@ export default async function ProjectsPage({
                       {row.status.replace("_", " ")}
                     </Badge>
                   </TableCell>
+                  <TableCell className="td">{formatWhen(row.load_in_date) ?? "—"}</TableCell>
+                  <TableCell className="td">{formatWhen(row.load_out_date) ?? "—"}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
