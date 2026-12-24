@@ -65,6 +65,13 @@ export default function AssetForm({
   const [kind, setKind] = useState<AssetKind>(
     initial?.kind ?? initialKind ?? "serialized",
   );
+  const [purchaseMode, setPurchaseMode] = useState<
+    "none" | "existing" | "new"
+  >(() => {
+    if (initial?.purchase_id) return "existing";
+    if (purchases.length === 0) return "new";
+    return "none";
+  });
 
   return (
     <form id="asset-form" action={formAction} className="space-y-6">
@@ -243,79 +250,116 @@ export default function AssetForm({
       </div>
 
       <div className="form-section">
-        <p className="section-label">Purchase & documents</p>
-        <div className="form-grid">
+        <p className="section-label">Purchase &amp; documents</p>
+        <div
+          role="group"
+          aria-label="Purchase invoice"
+          className="flex flex-wrap gap-2"
+        >
+          <button
+            type="button"
+            aria-pressed={purchaseMode === "none"}
+            className={purchaseMode === "none" ? "pill-active" : "pill"}
+            onClick={() => setPurchaseMode("none")}
+          >
+            No purchase
+          </button>
           {purchases.length > 0 && (
-            <div>
-              <span className="label">Add to an existing invoice</span>
-              <SelectMenu
-                name="purchase_id"
-                ariaLabel="Add to an existing invoice"
-                defaultValue={initial?.purchase_id ?? ""}
-                options={[
-                  { value: "", label: "— none —" },
-                  ...purchases.map((purchase) => ({
-                    value: purchase.id,
-                    label: purchase.label,
-                  })),
-                ]}
-              />
-            </div>
+            <button
+              type="button"
+              aria-pressed={purchaseMode === "existing"}
+              className={purchaseMode === "existing" ? "pill-active" : "pill"}
+              onClick={() => setPurchaseMode("existing")}
+            >
+              Existing invoice
+            </button>
           )}
+          <button
+            type="button"
+            aria-pressed={purchaseMode === "new"}
+            className={purchaseMode === "new" ? "pill-active" : "pill"}
+            onClick={() => setPurchaseMode("new")}
+          >
+            New purchase
+          </button>
+        </div>
 
+        {purchaseMode === "existing" && (
           <div>
-            <span className="label">Supplier / vendor</span>
+            <span className="label">Invoice</span>
             <SelectMenu
-              name="purchase_supplier_id"
-              ariaLabel="Supplier / vendor"
-              defaultValue=""
+              name="purchase_id"
+              ariaLabel="Existing invoice"
+              defaultValue={initial?.purchase_id ?? ""}
               options={[
                 { value: "", label: "— none —" },
-                ...suppliers.map((supplier) => ({
-                  value: supplier.id,
-                  label: supplier.name,
+                ...purchases.map((purchase) => ({
+                  value: purchase.id,
+                  label: purchase.label,
                 })),
               ]}
             />
           </div>
+        )}
 
-          <label>
-            <span className="label">Or new supplier / vendor</span>
-            <Input
-              name="purchase_supplier_new"
-              maxLength={120}
-              placeholder="Type a name to add it"
-              className="input"
-            />
-          </label>
+        {purchaseMode === "new" && (
+          <div className="form-grid">
+            <div>
+              <span className="label">Supplier / vendor</span>
+              <SelectMenu
+                name="purchase_supplier_id"
+                ariaLabel="Supplier / vendor"
+                defaultValue=""
+                options={[
+                  { value: "", label: "— none —" },
+                  ...suppliers.map((supplier) => ({
+                    value: supplier.id,
+                    label: supplier.name,
+                  })),
+                ]}
+              />
+            </div>
 
-          <label>
-            <span className="label">Invoice no</span>
-            <Input
-              name="purchase_invoice"
-              placeholder="e.g. INV-2026-041"
-              maxLength={60}
-              className="input"
-            />
-          </label>
+            <label>
+              <span className="label">Or new supplier / vendor</span>
+              <Input
+                name="purchase_supplier_new"
+                maxLength={120}
+                placeholder="Type a name to add it"
+                className="input"
+              />
+            </label>
 
-          <label>
-            <span className="label">Purchase date</span>
-            <DateField name="purchase_date" type="date" />
-          </label>
+            <label>
+              <span className="label">Invoice no</span>
+              <Input
+                name="purchase_invoice"
+                placeholder="e.g. INV-2026-041"
+                maxLength={60}
+                className="input"
+              />
+            </label>
 
-          <label>
-            <span className="label">Invoice total</span>
-            <Input
-              name="purchase_total"
-              type="number"
-              step="0.01"
-              min={0}
-              placeholder="0.00"
-              className="input"
-            />
-          </label>
+            <label>
+              <span className="label">Purchase date</span>
+              <DateField name="purchase_date" type="date" />
+            </label>
 
+            <label>
+              <span className="label">Invoice total</span>
+              <Input
+                name="purchase_total"
+                type="number"
+                step="0.01"
+                min={0}
+                placeholder="0.00"
+                className="input"
+              />
+            </label>
+          </div>
+        )}
+
+        <div className="form-grid">
           <label>
             <span className="label">Case number</span>
             <Input
@@ -349,10 +393,6 @@ export default function AssetForm({
             />
           </label>
         </div>
-        <p className="muted mt-2 text-[13px]">
-          Pick an existing invoice, or fill the fields to record a new one.
-          Leave both blank to skip. A new supplier name is added to Suppliers.
-        </p>
       </div>
 
       <div className="pt-6">
