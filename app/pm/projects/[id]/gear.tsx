@@ -622,6 +622,27 @@ export default async function GearSection({
     serializedMatches,
     new Set([...onProjectAssetIds, ...claimedIds]),
   ).flatMap((item) => (item.kind === "model" ? [item.row] : []));
+  const freeSerializedByModel = new Map<string, AssetHit[]>();
+  for (const hit of serializedMatches) {
+    if (
+      !hit.model_id ||
+      hit.status !== "available" ||
+      onProjectAssetIds.has(hit.id) ||
+      claimedIds.has(hit.id)
+    ) {
+      continue;
+    }
+    const list = freeSerializedByModel.get(hit.model_id) ?? [];
+    list.push(hit);
+    freeSerializedByModel.set(hit.model_id, list);
+  }
+  for (const list of freeSerializedByModel.values()) {
+    list.sort((a, b) => {
+      const ta = a.asset_tag ?? "";
+      const tb = b.asset_tag ?? "";
+      return ta.localeCompare(tb) || a.id.localeCompare(b.id);
+    });
+  }
   const singleAssets = assetMatches.filter(
     (hit) => !(hit.kind === "serialized" && hit.model_id != null),
   );
@@ -879,6 +900,14 @@ export default async function GearSection({
     claims: mergeClaims(
       ...(serializedIdsByModel.get(row.modelId) ?? []).map(assetClaims),
     ),
+    children: (freeSerializedByModel.get(row.modelId) ?? []).map((hit) => ({
+      key: `a:${hit.id}`,
+      asset_id: hit.id,
+      label:
+        [hit.asset_tag, hit.name ?? hit.models?.name]
+          .filter(Boolean)
+          .join(" · ") || "Serialized asset",
+    })),
   });
 
   const assetRow = (hit: AssetHit): GearAddRow => {

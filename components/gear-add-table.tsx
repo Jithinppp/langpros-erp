@@ -1,7 +1,7 @@
 "use client";
 
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
-import { useActionState, useState, useSyncExternalStore } from "react";
+import { Fragment, useActionState, useState, useSyncExternalStore } from "react";
 import { addProjectLines, type FormState } from "@/app/pm/actions";
 import { pushGearReceipt } from "@/components/receipt";
 import GearAddRowForm from "@/components/gear-add-row-form";
@@ -47,6 +47,8 @@ export type GearAddRow = {
   fixedQty: boolean;
   maxQty?: number;
   clash: AvailabilityClaim | null;
+  /** Individual serialized assets shown when the model row expands. */
+  children?: { key: string; asset_id: string; label: string }[];
 };
 
 function ProjectHold({
@@ -171,6 +173,7 @@ export default function GearAddTable({
     () => EMPTY,
   );
   const [quantities, setQuantities] = useState<Record<string, string>>({});
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [state, formAction, pending] = useActionState<FormState, FormData>(
     async (prev, formData) => {
       const addedKeys = Object.keys(snapshot(selectionKey));
@@ -270,20 +273,44 @@ export default function GearAddTable({
   );
 
   const toggle = (row: GearAddRow) =>
-    mutate(selectionKey, (current) =>
-      togglePicked(current, row, qtyFor(row)),
-    );
+    mutate(selectionKey, (current) => {
+      const next = togglePicked(current, row, qtyFor(row));
+      if (next[row.key] && row.children) {
+        for (const child of row.children) delete next[child.key];
+      }
+      return next;
+    });
+
+  const toggleChild = (
+    parentKey: string,
+    child: { key: string; asset_id: string; label: string },
+  ) =>
+    mutate(selectionKey, (current) => {
+      const next = togglePicked(
+        current,
+        { key: child.key, asset_id: child.asset_id, fixedQty: true },
+        1,
+      );
+      if (next[child.key]) delete next[parentKey];
+      return next;
+    });
 
   const toggleAll = () =>
     mutate(selectionKey, (current) => {
       if (allChosen) {
         const next = { ...current };
-        for (const row of addable) delete next[row.key];
+        for (const row of addable) {
+          delete next[row.key];
+          for (const child of row.children ?? []) delete next[child.key];
+        }
         return next;
       }
       let next = current;
       for (const row of addable) {
-        if (!next[row.key]) next = togglePicked(next, row, qtyFor(row));
+        if (!next[row.key]) {
+          next = togglePicked(next, row, qtyFor(row));
+          for (const child of row.children ?? []) delete next[child.key];
+        }
       }
       return next;
     });
@@ -352,73 +379,92 @@ export default function GearAddTable({
           </TableHeader>
           <TableBody className="row-divide">
             {rows.map((row) => (
-              <TableRow key={row.key}>
-                <TableCell className="td w-10">
-                  <input
-                    type="checkbox"
-                    checked={Boolean(picked[row.key])}
-                    onChange={() => toggle(row)}
-                    disabled={!canAdd(row)}
-                    aria-label={`Select ${row.label}`}
-                    className="h-4 w-4 accent-brand"
-                  />
-                </TableCell>
-                <TableCell className="td font-medium text-ink">
-                  {row.label}
-                  {row.sublabel && (
-                    <span className="block text-xs font-normal text-muted">
-                      {row.sublabel}
-                    </span>
-                  )}
-                </TableCell>
-                <TableCell className="td">{row.make ?? "—"}</TableCell>
-                <TableCell className="td">
-                  {row.day_rate != null ? formatMoney(row.day_rate) : "—"}
-                </TableCell>
-                <TableCell className="td min-w-[13rem]">
-                  {row.free != null ? (
-                    <div className="flex flex-col items-start gap-1">
-                      <Badge variant="secondary"
-                        className={`badge gap-1.5 ${
-                          row.free > 0
-                            ? "bg-positive-soft text-positive"
-                            : "bg-warning-soft text-warning"
-                        }`}
-                      >
-                        {row.free > 0 ? `${row.free} free` : "0 free"}
-                      </Badge>
-                      {row.already ? (
-                        <CurrentProjectHold quantity={row.already} />
-                      ) : null}
-                      {row.claims?.map((claim) => (
-                        <ProjectHold
-                          key={claim.projectId}
-                          quantity={claim.quantity}
-                          claim={claim}
-                          href={projectHref(claim.projectId)}
-                        />
-                      ))}
+              <Fragment key={row.key}>
+                <TableRow>
+                  <TableCell className="td w-10">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(picked[row.key])}
+                      onChange={() => toggle(row)}
+                      disabled={!canAdd(row)}
+                      aria-label={`Select ${row.label}`}
+                      className="h-4 w-4 accent-brand"
+                    />
+                  </TableCell>
+                  <TableCell className="td font-medium text-ink">
+                    <div className="flex items-start gap-1.5">
+                      {row.children && row.children.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExpanded((prev) => ({
+                              ...prev,
+                              [row.key]: !prev[row.key],
+                            }))
+                          }
+                          aria-expanded={Boolean(expanded[row.key])}
+                          aria-label={`Show assets in ${row.label}`}
+                          className="-ml-1 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-soft hover:text-ink"
+                        >
+                          <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.7"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                            className={`h-3.5 w-3.5 transition-transform ${
+                              expanded[row.key] ? "rotate-90" : ""
+                            }`}
+                          >
+                            <path d="m9 18 6-6-6-6" />
+                          </svg>
+                        </button>
+                      )}
+                      <span>
+                        {row.label}
+                        {row.sublabel && (
+                          <span className="block text-xs font-normal text-muted">
+                            {row.sublabel}
+                          </span>
+                        )}
+                      </span>
                     </div>
-                  ) : row.case_id && row.clash ? (
-                    <Badge
-                      variant="secondary"
-                      className="badge gap-1.5 bg-negative-soft text-negative"
-                    >
-                      On{" "}
-                      <AvailabilityClaimLink
-                        claim={row.clash}
-                        href={projectHref(row.clash.projectId)}
-                        className="text-negative decoration-negative/30 hover:decoration-negative"
-                      />
-                    </Badge>
-                  ) : row.case_id ? null : (
-                    "—"
-                  )}
-                </TableCell>
-                <TableCell className="td min-w-[10rem] text-right whitespace-nowrap">
-                  {row.clash ? (
-                    row.case_id ? null : (
-                      <Badge variant="secondary" className="badge gap-1.5 bg-negative-soft text-negative">
+                  </TableCell>
+                  <TableCell className="td">{row.make ?? "—"}</TableCell>
+                  <TableCell className="td">
+                    {row.day_rate != null ? formatMoney(row.day_rate) : "—"}
+                  </TableCell>
+                  <TableCell className="td min-w-[13rem]">
+                    {row.free != null ? (
+                      <div className="flex flex-col items-start gap-1">
+                        <Badge variant="secondary"
+                          className={`badge gap-1.5 ${
+                            row.free > 0
+                              ? "bg-positive-soft text-positive"
+                              : "bg-warning-soft text-warning"
+                          }`}
+                        >
+                          {row.free > 0 ? `${row.free} free` : "0 free"}
+                        </Badge>
+                        {row.already ? (
+                          <CurrentProjectHold quantity={row.already} />
+                        ) : null}
+                        {row.claims?.map((claim) => (
+                          <ProjectHold
+                            key={claim.projectId}
+                            quantity={claim.quantity}
+                            claim={claim}
+                            href={projectHref(claim.projectId)}
+                          />
+                        ))}
+                      </div>
+                    ) : row.case_id && row.clash ? (
+                      <Badge
+                        variant="secondary"
+                        className="badge gap-1.5 bg-negative-soft text-negative"
+                      >
                         On{" "}
                         <AvailabilityClaimLink
                           claim={row.clash}
@@ -426,40 +472,98 @@ export default function GearAddTable({
                           className="text-negative decoration-negative/30 hover:decoration-negative"
                         />
                       </Badge>
-                    )
-                  ) : row.inProject ? (
-                    <Badge variant="secondary" className="badge bg-info-soft text-info">
-                      Already in project
-                    </Badge>
-                  ) : row.emptyCase ? (
-                    <Badge variant="secondary" className="badge bg-page text-muted">
-                      Empty
-                    </Badge>
-                  ) : row.free === 0 ? null : (
-                    <GearAddRowForm
-                      projectId={projectId}
-                      hidden={
-                        row.serialized_model_id
-                          ? { serialized_model_id: row.serialized_model_id }
-                          : row.case_id
-                            ? { case_id: row.case_id }
-                            : row.kit_id
-                              ? { kit_id: row.kit_id }
-                              : row.asset_id
-                              ? { asset_id: row.asset_id }
-                              : { model_id: row.model_id! }
-                      }
-                      label={row.label}
-                      maxQty={row.maxQty}
-                      fixedQty={row.fixedQty}
-                      quantityText={quantityTextFor(row)}
-                      onQuantityChange={(value) => changeQty(row, value)}
-                      validationError={quantityErrorFor(row)}
-                      onAdded={() => resetRow(row.key)}
-                    />
-                  )}
-                </TableCell>
-              </TableRow>
+                    ) : row.case_id ? null : (
+                      "—"
+                    )}
+                  </TableCell>
+                  <TableCell className="td min-w-[10rem] text-right whitespace-nowrap">
+                    {row.clash ? (
+                      row.case_id ? null : (
+                        <Badge variant="secondary" className="badge gap-1.5 bg-negative-soft text-negative">
+                          On{" "}
+                          <AvailabilityClaimLink
+                            claim={row.clash}
+                            href={projectHref(row.clash.projectId)}
+                            className="text-negative decoration-negative/30 hover:decoration-negative"
+                          />
+                        </Badge>
+                      )
+                    ) : row.inProject ? (
+                      <Badge variant="secondary" className="badge bg-info-soft text-info">
+                        Already in project
+                      </Badge>
+                    ) : row.emptyCase ? (
+                      <Badge variant="secondary" className="badge bg-page text-muted">
+                        Empty
+                      </Badge>
+                    ) : row.free === 0 ? null : (
+                      <GearAddRowForm
+                        projectId={projectId}
+                        hidden={
+                          row.serialized_model_id
+                            ? { serialized_model_id: row.serialized_model_id }
+                            : row.case_id
+                              ? { case_id: row.case_id }
+                              : row.kit_id
+                                ? { kit_id: row.kit_id }
+                                : row.asset_id
+                                ? { asset_id: row.asset_id }
+                                : { model_id: row.model_id! }
+                        }
+                        label={row.label}
+                        maxQty={row.maxQty}
+                        fixedQty={row.fixedQty}
+                        quantityText={quantityTextFor(row)}
+                        onQuantityChange={(value) => changeQty(row, value)}
+                        validationError={quantityErrorFor(row)}
+                        onAdded={() => resetRow(row.key)}
+                      />
+                    )}
+                  </TableCell>
+                </TableRow>
+                {expanded[row.key] &&
+                  row.children?.map((child) => (
+                    <TableRow key={child.key} className="hover:bg-row-hover">
+                      <TableCell className="td w-10">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(picked[child.key])}
+                          onChange={() => toggleChild(row.key, child)}
+                          aria-label={`Select ${child.label}`}
+                          className="h-4 w-4 accent-brand"
+                        />
+                      </TableCell>
+                      <TableCell className="td pl-8 font-normal text-ink">
+                        {child.label}
+                        <span className="mt-0.5 block text-xs text-muted">
+                          serialized asset
+                        </span>
+                      </TableCell>
+                      <TableCell className="td text-muted">
+                        {row.make ?? "—"}
+                      </TableCell>
+                      <TableCell className="td text-muted">
+                        {row.day_rate != null ? formatMoney(row.day_rate) : "—"}
+                      </TableCell>
+                      <TableCell className="td">
+                        <Badge variant="secondary" className="badge bg-positive-soft text-positive">
+                          available
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="td text-right whitespace-nowrap">
+                        <GearAddRowForm
+                          projectId={projectId}
+                          hidden={{ asset_id: child.asset_id }}
+                          label={child.label}
+                          fixedQty
+                          quantityText="1"
+                          onQuantityChange={() => {}}
+                          onAdded={() => resetRow(child.key)}
+                        />
+                      </TableCell>
+                    </TableRow>
+                  ))}
+              </Fragment>
             ))}
           </TableBody>
         </Table>
