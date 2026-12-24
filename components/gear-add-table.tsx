@@ -1,7 +1,7 @@
 "use client";
 
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
-import { useActionState, useEffect, useState, useSyncExternalStore } from "react";
+import { useActionState, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { addProjectLines, type FormState } from "@/app/pm/actions";
 import { pushGearReceipt } from "@/components/receipt";
@@ -173,7 +173,21 @@ export default function GearAddTable({
   );
   const [quantities, setQuantities] = useState<Record<string, string>>({});
   const [state, formAction, pending] = useActionState<FormState, FormData>(
-    addProjectLines,
+    async (prev, formData) => {
+      const addedKeys = Object.keys(snapshot(selectionKey));
+      const result = await addProjectLines(prev, formData);
+      if (result?.receipt) {
+        pushGearReceipt(result.receipt);
+        clearPicked(selectionKey);
+        setQuantities((current) => {
+          const next = { ...current };
+          for (const key of addedKeys) delete next[key];
+          return next;
+        });
+        router.refresh();
+      }
+      return result;
+    },
     undefined,
   );
 
@@ -227,6 +241,22 @@ export default function GearAddTable({
     });
   };
 
+  // After an add, clear that row's draft so its input goes back to 1.
+  const resetRow = (rowKey: string) => {
+    setQuantities((prev) => {
+      if (!(rowKey in prev)) return prev;
+      const next = { ...prev };
+      delete next[rowKey];
+      return next;
+    });
+    mutate(selectionKey, (current) => {
+      if (!current[rowKey]) return current;
+      const next = { ...current };
+      delete next[rowKey];
+      return next;
+    });
+  };
+
   const canAdd = (row: GearAddRow) =>
     !row.clash &&
     !row.inProject &&
@@ -259,15 +289,6 @@ export default function GearAddTable({
       }
       return next;
     });
-
-  useEffect(() => {
-    if (!state) return;
-    if (state.receipt) {
-      pushGearReceipt(state.receipt);
-      clearPicked(selectionKey);
-    }
-    router.refresh();
-  }, [state, selectionKey, router]);
 
   return (
     <>
@@ -434,6 +455,7 @@ export default function GearAddTable({
                       quantityText={quantityTextFor(row)}
                       onQuantityChange={(value) => changeQty(row, value)}
                       validationError={quantityErrorFor(row)}
+                      onAdded={() => resetRow(row.key)}
                     />
                   )}
                 </TableCell>

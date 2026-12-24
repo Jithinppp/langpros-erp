@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState } from "react";
 import { useRouter } from "next/navigation";
 import { pushGearReceipt } from "@/components/receipt";
 import { addProjectLine, type FormState } from "@/app/pm/actions";
@@ -19,6 +19,7 @@ export default function GearAddRowForm({
   quantityText,
   onQuantityChange,
   validationError,
+  onAdded,
 }: {
   projectId: string;
   hidden: Record<string, string>;
@@ -28,19 +29,21 @@ export default function GearAddRowForm({
   quantityText: string;
   onQuantityChange: (value: string) => void;
   validationError?: string | null;
+  onAdded?: () => void;
 }) {
   const router = useRouter();
   const [state, formAction, pending] = useActionState<
     FormState,
     FormData
-  >(addProjectLine, undefined);
-
-  useEffect(() => {
-    if (state && !state.error) {
-      pushGearReceipt(state.receipt ?? "Gear item");
+  >(async (prev, formData) => {
+    const result = await addProjectLine(prev, formData);
+    if (result && !result.error) {
+      pushGearReceipt(result.receipt ?? "Gear item");
+      onAdded?.();
       router.refresh();
     }
-  }, [state, router]);
+    return result;
+  }, undefined);
 
   return (
     <form action={formAction} className="flex flex-col items-end gap-1">
