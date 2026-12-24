@@ -5,14 +5,13 @@ import { useActionState, useEffect, useState, useSyncExternalStore } from "react
 import { useRouter } from "next/navigation";
 import { addProjectLines, type FormState } from "@/app/pm/actions";
 import { pushGearReceipt } from "@/components/receipt";
-import LineForm from "@/components/line-form";
+import GearAddRowForm from "@/components/gear-add-row-form";
 import { formatMoney } from "@/lib/locale";
 import { type AvailabilityClaim } from "@/lib/availability";
 import { areaHref, type Area } from "@/lib/area";
 import {
   clampQuantity,
   pickedPayload,
-  setPickedQuantity,
   togglePicked,
   type PickedGear,
 } from "@/lib/gear-selection";
@@ -172,27 +171,60 @@ export default function GearAddTable({
     () => snapshot(selectionKey),
     () => EMPTY,
   );
-  const [quantities, setQuantities] = useState<Record<string, number>>({});
+  const [quantities, setQuantities] = useState<Record<string, string>>({});
   const [state, formAction, pending] = useActionState<FormState, FormData>(
     addProjectLines,
     undefined,
   );
 
-  const qtyFor = (row: GearAddRow) =>
-    clampQuantity(
-      quantities[row.key] ?? picked[row.key]?.quantity ?? 1,
-      row.fixedQty ? 1 : row.maxQty,
-    );
+  const quantityTextFor = (row: GearAddRow) =>
+    quantities[row.key] ?? String(picked[row.key]?.quantity ?? 1);
 
-  const changeQty = (row: GearAddRow, raw: number) => {
-    const next = clampQuantity(
-      Number.isFinite(raw) ? raw : 1,
+  const quantityErrorFor = (row: GearAddRow): string | null => {
+    if (row.fixedQty) return null;
+    const text = quantityTextFor(row).trim();
+    if (text === "") return "Enter a quantity.";
+    const value = Number(text);
+    if (!Number.isInteger(value) || value < 1) {
+      return "Use a whole number of 1 or more.";
+    }
+    if (row.maxQty != null && value > row.maxQty) {
+      return `Only ${row.maxQty} available.`;
+    }
+    return null;
+  };
+
+  const qtyFor = (row: GearAddRow) => {
+    const text = quantityTextFor(row).trim();
+    const parsed = text === "" ? Number.NaN : Number(text);
+    return clampQuantity(
+      Number.isFinite(parsed)
+        ? parsed
+        : (picked[row.key]?.quantity ?? 1),
       row.fixedQty ? 1 : row.maxQty,
     );
-    setQuantities((prev) => ({ ...prev, [row.key]: next }));
-    mutate(selectionKey, (current) =>
-      setPickedQuantity(current, row.key, next, row.fixedQty ? 1 : row.maxQty),
-    );
+  };
+
+  const changeQty = (row: GearAddRow, raw: string) => {
+    setQuantities((prev) => ({ ...prev, [row.key]: raw }));
+    const text = raw.trim();
+    const value = Number(text);
+    if (
+      row.fixedQty ||
+      text === "" ||
+      !Number.isInteger(value) ||
+      value < 1 ||
+      (row.maxQty != null && value > row.maxQty)
+    ) {
+      return;
+    }
+    mutate(selectionKey, (current) => {
+      if (!current[row.key]) return current;
+      return {
+        ...current,
+        [row.key]: { ...current[row.key], quantity: value },
+      };
+    });
   };
 
   const canAdd = (row: GearAddRow) =>
@@ -205,6 +237,9 @@ export default function GearAddTable({
   const allChosen = addable.length > 0 && pageChosen === addable.length;
   const selectedCount = Object.keys(picked).length;
   const pickedAddable = pickedPayload(picked);
+  const invalidSelection = rows.some(
+    (row) => picked[row.key] && quantityErrorFor(row) !== null,
+  );
 
   const toggle = (row: GearAddRow) =>
     mutate(selectionKey, (current) =>
@@ -254,7 +289,7 @@ export default function GearAddTable({
                 name="items"
                 value={JSON.stringify(pickedAddable)}
               />
-              <Button disabled={pending}>
+              <Button disabled={pending || invalidSelection}>
                 {pending ? "Adding…" : "Add to project"}
               </Button>
             </form>
@@ -382,7 +417,7 @@ export default function GearAddTable({
                       Empty
                     </Badge>
                   ) : row.free === 0 ? null : (
-                    <LineForm
+                    <GearAddRowForm
                       projectId={projectId}
                       hidden={
                         row.serialized_model_id
@@ -396,8 +431,9 @@ export default function GearAddTable({
                       label={row.label}
                       maxQty={row.maxQty}
                       fixedQty={row.fixedQty}
-                      quantity={qtyFor(row)}
+                      quantityText={quantityTextFor(row)}
                       onQuantityChange={(value) => changeQty(row, value)}
+                      validationError={quantityErrorFor(row)}
                     />
                   )}
                 </TableCell>
