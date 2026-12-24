@@ -2,7 +2,7 @@ import { DateTime } from "luxon";
 import { TIMEZONE } from "./locale";
 
 // Every displayed date goes through here, so a deployment reads the same way
-// for everyone: dd/MM/yyyy, plus HH:mm when the stored value has a time.
+// for everyone: dd-MM-yyyy, plus HH:mm (24-hour) when the stored value has a time.
 // Project datetimes are naive company wall-clock; real instants (created_at,
 // checkouts) carry an offset and are converted to the company zone.
 function companyTime(value: string | null): DateTime | null {
@@ -15,12 +15,12 @@ export function formatWhen(value: string | null): string | null {
   if (!value) return null;
   const parsed = companyTime(value);
   if (!parsed) return null;
-  return parsed.toFormat(value.includes("T") ? "dd/MM/yyyy HH:mm" : "dd/MM/yyyy");
+  return parsed.toFormat(value.includes("T") ? "dd-MM-yyyy HH:mm" : "dd-MM-yyyy");
 }
 
-/** A stored date or timestamp as dd/MM/yyyy, with no time. */
+/** A stored date or timestamp as dd-MM-yyyy, with no time. */
 export function formatDate(value: string | null): string | null {
-  return companyTime(value)?.toFormat("dd/MM/yyyy") ?? null;
+  return companyTime(value)?.toFormat("dd-MM-yyyy") ?? null;
 }
 
 // The company runs on its own timezone; servers usually run UTC. Every

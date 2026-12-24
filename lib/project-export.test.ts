@@ -63,7 +63,7 @@ describe("buildProjectDetails", () => {
       "Notes",
     ]);
     expect(details.find((d) => d.label === "Show times")?.value).toBe(
-      "20/12/2026 18:00 – 21/12/2026 23:00",
+      "20-12-2026 18:00 – 21-12-2026 23:00",
     );
     expect(details.find((d) => d.label === "Status")?.value).toBe("on site");
     expect(details.find((d) => d.label === "Address")).toEqual({
@@ -106,7 +106,7 @@ describe("buildProjectDetails", () => {
     const showTimes = buildProjectDetails(oneDate, null, []).find(
       (d) => d.label === "Show times",
     );
-    expect(showTimes?.value).toBe("20/12/2026 18:00");
+    expect(showTimes?.value).toBe("20-12-2026 18:00");
   });
 });
 

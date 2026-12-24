@@ -5,7 +5,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { useActionState, useState } from "react";
 import Link from "next/link";
 import { createProject, type FormState } from "@/app/pm/actions";
-import { validateProjectDates, type ProjectDateErrors } from "@/lib/schedule";
+import {
+  projectDateBounds,
+  validateProjectDates,
+  type ProjectDateErrors,
+} from "@/lib/schedule";
 import { useFormValidation } from "@/lib/use-form-validation";
 import { projectFormSchema } from "@/lib/forms";
 import ColorPicker from "@/components/color-picker";
@@ -54,6 +58,7 @@ export default function ProjectForm({
     load_out_date: "",
   });
   const dateErrors = validateProjectDates(dates) as ProjectDateErrors;
+  const bounds = projectDateBounds(dates);
   const setDate = (field: keyof typeof dates) => (value: string) =>
     setDates((prev) => ({ ...prev, [field]: value }));
 
@@ -132,6 +137,8 @@ export default function ProjectForm({
             type="datetime-local"
             value={dates.event_start_date}
             onChange={setDate("event_start_date")}
+            minDate={bounds.event_start_date.minDate}
+            maxDate={bounds.event_start_date.maxDate}
             ariaInvalid={Boolean(dateErrors.event_start_date)}
           />
           <span className="mt-1 block text-xs text-muted">
@@ -146,6 +153,8 @@ export default function ProjectForm({
             type="datetime-local"
             value={dates.event_end_date}
             onChange={setDate("event_end_date")}
+            minDate={bounds.event_end_date.minDate}
+            maxDate={bounds.event_end_date.maxDate}
             ariaInvalid={Boolean(dateErrors.event_end_date)}
           />
           <span className="mt-1 block text-xs text-muted">
@@ -163,6 +172,8 @@ export default function ProjectForm({
             type="datetime-local"
             value={dates.load_in_date}
             onChange={setDate("load_in_date")}
+            minDate={bounds.load_in_date.minDate}
+            maxDate={bounds.load_in_date.maxDate}
             ariaInvalid={Boolean(dateErrors.load_in_date)}
           />
           <span className="mt-1 block text-xs text-muted">
@@ -177,6 +188,8 @@ export default function ProjectForm({
             type="datetime-local"
             value={dates.load_out_date}
             onChange={setDate("load_out_date")}
+            minDate={bounds.load_out_date.minDate}
+            maxDate={bounds.load_out_date.maxDate}
             ariaInvalid={Boolean(dateErrors.load_out_date)}
           />
           <span className="mt-1 block text-xs text-muted">

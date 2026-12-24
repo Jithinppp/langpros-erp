@@ -8,10 +8,24 @@ import ColorPicker from "@/components/color-picker";
 import DateField from "@/components/date-field";
 import SelectMenu from "@/components/select-menu";
 import { Button } from "@/components/ui/button";
+import {
+  projectDateBounds,
+  validateProjectDates,
+  type ProjectDateErrors,
+} from "@/lib/schedule";
 
-function FieldError({ state, field }: { state: FormState; field: string }) {
-  if (state?.field !== field) return null;
-  return <p role="alert" className="mt-1 text-xs text-negative">{state.error}</p>;
+function FieldError({
+  state,
+  field,
+  error,
+}: {
+  state: FormState;
+  field: string;
+  error?: string;
+}) {
+  const message = error ?? (state?.field === field ? state.error : null);
+  if (!message) return null;
+  return <p role="alert" className="mt-1 text-xs text-negative">{message}</p>;
 }
 
 // Edit details: errors land under the field that caused them.
@@ -43,10 +57,20 @@ export default function ProjectDetailsForm({
     FormState,
     FormData
   >(updateProject, undefined);
-  // Address and map stay locally controlled so picking a venue can autofill
-  // them; everything else posts as defaultValue.
+  // Address, map and dates stay locally controlled so picking a venue can
+  // autofill the address and each date field can limit the others.
   const [address, setAddress] = useState(project.address ?? "");
   const [gmap, setGmap] = useState(project.gmap_url ?? "");
+  const [dates, setDates] = useState({
+    event_start_date: project.event_start_date?.slice(0, 16) ?? "",
+    event_end_date: project.event_end_date?.slice(0, 16) ?? "",
+    load_in_date: project.load_in_date?.slice(0, 16) ?? "",
+    load_out_date: project.load_out_date?.slice(0, 16) ?? "",
+  });
+  const dateErrors = validateProjectDates(dates) as ProjectDateErrors;
+  const bounds = projectDateBounds(dates);
+  const setDate = (field: keyof typeof dates) => (value: string) =>
+    setDates((prev) => ({ ...prev, [field]: value }));
 
   return (
     <form action={formAction} className="form-stack">
@@ -84,26 +108,44 @@ export default function ProjectDetailsForm({
           <DateField
             name="event_start_date"
             type="datetime-local"
-            defaultValue={project.event_start_date?.slice(0, 16) ?? ""}
-            ariaInvalid={state?.field === "event_start_date"}
+            value={dates.event_start_date}
+            onChange={setDate("event_start_date")}
+            minDate={bounds.event_start_date.minDate}
+            maxDate={bounds.event_start_date.maxDate}
+            ariaInvalid={
+              Boolean(dateErrors.event_start_date) || state?.field === "event_start_date"
+            }
           />
           <span className="mt-1 block text-xs text-muted">
             The first show day and its start time.
           </span>
-          <FieldError state={state} field="event_start_date" />
+          <FieldError
+            state={state}
+            field="event_start_date"
+            error={dateErrors.event_start_date}
+          />
         </label>
         <label>
           <span className="label">Event end</span>
           <DateField
             name="event_end_date"
             type="datetime-local"
-            defaultValue={project.event_end_date?.slice(0, 16) ?? ""}
-            ariaInvalid={state?.field === "event_end_date"}
+            value={dates.event_end_date}
+            onChange={setDate("event_end_date")}
+            minDate={bounds.event_end_date.minDate}
+            maxDate={bounds.event_end_date.maxDate}
+            ariaInvalid={
+              Boolean(dateErrors.event_end_date) || state?.field === "event_end_date"
+            }
           />
           <span className="mt-1 block text-xs text-muted">
             The last show day and end time, same as start for one-day shows.
           </span>
-          <FieldError state={state} field="event_end_date" />
+          <FieldError
+            state={state}
+            field="event_end_date"
+            error={dateErrors.event_end_date}
+          />
         </label>
       </div>
       <div className="form-grid">
@@ -112,26 +154,44 @@ export default function ProjectDetailsForm({
           <DateField
             name="load_in_date"
             type="datetime-local"
-            defaultValue={project.load_in_date?.slice(0, 16) ?? ""}
-            ariaInvalid={state?.field === "load_in_date"}
+            value={dates.load_in_date}
+            onChange={setDate("load_in_date")}
+            minDate={bounds.load_in_date.minDate}
+            maxDate={bounds.load_in_date.maxDate}
+            ariaInvalid={
+              Boolean(dateErrors.load_in_date) || state?.field === "load_in_date"
+            }
           />
           <span className="mt-1 block text-xs text-muted">
             Gear goes into the venue at this time, before the show.
           </span>
-          <FieldError state={state} field="load_in_date" />
+          <FieldError
+            state={state}
+            field="load_in_date"
+            error={dateErrors.load_in_date}
+          />
         </label>
         <label>
           <span className="label">Load-out</span>
           <DateField
             name="load_out_date"
             type="datetime-local"
-            defaultValue={project.load_out_date?.slice(0, 16) ?? ""}
-            ariaInvalid={state?.field === "load_out_date"}
+            value={dates.load_out_date}
+            onChange={setDate("load_out_date")}
+            minDate={bounds.load_out_date.minDate}
+            maxDate={bounds.load_out_date.maxDate}
+            ariaInvalid={
+              Boolean(dateErrors.load_out_date) || state?.field === "load_out_date"
+            }
           />
           <span className="mt-1 block text-xs text-muted">
             Gear comes out at this time, after the show.
           </span>
-          <FieldError state={state} field="load_out_date" />
+          <FieldError
+            state={state}
+            field="load_out_date"
+            error={dateErrors.load_out_date}
+          />
         </label>
       </div>
       <div className="form-grid">
@@ -235,7 +295,7 @@ export default function ProjectDetailsForm({
       )}
 
       <div className="form-actions justify-end">
-        <Button disabled={pending}>
+        <Button disabled={pending || Object.keys(dateErrors).length > 0}>
           {pending ? "Saving…" : "Save details"}
         </Button>
       </div>

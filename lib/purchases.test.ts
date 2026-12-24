@@ -68,7 +68,7 @@ describe("purchaseLine", () => {
         supplier_name: "Bosch",
         purchase_date: "2026-03-12",
       }),
-    ).toBe("INV-1 · Bosch · 12/03/2026");
+    ).toBe("INV-1 · Bosch · 12-03-2026");
   });
 
   it("drops the parts that are missing, with no stray separator", () => {

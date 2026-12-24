@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Google_Sans_Flex } from "next/font/google";
 import { orgName } from "@/lib/org";
 import PlainCopy from "@/components/plain-copy";
+import "react-datepicker/dist/react-datepicker.css";
 import "./globals.css";
 
 const googleSans = Google_Sans_Flex({

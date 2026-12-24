@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { windowsOverlap, validateProjectDates, holdWindow } from "./schedule";
+import { windowsOverlap, validateProjectDates, holdWindow , projectDateBounds } from "./schedule";
 
 describe("windowsOverlap", () => {
   it("overlaps when ranges cross", () => {
@@ -143,5 +143,38 @@ describe("validateProjectDates", () => {
   it("says nothing when dates are missing", () => {
     expect(validateProjectDates({})).toEqual({});
     expect(validateProjectDates({ event_start_date: "2026-11-28T14:00" })).toEqual({});
+  });
+});
+
+describe("projectDateBounds", () => {
+  it("limits each picker from the related project dates", () => {
+    expect(
+      projectDateBounds({
+        event_start_date: "2026-11-28T14:00",
+        event_end_date: "2026-11-29T22:00",
+        load_in_date: "2026-11-28T09:00",
+        load_out_date: "2026-11-30T08:00",
+      }),
+    ).toEqual({
+      event_start_date: {
+        minDate: "2026-11-28T09:00",
+        maxDate: "2026-11-29T22:00",
+      },
+      event_end_date: {
+        minDate: "2026-11-28T14:00",
+        maxDate: "2026-11-30T08:00",
+      },
+      load_in_date: { maxDate: "2026-11-28T14:00" },
+      load_out_date: { minDate: "2026-11-29T22:00" },
+    });
+  });
+
+  it("leaves unrelated bounds open", () => {
+    expect(projectDateBounds({ event_start_date: "2026-11-28T14:00" })).toEqual({
+      event_start_date: { minDate: undefined, maxDate: undefined },
+      event_end_date: { minDate: "2026-11-28T14:00", maxDate: undefined },
+      load_in_date: { maxDate: "2026-11-28T14:00" },
+      load_out_date: { minDate: undefined },
+    });
   });
 });

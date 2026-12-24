@@ -68,3 +68,45 @@ export function validateProjectDates(input: {
 
   return errors;
 }
+
+export type DateBounds = { minDate?: string; maxDate?: string };
+
+function firstIso(...values: Array<string | null | undefined>) {
+  return values.filter((value): value is string => Boolean(value)).sort()[0];
+}
+
+function lastIso(...values: Array<string | null | undefined>) {
+  return values.filter((value): value is string => Boolean(value)).sort().at(-1);
+}
+
+// Bounds for the calendar pickers so invalid orderings are disabled before
+// the server ever sees them.
+export function projectDateBounds(input: {
+  event_start_date?: string | null;
+  event_end_date?: string | null;
+  load_in_date?: string | null;
+  load_out_date?: string | null;
+}): Record<keyof ProjectDateErrors, DateBounds> {
+  const {
+    event_start_date: es,
+    event_end_date: ee,
+    load_in_date: li,
+    load_out_date: lo,
+  } = input;
+  return {
+    event_start_date: {
+      minDate: li || undefined,
+      maxDate: ee || undefined,
+    },
+    event_end_date: {
+      minDate: es || undefined,
+      maxDate: lo || undefined,
+    },
+    load_in_date: {
+      maxDate: firstIso(es, lo),
+    },
+    load_out_date: {
+      minDate: lastIso(ee, li),
+    },
+  };
+}

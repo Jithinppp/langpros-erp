@@ -39,17 +39,17 @@ describe("companyNow", () => {
 });
 
 describe("formatWhen", () => {
-  it("shows a naive project datetime as dd/MM/yyyy HH:mm", () => {
-    expect(formatWhen("2026-11-28T14:00:00")).toBe("28/11/2026 14:00");
+  it("shows a naive project datetime as dd-MM-yyyy HH:mm", () => {
+    expect(formatWhen("2026-11-28T14:00:00")).toBe("28-11-2026 14:00");
   });
 
   it("shows a date-only value with no time", () => {
-    expect(formatWhen("2026-11-28")).toBe("28/11/2026");
+    expect(formatWhen("2026-11-28")).toBe("28-11-2026");
   });
 
   it("converts a real instant to the company zone", () => {
     // 13:00 UTC is 17:00 in Dubai (UTC+4).
-    expect(formatWhen("2026-12-07T13:00:00+00:00")).toBe("07/12/2026 17:00");
+    expect(formatWhen("2026-12-07T13:00:00+00:00")).toBe("07-12-2026 17:00");
   });
 
   it("returns null for empty or unparseable values", () => {
@@ -60,10 +60,10 @@ describe("formatWhen", () => {
 
 describe("formatDate", () => {
   it("drops the time from an instant", () => {
-    expect(formatDate("2026-12-07T13:00:00+00:00")).toBe("07/12/2026");
+    expect(formatDate("2026-12-07T13:00:00+00:00")).toBe("07-12-2026");
   });
 
   it("keeps a date-only value", () => {
-    expect(formatDate("2026-11-28")).toBe("28/11/2026");
+    expect(formatDate("2026-11-28")).toBe("28-11-2026");
   });
 });
