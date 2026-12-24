@@ -348,6 +348,7 @@ export type Kit = {
 };
 
 export type KitItem = {
+  id: string;
   kit_id: string;
   asset_id: string;
   created_at: string;
