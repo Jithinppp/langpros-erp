@@ -164,7 +164,12 @@ export default function GearLineGroup({
                 className="h-4 w-4 accent-brand"
               />
             </TableCell>
-            <TableCell className="td pl-8 font-normal text-ink">{l.label}</TableCell>
+            <TableCell className="td pl-8 font-normal text-ink">
+              {l.label}
+              <span className="mt-0.5 block text-xs text-muted">
+                serialized asset
+              </span>
+            </TableCell>
             <TableCell className="td text-muted">{l.make ?? "—"}</TableCell>
             <TableCell className="td">
               <Badge variant="secondary" className="badge bg-page font-mono text-muted">×1</Badge>
