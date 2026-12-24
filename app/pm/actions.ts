@@ -588,7 +588,7 @@ export async function removeTech(formData: FormData): Promise<FormState> {
 }
 
 function revalidateProjectPaths(projectId: string) {
-  revalidateProjectPaths(projectId);
+  revalidatePath(`/pm/projects/${projectId}`);
   revalidatePath(`/pm-inv/projects/${projectId}`);
 }
 
