@@ -9,9 +9,10 @@ import SearchBox from "@/components/search-box";
 import ConfirmAction from "@/components/confirm-action";
 import { addKitItems, removeKitItem, deleteKit } from "../actions";
 import type { AssetStatus } from "@/lib/types";
+import { TrashIcon, CloseIcon } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { TrashIcon } from "@/components/icons";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 
 type KitAsset = {
   id: string;
@@ -45,10 +46,12 @@ export default async function KitDetailPage({
 
   const [{ data: contents }, { data: assigned }, { data: available }] =
     await Promise.all([
-      fetchAllRows<KitAsset>((from, to) =>
+      fetchAllRows<{ asset_id: string; assets: KitAsset | null }>((from, to) =>
         supabase
           .from("kit_items")
-          .select("asset_id, assets(id, asset_tag, name, kind, status, models(name, make))")
+          .select(
+            "asset_id, assets(id, asset_tag, name, kind, status, models(name, make))",
+          )
           .eq("kit_id", id)
           .order("asset_id")
           .range(from, to),
@@ -79,12 +82,9 @@ export default async function KitDetailPage({
     ]);
 
   const assignedIds = new Set((assigned ?? []).map((row) => row.asset_id));
-  const currentItems = ((contents ?? []) as unknown as {
-    asset_id: string;
-    assets: KitAsset | null;
-  }[])
-    .filter((row) => row.assets)
-    .map((row) => row.assets as KitAsset);
+  const currentItems = (contents ?? [])
+    .map((row) => row.assets)
+    .filter((asset): asset is KitAsset => Boolean(asset));
   const availableItems = ((available ?? []) as unknown as KitAsset[]).filter(
     (asset) => !assignedIds.has(asset.id),
   );
@@ -93,12 +93,15 @@ export default async function KitDetailPage({
     | { name: string | null; parent_id: string | null }
     | null;
 
+  const modelLabel = (asset: KitAsset) =>
+    [asset.models?.make, asset.models?.name].filter(Boolean).join(" ") || "—";
+
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="space-y-6">
       <div>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="page-title">{kit.name}</h1>
+            <h1 className="page-title mt-1">{kit.name}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               {category?.name && (
                 <Badge variant="secondary" className="badge bg-page text-muted">
@@ -111,7 +114,7 @@ export default async function KitDetailPage({
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Link href={areaLink("/inv/kits")} className="link-quiet">
+            <Link href={areaLink("/inv/kits")} className="btn-ghost">
               All kits
             </Link>
             <ConfirmAction
@@ -130,7 +133,7 @@ export default async function KitDetailPage({
       </div>
 
       <section className="card">
-        <div className="mb-3 flex items-center justify-between">
+        <div className="mb-3 flex items-center justify-between gap-3">
           <h2 className="card-title">Assets in this kit</h2>
           <Badge variant="secondary" className="badge bg-page text-muted">
             {currentItems.length}
@@ -142,38 +145,62 @@ export default async function KitDetailPage({
             This kit is empty. Add serialized assets below.
           </p>
         ) : (
-          <ul className="row-divide">
-            {currentItems.map((asset) => (
-              <li
-                key={asset.id}
-                className="flex items-center justify-between gap-3 py-3"
-              >
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <span className="font-mono text-xs text-muted">
-                    {asset.asset_tag ?? "—"}
-                  </span>
-                  <span className="truncate text-sm text-ink">
-                    {asset.name ?? "—"}
-                  </span>
-                  {asset.models?.name && (
-                    <span className="hidden truncate text-xs text-muted sm:inline">
-                      {[asset.models.make, asset.models.name]
-                        .filter(Boolean)
-                        .join(" ")}
-                    </span>
-                  )}
-                  <StatusBadge status={asset.status} />
-                </div>
-                <form action={removeKitItem}>
-                  <input type="hidden" name="kit_id" value={kit.id} />
-                  <input type="hidden" name="asset_id" value={asset.id} />
-                  <button className="inline-flex min-h-6 items-center rounded px-1 text-xs font-medium text-muted transition-colors hover:text-negative">
-                    Remove
-                  </button>
-                </form>
-              </li>
-            ))}
-          </ul>
+          <div className="overflow-x-auto">
+            <Table className="w-full min-w-[620px] text-sm">
+              <TableHeader>
+                <TableRow className="text-left">
+                  <TableHead className="th">Asset</TableHead>
+                  <TableHead className="th">Tag</TableHead>
+                  <TableHead className="th">Model</TableHead>
+                  <TableHead className="th">Status</TableHead>
+                  <TableHead className="th">
+                    <span className="sr-only">Actions</span>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="row-divide">
+                {currentItems.map((asset) => (
+                  <TableRow key={asset.id} className="relative">
+                    <TableCell className="td font-medium text-ink">
+                      <Link
+                        href={areaLink(`/inv/assets/${asset.id}`)}
+                        aria-label={`Open ${asset.name ?? asset.asset_tag ?? "asset"}`}
+                        className="row-link"
+                      />
+                      <span className="block truncate">
+                        {asset.name ?? "—"}
+                      </span>
+                    </TableCell>
+                    <TableCell className="td font-mono text-xs text-muted">
+                      {asset.asset_tag ?? "—"}
+                    </TableCell>
+                    <TableCell className="td truncate text-muted">
+                      {modelLabel(asset)}
+                    </TableCell>
+                    <TableCell className="td">
+                      <StatusBadge status={asset.status} />
+                    </TableCell>
+                    <TableCell className="td text-right">
+                      <form
+                        action={removeKitItem}
+                        className="relative z-10 inline-flex"
+                      >
+                        <input type="hidden" name="kit_id" value={kit.id} />
+                        <input type="hidden" name="asset_id" value={asset.id} />
+                        <button
+                          className="icon-action"
+                          aria-label={`Remove ${asset.name ?? asset.asset_tag ?? "asset"} from kit`}
+                          title="Remove from kit"
+                        >
+                          <CloseIcon />
+                        </button>
+                      </form>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         )}
       </section>
 
@@ -198,32 +225,45 @@ export default async function KitDetailPage({
         ) : (
           <form action={addKitItems}>
             <input type="hidden" name="kit_id" value={kit.id} />
-            <ul className="max-h-80 space-y-1 overflow-y-auto pr-1">
-              {availableItems.map((asset) => (
-                <li key={asset.id}>
-                  <label className="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-soft">
-                    <input
-                      type="checkbox"
-                      name="asset_id"
-                      value={asset.id}
-                      className="h-4 w-4 rounded border-soft-hover text-brand focus:ring-brand"
-                    />
-                    <span className="font-mono text-xs text-muted">
-                      {asset.asset_tag ?? "—"}
-                    </span>
-                    <span className="text-ink">{asset.name ?? "—"}</span>
-                    {asset.models?.name && (
-                      <span className="hidden truncate text-xs text-muted sm:inline">
-                        {[asset.models.make, asset.models.name]
-                          .filter(Boolean)
-                          .join(" ")}
-                      </span>
-                    )}
-                  </label>
-                </li>
-              ))}
-            </ul>
-            <div className="form-actions">
+            <div className="overflow-x-auto">
+              <Table className="w-full min-w-[620px] text-sm">
+                <TableHeader>
+                  <TableRow className="text-left">
+                    <TableHead className="th w-12">
+                      <span className="sr-only">Select</span>
+                    </TableHead>
+                    <TableHead className="th">Asset</TableHead>
+                    <TableHead className="th">Tag</TableHead>
+                    <TableHead className="th">Model</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="row-divide">
+                  {availableItems.map((asset) => (
+                    <TableRow key={asset.id}>
+                      <TableCell className="td w-12">
+                        <input
+                          type="checkbox"
+                          name="asset_id"
+                          value={asset.id}
+                          aria-label={`Select ${asset.name ?? asset.asset_tag ?? "asset"}`}
+                          className="h-4 w-4 accent-brand"
+                        />
+                      </TableCell>
+                      <TableCell className="td font-medium text-ink">
+                        {asset.name ?? "—"}
+                      </TableCell>
+                      <TableCell className="td font-mono text-xs text-muted">
+                        {asset.asset_tag ?? "—"}
+                      </TableCell>
+                      <TableCell className="td truncate text-muted">
+                        {modelLabel(asset)}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+            <div className="form-actions justify-end">
               <Button>Add selected</Button>
             </div>
           </form>
