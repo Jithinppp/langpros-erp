@@ -155,7 +155,7 @@ export default async function ProjectsPage({
                     </span>
                   </TableCell>
                   <TableCell className="td text-ink">{row.clients?.name ?? "—"}</TableCell>
-                  <TableCell className="td">{row.event_name ?? "—"}</TableCell>
+                  <TableCell className="td font-[540] text-ink">{row.event_name ?? "—"}</TableCell>
                   <TableCell className="td">
                     {row.created_by ? names.get(row.created_by) ?? "—" : "—"}
                   </TableCell>
