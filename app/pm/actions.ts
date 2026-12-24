@@ -1113,7 +1113,6 @@ export async function addProjectLine(
     }
     addedCaseLabel = [unitCase.code, unitCase.name].filter(Boolean).join(" · ");
   }
-  let addedKitLabel: string | null = null;
   if (kitId) {
     const [{ data: kit }, { data: kitItemRows, error: kitItemsError }] =
       await Promise.all([
@@ -1202,7 +1201,10 @@ export async function addProjectLine(
       logServerError("projectItems.createKit", error);
       return { error: friendlyDbError(error) ?? "Could not add that kit." };
     }
-    addedKitLabel = kit.name;
+    // Kit lines are already the child asset rows; the generic insert below
+    // would add an empty kit row that violates project_items_one_target.
+    revalidateProjectPaths(projectId);
+    return { receipt: `Kit ${kit.name}` };
   }
   if (assetId && !subrent) {
     const { data: asset } = await supabase
@@ -1334,8 +1336,8 @@ export async function addProjectLine(
     return { error: friendlyDbError(error) ?? "Could not add that line." };
   }
 
-  let item = addedAssetLabel ?? addedCaseLabel ?? (addedKitLabel ? `Kit ${addedKitLabel}` : "Gear item");
-  if (!addedAssetLabel && !addedCaseLabel && !addedKitLabel && modelId) {
+  let item = addedAssetLabel ?? addedCaseLabel ?? "Gear item";
+  if (!addedAssetLabel && !addedCaseLabel && modelId) {
     const { data: model } = await supabase
       .from("models")
       .select("name, make")
