@@ -120,6 +120,13 @@ themed with the Gemini variables below and used across the app:
   same focus outline as fields; floating list is a 24px `--radius-popover`
   surface with `shadow-popover`, chip-grey rounded-full rows (min 36px) and
   z-index above dialogs.
+  Floating menu content keeps `p-2` inner padding so options never touch the
+  popover edge.
+- **Calendar fields:** `components/date-field.tsx` wraps `react-datepicker`
+  with a hidden ISO input; displays `dd-MM-yyyy` and 24-hour `HH:mm` for
+  datetimes. The input spans the full field pill with the calendar icon inside
+  it. Calendar popups keep inner padding (`1.1rem 0.55rem 0.55rem`), extra room
+  above the month header, and a gap from the input (no negative popper offset).
 - **Hover cards:** rich hover details use `components/ui/hover-card.tsx`
   (Radix HoverCard portal) — white `--radius-popover` card, `shadow-modal`,
   `p-4`, `z-[60]`, portaled above tables/calendars so it never clips. Triggers
