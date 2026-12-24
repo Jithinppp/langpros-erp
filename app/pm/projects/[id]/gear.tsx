@@ -14,6 +14,7 @@ import GearLineGroup from "@/components/gear-line-group";
 import NumberedModelGroup from "@/components/numbered-model-group";
 import KitProjectGroup from "@/components/kit-project-group";
 import GearBulkRemove from "@/components/gear-bulk-remove";
+import GearSelectAll from "@/components/gear-select-all";
 import { groupSerializedAssets, groupGearLines } from "@/lib/serialized-grouping";
 import { holdWindow } from "@/lib/schedule";
 import {
@@ -1099,7 +1100,7 @@ export default async function GearSection({
               <TableHeader className="border-b border-line">
                 <TableRow>
                   <TableHead className="th w-10">
-                    <span className="sr-only">Select</span>
+                    <GearSelectAll key={lines.length} />
                   </TableHead>
                   <TableHead className="th">Gear</TableHead>
                   <TableHead className="th">Make</TableHead>

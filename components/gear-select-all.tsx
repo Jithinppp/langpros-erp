@@ -1,0 +1,44 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { GEAR_BULK_FORM_ID } from "@/components/gear-bulk-remove";
+
+const selector = `input[form="${GEAR_BULK_FORM_ID}"][name="line_ids"]`;
+
+export default function GearSelectAll() {
+  const ref = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const box = ref.current;
+    if (!box) return;
+    const sync = () => {
+      const boxes = Array.from(
+        document.querySelectorAll<HTMLInputElement>(selector),
+      );
+      const checked = boxes.filter((input) => input.checked).length;
+      box.checked = boxes.length > 0 && checked === boxes.length;
+      box.indeterminate = checked > 0 && checked < boxes.length;
+    };
+    sync();
+    document.addEventListener("change", sync);
+    return () => document.removeEventListener("change", sync);
+  }, []);
+
+  return (
+    <input
+      ref={ref}
+      type="checkbox"
+      aria-label="Select all gear"
+      className="h-4 w-4 accent-brand"
+      onChange={(event) => {
+        const checked = event.target.checked;
+        document
+          .querySelectorAll<HTMLInputElement>(selector)
+          .forEach((input) => {
+            input.checked = checked;
+          });
+        event.target.indeterminate = false;
+      }}
+    />
+  );
+}
