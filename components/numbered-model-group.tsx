@@ -113,20 +113,22 @@ export default function NumberedModelGroup({
               aria-expanded={open}
               className="inline-flex items-start gap-1.5 text-left"
             >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-                className={`mt-0.5 h-3.5 w-3.5 shrink-0 text-muted transition-transform ${
-                  open ? "rotate-90" : ""
-                }`}
-              >
-                <path d="m9 18 6-6-6-6" />
-              </svg>
+              <span className="-ml-1 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-soft hover:text-ink">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                  className={`h-3.5 w-3.5 transition-transform ${
+                    open ? "rotate-90" : ""
+                  }`}
+                >
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </span>
               <span>
                 {label}
                 {subtitle && (
