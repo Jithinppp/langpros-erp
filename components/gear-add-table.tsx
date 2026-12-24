@@ -345,13 +345,11 @@ export default function GearAddTable({
                         />
                       ))}
                     </div>
-                  ) : row.case_id ? null : (
-                    "—"
-                  )}
-                </TableCell>
-                <TableCell className="td min-w-[10rem] text-right whitespace-nowrap">
-                  {row.clash ? (
-                    <Badge variant="secondary" className="badge gap-1.5 bg-negative-soft text-negative">
+                  ) : row.case_id && row.clash ? (
+                    <Badge
+                      variant="secondary"
+                      className="badge gap-1.5 bg-negative-soft text-negative"
+                    >
                       On{" "}
                       <AvailabilityClaimLink
                         claim={row.clash}
@@ -359,6 +357,22 @@ export default function GearAddTable({
                         className="text-negative decoration-negative/30 hover:decoration-negative"
                       />
                     </Badge>
+                  ) : row.case_id ? null : (
+                    "—"
+                  )}
+                </TableCell>
+                <TableCell className="td min-w-[10rem] text-right whitespace-nowrap">
+                  {row.clash ? (
+                    row.case_id ? null : (
+                      <Badge variant="secondary" className="badge gap-1.5 bg-negative-soft text-negative">
+                        On{" "}
+                        <AvailabilityClaimLink
+                          claim={row.clash}
+                          href={projectHref(row.clash.projectId)}
+                          className="text-negative decoration-negative/30 hover:decoration-negative"
+                        />
+                      </Badge>
+                    )
                   ) : row.inProject ? (
                     <Badge variant="secondary" className="badge bg-info-soft text-info">
                       Already in project
