@@ -1,6 +1,6 @@
 import { getAvailability } from "@/lib/queries/availability";
 import DateField from "@/components/date-field";
-import { companyDay, companyDayPlus, formatWhen } from "@/lib/when";
+import { companyDay, companyDayPlus } from "@/lib/when";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -70,7 +70,7 @@ export default async function AvailabilityView({
         </div>
       ) : (
         <div className="card">
-          <Table className="w-full min-w-[760px] text-sm">
+          <Table className="w-full text-sm">
             <TableHeader>
               <TableRow className="text-left">
                 <TableHead className="th">Item</TableHead>
@@ -86,7 +86,7 @@ export default async function AvailabilityView({
                     key={`${row.kind}:${row.id}`}
                     className="align-top"
                   >
-                    <TableCell className="td">
+                    <TableCell className="td whitespace-normal">
                       <p className="text-ink">
                         {row.label}
                         <Badge variant="secondary" className="badge ml-2 bg-info-soft text-info">
@@ -107,7 +107,7 @@ export default async function AvailabilityView({
                           </p>
                         )}
                     </TableCell>
-                    <TableCell className="td">
+                    <TableCell className="td whitespace-normal">
                       {row.claims.length === 0 ? (
                         <span className="text-muted">None</span>
                       ) : (
@@ -115,12 +115,6 @@ export default async function AvailabilityView({
                           {row.claims.map((claim, index) => (
                             <li key={index} className="text-xs">
                               <AvailabilityClaimLink claim={claim} />
-                              <span className="text-muted">
-                                {" · "}
-                                {formatWhen(claim.loadIn) ?? "?"} →{" "}
-                                {formatWhen(claim.loadOut) ?? "?"} · ×
-                                {claim.quantity}
-                              </span>
                             </li>
                           ))}
                         </ul>
