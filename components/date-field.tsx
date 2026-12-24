@@ -57,7 +57,7 @@ export default function DateField({
   const isDateTime = type === "datetime-local";
 
   return (
-    <div className="relative">
+    <div className="date-field relative">
       <DatePicker
         selected={selected}
         onChange={handleChange}

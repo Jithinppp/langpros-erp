@@ -367,17 +367,25 @@ h4 {
 }
 
 
-/* Calendar fields (react-datepicker) follow the Gemini pill and popover look. */
-.react-datepicker-wrapper {
+
+/* Calendar fields (react-datepicker) follow the Gemini pill and popover look.
+   Scoped to .date-field / .erp-datepicker so the overrides win regardless of
+   stylesheet order against react-datepicker's own CSS. */
+.date-field .react-datepicker-wrapper {
   display: block;
   width: 100%;
 }
 
-.react-datepicker__input-container {
+.date-field .react-datepicker__input-container {
+  display: block;
   width: 100%;
 }
 
-.react-datepicker__close-icon {
+.date-field input {
+  width: 100%;
+}
+
+.date-field .react-datepicker__close-icon {
   top: 50%;
   right: 2.25rem;
   height: auto;
@@ -385,7 +393,7 @@ h4 {
   transform: translateY(-50%);
 }
 
-.react-datepicker__close-icon::after {
+.date-field .react-datepicker__close-icon::after {
   background-color: var(--color-soft);
   color: var(--color-muted);
   width: 18px;
@@ -395,16 +403,20 @@ h4 {
   line-height: 18px;
 }
 
-.react-datepicker__close-icon:hover::after {
+.date-field .react-datepicker__close-icon:hover::after {
   background-color: var(--color-soft-hover);
   color: var(--color-ink);
 }
 
-.react-datepicker-popper {
+.erp-datepicker-popper.react-datepicker-popper {
   z-index: 60;
 }
 
-.react-datepicker {
+.erp-datepicker-popper.react-datepicker-popper-offset {
+  margin-top: 0;
+}
+
+.erp-datepicker.react-datepicker {
   padding: 0.5rem;
   font-family: var(--font-google-sans), "Google Sans Flex", "Google Sans", sans-serif;
   font-size: 13px;
@@ -416,33 +428,33 @@ h4 {
   box-shadow: var(--shadow-modal);
 }
 
-.react-datepicker__triangle {
+.erp-datepicker .react-datepicker__triangle {
   display: none;
 }
 
-.react-datepicker__header {
+.erp-datepicker .react-datepicker__header {
   padding: 0.25rem 0 0.5rem;
   background: transparent;
   border: 0;
 }
 
-.react-datepicker__current-month,
-.react-datepicker-time__header,
-.react-datepicker-year-header {
+.erp-datepicker .react-datepicker__current-month,
+.erp-datepicker .react-datepicker-time__header,
+.erp-datepicker .react-datepicker-year-header {
   font-size: 14px;
   font-weight: 500;
   color: var(--color-ink);
 }
 
-.react-datepicker__navigation {
+.erp-datepicker .react-datepicker__navigation {
   top: 0.65rem;
 }
 
-.react-datepicker__navigation-icon::before {
+.erp-datepicker .react-datepicker__navigation-icon::before {
   border-color: var(--color-muted);
 }
 
-.react-datepicker__day-name {
+.erp-datepicker .react-datepicker__day-name {
   width: 2.25rem;
   margin: 0;
   font-size: 12px;
@@ -451,7 +463,7 @@ h4 {
   color: var(--color-muted);
 }
 
-.react-datepicker__day {
+.erp-datepicker .react-datepicker__day {
   width: 2.25rem;
   margin: 0.125rem;
   font-size: 13px;
@@ -460,49 +472,49 @@ h4 {
   border-radius: 9999px;
 }
 
-.react-datepicker__day:hover:not([aria-disabled="true"]) {
+.erp-datepicker .react-datepicker__day:hover:not([aria-disabled="true"]) {
   color: var(--color-ink);
   background: var(--color-soft);
 }
 
-.react-datepicker__day--today {
+.erp-datepicker .react-datepicker__day--today {
   font-weight: 500;
   color: var(--color-brand);
 }
 
-.react-datepicker__day--outside-month {
+.erp-datepicker .react-datepicker__day--outside-month {
   color: var(--color-quiet);
 }
 
-.react-datepicker__day--disabled {
+.erp-datepicker .react-datepicker__day--disabled {
   color: var(--color-quiet);
   opacity: 0.45;
 }
 
-.react-datepicker__day--selected,
-.react-datepicker__day--selected:hover,
-.react-datepicker__day--keyboard-selected {
+.erp-datepicker .react-datepicker__day--selected,
+.erp-datepicker .react-datepicker__day--selected:hover,
+.erp-datepicker .react-datepicker__day--keyboard-selected {
   color: var(--color-on-primary);
   background: var(--color-primary);
   font-weight: 500;
 }
 
-.react-datepicker__time-container {
+.erp-datepicker .react-datepicker__time-container {
   margin-top: 0.25rem;
   border-left: 0;
 }
 
-.react-datepicker__time-container .react-datepicker__time {
+.erp-datepicker .react-datepicker__time-container .react-datepicker__time {
   background: transparent;
 }
 
-.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box {
+.erp-datepicker .react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box {
   width: 5.5rem;
   margin: 0 auto;
   border: 0;
 }
 
-.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item {
+.erp-datepicker .react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item {
   height: auto;
   padding: 0.4rem 0.5rem;
   font-size: 13px;
@@ -510,18 +522,18 @@ h4 {
   border-radius: 9999px;
 }
 
-.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item:hover {
+.erp-datepicker .react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item:hover {
   background: var(--color-soft);
 }
 
-.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item--selected,
-.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item--selected:hover {
+.erp-datepicker .react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item--selected,
+.erp-datepicker .react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item--selected:hover {
   color: var(--color-on-primary);
   background: var(--color-primary);
   font-weight: 500;
 }
 
-.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item--disabled {
+.erp-datepicker .react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item--disabled {
   color: var(--color-quiet);
   opacity: 0.45;
 }
