@@ -533,7 +533,7 @@ export default function GearAddTable({
                           className="h-4 w-4 accent-brand"
                         />
                       </TableCell>
-                      <TableCell className="td pl-8 font-medium text-ink">
+                      <TableCell className="td pl-8 font-normal text-ink">
                         {child.label}
                         <span className="mt-0.5 block text-xs text-muted">
                           serialized asset

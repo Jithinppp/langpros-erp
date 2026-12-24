@@ -223,7 +223,7 @@ export default function NumberedModelGroup({
                 className="h-4 w-4 accent-brand"
               />
             </TableCell>
-            <TableCell className="td pl-8 font-medium text-ink">
+            <TableCell className="td pl-8 font-normal text-ink">
               <span className="font-mono text-[13px]">{caseRow.code}</span>
               {caseRow.name && (
                 <span className="text-muted"> {caseRow.name}</span>
@@ -272,7 +272,7 @@ export default function NumberedModelGroup({
                 className="h-4 w-4 accent-brand"
               />
             </TableCell>
-            <TableCell className="td pl-8 font-medium text-ink">
+            <TableCell className="td pl-8 font-normal text-ink">
               {label}
               <span className="mt-0.5 block text-xs font-normal text-muted">
                 loose count
