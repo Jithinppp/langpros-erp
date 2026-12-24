@@ -20,7 +20,7 @@ export type ExportLine = {
 };
 
 export type EquipmentRow = {
-  type: "Kit" | "Serialized" | "Bulk" | "Numbered" | "Sub-rent";
+  type: "Serialized" | "Bulk" | "Numbered" | "Sub-rent";
   item: string;
   tag: string;
   qty: number;
@@ -56,7 +56,6 @@ export type ProjectExportData = {
 };
 
 const TYPE_ORDER: EquipmentRow["type"][] = [
-  "Kit",
   "Serialized",
   "Bulk",
   "Numbered",
@@ -142,21 +141,6 @@ export function buildEquipmentRows(lines: ExportLine[]): EquipmentRow[] {
         }
         if (assets.asset_tag) group.tags.push(assets.asset_tag);
         group.qty += 1;
-        continue;
-      }
-
-      if (assets.kind === "kit") {
-        rows.push({
-          type: "Kit",
-          item:
-            assets.name ||
-            assets.models?.name ||
-            line.models?.name ||
-            "Item",
-          tag: assets.asset_tag ?? "",
-          qty: line.quantity,
-          vendor: "",
-        });
         continue;
       }
 

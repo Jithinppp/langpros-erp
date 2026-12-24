@@ -23,13 +23,6 @@ type AssetRow = Asset & {
 type ImageRow = { id: string; storage_path: string };
 type ScheduleRow = { id: string; name: string; next_due_date: string | null };
 type RecordRow = { id: string; type: string; date: string | null };
-type KitChild = {
-  id: string;
-  asset_tag: string | null;
-  name: string | null;
-  kind: string;
-};
-
 function publicUrl(path: string): string {
   return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/asset-images/${path}`;
 }
@@ -38,12 +31,9 @@ function publicUrl(path: string): string {
 // history, with no edit doors.
 export default async function AssetReadOnlyDetail({
   id,
-  basePath,
   purchasesBase,
 }: {
   id: string;
-  /** Where this copy lives, e.g. /pm/assets or /tech/assets. */
-  basePath: string;
   /** Where this role reads purchases, if it has a purchases page. */
   purchasesBase?: string;
 }) {
@@ -77,24 +67,13 @@ export default async function AssetReadOnlyDetail({
   if (!asset.data) notFound();
   const a = asset.data as unknown as AssetRow;
 
-  let parentKit: { id: string; asset_tag: string | null; name: string | null } | null =
-    null;
-  if (a.parent_kit_id) {
-    const { data } = await supabase
-      .from("assets")
-      .select("id, asset_tag, name")
-      .eq("id", a.parent_kit_id)
-      .single();
-    parentKit = data;
-  }
-
-  const kitItems: KitChild[] = a.kind === "kit"
-    ? (((await supabase
-        .from("assets")
-        .select("id, asset_tag, name, kind")
-        .eq("parent_kit_id", id)
-        .order("asset_tag")).data ?? []) as KitChild[])
-    : [];
+  const { data: kitMembership } = await supabase
+    .from("kit_items")
+    .select("kits(name)")
+    .eq("asset_id", id)
+    .maybeSingle();
+  const kitName =
+    (kitMembership?.kits as unknown as { name: string } | null)?.name ?? null;
 
   const today = companyDay();
   const overdue = schedules.data?.some(
@@ -152,16 +131,7 @@ export default async function AssetReadOnlyDetail({
             },
             {
               label: "In kit",
-              value: parentKit ? (
-                <Link
-                  href={`${basePath}/${parentKit.id}`}
-                  className="font-mono text-brand hover:underline"
-                >
-                  {parentKit.asset_tag ?? parentKit.name}
-                </Link>
-              ) : (
-                "—"
-              ),
+              value: kitName ?? "—",
               icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16zM3.27 6.96L12 12.01l8.73-5.05M12 22.08V12" /></svg>,
             },
           ]}
@@ -184,29 +154,6 @@ export default async function AssetReadOnlyDetail({
               />
             ))}
           </div>
-        </section>
-      )}
-
-      {a.kind === "kit" && (
-        <section className="card">
-          <h2 className="card-title mb-3">Kit contents</h2>
-          {kitItems.length === 0 ? (
-            <p className="muted">Empty kit.</p>
-          ) : (
-            <ul className="row-divide">
-              {kitItems.map((kid) => (
-                <li key={kid.id} className="flex items-center gap-2 py-2.5 text-sm">
-                  <Link
-                    href={`${basePath}/${kid.id}`}
-                    className="font-mono text-[13px] text-brand hover:underline"
-                  >
-                    {kid.asset_tag ?? "—"}
-                  </Link>
-                  <span className="text-muted">{kid.name ?? ""}</span>
-                </li>
-              ))}
-            </ul>
-          )}
         </section>
       )}
 

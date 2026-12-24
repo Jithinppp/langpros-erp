@@ -9,7 +9,6 @@ export default async function TechAssetPage({
   return (
     <AssetReadOnlyDetail
       id={id}
-      basePath="/tech/assets"
     />
   );
 }

@@ -3,116 +3,129 @@ import { createServerClient } from "@/lib/supabase/server";
 import { areaHref } from "@/lib/area";
 import { areaBase } from "@/lib/area.server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
-import StatusBadge from "@/components/status-badge";
-import type { AssetStatus } from "@/lib/types";
+import { categoryOptions } from "@/lib/categories";
+import { AddModal } from "@/components/entity-modal";
+import KitFields from "@/components/kit-fields";
+import type { Category } from "@/lib/types";
+import { PlusIcon } from "@/components/icons";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 
 type KitRow = {
   id: string;
-  asset_tag: string | null;
-  name: string | null;
-  status: AssetStatus;
+  name: string;
+  category_id: string;
+  categories: { name: string | null } | null;
 };
 
 export default async function KitsPage() {
   const area = await areaBase();
   const areaLink = (path: string) => areaHref(path, area);
   const supabase = await createServerClient();
-  const [{ data: kits }, { data: children }] = await Promise.all([
-    fetchAllRows<KitRow>((from, to) =>
-      supabase
-        .from("assets")
-        .select("id, asset_tag, name, status")
-        .eq("kind", "kit")
-        .order("asset_tag")
-        .order("id")
-        .range(from, to),
-    ),
-    fetchAllRows<{ parent_kit_id: string | null }>((from, to) =>
-      supabase
-        .from("assets")
-        .select("parent_kit_id")
-        .not("parent_kit_id", "is", null)
-        .order("id")
-        .range(from, to),
-    ),
-  ]);
+  const [{ data: kits }, { data: items }, { data: categories }] =
+    await Promise.all([
+      fetchAllRows<KitRow>((from, to) =>
+        supabase
+          .from("kits")
+          .select("id, name, category_id, categories(name)")
+          .order("name")
+          .order("id")
+          .range(from, to),
+      ),
+      fetchAllRows<{ kit_id: string }>((from, to) =>
+        supabase
+          .from("kit_items")
+          .select("kit_id")
+          .order("kit_id")
+          .order("asset_id")
+          .range(from, to),
+      ),
+      fetchAllRows<Category>((from, to) =>
+        supabase
+          .from("categories")
+          .select("*")
+          .order("sort_order")
+          .order("name")
+          .order("id")
+          .range(from, to),
+      ),
+    ]);
 
-  const kitCounts = new Map<string, number>();
-  for (const child of children) {
-    if (!child.parent_kit_id) continue;
-    kitCounts.set(
-      child.parent_kit_id,
-      (kitCounts.get(child.parent_kit_id) ?? 0) + 1,
-    );
+  const counts = new Map<string, number>();
+  for (const item of items) {
+    counts.set(item.kit_id, (counts.get(item.kit_id) ?? 0) + 1);
   }
+
+  const catById = new Map((categories ?? []).map((row) => [row.id, row]));
+  const categoryLabel = (id: string) => {
+    const row = catById.get(id);
+    if (!row) return "—";
+    const parent = row.parent_id ? catById.get(row.parent_id) : null;
+    return parent ? `${parent.name} · ${row.name}` : row.name;
+  };
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="page-title mt-1">Kits</h1>
-        <p className="muted mt-1">
-          {kits.length} {kits.length === 1 ? "kit" : "kits"}
-        </p>
-      </div>
-
-      <div className="flex justify-end">
-        <Link href={areaLink("/inv/assets/new?kind=kit")} className="btn-primary">
-          New kit
-        </Link>
-      </div>
-
-      <section className="card">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
+          <h1 className="page-title mt-1">Kits</h1>
+          <p className="muted mt-1">
+            {kits.length} {kits.length === 1 ? "kit" : "kits"} · reusable
+            containers of serialized assets
+          </p>
+        </div>
+        <AddModal
+          title="New kit"
+          trigger={
+            <span className="btn-primary">
+              <PlusIcon /> New kit
+            </span>
+          }
+        >
+          <KitFields categories={categoryOptions(categories ?? [])} />
+        </AddModal>
+      </div>
+
+      {kits.length === 0 ? (
+        <div className="card">
+          <p className="muted">
+            No kits yet. Create one with a category and name, then add the
+            serialized assets that belong inside it.
+          </p>
+        </div>
+      ) : (
+        <section className="card">
           <Table className="w-full min-w-[560px] text-sm">
-            <TableHeader className="border-b border-line">
-              <TableRow>
-                <TableHead className="th">Tag</TableHead>
-                <TableHead className="th">Name</TableHead>
-                <TableHead className="th">Status</TableHead>
-                <TableHead className="th">Contents</TableHead>
+            <TableHeader>
+              <TableRow className="text-left">
+                <TableHead className="th">Kit</TableHead>
+                <TableHead className="th">Category</TableHead>
+                <TableHead className="th">Assets</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody className="row-divide">
               {kits.map((kit) => (
-                <TableRow key={kit.id} className="relative transition-colors hover:bg-row-hover">
-                  <TableCell className="td font-mono text-xs text-muted">
-                    <Link
-                      href={areaLink(`/inv/assets/${kit.id}`)}
-                      aria-label={`Open ${kit.name ?? kit.asset_tag ?? "kit"}`}
-                      className="absolute inset-0 rounded-sm focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-inset focus-visible:outline-none"
-                    />
-                    {kit.asset_tag ?? "—"}
-                  </TableCell>
+                <TableRow key={kit.id} className="relative">
                   <TableCell className="td font-medium text-ink">
-                    {kit.name ?? "—"}
+                    <Link
+                      href={areaLink(`/inv/kits/${kit.id}`)}
+                      aria-label={`Open ${kit.name}`}
+                      className="row-link"
+                    />
+                    <span className="block truncate">{kit.name}</span>
                   </TableCell>
-                  <TableCell className="td">
-                    <StatusBadge status={kit.status} />
+                  <TableCell className="td text-muted">
+                    {categoryLabel(kit.category_id)}
                   </TableCell>
-                  <TableCell className="td">
-                    {kitCounts.get(kit.id) ?? 0} items
+                  <TableCell className="td text-muted">
+                    {counts.get(kit.id) ?? 0}{" "}
+                    {(counts.get(kit.id) ?? 0) === 1 ? "asset" : "assets"}
                   </TableCell>
                 </TableRow>
               ))}
-              {kits.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={4} className="px-4 py-10 text-center">
-                    <p className="text-sm font-medium text-ink">No kits yet</p>
-                    <p className="muted mt-1">
-                      Create one from{" "}
-                      <Link href={areaLink("/inv/assets/new")} className="text-brand">
-                        Assets
-                      </Link>{" "}
-                      with kind “kit”.
-                    </p>
-                  </TableCell>
-                </TableRow>
-              )}
             </TableBody>
           </Table>
-        </div>
-      </section>
+        </section>
+      )}
     </div>
   );
 }

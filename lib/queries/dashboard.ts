@@ -13,7 +13,6 @@ export type DashboardData = {
     total: number;
     serialized: number;
     bulk: number;
-    kit: number;
     lowStock: number;
     dueMaintenance: number;
   };
@@ -31,12 +30,11 @@ export async function getDashboardData(): Promise<DashboardData> {
       .select("*", { count: "exact", head: true })
       .eq("kind", kind);
 
-  const [total, serialized, bulk, kit, bulkItems, dueMaintenanceItems] =
+  const [total, serialized, bulk, bulkItems, dueMaintenanceItems] =
     await Promise.all([
       supabase.from("assets").select("*", { count: "exact", head: true }),
       countKind("serialized"),
       countKind("bulk"),
-      countKind("kit"),
       // Low stock is a row-by-row rule (quantity vs min_stock), so page
       // through every bulk row rather than letting the 1000-row cap lie.
       fetchAllRows<Asset>((from, to) =>
@@ -64,7 +62,6 @@ export async function getDashboardData(): Promise<DashboardData> {
       total: total.count ?? 0,
       serialized: serialized.count ?? 0,
       bulk: bulk.count ?? 0,
-      kit: kit.count ?? 0,
       lowStock: lowStockList.length,
       dueMaintenance: dueList.length,
     },

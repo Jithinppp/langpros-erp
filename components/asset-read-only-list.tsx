@@ -12,25 +12,14 @@ import { Table, TableHeader, TableBody, TableRow, TableHead } from "@/components
 type AssetRow = Asset & {
   models: { name: string | null; make: string | null } | null;
   locations: { name: string | null } | null;
-  parent: { name: string | null; asset_tag: string | null } | null;
 };
 
-type KitChild = Pick<Asset, "id" | "parent_kit_id" | "asset_tag" | "name" | "kind">;
-
-const SELECT =
-  "*, models(name, make), locations(name), parent:assets!parent_kit_id(name, asset_tag)";
-
-function contentsLabel(kids: KitChild[]): string {
-  if (kids.length === 0) return "Empty kit";
-  const names = kids.slice(0, 3).map((kid) => kid.name ?? kid.asset_tag ?? "Item");
-  return `${names.join(", ")}${kids.length > 3 ? ` +${kids.length - 3}` : ""}`;
-}
+const SELECT = "*, models(name, make), locations(name)";
 
 const KINDS: { value: AssetKind | ""; label: string }[] = [
   { value: "", label: "All" },
   { value: "serialized", label: "Serialized" },
   { value: "bulk", label: "Bulk" },
-  { value: "kit", label: "Kits" },
 ];
 
 // The warehouse, read-only: PM and TECH recognize gear, never manage it.
@@ -83,41 +72,26 @@ export default async function AssetReadOnlyList({
           : []),
       ].join(","),
     );
-  } else {
-    query = query.is("parent_kit_id", null);
   }
 
   const { data } = await query;
   const rows = (data as unknown as AssetRow[]) ?? [];
 
-  const kitIds = rows.filter((row) => row.kind === "kit").map((row) => row.id);
-  const children =
-    kitIds.length > 0
-      ? (((await supabase
-          .from("assets")
-          .select("id, parent_kit_id, asset_tag, name, kind")
-          .in("parent_kit_id", kitIds)
-          .order("asset_tag")).data ?? []) as KitChild[])
-      : [];
-
-  const contents = new Map<string, KitChild[]>();
-  for (const child of children) {
-    if (!child.parent_kit_id) continue;
-    const list = contents.get(child.parent_kit_id) ?? [];
-    list.push(child);
-    contents.set(child.parent_kit_id, list);
+  const kitByAsset = new Map<string, string>();
+  const { data: memberships } = await supabase
+    .from("kit_items")
+    .select("asset_id, kits(name)");
+  for (const row of (memberships ?? []) as unknown as {
+    asset_id: string;
+    kits: { name: string } | null;
+  }[]) {
+    if (row.kits) kitByAsset.set(row.asset_id, row.kits.name);
   }
 
   const toRow = (asset: AssetRow): AssetListRow => {
     const notes: AssetListNote[] = [];
-    if (asset.kind === "kit") {
-      notes.push({ text: contentsLabel(contents.get(asset.id) ?? []) });
-    }
-    if (asset.parent) {
-      notes.push({
-        text: `In ${asset.parent.name ?? asset.parent.asset_tag}`,
-      });
-    }
+    const kitName = kitByAsset.get(asset.id);
+    if (kitName) notes.push({ text: `In kit ${kitName}` });
     return {
       id: asset.id,
       tag: asset.asset_tag,

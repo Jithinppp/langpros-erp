@@ -30,7 +30,6 @@ const KINDS: { value: AssetKind | ""; label: string }[] = [
   { value: "", label: "All types" },
   { value: "serialized", label: "Serialized" },
   { value: "bulk", label: "Bulk" },
-  { value: "kit", label: "Kits" },
 ];
 
 const STOCK = [

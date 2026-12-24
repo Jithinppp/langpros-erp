@@ -2,7 +2,7 @@
 // Regenerate later with `supabase gen types typescript` once the CLI is available.
 
 export type Role = "INV" | "PM" | "PM-INV" | "TECH";
-export type AssetKind = "serialized" | "bulk" | "kit";
+export type AssetKind = "serialized" | "bulk";
 export type Ownership = "owned" | "subrental" | "client";
 export type AssetStatus =
   | "available"
@@ -22,7 +22,7 @@ export type ProjectStatus =
   | "cancelled";
 
 // Runtime lists for validation (the types above are the source of truth).
-export const ASSET_KINDS: AssetKind[] = ["serialized", "bulk", "kit"];
+export const ASSET_KINDS: AssetKind[] = ["serialized", "bulk"];
 export const ASSET_STATUSES: AssetStatus[] = [
   "available",
   "checked_out",
@@ -99,13 +99,13 @@ export type Asset = {
   condition: Condition;
   ownership: Ownership;
   location_id: string | null;
-  parent_kit_id: string | null;
   purchase_id: string | null;
   purchase_cost: number | null;
   case_number: string | null;
   warranty_until: string | null;
   notes: string | null;
   custom_fields: Record<string, unknown>;
+  deleted_at: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -220,6 +220,7 @@ export type ProjectItem = {
   asset_id: string | null;
   model_id: string | null;
   case_id: string | null;
+  kit_id: string | null;
   supplier_id: string | null;
   quantity: number;
   subrent: boolean;
@@ -337,6 +338,21 @@ export type DamageReport = {
   created_at: string;
 };
 
+export type Kit = {
+  id: string;
+  category_id: string;
+  name: string;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type KitItem = {
+  kit_id: string;
+  asset_id: string;
+  created_at: string;
+};
+
 export type AssetDocument = {
   id: string;
   asset_id: string;
@@ -401,15 +417,37 @@ export interface Database {
             referencedColumns: ["id"];
           },
           {
-            foreignKeyName: "assets_parent_kit_id_fkey";
-            columns: ["parent_kit_id"];
-            referencedRelation: "assets";
-            referencedColumns: ["id"];
-          },
-          {
             foreignKeyName: "assets_purchase_id_fkey";
             columns: ["purchase_id"];
             referencedRelation: "purchases";
+            referencedColumns: ["id"];
+          },
+        ]
+      >;
+      kits: Table<
+        Kit,
+        [
+          {
+            foreignKeyName: "kits_category_id_fkey";
+            columns: ["category_id"];
+            referencedRelation: "categories";
+            referencedColumns: ["id"];
+          },
+        ]
+      >;
+      kit_items: Table<
+        KitItem,
+        [
+          {
+            foreignKeyName: "kit_items_kit_id_fkey";
+            columns: ["kit_id"];
+            referencedRelation: "kits";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "kit_items_asset_id_fkey";
+            columns: ["asset_id"];
+            referencedRelation: "assets";
             referencedColumns: ["id"];
           },
         ]
@@ -491,6 +529,12 @@ export interface Database {
             foreignKeyName: "project_items_case_id_fkey";
             columns: ["case_id"];
             referencedRelation: "unit_cases";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "project_items_kit_id_fkey";
+            columns: ["kit_id"];
+            referencedRelation: "kits";
             referencedColumns: ["id"];
           },
         ]

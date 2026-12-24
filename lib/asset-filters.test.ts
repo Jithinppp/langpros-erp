@@ -45,7 +45,7 @@ describe("applyAssetFilter", () => {
 
   it("low stock drops the type, which would empty the view", () => {
     expect(
-      applyAssetFilter({ low: false, kind: "kit", status: "available" }, { low: true }),
+      applyAssetFilter({ low: false, kind: "bulk", status: "available" }, { low: true }),
     ).toEqual({ low: true, kind: undefined, status: "available" });
   });
 

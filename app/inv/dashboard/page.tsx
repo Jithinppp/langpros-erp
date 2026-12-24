@@ -9,7 +9,6 @@ export default async function DashboardPage() {
     { label: "Total assets", value: stats.total },
     { label: "Serialized", value: stats.serialized },
     { label: "Bulk", value: stats.bulk },
-    { label: "Kits", value: stats.kit },
     { label: "Low stock", value: stats.lowStock, warn: stats.lowStock > 0 },
     {
       label: "Due maintenance",
@@ -24,7 +23,7 @@ export default async function DashboardPage() {
         <h1 className="page-title mt-1">Dashboard</h1>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {cards.map((card) => (
           <div
             key={card.label}

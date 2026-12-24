@@ -25,6 +25,7 @@ export type GearAddRow = {
   model_id?: string;
   serialized_model_id?: string;
   case_id?: string;
+  kit_id?: string;
   label: string;
   sublabel: string | null;
   make: string | null;
@@ -445,7 +446,9 @@ export default function GearAddTable({
                           ? { serialized_model_id: row.serialized_model_id }
                           : row.case_id
                             ? { case_id: row.case_id }
-                            : row.asset_id
+                            : row.kit_id
+                              ? { kit_id: row.kit_id }
+                              : row.asset_id
                               ? { asset_id: row.asset_id }
                               : { model_id: row.model_id! }
                       }

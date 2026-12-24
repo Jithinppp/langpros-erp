@@ -82,7 +82,7 @@ export async function GET(request: Request) {
       supabase
         .from("assets")
         .select(
-          "asset_tag, kind, name, serial_number, quantity, min_stock, status, condition, ownership, purchase_cost, case_number, warranty_until, notes, barcode, supplier_serial, models(name, make, categories(name)), locations(name), purchases(purchase_date, invoice_no, suppliers(name)), parent:assets!parent_kit_id(asset_tag)",
+          "asset_tag, kind, name, serial_number, quantity, min_stock, status, condition, ownership, purchase_cost, case_number, warranty_until, notes, barcode, supplier_serial, models(name, make, categories(name)), locations(name), purchases(purchase_date, invoice_no, suppliers(name))",
         )
         .order("asset_tag")
         // Bulk rows share a null tag; id keeps paging stable so no row is
@@ -110,7 +110,7 @@ export async function GET(request: Request) {
         a.condition,
         a.ownership,
         a.locations?.name ?? "",
-        a.parent?.[0]?.asset_tag ?? "",
+        "",
         a.purchases?.purchase_date ?? "",
         a.purchase_cost != null ? String(a.purchase_cost) : "",
         a.purchases?.suppliers?.name ?? "",

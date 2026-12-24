@@ -25,17 +25,13 @@ import {
 import { updateSchedule } from "@/app/inv/maintenance/actions";
 import { categoryOptions } from "@/lib/categories";
 import { orgName } from "@/lib/org";
-import type { Asset, Frequency, MaintType } from "@/lib/types";
+import type { Frequency, MaintType } from "@/lib/types";
 import type { ReactNode } from "react";
 import { TrashIcon } from "@/components/icons";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-
-type KitItem = Pick<Asset, "id" | "asset_tag" | "name" | "kind"> & {
-  models: { name: string | null } | null;
-};
 
 const MAINT_TYPES: MaintType[] = [
   "repair",
@@ -164,19 +160,16 @@ export default async function AssetDetailPage({
     });
   }
 
-  let parentKit: {
+  // Which kit (if any) currently contains this asset.
+  const { data: kitMembership } = await supabase
+    .from("kit_items")
+    .select("kits(id, name)")
+    .eq("asset_id", id)
+    .maybeSingle();
+  const kit = (kitMembership?.kits as unknown as {
     id: string;
-    asset_tag: string | null;
-    name: string | null;
-  } | null = null;
-  if (a.parent_kit_id) {
-    const { data } = await supabase
-      .from("assets")
-      .select("id, asset_tag, name")
-      .eq("id", a.parent_kit_id)
-      .single();
-    parentKit = data;
-  }
+    name: string;
+  } | null) ?? null;
 
   // How many live projects still plan this asset; the delete removes those
   // lines, so say so before the click.
@@ -184,15 +177,6 @@ export default async function AssetDetailPage({
     .from("project_items")
     .select("id", { head: true, count: "exact" })
     .eq("asset_id", id);
-
-  const kitItems: KitItem[] =
-    a.kind === "kit"
-      ? (((await supabase
-          .from("assets")
-          .select("id, asset_tag, name, kind, models(name)")
-          .eq("parent_kit_id", id)
-          .order("asset_tag")).data ?? []) as KitItem[])
-      : [];
 
   const model = a.model_id
     ? (
@@ -301,12 +285,12 @@ export default async function AssetDetailPage({
                 {a.kind}
               </Badge>
               <StatusBadge status={a.status} />
-              {parentKit && (
+              {kit && (
                 <Link
-                  href={areaLink(`/inv/assets/${parentKit.id}`)}
+                  href={areaLink(`/inv/kits/${kit.id}`)}
                   className="badge bg-info-soft text-info"
                 >
-                  In kit {parentKit.asset_tag ?? parentKit.name}
+                  In kit {kit.name}
                 </Link>
               )}
             </div>
@@ -353,53 +337,6 @@ export default async function AssetDetailPage({
         <h2 className="card-title mb-3">Details</h2>
         <DetailGrid rows={rows} />
       </section>
-
-      {a.kind === "kit" && (
-        <section className="card">
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <h2 className="card-title flex items-center gap-2">
-              Contents
-              <Badge variant="secondary" className="badge bg-page text-muted">{kitItems.length}</Badge>
-            </h2>
-            <Link
-              href={areaLink(`/inv/kits/${a.id}`)}
-              className="link-quiet"
-            >
-              Manage kit
-            </Link>
-          </div>
-
-          {kitItems.length === 0 ? (
-            <p className="muted py-2">This kit is empty.</p>
-          ) : (
-            <ul className="row-divide">
-              {kitItems.map((item) => (
-                <li key={item.id}>
-                  <Link
-                    href={areaLink(`/inv/assets/${item.id}`)}
-                    className="flex items-center gap-2.5 py-2.5 transition-colors hover:text-brand"
-                  >
-                    <span className="font-mono text-xs text-muted">
-                      {item.asset_tag}
-                    </span>
-                    <span className="truncate text-sm text-ink">
-                      {item.name ?? "—"}
-                    </span>
-                    {item.models?.name && (
-                      <span className="hidden truncate text-xs text-muted sm:inline">
-                        {item.models.name}
-                      </span>
-                    )}
-                    <Badge variant="secondary" className="ml-auto badge bg-page capitalize text-muted">
-                      {item.kind}
-                    </Badge>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
 
       <section className="card">
         <div className="mb-3 flex items-center justify-between gap-3">

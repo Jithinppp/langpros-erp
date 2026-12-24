@@ -17,7 +17,7 @@ import SelectMenu from "@/components/select-menu";
 import type { AssetFormState } from "./actions";
 import { Button } from "@/components/ui/button";
 
-const KINDS: AssetKind[] = ["serialized", "bulk", "kit"];
+const KINDS: AssetKind[] = ["serialized", "bulk"];
 const STATUSES: AssetStatus[] = [
   "available",
   "checked_out",

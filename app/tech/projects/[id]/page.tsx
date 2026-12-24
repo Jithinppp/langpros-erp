@@ -318,7 +318,6 @@ export default async function TechProjectPage({
                       <span className="text-muted">
                         {" "}
                         {item.assets?.name ?? ""}
-                        {item.assets?.kind === "kit" ? " · kit" : ""}
                       </span>
                       {item.subrent && (
                         <Badge variant="secondary" className="badge ml-2 bg-warning-soft text-warning">
@@ -416,7 +415,6 @@ export default async function TechProjectPage({
                       <span className="text-muted">
                         {" "}
                         {item.assets?.name ?? ""}
-                        {item.assets?.kind === "kit" ? " · kit" : ""}
                       </span>
                       {item.suppliers?.name && (
                         <Badge variant="secondary" className="badge ml-2 bg-page text-muted">

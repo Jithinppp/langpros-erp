@@ -15,8 +15,7 @@ export default async function NewAssetPage({
 }) {
   const { kind } = await searchParams;
   const area = await areaBase();
-  const initialKind: AssetKind =
-    kind === "kit" ? "kit" : "serialized";
+  const initialKind: AssetKind = kind === "bulk" ? "bulk" : "serialized";
   const supabase = await createServerClient();
   const [categories, locations, suppliers, purchases] = await Promise.all([
     fetchAllRows<Category>((from, to) =>
@@ -68,9 +67,7 @@ export default async function NewAssetPage({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="page-title">
-          {initialKind === "kit" ? "New kit" : "New asset"}
-        </h1>
+        <h1 className="page-title">New asset</h1>
       </div>
 
       <div className="card">
@@ -80,7 +77,7 @@ export default async function NewAssetPage({
           locations={locations.data ?? []}
           suppliers={suppliers.data ?? []}
           purchases={purchaseOptions}
-          submitLabel={initialKind === "kit" ? "Create kit" : "Create asset"}
+          submitLabel="Create asset"
           cancelHref={areaHref("/inv/assets", area)}
           initialKind={initialKind}
         />

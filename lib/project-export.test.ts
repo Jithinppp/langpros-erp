@@ -115,21 +115,6 @@ describe("buildEquipmentRows", () => {
     const lines: ExportLine[] = [
       serialized("a1", "TAG-102", "m1"),
       {
-        quantity: 1,
-        subrent: false,
-        asset_id: "k1",
-        model_id: null,
-        assets: {
-          asset_tag: "KIT-1",
-          name: "Audio Kit",
-          kind: "kit",
-          model_id: null,
-          models: null,
-        },
-        models: null,
-        suppliers: null,
-      },
-      {
         quantity: 25,
         subrent: false,
         asset_id: "b1",
@@ -172,7 +157,6 @@ describe("buildEquipmentRows", () => {
       serialized("a3", "TAG-7", null, "Mystery Box"),
     ];
     expect(buildEquipmentRows(lines)).toEqual([
-      { type: "Kit", item: "Audio Kit", tag: "KIT-1", qty: 1, vendor: "" },
       {
         type: "Serialized",
         item: "Bosch iDesk",

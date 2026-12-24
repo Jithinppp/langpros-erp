@@ -7,7 +7,7 @@ import {
 
 function asset(
   id: string,
-  kind: "serialized" | "bulk" | "kit",
+  kind: "serialized" | "bulk",
   model_id: string | null,
   asset_tag: string | null,
 ) {
@@ -41,10 +41,10 @@ describe("groupAssetsByModel", () => {
     expect(items[2].kind === "single" && items[2].asset.asset_tag).toBe("TAG-900");
   });
 
-  it("leaves kits untouched and handles a single asset", () => {
-    const kit = asset("k1", "kit", "m1", "KIT-1");
-    expect(groupAssetsByModel([kit])).toEqual([
-      { kind: "single", asset: kit },
+  it("leaves bulk rows untouched and handles a single asset", () => {
+    const bulk = asset("b1", "bulk", "m1", "BULK-1");
+    expect(groupAssetsByModel([bulk])).toEqual([
+      { kind: "single", asset: bulk },
     ]);
   });
 

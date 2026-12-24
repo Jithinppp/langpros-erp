@@ -3,6 +3,7 @@ export type PickedGear = {
   model_id?: string;
   serialized_model_id?: string;
   case_id?: string;
+  kit_id?: string;
   quantity: number;
 };
 
@@ -12,6 +13,7 @@ export type PickableRow = {
   model_id?: string;
   serialized_model_id?: string;
   case_id?: string;
+  kit_id?: string;
   fixedQty: boolean;
   maxQty?: number;
 };
@@ -38,7 +40,9 @@ export function togglePicked(
     ? { serialized_model_id: row.serialized_model_id, quantity: qty }
     : row.case_id
       ? { case_id: row.case_id, quantity: 1 }
-      : row.asset_id
+      : row.kit_id
+        ? { kit_id: row.kit_id, quantity: 1 }
+        : row.asset_id
         ? { asset_id: row.asset_id, quantity: qty }
         : { model_id: row.model_id, quantity: qty };
   return { ...picked, [row.key]: item };

@@ -12,9 +12,9 @@ import GearRemoveButton from "@/components/gear-remove-button";
 import Pagination from "@/components/pagination";
 import GearLineGroup from "@/components/gear-line-group";
 import NumberedModelGroup from "@/components/numbered-model-group";
+import KitProjectGroup from "@/components/kit-project-group";
 import { groupSerializedAssets, groupGearLines } from "@/lib/serialized-grouping";
 import { holdWindow } from "@/lib/schedule";
-import { kitFamily } from "@/lib/kits";
 import {
   addableFree,
   claimedQuantity,
@@ -38,6 +38,7 @@ type LineRow = {
   asset_id: string | null;
   model_id: string | null;
   case_id: string | null;
+  kit_id: string | null;
   supplier_id: string | null;
   suppliers: { name: string | null } | null;
   assets: {
@@ -51,6 +52,7 @@ type LineRow = {
   } | null;
   models: { name: string | null; make: string | null } | null;
   unit_cases: { id: string; code: string; name: string } | null;
+  kits: { id: string; name: string } | null;
 };
 
 type AssetHit = {
@@ -59,7 +61,6 @@ type AssetHit = {
   name: string | null;
   kind: string;
   model_id: string | null;
-  parent_kit_id: string | null;
   quantity: number;
   status: string;
   category_id: string | null;
@@ -107,6 +108,27 @@ type CaseUnitHit = {
   } | null;
 };
 
+type KitHit = {
+  id: string;
+  name: string;
+  category_id: string;
+  categories: { name: string | null; parent_id: string | null } | null;
+};
+
+type KitItemHit = {
+  kit_id: string;
+  asset_id: string;
+  assets: {
+    id: string;
+    asset_tag: string | null;
+    name: string | null;
+    kind: string;
+    status: string;
+    deleted_at: string | null;
+    models: { name: string | null; make: string | null } | null;
+  } | null;
+};
+
 type SubrentInventoryItem = {
   id: string;
   model_id: string;
@@ -136,6 +158,7 @@ export default async function GearSection({
   cat,
   lineq,
   page,
+  kpage,
   bpage,
   npage,
   lpage,
@@ -154,6 +177,7 @@ export default async function GearSection({
   cat?: string;
   lineq?: string;
   page?: string;
+  kpage?: string;
   bpage?: string;
   npage?: string;
   lpage?: string;
@@ -168,7 +192,7 @@ export default async function GearSection({
       supabase
         .from("project_items")
         .select(
-          "id, quantity, subrent, notes, asset_id, model_id, case_id, supplier_id, suppliers(name), assets(asset_tag, name, kind, model_id, quantity, status, models(name, make)), models(name, make), unit_cases(id, code, name)",
+          "id, quantity, subrent, notes, asset_id, model_id, case_id, kit_id, supplier_id, suppliers(name), assets(asset_tag, name, kind, model_id, quantity, status, models(name, make)), models(name, make), unit_cases(id, code, name), kits(id, name)",
         )
         .eq("project_id", project.id)
         .order("created_at", { ascending: false }),
@@ -271,12 +295,12 @@ export default async function GearSection({
   };
 
   // ---- browse list (PM, not frozen) ----
-  const [assetBrowse, modelBrowse, caseBrowse, caseUnitBrowse] = await Promise.all([
+  const [assetBrowse, modelBrowse, caseBrowse, caseUnitBrowse, kitBrowse, kitItemBrowse] = await Promise.all([
     fetchAllRows<AssetHit>((from, to) =>
       supabase
         .from("assets")
         .select(
-          "id, asset_tag, name, kind, model_id, parent_kit_id, quantity, status, models(name, make, category_id, weight_kg, dimensions, day_rate, replacement_cost)",
+          "id, asset_tag, name, kind, model_id, quantity, status, models(name, make, category_id, weight_kg, dimensions, day_rate, replacement_cost)",
         )
         .order("name")
         .order("id")
@@ -308,6 +332,22 @@ export default async function GearSection({
         .order("id")
         .range(from, to),
     ),
+    fetchAllRows<KitHit>((from, to) =>
+      supabase
+        .from("kits")
+        .select("id, name, category_id, categories(name, parent_id)")
+        .order("name")
+        .order("id")
+        .range(from, to),
+    ),
+    fetchAllRows<KitItemHit>((from, to) =>
+      supabase
+        .from("kit_items")
+        .select("kit_id, asset_id, assets(id, asset_tag, name, kind, status, deleted_at, models(name, make))")
+        .order("kit_id")
+        .order("asset_id")
+        .range(from, to),
+    ),
   ]);
 
   const unitsByCase = new Map<string, CaseUnitHit[]>();
@@ -317,6 +357,39 @@ export default async function GearSection({
     list.push(unit);
     unitsByCase.set(unit.case_id, list);
   }
+
+  const kitItemsByKit = new Map<string, KitItemHit[]>();
+  const kitAssetIds = new Set<string>();
+  for (const item of kitItemBrowse.data) {
+    if (item.assets) kitAssetIds.add(item.asset_id);
+    const list = kitItemsByKit.get(item.kit_id) ?? [];
+    list.push(item);
+    kitItemsByKit.set(item.kit_id, list);
+  }
+
+  const kitMatches = kitBrowse.data.filter((kit) => {
+    if (cat && kit.category_id !== cat) return false;
+    if (cleanQ) {
+      const items = (kitItemsByKit.get(kit.id) ?? [])
+        .map((item) => item.assets)
+        .filter((asset): asset is NonNullable<typeof asset> => Boolean(asset));
+      const haystack = [
+        kit.name,
+        kit.categories?.name,
+        ...items.flatMap((asset) => [
+          asset.asset_tag,
+          asset.name,
+          asset.models?.name,
+          asset.models?.make,
+        ]),
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      if (!haystack.includes(cleanQ.toLowerCase())) return false;
+    }
+    return true;
+  });
 
   const caseMatches = caseBrowse.data.filter((unitCase) => {
     const units = unitsByCase.get(unitCase.id) ?? [];
@@ -341,9 +414,8 @@ export default async function GearSection({
   });
 
   const assetMatches = assetBrowse.data.filter((hit) => {
-    // Kit members are not individually addable — they leave stock only
-    // when INV dismantles the kit. Kits themselves have no parent.
-    if (hit.parent_kit_id) return false;
+    // Assets inside a kit are booked through their kit, not standalone.
+    if (kitAssetIds.has(hit.id)) return false;
     if (cat && (hit.models as unknown as { category_id: string | null } | null)?.category_id !== cat)
       return false;
     if (
@@ -377,6 +449,7 @@ export default async function GearSection({
   // out of what can still be added.
   const onProjectAssetIds = new Set<string>();
   const onProjectCaseIds = new Set<string>();
+  const onProjectKitIds = new Set<string>();
   const onProjectNumberedModels = new Set<string>();
   const onProjectSerializedByModel = new Map<string, number>();
   const ownAssetQty = new Map<string, number>();
@@ -384,6 +457,7 @@ export default async function GearSection({
   for (const line of lines) {
     if (line.subrent) continue;
     if (line.case_id) onProjectCaseIds.add(line.case_id);
+    if (line.kit_id) onProjectKitIds.add(line.kit_id);
     if (line.asset_id) {
       onProjectAssetIds.add(line.asset_id);
       ownAssetQty.set(
@@ -417,14 +491,14 @@ export default async function GearSection({
   ]);
   const caseIds = new Set(onProjectCaseIds);
   if (isPM && !frozen) {
-    for (const hit of assetMatches) {
-      const family = hit.kind === "kit"
-        ? kitFamily(hit.id, assetBrowse.data)
-        : [hit.id];
-      for (const id of family) assetIds.add(id);
-    }
+    for (const hit of assetMatches) assetIds.add(hit.id);
     for (const model of modelMatches) modelIds.add(model.id);
     for (const hit of caseMatches) caseIds.add(hit.id);
+    for (const kit of kitMatches) {
+      for (const item of kitItemsByKit.get(kit.id) ?? []) {
+        if (item.assets) assetIds.add(item.assets.id);
+      }
+    }
   }
   const ownCaseDemand = new Map(
     caseModelSummary.map((row) => [row.modelId, row.quantity]),
@@ -697,7 +771,31 @@ export default async function GearSection({
     };
   });
 
+  const kitLinesById = new Map<string, LineRow[]>();
+  for (const line of lines) {
+    if (!line.kit_id) continue;
+    const list = kitLinesById.get(line.kit_id) ?? [];
+    list.push(line);
+    kitLinesById.set(line.kit_id, list);
+  }
+  const kitGroups = [...kitLinesById.entries()].map(([kitId, kitLines]) => ({
+    kind: "kit" as const,
+    kitId,
+    kitName: kitLines[0]?.kits?.name ?? "Kit",
+    lines: kitLines,
+    out: kitLines.filter(
+      (line) => line.asset_id != null && openAssetIds.has(line.asset_id),
+    ).length,
+    back: kitLines.filter(
+      (line) => line.asset_id != null && returnedAssetIds.has(line.asset_id),
+    ).length,
+    order: Math.min(
+      ...kitLines.map((line) => lineOrder.get(line.id) ?? lines.length),
+    ),
+  }));
+
   const baseLines = lines.filter((line) => {
+    if (line.kit_id) return false;
     if (line.model_id && !line.subrent) return false;
     if (line.case_id && caseHasModelUnits.has(line.case_id)) return false;
     return true;
@@ -725,6 +823,7 @@ export default async function GearSection({
       group,
       order: group.order,
     })),
+    ...kitGroups,
   ].sort((a, b) => a.order - b.order);
 
   const linePages = Math.max(1, Math.ceil(combinedDisplay.length / LINE_PAGE));
@@ -738,18 +837,8 @@ export default async function GearSection({
     linePageNumber * LINE_PAGE,
   );
 
-  // A kit or single serialized item is blocked when any member of its kit
-  // family is held by another overlapping job.
-  const clashFor = (hit: AssetHit) => {
-    const family = hit.kind === "kit"
-      ? kitFamily(hit.id, assetBrowse.data)
-      : [hit.id];
-    for (const id of family) {
-      const claim = assetClaims(id)[0];
-      if (claim) return claim;
-    }
-    return null;
-  };
+  // A single exclusive asset is blocked when another overlapping job holds it.
+  const clashFor = (hit: AssetHit) => assetClaims(hit.id)[0] ?? null;
 
   const groupRow = (row: (typeof serializedGroups)[number]): GearAddRow => ({
     key: `sm:${row.modelId}`,
@@ -792,12 +881,7 @@ export default async function GearSection({
         [hit.asset_tag, hit.name ?? hit.models?.name]
           .filter(Boolean)
           .join(" · ") || "Unnamed",
-      sublabel:
-        hit.kind === "kit"
-          ? "kit"
-          : hit.kind === "bulk"
-            ? "bulk stock"
-            : null,
+      sublabel: hit.kind === "bulk" ? "bulk stock" : null,
       make: hit.models?.make ?? null,
       weight_kg: hit.models?.weight_kg ?? null,
       dimensions: hit.models?.dimensions ?? null,
@@ -864,14 +948,57 @@ export default async function GearSection({
     };
   };
 
-  // Three separate Add gear buckets: serialized (kits + tagged items), bulk
-  // stock, and numbered units (models + flight cases).
+  const kitRow = (kit: KitHit): GearAddRow => {
+    const items = (kitItemsByKit.get(kit.id) ?? [])
+      .map((item) => item.assets)
+      .filter((asset): asset is NonNullable<typeof asset> => Boolean(asset));
+    const labels = items.map(
+      (asset) =>
+        [asset.asset_tag, asset.name ?? asset.models?.name]
+          .filter(Boolean)
+          .join(" · ") || "Asset",
+    );
+    const claimsForKit = mergeClaims(
+      ...items.map((asset) => assetClaims(asset.id)),
+    );
+    const allAvailable =
+      items.length > 0 &&
+      items.every(
+        (asset) =>
+          !asset.deleted_at &&
+          asset.status === "available" &&
+          !onProjectAssetIds.has(asset.id),
+      );
+    return {
+      key: `k:${kit.id}`,
+      kit_id: kit.id,
+      label: kit.name,
+      sublabel: `${catLabel(kit.category_id)} · ${items.length} ${
+        items.length === 1 ? "asset" : "assets"
+      }${labels.length > 0 ? ` · ${labels.slice(0, 3).join(", ")}${labels.length > 3 ? ` +${labels.length - 3}` : ""}` : ""}`,
+      make: null,
+      weight_kg: null,
+      dimensions: null,
+      day_rate: null,
+      replacement_cost: null,
+      free: allAvailable && claimsForKit.length === 0 ? 1 : 0,
+      fixedQty: true,
+      maxQty: 1,
+      inProject: onProjectKitIds.has(kit.id),
+      clash: claimsForKit[0] ?? null,
+      claims: undefined,
+    };
+  };
+
+  // Four Add gear buckets: serialized assets, kits, bulk stock and numbered
+  // units (models + flight cases).
   const serializedAssetMatches = singleAssets.filter((hit) => hit.kind !== "bulk");
   const bulkAssetMatches = singleAssets.filter((hit) => hit.kind === "bulk");
   const serializedRows: GearAddRow[] = [
     ...serializedGroups.map(groupRow),
     ...serializedAssetMatches.map(assetRow),
   ];
+  const kitRows: GearAddRow[] = kitMatches.map(kitRow);
   const bulkRows: GearAddRow[] = bulkAssetMatches.map(assetRow);
   const numberedRows: GearAddRow[] = [
     ...modelMatches.map(modelRow),
@@ -892,12 +1019,14 @@ export default async function GearSection({
     };
   };
   const serializedPager = paginate(serializedRows, page);
+  const kitPager = paginate(kitRows, kpage);
   const bulkPager = paginate(bulkRows, bpage);
   const numberedPager = paginate(numberedRows, npage);
 
   const pageHrefFor = (next: {
     page?: number;
     lpage?: number;
+    kpage?: number;
     bpage?: number;
     npage?: number;
   }) => {
@@ -905,10 +1034,12 @@ export default async function GearSection({
     if (cat) params.set("cat", cat);
     if (lineq) params.set("lineq", lineq);
     const p = next.page ?? serializedPager.page;
+    const kp = next.kpage ?? kitPager.page;
     const bp = next.bpage ?? bulkPager.page;
     const np = next.npage ?? numberedPager.page;
     const lp = next.lpage ?? linePageNumber;
     if (p > 1) params.set("page", String(p));
+    if (kp > 1) params.set("kpage", String(kp));
     if (bp > 1) params.set("bpage", String(bp));
     if (np > 1) params.set("npage", String(np));
     if (lp > 1) params.set("lpage", String(lp));
@@ -918,6 +1049,7 @@ export default async function GearSection({
     );
   };
   const serializedHref = (n: number) => pageHrefFor({ page: n });
+  const kitHref = (n: number) => pageHrefFor({ kpage: n });
   const bulkHref = (n: number) => pageHrefFor({ bpage: n });
   const numberedHref = (n: number) => pageHrefFor({ npage: n });
   // Jump back to the top of the gear list so page 2 opens where the list is,
@@ -955,6 +1087,31 @@ export default async function GearSection({
               </TableHeader>
               <TableBody className="row-divide">
                 {visibleDisplayItems.map((entry) => {
+                  if (entry.kind === "kit") {
+                    return (
+                      <KitProjectGroup
+                        key={`kg:${entry.kitId}`}
+                        projectId={project.id}
+                        kitId={entry.kitId}
+                        kitName={entry.kitName}
+                        isPM={isPM}
+                        frozen={frozen}
+                        lines={entry.lines.map((line) => ({
+                          id: line.id,
+                          label:
+                            [
+                              line.assets?.asset_tag,
+                              line.assets?.name ?? line.assets?.models?.name,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ") || "Asset",
+                          scan: scanBadge(line),
+                        }))}
+                        out={entry.out}
+                        back={entry.back}
+                      />
+                    );
+                  }
                   if (entry.kind === "numbered") {
                     const group = entry.group;
                     return (
@@ -1037,9 +1194,6 @@ export default async function GearSection({
                     >
                       <TableCell className="td font-medium text-ink">
                         {label}
-                        {line.assets?.kind === "kit" && (
-                          <span className="font-normal text-muted"> (kit)</span>
-                        )}
                         {line.notes && (
                           <span className="mt-0.5 block text-xs font-normal text-muted">
                             {line.notes}
@@ -1160,7 +1314,7 @@ export default async function GearSection({
           />
 
           <div className="mt-4 space-y-3">
-            {serializedRows.length + bulkRows.length + numberedRows.length === 0 ? (
+            {serializedRows.length + kitRows.length + bulkRows.length + numberedRows.length === 0 ? (
               <EmptyState
                 title={
                   cat || cleanQ
@@ -1193,6 +1347,36 @@ export default async function GearSection({
                         page={serializedPager.page}
                         pages={serializedPager.pages}
                         href={serializedHref}
+                        scroll={false}
+                        className="mt-4 flex items-center justify-between gap-3"
+                      />
+                    </>
+                  )}
+                </GearAddSection>
+
+                <GearAddSection
+                  title="Kits"
+                  hint="Reusable bundles of serialized assets; adding a kit adds every asset inside it."
+                  count={kitRows.length}
+                  collapsible={false}
+                  defaultOpen
+                >
+                  {kitPager.rows.length === 0 ? (
+                    <p className="muted text-sm">
+                      No kits match those filters.
+                    </p>
+                  ) : (
+                    <>
+                      <GearAddTable
+                        projectId={project.id}
+                        rows={kitPager.rows}
+                        area={area}
+                        storeKey="kits"
+                      />
+                      <Pagination
+                        page={kitPager.page}
+                        pages={kitPager.pages}
+                        href={kitHref}
                         scroll={false}
                         className="mt-4 flex items-center justify-between gap-3"
                       />

@@ -22,7 +22,6 @@ import {
   loadProjectCaseUnits,
 } from "@/lib/queries/project-cases";
 import { summarizeCaseUnits } from "@/lib/project-cases";
-import { kitFamily } from "@/lib/kits";
 import { companyDay, formatDate } from "@/lib/when";
 import { areaPath } from "@/lib/area.server";
 import { isPmLike } from "@/lib/roles";
@@ -643,26 +642,6 @@ async function windowClashOnMove(
     for (const asset of data ?? []) assets.set(asset.id, asset);
   }
 
-  // A kit and everything in it belong to one job at a time, however deep the
-  // tree goes: each exclusive line is checked against its whole family.
-  const families = new Map<string, Set<string>>();
-  const exclusive = [...assets.values()].filter((asset) => asset.kind !== "bulk");
-  if (exclusive.length > 0) {
-    const { data: allAssets, error } = await fetchAllRows<
-      Pick<Asset, "id" | "parent_kit_id">
-    >((from, to) =>
-      supabase
-        .from("assets")
-        .select("id, parent_kit_id")
-        .order("id")
-        .range(from, to),
-    );
-    if (error) throw error;
-    for (const asset of exclusive) {
-      families.set(asset.id, kitFamily(asset.id, allAssets));
-    }
-  }
-
   // Units in repair, missing or retired never count; checked-out ones may
   // return in time for a later window.
   const unitCounts = new Map(
@@ -682,16 +661,7 @@ async function windowClashOnMove(
 
   const claims = await loadClaimsForWindow(
     holdWindow(project),
-    {
-      assetIds: [
-        ...new Set([
-          ...assetIds,
-          ...[...families.values()].flatMap((family) => [...family]),
-        ]),
-      ],
-      modelIds,
-      caseIds,
-    },
+    { assetIds, modelIds, caseIds },
     project.id,
   );
 
@@ -702,18 +672,17 @@ async function windowClashOnMove(
   };
 
   for (const line of own) {
-    const family = line.asset_id ? families.get(line.asset_id) : undefined;
-    if (family) {
-      const claim = [...family].flatMap(
-        (member) => claims.byAsset.get(member) ?? [],
-      )[0];
-      if (claim) {
-        return `Already on ${claim.jobId} (${formatDate(claim.loadIn) ?? "?"} → ${formatDate(claim.loadOut) ?? "?"}).`;
-      }
-    } else if (line.asset_id) {
+    if (line.asset_id) {
       const asset = assets.get(line.asset_id);
       if (!asset) continue;
       const list = claims.byAsset.get(asset.id) ?? [];
+      if (asset.kind !== "bulk") {
+        const claim = list[0];
+        if (claim) {
+          return `Already on ${claim.jobId} (${formatDate(claim.loadIn) ?? "?"} → ${formatDate(claim.loadOut) ?? "?"}).`;
+        }
+        continue;
+      }
       const free = projectFree(
         asset.status === "available" ? asset.quantity : 0,
         claimedQuantity(list),
@@ -788,40 +757,6 @@ async function hasOpenCheckout(
   });
 }
 
-// One asset's kit family (itself, ancestors, descendants) with a few narrow
-// queries — pulling the whole assets table on every add was the slow part.
-async function loadKitFamily(
-  supabase: Awaited<ReturnType<typeof createServerClient>>,
-  assetId: string,
-): Promise<Set<string>> {
-  const ids = new Set<string>([assetId]);
-  let current: string | null = assetId;
-  for (let depth = 0; depth < 20 && current; depth++) {
-    const parentRes = (await supabase
-      .from("assets")
-      .select("parent_kit_id")
-      .eq("id", current)
-      .maybeSingle()) as { data: { parent_kit_id: string | null } | null };
-    const parent: string | null = parentRes.data?.parent_kit_id ?? null;
-    if (!parent || ids.has(parent)) break;
-    ids.add(parent);
-    current = parent;
-  }
-  let level: string[] = [assetId];
-  while (level.length > 0) {
-    const kidsRes = (await supabase
-      .from("assets")
-      .select("id")
-      .in("parent_kit_id", level)) as { data: { id: string }[] | null };
-    const next: string[] = (kidsRes.data ?? [])
-      .map((row) => row.id)
-      .filter((id) => !ids.has(id));
-    for (const id of next) ids.add(id);
-    level = next;
-  }
-  return ids;
-}
-
 // One line = one asset (serialized, kit, bulk with a count) or one model
 // count (numbered units, or subrented bulk). Own lines must fit the window;
 // subrent lines bypass every availability rule.
@@ -880,6 +815,7 @@ export async function addProjectLine(
   const assetId = text(formData, "asset_id", 36);
   let modelId = text(formData, "model_id", 36);
   const caseId = text(formData, "case_id", 36);
+  const kitId = text(formData, "kit_id", 36);
   const quantity = Number(formData.get("quantity") ?? 1);
   const subrent = formData.get("subrent") === "on";
   const notes = text(formData, "notes", 200);
@@ -902,16 +838,17 @@ export async function addProjectLine(
   }
 
   if (!projectId) return { error: "Missing project." };
-  const picked = [assetId, modelId, serializedModelId, caseId].filter(
+  const picked = [assetId, modelId, serializedModelId, caseId, kitId].filter(
     Boolean,
   ).length;
   if (picked !== 1) {
     return {
-      error: "Pick exactly one asset, model, serialized model, or flight case.",
+      error:
+        "Pick exactly one asset, model, serialized model, flight case, or kit.",
     };
   }
-  if (caseId && (quantity !== 1 || subrent)) {
-    return { error: "A flight case is one owned line with no quantity." };
+  if ((caseId || kitId) && (quantity !== 1 || subrent)) {
+    return { error: "A flight case or kit is one owned line with no quantity." };
   }
   const lineIssue = firstIssue(
     lineFormSchema.safeParse({
@@ -970,7 +907,6 @@ export async function addProjectLine(
             .select("id, asset_tag")
             .eq("model_id", serializedModelId)
             .eq("kind", "serialized")
-            .is("parent_kit_id", null)
             .eq("status", "available")
             .order("asset_tag", { ascending: true })
             .order("id", { ascending: true })
@@ -990,7 +926,13 @@ export async function addProjectLine(
         .map((row) => row.asset_id)
         .filter(Boolean) as string[],
     );
-    const candidates = raw.filter((asset) => !alreadyOnProject.has(asset.id));
+    const { data: kitMembers } = await supabase
+      .from("kit_items")
+      .select("asset_id");
+    const inKit = new Set((kitMembers ?? []).map((row) => row.asset_id));
+    const candidates = raw.filter(
+      (asset) => !alreadyOnProject.has(asset.id) && !inKit.has(asset.id),
+    );
     if (candidates.length === 0) {
       return { error: "No available units of that model." };
     }
@@ -1058,6 +1000,16 @@ export async function addProjectLine(
       .eq("case_id", caseId)
       .maybeSingle();
     if (dup) return { error: "This flight case is already on the gear list." };
+  } else if (kitId) {
+    const { data: dup } = await supabase
+      .from("project_items")
+      .select("id")
+      .eq("project_id", projectId)
+      .eq("kit_id", kitId)
+      .limit(1);
+    if ((dup ?? []).length > 0) {
+      return { error: "This kit is already on the gear list." };
+    }
   } else if (!subrent) {
     const { data: dup } = await supabase
       .from("project_items")
@@ -1156,11 +1108,102 @@ export async function addProjectLine(
     }
     addedCaseLabel = [unitCase.code, unitCase.name].filter(Boolean).join(" · ");
   }
+  let addedKitLabel: string | null = null;
+  if (kitId) {
+    const [{ data: kit }, { data: kitItemRows, error: kitItemsError }] =
+      await Promise.all([
+        supabase.from("kits").select("id, name").eq("id", kitId).maybeSingle(),
+        supabase
+          .from("kit_items")
+          .select(
+            "asset_id, assets(id, asset_tag, name, kind, status, deleted_at, models(name))",
+          )
+          .eq("kit_id", kitId)
+          .order("asset_id"),
+      ]);
+    if (!kit) return { error: "That kit was not found." };
+    if (kitItemsError) throw kitItemsError;
+    const items = ((kitItemRows ?? []) as unknown as {
+      asset_id: string;
+      assets: {
+        id: string;
+        asset_tag: string | null;
+        name: string | null;
+        kind: string;
+        status: string;
+        deleted_at: string | null;
+        models: { name: string | null } | null;
+      } | null;
+    }[])
+      .map((row) => row.assets)
+      .filter((asset): asset is NonNullable<typeof asset> => Boolean(asset));
+    if (items.length === 0) {
+      return { error: "That kit is empty — add assets to the kit first." };
+    }
+    if (items.some((item) => item.kind !== "serialized")) {
+      return { error: "Kits can only contain serialized assets." };
+    }
+    const alreadyOnProject = new Set(
+      ((await supabase
+        .from("project_items")
+        .select("asset_id")
+        .eq("project_id", projectId)
+        .in(
+          "asset_id",
+          items.map((item) => item.id),
+        )).data ?? [])
+        .map((row) => row.asset_id)
+        .filter(Boolean) as string[],
+    );
+    if (alreadyOnProject.size > 0) {
+      return {
+        error:
+          "One or more assets in that kit are already on this project's gear list.",
+      };
+    }
+    const claims = await loadClaimsForWindow(
+      window,
+      { assetIds: items.map((item) => item.id) },
+      projectId,
+    );
+    for (const item of items) {
+      const label =
+        [item.asset_tag, item.name ?? item.models?.name]
+          .filter(Boolean)
+          .join(" · ") || "Asset";
+      if (item.deleted_at || item.status !== "available") {
+        return {
+          error: `Kit item ${label} is ${item.deleted_at ? "deleted" : item.status.replace("_", " ")} and cannot be booked.`,
+        };
+      }
+      const claim = claims.byAsset.get(item.id)?.[0];
+      if (claim) {
+        return {
+          error: `Kit item ${label} is already on ${claim.jobId} (${formatDate(claim.loadIn) ?? "?"} → ${formatDate(claim.loadOut) ?? "?"}).`,
+        };
+      }
+    }
+    const { error } = await supabase.from("project_items").insert(
+      items.map((item) => ({
+        project_id: projectId,
+        asset_id: item.id,
+        kit_id: kitId,
+        quantity: 1,
+        subrent: false,
+        notes,
+      })),
+    );
+    if (error) {
+      logServerError("projectItems.createKit", error);
+      return { error: friendlyDbError(error) ?? "Could not add that kit." };
+    }
+    addedKitLabel = kit.name;
+  }
   if (assetId && !subrent) {
     const { data: asset } = await supabase
       .from("assets")
       .select(
-        "id, parent_kit_id, kind, quantity, status, name, asset_tag, models(name)",
+        "id, kind, quantity, status, name, asset_tag, models(name)",
       )
       .eq("id", assetId)
       .single();
@@ -1179,17 +1222,13 @@ export async function addProjectLine(
       };
     }
 
-    if (asset.kind === "serialized" || asset.kind === "kit") {
-      // The clash check sees through the whole kit tree both ways: booking a
-      // kit checks every nested child, and booking a child checks every
-      // ancestor kit, however deep the nesting goes.
-      const familyIds = await loadKitFamily(supabase, asset.id);
+    if (asset.kind !== "bulk") {
       const claims = await loadClaimsForWindow(
         window,
-        { assetIds: [...familyIds] },
+        { assetIds: [asset.id] },
         projectId,
       );
-      const claim = [...claims.byAsset.values()].flat()[0];
+      const claim = claims.byAsset.get(asset.id)?.[0];
       if (claim) {
         return {
           error: `Already on ${claim.jobId} (${formatDate(claim.loadIn) ?? "?"} → ${formatDate(claim.loadOut) ?? "?"}).`,
@@ -1279,6 +1318,7 @@ export async function addProjectLine(
         asset_id: assetId ?? null,
         model_id: modelId ?? null,
         case_id: caseId ?? null,
+        kit_id: kitId ?? null,
         supplier_id: subrent ? supplierId : null,
         quantity,
         subrent,
@@ -1289,8 +1329,8 @@ export async function addProjectLine(
     return { error: friendlyDbError(error) ?? "Could not add that line." };
   }
 
-  let item = addedAssetLabel ?? addedCaseLabel ?? "Gear item";
-  if (!addedAssetLabel && !addedCaseLabel && modelId) {
+  let item = addedAssetLabel ?? addedCaseLabel ?? (addedKitLabel ? `Kit ${addedKitLabel}` : "Gear item");
+  if (!addedAssetLabel && !addedCaseLabel && !addedKitLabel && modelId) {
     const { data: model } = await supabase
       .from("models")
       .select("name, make")
@@ -1316,6 +1356,7 @@ export async function addProjectLines(
     model_id?: string;
     serialized_model_id?: string;
     case_id?: string;
+    kit_id?: string;
     quantity?: number;
   }[] = [];
   try {
@@ -1338,6 +1379,7 @@ export async function addProjectLines(
     else if (item.serialized_model_id)
       fd.set("serialized_model_id", String(item.serialized_model_id));
     else if (item.case_id) fd.set("case_id", String(item.case_id));
+    else if (item.kit_id) fd.set("kit_id", String(item.kit_id));
     else continue;
     const result = await addProjectLine(undefined, fd);
     if (result?.receipt) added++;
@@ -1385,7 +1427,7 @@ export async function updateProjectLine(
 
   const { data: line } = await supabase
     .from("project_items")
-    .select("id, asset_id, model_id, case_id, supplier_id, subrent, quantity")
+    .select("id, asset_id, model_id, case_id, kit_id, supplier_id, subrent, quantity")
     .eq("id", id)
     .eq("project_id", projectId)
     .maybeSingle();
@@ -1451,7 +1493,7 @@ export async function updateProjectLine(
       .single();
     if (!asset) return { error: "That asset was not found." };
 
-    if (asset.kind === "serialized" || asset.kind === "kit") {
+    if (asset.kind !== "bulk") {
       if (quantity !== 1) {
         return { field: "quantity", error: "Kits and individual items are one line each." };
       }
@@ -1590,6 +1632,74 @@ export async function removeProjectLine(
 
   revalidatePath(`/pm/projects/${projectId}`);
   return { receipt: item };
+}
+
+// Remove a kit and all of its component asset lines in one go.
+export async function removeProjectKit(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const profile = await getProfile();
+  if (!profile || !isPmLike(profile.role)) {
+    redirect("/no-access");
+  }
+  const supabase = await createServerClient();
+
+  const projectId = text(formData, "project_id", 36);
+  const kitId = text(formData, "kit_id", 36);
+  if (!projectId || !kitId) return { error: "Missing kit." };
+
+  const { data: project } = await supabase
+    .from("projects")
+    .select("status")
+    .eq("id", projectId)
+    .single();
+  if (!project || !active(project)) {
+    return { error: "That project is completed or cancelled." };
+  }
+
+  const { data: kit } = await supabase
+    .from("kits")
+    .select("name")
+    .eq("id", kitId)
+    .maybeSingle();
+  const { data: lines } = await supabase
+    .from("project_items")
+    .select("id, asset_id")
+    .eq("project_id", projectId)
+    .eq("kit_id", kitId);
+  const kitLines = (lines ?? []) as { id: string; asset_id: string | null }[];
+  if (kitLines.length === 0) {
+    return { error: "That kit is not on this project." };
+  }
+  const assetIds = kitLines
+    .map((line) => line.asset_id)
+    .filter((id): id is string => Boolean(id));
+  if (assetIds.length > 0) {
+    const { data: open } = await supabase
+      .from("checkouts")
+      .select("id")
+      .eq("project_id", projectId)
+      .is("checked_in_at", null)
+      .in("asset_id", assetIds)
+      .limit(1);
+    if ((open ?? []).length > 0) {
+      return { error: "Check the kit's gear back in before removing it." };
+    }
+  }
+
+  const { error } = await supabase
+    .from("project_items")
+    .delete()
+    .eq("project_id", projectId)
+    .eq("kit_id", kitId);
+  if (error) {
+    logServerError("projectItems.removeKit", error);
+    return { error: friendlyDbError(error) ?? "Could not remove that kit." };
+  }
+
+  revalidatePath(`/pm/projects/${projectId}`);
+  return { receipt: kit?.name ? `Kit ${kit.name} removed` : "Kit removed" };
 }
 
 // Remove a collapsed serialized group: every line in it, guarded like a single

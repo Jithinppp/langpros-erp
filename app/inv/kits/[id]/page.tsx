@@ -1,17 +1,26 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { areaHref } from "@/lib/area";
 import { areaBase } from "@/lib/area.server";
 import StatusBadge from "@/components/status-badge";
-import { assembleKit, removeFromKit, dismantleKit } from "../actions";
-import ConfirmAction from "@/components/confirm-action";
 import SearchBox from "@/components/search-box";
-import type { Asset } from "@/lib/types";
+import ConfirmAction from "@/components/confirm-action";
+import { addKitItems, removeKitItem, deleteKit } from "../actions";
+import type { AssetStatus } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { TrashIcon } from "@/components/icons";
 
-type KitAsset = Asset & { models: { name: string | null } | null };
+type KitAsset = {
+  id: string;
+  asset_tag: string | null;
+  name: string | null;
+  kind: string;
+  status: AssetStatus;
+  models: { name: string | null; make: string | null } | null;
+};
 
 export default async function KitDetailPage({
   params,
@@ -27,79 +36,94 @@ export default async function KitDetailPage({
   const cleanQ = q?.trim().replace(/[,%()]/g, " ") || "";
   const supabase = await createServerClient();
 
-  let availableQuery = supabase
-    .from("assets")
-    .select("*, models(name)")
-    .neq("kind", "bulk")
-    .eq("status", "available")
-    .is("parent_kit_id", null)
-    .neq("id", id)
-    .order("asset_tag")
-    .limit(100);
+  const { data: kit } = await supabase
+    .from("kits")
+    .select("id, name, category_id, notes, categories(name, parent_id)")
+    .eq("id", id)
+    .maybeSingle();
+  if (!kit) notFound();
 
-  if (cleanQ) {
-    availableQuery = availableQuery.or(
-      `name.ilike.%${cleanQ}%,asset_tag.ilike.%${cleanQ}%,serial_number.ilike.%${cleanQ}%`,
-    );
-  }
+  const [{ data: contents }, { data: assigned }, { data: available }] =
+    await Promise.all([
+      fetchAllRows<KitAsset>((from, to) =>
+        supabase
+          .from("kit_items")
+          .select("asset_id, assets(id, asset_tag, name, kind, status, models(name, make))")
+          .eq("kit_id", id)
+          .order("asset_id")
+          .range(from, to),
+      ),
+      fetchAllRows<{ asset_id: string }>((from, to) =>
+        supabase
+          .from("kit_items")
+          .select("asset_id")
+          .order("asset_id")
+          .range(from, to),
+      ),
+      (() => {
+        let query = supabase
+          .from("assets")
+          .select("id, asset_tag, name, kind, status, models(name, make)")
+          .eq("kind", "serialized")
+          .eq("status", "available")
+          .is("deleted_at", null)
+          .order("asset_tag")
+          .limit(200);
+        if (cleanQ) {
+          query = query.or(
+            `name.ilike.%${cleanQ}%,asset_tag.ilike.%${cleanQ}%,serial_number.ilike.%${cleanQ}%`,
+          );
+        }
+        return query;
+      })(),
+    ]);
 
-  const [kit, contents, available] = await Promise.all([
-    supabase
-      .from("assets")
-      .select("*, models(name)")
-      .eq("id", id)
-      .single(),
-    supabase
-      .from("assets")
-      .select("*, models(name)")
-      .eq("parent_kit_id", id)
-      .order("asset_tag"),
-    availableQuery,
-  ]);
+  const assignedIds = new Set((assigned ?? []).map((row) => row.asset_id));
+  const currentItems = ((contents ?? []) as unknown as {
+    asset_id: string;
+    assets: KitAsset | null;
+  }[])
+    .filter((row) => row.assets)
+    .map((row) => row.assets as KitAsset);
+  const availableItems = ((available ?? []) as unknown as KitAsset[]).filter(
+    (asset) => !assignedIds.has(asset.id),
+  );
 
-  if (!kit.data || kit.data.kind !== "kit") notFound();
-  const k = kit.data as KitAsset;
+  const category = kit.categories as
+    | { name: string | null; parent_id: string | null }
+    | null;
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="page-title">{k.name ?? k.asset_tag}</h1>
+            <h1 className="page-title">{kit.name}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              {k.asset_tag && (
-                <Badge variant="secondary" className="badge bg-page font-mono text-muted">
-                  {k.asset_tag}
-                </Badge>
-              )}
-              <StatusBadge status={k.status} />
-              {k.models?.name && (
+              {category?.name && (
                 <Badge variant="secondary" className="badge bg-page text-muted">
-                  {k.models.name}
+                  {category.name}
                 </Badge>
               )}
+              <Badge variant="secondary" className="badge bg-info-soft text-info">
+                kit container
+              </Badge>
             </div>
           </div>
-          <div className="flex items-center gap-3">
-            <Link
-              href={areaLink(`/inv/assets/${k.id}?edit=1`)}
-              className="btn-ghost"
-            >
-              Edit
-            </Link>
-            <Link href={areaLink("/inv/assets")} className="link-quiet">
-              All assets
+          <div className="flex items-center gap-2">
+            <Link href={areaLink("/inv/kits")} className="link-quiet">
+              All kits
             </Link>
             <ConfirmAction
-              action={dismantleKit}
-              hidden={{ kit_id: k.id }}
-              triggerLabel="Dismantle kit"
-              trigger="Dismantle"
-              triggerClassName="btn-ghost"
-              title={`Dismantle ${k.name ?? k.asset_tag}?`}
-              description="Every item returns to standalone stock. The kit stays and remains available."
-              confirmLabel="Dismantle"
-              danger={false}
+              action={deleteKit}
+              hidden={{ kit_id: kit.id }}
+              triggerLabel={`Delete ${kit.name}`}
+              triggerClassName="icon-action icon-action-danger"
+              trigger={<TrashIcon />}
+              danger
+              title={`Delete ${kit.name}?`}
+              description="Removes the kit container. Its assets stay in inventory, and any project lines already created from it stay planned as individual assets."
+              confirmLabel="Delete kit"
             />
           </div>
         </div>
@@ -107,40 +131,42 @@ export default async function KitDetailPage({
 
       <section className="card">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="card-title">Contents</h2>
+          <h2 className="card-title">Assets in this kit</h2>
           <Badge variant="secondary" className="badge bg-page text-muted">
-            {contents.data?.length ?? 0}
+            {currentItems.length}
           </Badge>
         </div>
 
-        {contents.data?.length === 0 ? (
-          <p className="muted py-4">This kit is empty.</p>
+        {currentItems.length === 0 ? (
+          <p className="muted py-4">
+            This kit is empty. Add serialized assets below.
+          </p>
         ) : (
           <ul className="row-divide">
-            {(contents.data as KitAsset[]).map((item) => (
+            {currentItems.map((asset) => (
               <li
-                key={item.id}
+                key={asset.id}
                 className="flex items-center justify-between gap-3 py-3"
               >
                 <div className="flex min-w-0 items-center gap-2.5">
                   <span className="font-mono text-xs text-muted">
-                    {item.asset_tag}
+                    {asset.asset_tag ?? "—"}
                   </span>
                   <span className="truncate text-sm text-ink">
-                    {item.name ?? "—"}
+                    {asset.name ?? "—"}
                   </span>
-                  {item.models?.name && (
+                  {asset.models?.name && (
                     <span className="hidden truncate text-xs text-muted sm:inline">
-                      {item.models.name}
+                      {[asset.models.make, asset.models.name]
+                        .filter(Boolean)
+                        .join(" ")}
                     </span>
                   )}
-                  <Badge variant="secondary" className="badge bg-page capitalize text-muted">
-                    {item.kind}
-                  </Badge>
+                  <StatusBadge status={asset.status} />
                 </div>
-                <form action={removeFromKit}>
-                  <input type="hidden" name="child_id" value={item.id} />
-                  <input type="hidden" name="kit_id" value={k.id} />
+                <form action={removeKitItem}>
+                  <input type="hidden" name="kit_id" value={kit.id} />
+                  <input type="hidden" name="asset_id" value={asset.id} />
                   <button className="inline-flex min-h-6 items-center rounded px-1 text-xs font-medium text-muted transition-colors hover:text-negative">
                     Remove
                   </button>
@@ -153,47 +179,46 @@ export default async function KitDetailPage({
 
       <section className="card">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="card-title">Add items to kit</h2>
+          <h2 className="card-title">Add assets to kit</h2>
           <SearchBox
-            action={areaLink(`/inv/kits/${k.id}`)}
+            action={areaLink(`/inv/kits/${kit.id}`)}
             placeholder="Filter by tag, name, serial"
-            label="Filter available items"
+            label="Filter available assets"
             defaultValue={q ?? ""}
             className="w-full sm:w-64"
           />
         </div>
 
-        {available.data?.length === 0 ? (
+        {availableItems.length === 0 ? (
           <p className="muted py-4">
             {cleanQ
-              ? `No standalone items matching “${q}”.`
-              : "No standalone serialized items or kits available."}
+              ? `No standalone serialized assets matching “${q}”.`
+              : "No standalone serialized assets available."}
           </p>
         ) : (
-          <form action={assembleKit}>
-            <input type="hidden" name="kit_id" value={k.id} />
+          <form action={addKitItems}>
+            <input type="hidden" name="kit_id" value={kit.id} />
             <ul className="max-h-80 space-y-1 overflow-y-auto pr-1">
-              {(available.data as KitAsset[]).map((item) => (
-                <li key={item.id}>
+              {availableItems.map((asset) => (
+                <li key={asset.id}>
                   <label className="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-soft">
                     <input
                       type="checkbox"
-                      name="child_id"
-                      value={item.id}
+                      name="asset_id"
+                      value={asset.id}
                       className="h-4 w-4 rounded border-soft-hover text-brand focus:ring-brand"
                     />
                     <span className="font-mono text-xs text-muted">
-                      {item.asset_tag}
+                      {asset.asset_tag ?? "—"}
                     </span>
-                    <span className="text-ink">{item.name ?? "—"}</span>
-                    {item.models?.name && (
+                    <span className="text-ink">{asset.name ?? "—"}</span>
+                    {asset.models?.name && (
                       <span className="hidden truncate text-xs text-muted sm:inline">
-                        {item.models.name}
+                        {[asset.models.make, asset.models.name]
+                          .filter(Boolean)
+                          .join(" ")}
                       </span>
                     )}
-                    <Badge variant="secondary" className="ml-auto badge bg-page capitalize text-muted">
-                      {item.kind}
-                    </Badge>
                   </label>
                 </li>
               ))}

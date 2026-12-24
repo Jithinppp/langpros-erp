@@ -117,7 +117,6 @@ export default async function PmInvDashboardPage() {
     { label: "Total assets", value: inventory.stats.total },
     { label: "Serialized", value: inventory.stats.serialized },
     { label: "Bulk", value: inventory.stats.bulk },
-    { label: "Kits", value: inventory.stats.kit },
     {
       label: "Low stock",
       value: inventory.stats.lowStock,

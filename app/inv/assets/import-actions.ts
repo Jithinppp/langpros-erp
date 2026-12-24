@@ -355,16 +355,6 @@ export async function importAssets(
       const modelId = await ensureModel(row, category);
       const locationId = row.location ? findLocation(row.location) : null;
 
-      let parentKitId: string | null = null;
-      if (row.parent_kit) {
-        const parent = assetsByTag.get(row.parent_kit.toLowerCase());
-        if (!parent) throw new Error(`Parent kit ${row.parent_kit} not found.`);
-        if (parent.kind !== "kit") {
-          throw new Error(`Parent ${row.parent_kit} is not a kit.`);
-        }
-        parentKitId = parent.id;
-      }
-
       const tagged = row.asset_tag
         ? assetsByTag.get(row.asset_tag.toLowerCase())
         : undefined;
@@ -383,11 +373,9 @@ export async function importAssets(
       let assetTag: string | null = row.asset_tag || null;
       if (kind !== "bulk" && !assetTag) {
         const prefix =
-          kind === "kit"
-            ? "KIT"
-            : modelId && category
-              ? rootCategoryCode(categories, category.id)
-              : null;
+          modelId && category
+            ? rootCategoryCode(categories, category.id)
+            : null;
         if (!prefix) {
           throw new Error("Add a model with a coded category to generate a tag.");
         }
@@ -416,7 +404,6 @@ export async function importAssets(
         condition: row.condition,
         ownership: row.ownership,
         location_id: locationId,
-        parent_kit_id: parentKitId,
         purchase_id: purchaseId,
         purchase_cost: row.purchase_cost,
         case_number: row.case_number || null,

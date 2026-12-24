@@ -92,7 +92,6 @@ async function tagPrefixFor(
   kind: AssetKind,
   modelId: string | null,
 ): Promise<string | null> {
-  if (kind === "kit") return "KIT";
   if (!modelId) return null;
 
   const { data: model } = await supabase

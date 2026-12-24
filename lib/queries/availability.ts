@@ -210,7 +210,6 @@ export async function getAvailability(
           .from("assets")
           .select("id, model_id, status, models(name, make)")
           .eq("kind", "serialized")
-          .is("parent_kit_id", null)
           .is("deleted_at", null)
           .in("model_id", batch)
           .order("id")

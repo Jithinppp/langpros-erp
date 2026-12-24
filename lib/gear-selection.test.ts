@@ -34,6 +34,11 @@ const caseRow = {
   case_id: "case-1",
   fixedQty: true,
 };
+const kitRow = {
+  key: "k:1",
+  kit_id: "kit-1",
+  fixedQty: true,
+};
 
 describe("gear selection", () => {
   it("keeps the typed quantity for count rows and one for single assets", () => {
@@ -58,6 +63,13 @@ describe("gear selection", () => {
     const picked = togglePicked({}, caseRow, 30);
     expect(pickedPayload(picked)).toEqual([
       { case_id: "case-1", quantity: 1 },
+    ]);
+  });
+
+  it("picks a kit as one fixed line", () => {
+    const picked = togglePicked({}, kitRow, 30);
+    expect(pickedPayload(picked)).toEqual([
+      { kit_id: "kit-1", quantity: 1 },
     ]);
   });
 
