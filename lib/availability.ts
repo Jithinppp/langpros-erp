@@ -3,6 +3,24 @@
 import { holdWindow, windowsOverlap, type HoldWindow } from "./schedule";
 import type { ProjectStatus } from "./types";
 
+export type AvailabilityProject = {
+  id: string;
+  jobId: string;
+  status: string;
+  eventName: string | null;
+  eventStartDate: string | null;
+  eventEndDate: string | null;
+  loadIn: string | null;
+  loadOut: string | null;
+  venueName: string | null;
+  hallName: string | null;
+  address: string | null;
+  city: string | null;
+  clientName: string | null;
+  pmName: string | null;
+  crew: string[];
+};
+
 export type AvailabilityClaim = {
   projectId: string;
   jobId: string;
@@ -10,6 +28,8 @@ export type AvailabilityClaim = {
   loadIn: string | null;
   loadOut: string | null;
   quantity: number;
+  /** Filled for the Availability page hover card. */
+  project?: AvailabilityProject | null;
 };
 
 export type ClaimProjectRow = {

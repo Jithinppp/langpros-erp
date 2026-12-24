@@ -5,6 +5,7 @@ import {
   mergeClaims,
   peakClaims,
   type AvailabilityClaim,
+  type AvailabilityProject,
 } from "@/lib/availability";
 import { loadClaimsForWindow } from "@/lib/queries/project-availability";
 import { companyDay } from "@/lib/when";
@@ -174,12 +175,120 @@ export async function getAvailability(
     { assetIds: [...bulkIds, ...serializedAssetIds], modelIds },
   );
 
+  // Project details for the hover cards on each claim.
+  const projectIds = [
+    ...new Set(
+      [
+        ...claims.byAsset.values(),
+        ...claims.byModel.values(),
+      ]
+        .flat()
+        .map((claim) => claim.projectId),
+    ),
+  ];
+  const projectById = new Map<string, AvailabilityProject>();
+  if (projectIds.length > 0) {
+    type ProjectDetailRow = {
+      id: string;
+      job_id: string;
+      status: string;
+      event_name: string | null;
+      event_start_date: string | null;
+      event_end_date: string | null;
+      load_in_date: string | null;
+      load_out_date: string | null;
+      hall_name: string | null;
+      address: string | null;
+      city: string | null;
+      created_by: string | null;
+      clients: { name: string | null } | null;
+      venues: { name: string | null } | null;
+    };
+    const projectRows: ProjectDetailRow[] = [];
+    for (let i = 0; i < projectIds.length; i += 100) {
+      const batch = projectIds.slice(i, i + 100);
+      const { data, error } = await supabase
+        .from("projects")
+        .select(
+          "id, job_id, status, event_name, event_start_date, event_end_date, load_in_date, load_out_date, hall_name, address, city, created_by, clients(name), venues(name)",
+        )
+        .in("id", batch);
+      if (error) throw error;
+      projectRows.push(...((data ?? []) as unknown as ProjectDetailRow[]));
+    }
+    const assignments: { project_id: string; user_id: string }[] = [];
+    for (let i = 0; i < projectIds.length; i += 100) {
+      const { data, error } = await supabase
+        .from("project_assignments")
+        .select("project_id, user_id")
+        .in("project_id", projectIds.slice(i, i + 100));
+      if (error) throw error;
+      assignments.push(...((data ?? []) as { project_id: string; user_id: string }[]));
+    }
+    const crewByProject = new Map<string, string[]>();
+    const userIds = new Set<string>();
+    for (const row of projectRows) {
+      if (row.created_by) userIds.add(row.created_by);
+    }
+    for (const row of assignments) {
+      userIds.add(row.user_id);
+      const list = crewByProject.get(row.project_id) ?? [];
+      list.push(row.user_id);
+      crewByProject.set(row.project_id, list);
+    }
+    const names = new Map<string, string>();
+    if (userIds.size > 0) {
+      const ids = [...userIds];
+      for (let i = 0; i < ids.length; i += 100) {
+        const { data, error } = await supabase
+          .from("profiles")
+          .select("id, full_name")
+          .in("id", ids.slice(i, i + 100));
+        if (error) throw error;
+        for (const row of (data ?? []) as {
+          id: string;
+          full_name: string | null;
+        }[]) {
+          if (row.full_name) names.set(row.id, row.full_name);
+        }
+      }
+    }
+    for (const row of projectRows) {
+      projectById.set(row.id, {
+        id: row.id,
+        jobId: row.job_id,
+        status: row.status,
+        eventName: row.event_name,
+        eventStartDate: row.event_start_date,
+        eventEndDate: row.event_end_date,
+        loadIn: row.load_in_date,
+        loadOut: row.load_out_date,
+        venueName: row.venues?.name ?? null,
+        hallName: row.hall_name,
+        address: row.address,
+        city: row.city,
+        clientName: row.clients?.name ?? null,
+        pmName: row.created_by ? names.get(row.created_by) ?? null : null,
+        crew: (crewByProject.get(row.id) ?? [])
+          .map((id) => names.get(id))
+          .filter((name): name is string => Boolean(name))
+          .sort((a, b) => a.localeCompare(b)),
+      });
+    }
+  }
+  const withProject = (claim: AvailabilityClaim): AvailabilityClaim => ({
+    ...claim,
+    project: projectById.get(claim.projectId) ?? null,
+  });
+
   const rows: AvailabilityRow[] = [];
   const period = { start: periodIn, end: periodOut };
 
   for (const stat of unitStats) {
     if (stat.total === 0) continue;
-    const modelClaims = claims.byModel.get(stat.model.id) ?? [];
+    const modelClaims = (claims.byModel.get(stat.model.id) ?? []).map(
+      withProject,
+    );
     const peak = peakClaims(modelClaims, period);
     rows.push({
       id: stat.model.id,
@@ -202,7 +311,7 @@ export async function getAvailability(
   }
 
   for (const bulk of bulkHits) {
-    const bulkClaims = claims.byAsset.get(bulk.id) ?? [];
+    const bulkClaims = (claims.byAsset.get(bulk.id) ?? []).map(withProject);
     if ((bulk.quantity ?? 0) === 0 && bulkClaims.length === 0) continue;
     const total = bulk.quantity ?? 0;
     // Bulk stock in repair/missing/retired is not bookable; checked-out bulk
@@ -241,7 +350,7 @@ export async function getAvailability(
     ).length;
     const modelClaims = mergeClaims(
       ...group.assets.map((asset) => claims.byAsset.get(asset.id) ?? []),
-    );
+    ).map(withProject);
     const peak = peakClaims(modelClaims, period);
     rows.push({
       id: group.modelId,

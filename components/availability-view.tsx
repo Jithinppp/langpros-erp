@@ -5,6 +5,7 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import AvailabilityClaimLink from "@/components/availability-claim";
 
 // Rentman-style availability: pick a period, see per item what you own,
 // which jobs already claimed from it, and what is still free.
@@ -113,9 +114,7 @@ export default async function AvailabilityView({
                         <ul className="space-y-1.5">
                           {row.claims.map((claim, index) => (
                             <li key={index} className="text-xs">
-                              <span className="font-mono font-medium text-brand">
-                                {claim.jobId}
-                              </span>
+                              <AvailabilityClaimLink claim={claim} />
                               <span className="text-muted">
                                 {" · "}
                                 {formatWhen(claim.loadIn) ?? "?"} →{" "}
