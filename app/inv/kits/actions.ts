@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createServerClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { getProfile } from "@/lib/auth";
 import { isInvLike } from "@/lib/roles";
 import { text } from "@/lib/validate";
@@ -12,6 +13,15 @@ import { areaPath } from "@/lib/area.server";
 export type KitFormState =
   | { error?: string; field?: string; receipt?: string }
   | undefined;
+
+function revalidateKitPaths(kitId?: string) {
+  if (kitId) {
+    revalidatePath(`/inv/kits/${kitId}`);
+    revalidatePath(`/pm-inv/kits/${kitId}`);
+  }
+  revalidatePath("/inv/kits");
+  revalidatePath("/pm-inv/kits");
+}
 
 async function fail(message: string, path = "/inv/kits"): Promise<never> {
   redirect(await areaPath(`${path}?error=${encodeURIComponent(message)}`));
@@ -40,11 +50,40 @@ export async function createKit(
     return { error: friendlyDbError(error) ?? "Could not create the kit." };
   }
 
-  revalidatePath("/inv/kits");
+  revalidateKitPaths();
   redirect(await areaPath(`/inv/kits/${data.id}`));
 }
 
-export async function addKitItemsByModel(
+type KitPick = {
+  asset_id?: unknown;
+  model_id?: unknown;
+  quantity?: unknown;
+};
+
+type KitAssetRow = {
+  id: string;
+  kind: string;
+  status: string;
+  deleted_at: string | null;
+  model_id: string | null;
+  asset_tag: string | null;
+};
+
+function parseKitPicks(raw: FormDataEntryValue | null): KitPick[] | null {
+  if (typeof raw !== "string" || !raw.trim()) return null;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return null;
+    return parsed.filter(
+      (item): item is KitPick =>
+        Boolean(item) && typeof item === "object",
+    );
+  } catch {
+    return null;
+  }
+}
+
+export async function addKitItems(
   _prev: KitFormState,
   formData: FormData,
 ): Promise<KitFormState> {
@@ -53,128 +92,229 @@ export async function addKitItemsByModel(
 
   const supabase = await createServerClient();
   const kitId = text(formData, "kit_id", 36);
-  const modelId = text(formData, "model_id", 36);
-  const quantity = Number(formData.get("quantity") ?? 1);
   if (!kitId) return { error: "Missing kit." };
-  if (!Number.isInteger(quantity) || quantity < 1 || quantity > 5000) {
-    return { error: "Enter a whole number between 1 and 5000." };
+
+  const picks = parseKitPicks(formData.get("items"));
+  if (!picks || picks.length === 0) {
+    return { error: "Select at least one asset." };
+  }
+  if (picks.length > 500) {
+    return { error: "Select up to 500 assets at once." };
   }
 
-  const { data: kit } = await supabase
-    .from("kits")
-    .select("id")
-    .eq("id", kitId)
-    .maybeSingle();
+  const explicitIds: string[] = [];
+  const modelPicks = new Map<string, { modelId: string | null; quantity: number }>();
+  for (const pick of picks) {
+    if (typeof pick.asset_id === "string" && pick.asset_id.trim()) {
+      explicitIds.push(pick.asset_id.trim());
+      continue;
+    }
+    if (!("model_id" in pick)) {
+      return { error: "Select at least one asset." };
+    }
+    const modelId =
+      typeof pick.model_id === "string" && pick.model_id.trim()
+        ? pick.model_id.trim()
+        : null;
+    const quantity = Number(pick.quantity ?? 1);
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 5000) {
+      return { error: "Enter a whole number between 1 and 5000." };
+    }
+    const key = modelId ?? "__none__";
+    const existing = modelPicks.get(key);
+    modelPicks.set(key, {
+      modelId,
+      quantity: (existing?.quantity ?? 0) + quantity,
+    });
+  }
+
+  const uniqueExplicit = [...new Set(explicitIds)];
+  const [{ data: kit }, kitItemsResult] = await Promise.all([
+    supabase.from("kits").select("id").eq("id", kitId).maybeSingle(),
+    supabase.from("kit_items").select("asset_id"),
+  ]);
   if (!kit) return { error: "That kit was not found." };
-
-  let assetQuery = supabase
-    .from("assets")
-    .select("id")
-    .eq("kind", "serialized")
-    .eq("status", "available")
-    .is("deleted_at", null);
-  assetQuery = modelId
-    ? assetQuery.eq("model_id", modelId)
-    : assetQuery.is("model_id", null);
-
-  const [{ data: candidates, error: candidatesError }, { data: kitItems, error: kitItemsError }] =
-    await Promise.all([
-      assetQuery.order("asset_tag").order("id"),
-      supabase.from("kit_items").select("asset_id"),
-    ]);
-  if (candidatesError || kitItemsError) {
-    logServerError("kits.addByModel.candidates", candidatesError ?? kitItemsError);
-    return { error: "Could not load available assets." };
+  if (kitItemsResult.error) {
+    logServerError("kits.addItems.assignments", kitItemsResult.error);
+    return { error: "Could not load kit contents." };
   }
-  const assigned = new Set((kitItems ?? []).map((row) => row.asset_id));
-  const free = (candidates ?? []).filter((asset) => !assigned.has(asset.id));
-  const picked = free.slice(0, quantity);
-  if (picked.length < quantity) {
-    return {
-      error: `Only ${free.length} free ${free.length === 1 ? "asset is" : "assets are"} available for that model.`,
-    };
-  }
-
-  const { error } = await supabase.from("kit_items").insert(
-    picked.map((asset) => ({ kit_id: kitId, asset_id: asset.id })),
+  const assigned = new Set(
+    (kitItemsResult.data ?? []).map((row) => row.asset_id as string),
   );
-  if (error) {
-    logServerError("kits.addByModel.insert", error);
-    return { error: friendlyDbError(error) ?? "Could not add those assets to the kit." };
+  if (uniqueExplicit.some((id) => assigned.has(id))) {
+    return { error: "One of those assets is already in another kit." };
   }
 
-  revalidatePath(`/inv/kits/${kitId}`);
-  revalidatePath("/inv/kits");
-  return {
-    receipt: `Added ${picked.length} ${picked.length === 1 ? "asset" : "assets"} to the kit`,
-  };
-}
-
-export async function addKitItems(formData: FormData) {
-  const profile = await getProfile();
-  if (!profile || !isInvLike(profile.role)) redirect("/no-access");
-
-  const supabase = await createServerClient();
-  const kitId = text(formData, "kit_id");
-  const assetIds = [
+  const modelIds = [
     ...new Set(
-      formData
-        .getAll("asset_id")
-        .filter(
-          (value): value is string => typeof value === "string" && value !== "",
-        ),
+      [...modelPicks.values()]
+        .map((pick) => pick.modelId)
+        .filter((id): id is string => Boolean(id)),
     ),
   ];
-  if (!kitId) return fail("Missing kit.");
-  if (assetIds.length === 0) {
-    return fail("Select at least one asset.", `/inv/kits/${kitId}`);
-  }
+  const wantsUnmodelled = [...modelPicks.values()].some(
+    (pick) => pick.modelId === null,
+  );
 
-  const { data: assets, error: assetsError } = await supabase
-    .from("assets")
-    .select("id, kind, status, deleted_at")
-    .in("id", assetIds);
-  if (assetsError) {
-    logServerError("kits.addItems.check", assetsError);
-    return fail("Could not add those assets to the kit.", `/inv/kits/${kitId}`);
+  const selectAsset = "id, kind, status, deleted_at, model_id, asset_tag";
+  const [explicitResult, candidateResults] = await Promise.all([
+    uniqueExplicit.length > 0
+      ? supabase.from("assets").select(selectAsset).in("id", uniqueExplicit)
+      : Promise.resolve({ data: [] as KitAssetRow[], error: null }),
+    Promise.all([
+      ...(modelIds.length > 0
+        ? [
+            fetchAllRows<KitAssetRow>((from, to) =>
+              supabase
+                .from("assets")
+                .select(selectAsset)
+                .eq("kind", "serialized")
+                .eq("status", "available")
+                .is("deleted_at", null)
+                .in("model_id", modelIds)
+                .order("asset_tag")
+                .order("id")
+                .range(from, to),
+            ),
+          ]
+        : []),
+      ...(wantsUnmodelled
+        ? [
+            fetchAllRows<KitAssetRow>((from, to) =>
+              supabase
+                .from("assets")
+                .select(selectAsset)
+                .eq("kind", "serialized")
+                .eq("status", "available")
+                .is("deleted_at", null)
+                .is("model_id", null)
+                .order("asset_tag")
+                .order("id")
+                .range(from, to),
+            ),
+          ]
+        : []),
+    ]),
+  ]);
+
+  if (explicitResult.error) {
+    logServerError("kits.addItems.check", explicitResult.error);
+    return { error: "Could not add those assets to the kit." };
   }
+  const explicitRows = (explicitResult.data ?? []) as KitAssetRow[];
   if (
-    (assets ?? []).length !== assetIds.length ||
-    (assets ?? []).some(
+    explicitRows.length !== uniqueExplicit.length ||
+    explicitRows.some(
       (asset) =>
         asset.deleted_at ||
         asset.kind !== "serialized" ||
         asset.status !== "available",
     )
   ) {
-    return fail(
-      "Only available serialized assets can go into a kit.",
-      `/inv/kits/${kitId}`,
+    return { error: "Only available serialized assets can go into a kit." };
+  }
+  if (explicitRows.some((asset) => assigned.has(asset.id))) {
+    return { error: "One of those assets is already in another kit." };
+  }
+
+  const pools = new Map<string, KitAssetRow[]>();
+  for (const result of candidateResults) {
+    if (result.error) {
+      logServerError("kits.addItems.candidates", result.error);
+      return { error: "Could not load available assets." };
+    }
+    for (const asset of result.data) {
+      if (assigned.has(asset.id)) continue;
+      const key = asset.model_id ?? "__none__";
+      const list = pools.get(key) ?? [];
+      list.push(asset);
+      pools.set(key, list);
+    }
+  }
+  for (const list of pools.values()) {
+    list.sort(
+      (a, b) =>
+        (a.asset_tag ?? "").localeCompare(b.asset_tag ?? "") ||
+        a.id.localeCompare(b.id),
     );
+  }
+
+  const chosen = new Set(uniqueExplicit);
+  const selectedIds = [...uniqueExplicit];
+  for (const [key, pick] of modelPicks) {
+    const pool = (pools.get(key) ?? []).filter((asset) => !chosen.has(asset.id));
+    if (pool.length < pick.quantity) {
+      return {
+        error: `Only ${pool.length} free ${pool.length === 1 ? "asset is" : "assets are"} available for that model.`,
+      };
+    }
+    for (const asset of pool.slice(0, pick.quantity)) {
+      chosen.add(asset.id);
+      selectedIds.push(asset.id);
+    }
+  }
+  if (selectedIds.length === 0) {
+    return { error: "Select at least one asset." };
   }
 
   const { error } = await supabase.from("kit_items").insert(
-    assetIds.map((assetId) => ({ kit_id: kitId, asset_id: assetId })),
+    selectedIds.map((assetId) => ({ kit_id: kitId, asset_id: assetId })),
   );
   if (error) {
-    logServerError("kits.addItems", error);
-    return fail(
-      error.code === "23505"
-        ? "One of those assets is already in another kit."
-        : "Could not add those assets to the kit.",
-      `/inv/kits/${kitId}`,
-    );
+    logServerError("kits.addItems.insert", error);
+    return {
+      error:
+        error.code === "23505"
+          ? "One of those assets is already in another kit."
+          : (friendlyDbError(error) ?? "Could not add those assets to the kit."),
+    };
   }
 
-  revalidatePath(`/inv/kits/${kitId}`);
-  revalidatePath("/inv/kits");
-  redirect(
-    await areaPath(
-      `/inv/kits/${kitId}?ok=${encodeURIComponent(
-        `Added ${assetIds.length} ${assetIds.length === 1 ? "asset" : "assets"}`,
-      )}`,
+  revalidateKitPaths(kitId);
+  return {
+    receipt: `Added ${selectedIds.length} ${selectedIds.length === 1 ? "asset" : "assets"} to the kit`,
+  };
+}
+
+export async function removeKitItems(
+  _prev: KitFormState,
+  formData: FormData,
+): Promise<KitFormState> {
+  const profile = await getProfile();
+  if (!profile || !isInvLike(profile.role)) redirect("/no-access");
+
+  const supabase = await createServerClient();
+  const kitId = text(formData, "kit_id", 36);
+  if (!kitId) return { error: "Missing kit." };
+  const assetIds = [
+    ...new Set(
+      formData
+        .getAll("asset_ids")
+        .filter(
+          (value): value is string => typeof value === "string" && value !== "",
+        ),
     ),
-  );
+  ];
+  if (assetIds.length === 0) {
+    return { error: "Select at least one asset to remove." };
+  }
+
+  const { error } = await supabase
+    .from("kit_items")
+    .delete()
+    .eq("kit_id", kitId)
+    .in("asset_id", assetIds);
+  if (error) {
+    logServerError("kits.removeItems", error);
+    return {
+      error: friendlyDbError(error) ?? "Could not remove those assets from the kit.",
+    };
+  }
+
+  revalidateKitPaths(kitId);
+  return {
+    receipt: `Removed ${assetIds.length} ${assetIds.length === 1 ? "asset" : "assets"} from the kit`,
+  };
 }
 
 export async function removeKitItem(formData: FormData) {
@@ -196,8 +336,7 @@ export async function removeKitItem(formData: FormData) {
     return fail("Could not remove that asset from the kit.", `/inv/kits/${kitId}`);
   }
 
-  revalidatePath(`/inv/kits/${kitId}`);
-  revalidatePath("/inv/kits");
+  revalidateKitPaths(kitId);
   redirect(
     await areaPath(
       `/inv/kits/${kitId}?ok=${encodeURIComponent("Asset removed from the kit")}`,
@@ -219,7 +358,7 @@ export async function deleteKit(formData: FormData) {
     return fail("Could not delete the kit.", `/inv/kits/${kitId}`);
   }
 
-  revalidatePath("/inv/kits");
+  revalidateKitPaths();
   redirect(
     await areaPath(`/inv/kits?ok=${encodeURIComponent("Kit removed")}`),
   );

@@ -3,10 +3,15 @@
 import { useEffect, useRef } from "react";
 import { GEAR_BULK_FORM_ID } from "@/components/gear-bulk-remove";
 
-const selector = `input[form="${GEAR_BULK_FORM_ID}"][name="line_ids"]`;
-
-export default function GearSelectAll() {
+export default function GearSelectAll({
+  formId = GEAR_BULK_FORM_ID,
+  inputName = "line_ids",
+}: {
+  formId?: string;
+  inputName?: string;
+} = {}) {
   const ref = useRef<HTMLInputElement>(null);
+  const selector = `input[form="${formId}"][name="${inputName}"]`;
 
   useEffect(() => {
     const box = ref.current;
@@ -22,13 +27,13 @@ export default function GearSelectAll() {
     sync();
     document.addEventListener("change", sync);
     return () => document.removeEventListener("change", sync);
-  }, []);
+  }, [selector]);
 
   return (
     <input
       ref={ref}
       type="checkbox"
-      aria-label="Select all gear"
+      aria-label="Select all"
       className="h-4 w-4 accent-brand"
       onChange={(event) => {
         const checked = event.target.checked;
