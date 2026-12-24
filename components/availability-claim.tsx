@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import {
   HoverCard,
@@ -15,8 +16,10 @@ import { formatWhen } from "@/lib/when";
 // leaving Availability.
 export default function AvailabilityClaimLink({
   claim,
+  href,
 }: {
   claim: AvailabilityClaim;
+  href?: string;
 }) {
   const project = claim.project;
   const showDates =
@@ -34,12 +37,21 @@ export default function AvailabilityClaimLink({
   return (
     <HoverCard openDelay={120} closeDelay={80}>
       <HoverCardTrigger asChild>
-        <span
-          tabIndex={0}
-          className="cursor-help rounded-sm font-mono font-medium text-brand underline-offset-2 outline-none hover:underline focus-visible:underline"
-        >
-          {claim.jobId}
-        </span>
+        {href ? (
+          <Link
+            href={href}
+            className="cursor-help rounded-sm font-mono font-medium text-brand underline-offset-2 outline-none hover:underline focus-visible:underline"
+          >
+            {claim.jobId}
+          </Link>
+        ) : (
+          <span
+            tabIndex={0}
+            className="cursor-help rounded-sm font-mono font-medium text-brand underline-offset-2 outline-none hover:underline focus-visible:underline"
+          >
+            {claim.jobId}
+          </span>
+        )}
       </HoverCardTrigger>
       <HoverCardContent side="right" align="start">
         <div className="flex flex-wrap items-center gap-2">

@@ -20,7 +20,9 @@ import {
   claimedQuantity,
   mergeClaims,
   projectFree,
+  type AvailabilityClaim,
 } from "@/lib/availability";
+import { loadClaimProjects } from "@/lib/queries/claim-projects";
 import { loadClaimsForWindow } from "@/lib/queries/project-availability";
 import { loadCaseUnits } from "@/lib/queries/project-cases";
 import { summarizeCaseUnits } from "@/lib/project-cases";
@@ -452,6 +454,29 @@ export default async function GearSection({
       }
     })(),
   ]);
+  // Project details for the hover cards on other-project claims in Add gear.
+  const claimProjectIds = [
+    ...new Set(
+      [...claims.byAsset.values(), ...claims.byModel.values(), ...claims.byCase.values()]
+        .flat()
+        .map((claim) => claim.projectId),
+    ),
+  ];
+  const claimProjects = await loadClaimProjects(supabase, claimProjectIds);
+  const enrichClaims = (list: AvailabilityClaim[]): AvailabilityClaim[] =>
+    list.map((claim) => ({
+      ...claim,
+      project: claimProjects.get(claim.projectId) ?? null,
+    }));
+  for (const [id, list] of claims.byAsset) {
+    claims.byAsset.set(id, enrichClaims(list));
+  }
+  for (const [id, list] of claims.byModel) {
+    claims.byModel.set(id, enrichClaims(list));
+  }
+  for (const [id, list] of claims.byCase) {
+    claims.byCase.set(id, enrichClaims(list));
+  }
   const assetClaims = (id: string) => claims.byAsset.get(id) ?? [];
   const modelClaims = (id: string) => claims.byModel.get(id) ?? [];
   const caseClaims = (id: string) => claims.byCase.get(id) ?? [];
@@ -1172,12 +1197,6 @@ export default async function GearSection({
                         rows={serializedPager.rows}
                         area={area}
                         storeKey="serialized"
-                        project={{
-                          jobId: project.job_id,
-                          eventName: project.event_name,
-                          loadIn: holdWin.start,
-                          loadOut: holdWin.end,
-                        }}
                       />
                       <Pagination
                         page={serializedPager.page}
@@ -1208,12 +1227,6 @@ export default async function GearSection({
                         rows={bulkPager.rows}
                         area={area}
                         storeKey="bulk"
-                        project={{
-                          jobId: project.job_id,
-                          eventName: project.event_name,
-                          loadIn: holdWin.start,
-                          loadOut: holdWin.end,
-                        }}
                       />
                       <Pagination
                         page={bulkPager.page}
@@ -1244,12 +1257,6 @@ export default async function GearSection({
                         rows={numberedPager.rows}
                         area={area}
                         storeKey="numbered"
-                        project={{
-                          jobId: project.job_id,
-                          eventName: project.event_name,
-                          loadIn: holdWin.start,
-                          loadOut: holdWin.end,
-                        }}
                       />
                       <Pagination
                         page={numberedPager.page}

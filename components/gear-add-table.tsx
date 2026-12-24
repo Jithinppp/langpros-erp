@@ -20,6 +20,7 @@ import {
 } from "@/lib/gear-selection";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import AvailabilityClaimLink from "@/components/availability-claim";
 
 export type GearAddRow = {
   key: string;
@@ -51,13 +52,6 @@ export type GearAddRow = {
   clash: AvailabilityClaim | null;
 };
 
-type GearAddProject = {
-  jobId: string;
-  eventName: string | null;
-  loadIn: string | null;
-  loadOut: string | null;
-};
-
 function projectTitle({
   eventName,
   jobId,
@@ -79,26 +73,27 @@ function projectTitle({
 
 function ProjectHold({
   quantity,
-  jobId,
+  claim,
   href,
-  title,
 }: {
   quantity: number;
-  jobId: string;
+  claim: AvailabilityClaim;
   href: string;
-  title: string;
 }) {
   return (
     <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs leading-4 text-muted">
       <span className="font-medium text-ink">{quantity}</span>
       <span>on</span>
-      <Link
-        href={href}
-        title={title}
-        className="font-mono font-medium text-brand underline decoration-brand/30 underline-offset-2 hover:decoration-brand"
-      >
-        {jobId}
-      </Link>
+      <AvailabilityClaimLink claim={claim} href={href} />
+    </span>
+  );
+}
+
+function CurrentProjectHold({ quantity }: { quantity: number }) {
+  return (
+    <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs leading-4 text-muted">
+      <span className="font-medium text-ink">{quantity}</span>
+      <span>in current project</span>
     </span>
   );
 }
@@ -182,13 +177,11 @@ export default function GearAddTable({
   projectId,
   rows,
   area,
-  project,
   storeKey = "",
 }: {
   projectId: string;
   rows: GearAddRow[];
   area: Area;
-  project: GearAddProject;
   /** Keeps picks separate for serialized, bulk and numbered sections. */
   storeKey?: string;
 }) {
@@ -362,20 +355,14 @@ export default function GearAddTable({
                         {row.free > 0 ? `${row.free} free` : "0 free"}
                       </Badge>
                       {row.already ? (
-                        <ProjectHold
-                          quantity={row.already}
-                          jobId={project.jobId}
-                          href={projectHref(projectId)}
-                          title={projectTitle(project)}
-                        />
+                        <CurrentProjectHold quantity={row.already} />
                       ) : null}
                       {row.claims?.map((claim) => (
                         <ProjectHold
                           key={claim.projectId}
                           quantity={claim.quantity}
-                          jobId={claim.jobId}
+                          claim={claim}
                           href={projectHref(claim.projectId)}
-                          title={projectTitle(claim)}
                         />
                       ))}
                     </div>
@@ -406,9 +393,7 @@ export default function GearAddTable({
                       Empty
                     </Badge>
                   ) : row.free === 0 ? (
-                    <Badge variant="secondary" className="badge gap-1.5 bg-warning-soft text-warning">
-                      None free
-                    </Badge>
+                    <span className="text-muted">—</span>
                   ) : (
                     <LineForm
                       projectId={projectId}
