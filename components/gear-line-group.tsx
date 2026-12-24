@@ -152,7 +152,16 @@ export default function GearLineGroup({
             key={l.id}
             className="align-middle transition-colors hover:bg-row-hover"
           >
-            <TableCell className="td w-10" />
+            <TableCell className="td w-10">
+              <input
+                type="checkbox"
+                name="line_ids"
+                value={JSON.stringify([l.id])}
+                form="gear-bulk-remove-form"
+                aria-label={`Select ${l.label}`}
+                className="h-4 w-4 accent-brand"
+              />
+            </TableCell>
             <TableCell className="td pl-8 font-medium text-ink">{l.label}</TableCell>
             <TableCell className="td text-muted">{l.make ?? "—"}</TableCell>
             <TableCell className="td">
