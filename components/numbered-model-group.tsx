@@ -54,6 +54,10 @@ export default function NumberedModelGroup({
   back: number;
 }) {
   const expandable = cases.length > 0 || looseLines.length > 1;
+  const selectionIds = JSON.stringify([
+    ...cases.map((caseRow) => caseRow.lineId),
+    ...looseLines.map((line) => line.id),
+  ]);
   const [open, setOpen] = useState(false);
   const single = !expandable ? (looseLines[0] ?? null) : null;
   const looseTotal = looseLines.reduce((sum, line) => sum + line.quantity, 0);
@@ -91,6 +95,16 @@ export default function NumberedModelGroup({
   return (
     <>
       <TableRow className="align-middle transition-colors hover:bg-row-hover">
+        <TableCell className="td w-10">
+          <input
+            type="checkbox"
+            name="line_ids"
+            value={selectionIds}
+            form="gear-bulk-remove-form"
+            aria-label={`Select ${label}`}
+            className="h-4 w-4 accent-brand"
+          />
+        </TableCell>
         <TableCell className="td font-medium text-ink">
           {expandable ? (
             <button
@@ -197,6 +211,7 @@ export default function NumberedModelGroup({
             key={`case:${caseRow.lineId}:${caseRow.caseId}`}
             className="align-middle transition-colors hover:bg-row-hover"
           >
+            <TableCell className="td w-10" />
             <TableCell className="td pl-8 font-medium text-ink">
               <span className="font-mono text-[13px]">{caseRow.code}</span>
               {caseRow.name && (
@@ -236,6 +251,7 @@ export default function NumberedModelGroup({
             key={`loose:${line.id}`}
             className="align-middle transition-colors hover:bg-row-hover"
           >
+            <TableCell className="td w-10" />
             <TableCell className="td pl-8 font-medium text-ink">
               {label}
               <span className="mt-0.5 block text-xs font-normal text-muted">

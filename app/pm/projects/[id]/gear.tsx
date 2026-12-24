@@ -13,6 +13,7 @@ import Pagination from "@/components/pagination";
 import GearLineGroup from "@/components/gear-line-group";
 import NumberedModelGroup from "@/components/numbered-model-group";
 import KitProjectGroup from "@/components/kit-project-group";
+import GearBulkRemove from "@/components/gear-bulk-remove";
 import { groupSerializedAssets, groupGearLines } from "@/lib/serialized-grouping";
 import { holdWindow } from "@/lib/schedule";
 import {
@@ -186,37 +187,111 @@ export default async function GearSection({
   const area = await areaBase();
   const cleanQ = lineq?.trim().replace(/[,%()]/g, " ") || "";
   const frozen = !active(project.status);
+  const canBrowse = isPM && !frozen;
+  const emptyBrowse = <T,>() => Promise.resolve({ data: [] as T[], error: null });
 
-  const [{ data: items }, { data: checkoutData }, { data: categories }, { data: subrentData }] =
-    await Promise.all([
+  const [
+    { data: items },
+    { data: checkoutData },
+    { data: categories },
+    { data: subrentData },
+    assetBrowse,
+    modelBrowse,
+    caseBrowse,
+    caseUnitBrowse,
+    kitBrowse,
+    kitItemBrowse,
+  ] = await Promise.all([
+    supabase
+      .from("project_items")
+      .select(
+        "id, quantity, subrent, notes, asset_id, model_id, case_id, kit_id, supplier_id, suppliers(name), assets(asset_tag, name, kind, model_id, quantity, status, models(name, make)), models(name, make), unit_cases(id, code, name), kits(id, name)",
+      )
+      .eq("project_id", project.id)
+      .order("created_at", { ascending: false }),
+    fetchAllRows<CheckoutRow>((from, to) =>
       supabase
-        .from("project_items")
-        .select(
-          "id, quantity, subrent, notes, asset_id, model_id, case_id, kit_id, supplier_id, suppliers(name), assets(asset_tag, name, kind, model_id, quantity, status, models(name, make)), models(name, make), unit_cases(id, code, name), kits(id, name)",
-        )
+        .from("checkouts")
+        .select("asset_id, unit_id, model_id, quantity, quantity_in, checked_in_at")
         .eq("project_id", project.id)
-        .order("created_at", { ascending: false }),
-      fetchAllRows<CheckoutRow>((from, to) =>
-        supabase
-          .from("checkouts")
-          .select("asset_id, unit_id, model_id, quantity, quantity_in, checked_in_at")
-          .eq("project_id", project.id)
-          .order("checked_out_at", { ascending: false })
-          .order("id")
-          .range(from, to),
-      ),
-      supabase
-        .from("categories")
-        .select("id, name, parent_id")
-        .order("name"),
-      supabase
-        .from("subrent_inventory")
-        .select(
-          "*, models(name, make), suppliers(name)",
-        )
-        .eq("status", "active")
-        .is("deleted_at", null),
-    ]);
+        .order("checked_out_at", { ascending: false })
+        .order("id")
+        .range(from, to),
+    ),
+    supabase
+      .from("categories")
+      .select("id, name, parent_id")
+      .order("name"),
+    supabase
+      .from("subrent_inventory")
+      .select("*, models(name, make), suppliers(name)")
+      .eq("status", "active")
+      .is("deleted_at", null),
+    canBrowse
+      ? fetchAllRows<AssetHit>((from, to) =>
+            supabase
+              .from("assets")
+              .select(
+                "id, asset_tag, name, kind, model_id, quantity, status, models(name, make, category_id, weight_kg, dimensions, day_rate, replacement_cost)",
+              )
+              .order("name")
+              .order("id")
+              .range(from, to),
+          )
+      : emptyBrowse<AssetHit>(),
+    canBrowse
+      ? fetchAllRows<ModelHit>((from, to) =>
+            supabase
+              .from("models")
+              .select("id, name, make, category_id, weight_kg, dimensions, day_rate, replacement_cost")
+              .eq("is_numbered", true)
+              .order("name")
+              .order("id")
+              .range(from, to),
+          )
+      : emptyBrowse<ModelHit>(),
+    canBrowse
+      ? fetchAllRows<CaseHit>((from, to) =>
+            supabase
+              .from("unit_cases")
+              .select("id, code, name")
+              .order("code")
+              .order("id")
+              .range(from, to),
+          )
+      : emptyBrowse<CaseHit>(),
+    canBrowse
+      ? fetchAllRows<CaseUnitHit>((from, to) =>
+            supabase
+              .from("numbered_units")
+              .select("id, case_id, model_id, status, models(name, make, category_id)")
+              .not("case_id", "is", null)
+              .is("deleted_at", null)
+              .order("id")
+              .range(from, to),
+          )
+      : emptyBrowse<CaseUnitHit>(),
+    canBrowse
+      ? fetchAllRows<KitHit>((from, to) =>
+            supabase
+              .from("kits")
+              .select("id, name, category_id, categories(name, parent_id)")
+              .order("name")
+              .order("id")
+              .range(from, to),
+          )
+      : emptyBrowse<KitHit>(),
+    canBrowse
+      ? fetchAllRows<KitItemHit>((from, to) =>
+            supabase
+              .from("kit_items")
+              .select("kit_id, asset_id, assets(id, asset_tag, name, kind, status, deleted_at, models(name, make))")
+              .order("kit_id")
+              .order("asset_id")
+              .range(from, to),
+          )
+      : emptyBrowse<KitItemHit>(),
+  ]);
   const lines = (items ?? []) as unknown as LineRow[];
   const checkouts = checkoutData;
   const subrentInventory =
@@ -293,62 +368,6 @@ export default async function GearSection({
       ? `${row.quantity_in ?? row.quantity} back`
       : `${row.quantity} out`;
   };
-
-  // ---- browse list (PM, not frozen) ----
-  const [assetBrowse, modelBrowse, caseBrowse, caseUnitBrowse, kitBrowse, kitItemBrowse] = await Promise.all([
-    fetchAllRows<AssetHit>((from, to) =>
-      supabase
-        .from("assets")
-        .select(
-          "id, asset_tag, name, kind, model_id, quantity, status, models(name, make, category_id, weight_kg, dimensions, day_rate, replacement_cost)",
-        )
-        .order("name")
-        .order("id")
-        .range(from, to),
-    ),
-    fetchAllRows<ModelHit>((from, to) =>
-      supabase
-        .from("models")
-        .select("id, name, make, category_id, weight_kg, dimensions, day_rate, replacement_cost")
-        .eq("is_numbered", true)
-        .order("name")
-        .order("id")
-        .range(from, to),
-    ),
-    fetchAllRows<CaseHit>((from, to) =>
-      supabase
-        .from("unit_cases")
-        .select("id, code, name")
-        .order("code")
-        .order("id")
-        .range(from, to),
-    ),
-    fetchAllRows<CaseUnitHit>((from, to) =>
-      supabase
-        .from("numbered_units")
-        .select("id, case_id, model_id, status, models(name, make, category_id)")
-        .not("case_id", "is", null)
-        .is("deleted_at", null)
-        .order("id")
-        .range(from, to),
-    ),
-    fetchAllRows<KitHit>((from, to) =>
-      supabase
-        .from("kits")
-        .select("id, name, category_id, categories(name, parent_id)")
-        .order("name")
-        .order("id")
-        .range(from, to),
-    ),
-    fetchAllRows<KitItemHit>((from, to) =>
-      supabase
-        .from("kit_items")
-        .select("kit_id, asset_id, assets(id, asset_tag, name, kind, status, deleted_at, models(name, make))")
-        .order("kit_id")
-        .order("asset_id")
-        .range(from, to),
-    ),
-  ]);
 
   const unitsByCase = new Map<string, CaseUnitHit[]>();
   for (const unit of caseUnitBrowse.data) {
@@ -490,7 +509,7 @@ export default async function GearSection({
     ...caseModelSummary.map((row) => row.modelId),
   ]);
   const caseIds = new Set(onProjectCaseIds);
-  if (isPM && !frozen) {
+  if (canBrowse) {
     for (const hit of assetMatches) assetIds.add(hit.id);
     for (const model of modelMatches) modelIds.add(model.id);
     for (const hit of caseMatches) caseIds.add(hit.id);
@@ -1059,11 +1078,14 @@ export default async function GearSection({
   return (
     <>
       <section id="gear-list" className="card scroll-mt-4">
-        <div className="mb-3 flex items-center justify-between gap-3">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <h2 className="card-title">
             Gear
             <Badge variant="secondary" className="badge ml-2 bg-page text-muted">{lines.length}</Badge>
           </h2>
+          {isPM && !frozen && lines.length > 0 && (
+            <GearBulkRemove projectId={project.id} />
+          )}
         </div>
 
         {lines.length === 0 ? (
@@ -1076,6 +1098,9 @@ export default async function GearSection({
             <Table className="w-full min-w-[720px] text-sm">
               <TableHeader className="border-b border-line">
                 <TableRow>
+                  <TableHead className="th w-10">
+                    <span className="sr-only">Select</span>
+                  </TableHead>
                   <TableHead className="th">Gear</TableHead>
                   <TableHead className="th">Make</TableHead>
                   <TableHead className="th">Qty</TableHead>
@@ -1192,6 +1217,16 @@ export default async function GearSection({
                       key={line.id}
                       className="align-middle transition-colors hover:bg-row-hover"
                     >
+                      <TableCell className="td w-10">
+                        <input
+                          type="checkbox"
+                          name="line_ids"
+                          value={JSON.stringify([line.id])}
+                          form="gear-bulk-remove-form"
+                          aria-label={`Select ${label}`}
+                          className="h-4 w-4 accent-brand"
+                        />
+                      </TableCell>
                       <TableCell className="td font-medium text-ink">
                         {label}
                         {line.notes && (

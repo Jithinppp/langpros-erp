@@ -160,39 +160,6 @@ export default async function AssetDetailPage({
     });
   }
 
-  // Which kit (if any) currently contains this asset.
-  const { data: kitMembership } = await supabase
-    .from("kit_items")
-    .select("kits(id, name)")
-    .eq("asset_id", id)
-    .maybeSingle();
-  const kit = (kitMembership?.kits as unknown as {
-    id: string;
-    name: string;
-  } | null) ?? null;
-
-  // How many live projects still plan this asset; the delete removes those
-  // lines, so say so before the click.
-  const { count: plannedOn } = await supabase
-    .from("project_items")
-    .select("id", { head: true, count: "exact" })
-    .eq("asset_id", id);
-
-  const model = a.model_id
-    ? (
-        await supabase
-          .from("models")
-          .select("name, category_id, day_rate, week_rate")
-          .eq("id", a.model_id)
-          .single()
-      ).data
-    : null;
-  const modelName = model?.name ?? null;
-  const locationName =
-    locations.data?.find((l) => l.id === a.location_id)?.name ?? null;
-
-  // What this unit (or, for bulk, its model) is already promised to, so a
-  // booking can be seen here instead of only on the project page.
   const today = companyDay();
   const bookingQuery = supabase
     .from("project_items")
@@ -203,11 +170,48 @@ export default async function AssetDetailPage({
     .is("projects.deleted_at", null)
     .gte("projects.load_out_date", today)
     .order("projects(load_in_date)");
-  const { data: bookings } = await (a.model_id
-    ? bookingQuery.or(
-        `asset_id.eq.${a.id},and(model_id.eq.${a.model_id},asset_id.is.null)`,
-      )
-    : bookingQuery.eq("asset_id", a.id));
+
+  const [kitMembershipRes, plannedRes, modelRes, bookingsRes] =
+    await Promise.all([
+      supabase
+        .from("kit_items")
+        .select("kits(id, name)")
+        .eq("asset_id", id)
+        .maybeSingle(),
+      supabase
+        .from("project_items")
+        .select("id", { head: true, count: "exact" })
+        .eq("asset_id", id),
+      a.model_id
+        ? supabase
+            .from("models")
+            .select("name, category_id, day_rate, week_rate")
+            .eq("id", a.model_id)
+            .single()
+        : Promise.resolve({
+            data: null as {
+              name: string | null;
+              category_id: string | null;
+              day_rate: number | null;
+              week_rate: number | null;
+            } | null,
+          }),
+      a.model_id
+        ? bookingQuery.or(
+            `asset_id.eq.${a.id},and(model_id.eq.${a.model_id},asset_id.is.null)`,
+          )
+        : bookingQuery.eq("asset_id", a.id),
+    ]);
+  const kit = (kitMembershipRes.data?.kits as unknown as {
+    id: string;
+    name: string;
+  } | null) ?? null;
+  const plannedOn = plannedRes.count;
+  const model = modelRes.data;
+  const modelName = model?.name ?? null;
+  const locationName =
+    locations.data?.find((l) => l.id === a.location_id)?.name ?? null;
+  const bookings = bookingsRes.data;
 
   const I = (d: string) => (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d={d} /></svg>

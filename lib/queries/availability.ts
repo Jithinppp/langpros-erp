@@ -126,74 +126,84 @@ export async function getAvailability(
   }
 
   // Units inside booked flight cases claim their numbered-unit model too.
-  for (const batch of chunks([...claimedCaseIds])) {
-    const { data, error } = await fetchAllRows<{
-      model_id: string | null;
-    }>((rangeFrom, rangeTo) =>
-      supabase
-        .from("numbered_units")
-        .select("model_id")
-        .in("case_id", batch)
-        .in("status", ["available", "checked_out"])
-        .is("deleted_at", null)
-        .order("id")
-        .range(rangeFrom, rangeTo),
-    );
-    if (error) throw error;
-    for (const unit of data) {
+  const caseUnitResults = await Promise.all(
+    chunks([...claimedCaseIds]).map((batch) =>
+      fetchAllRows<{ model_id: string | null }>((rangeFrom, rangeTo) =>
+        supabase
+          .from("numbered_units")
+          .select("model_id")
+          .in("case_id", batch)
+          .in("status", ["available", "checked_out"])
+          .is("deleted_at", null)
+          .order("id")
+          .range(rangeFrom, rangeTo),
+      ),
+    ),
+  );
+  for (const result of caseUnitResults) {
+    if (result.error) throw result.error;
+    for (const unit of result.data) {
       if (unit.model_id) claimedModelIds.add(unit.model_id);
     }
   }
 
   if (claimedAssetIds.size === 0 && claimedModelIds.size === 0) return [];
 
+  const [claimedAssetResults, modelResults, unitResults] = await Promise.all([
+    Promise.all(
+      chunks([...claimedAssetIds]).map((batch) =>
+        fetchAllRows<ClaimedAssetRow>((rangeFrom, rangeTo) =>
+          supabase
+            .from("assets")
+            .select("id, kind, model_id, name, quantity, status, models(name, make)")
+            .in("id", batch)
+            .is("deleted_at", null)
+            .order("id")
+            .range(rangeFrom, rangeTo),
+        ),
+      ),
+    ),
+    Promise.all(
+      chunks([...claimedModelIds]).map((batch) =>
+        fetchAllRows<NumberedModelRow>((rangeFrom, rangeTo) =>
+          supabase
+            .from("models")
+            .select("id, name, make")
+            .in("id", batch)
+            .order("id")
+            .range(rangeFrom, rangeTo),
+        ),
+      ),
+    ),
+    Promise.all(
+      chunks([...claimedModelIds]).map((batch) =>
+        fetchAllRows<{ model_id: string | null; status: string }>(
+          (rangeFrom, rangeTo) =>
+            supabase
+              .from("numbered_units")
+              .select("model_id, status")
+              .in("model_id", batch)
+              .is("deleted_at", null)
+              .order("id")
+              .range(rangeFrom, rangeTo),
+        ),
+      ),
+    ),
+  ]);
   const claimedAssets: ClaimedAssetRow[] = [];
-  for (const batch of chunks([...claimedAssetIds])) {
-    const { data, error } = await fetchAllRows<ClaimedAssetRow>(
-      (rangeFrom, rangeTo) =>
-        supabase
-          .from("assets")
-          .select("id, kind, model_id, name, quantity, status, models(name, make)")
-          .in("id", batch)
-          .is("deleted_at", null)
-          .order("id")
-          .range(rangeFrom, rangeTo),
-    );
-    if (error) throw error;
-    claimedAssets.push(...data);
+  for (const result of claimedAssetResults) {
+    if (result.error) throw result.error;
+    claimedAssets.push(...result.data);
   }
-
   const modelRows: NumberedModelRow[] = [];
-  for (const batch of chunks([...claimedModelIds])) {
-    const { data, error } = await fetchAllRows<NumberedModelRow>(
-      (rangeFrom, rangeTo) =>
-        supabase
-          .from("models")
-          .select("id, name, make")
-          .in("id", batch)
-          .order("id")
-          .range(rangeFrom, rangeTo),
-    );
-    if (error) throw error;
-    modelRows.push(...data);
+  for (const result of modelResults) {
+    if (result.error) throw result.error;
+    modelRows.push(...result.data);
   }
-
   const unitRows: { model_id: string | null; status: string }[] = [];
-  for (const batch of chunks([...claimedModelIds])) {
-    const { data, error } = await fetchAllRows<{
-      model_id: string | null;
-      status: string;
-    }>((rangeFrom, rangeTo) =>
-      supabase
-        .from("numbered_units")
-        .select("model_id, status")
-        .in("model_id", batch)
-        .is("deleted_at", null)
-        .order("id")
-        .range(rangeFrom, rangeTo),
-    );
-    if (error) throw error;
-    unitRows.push(...data);
+  for (const result of unitResults) {
+    if (result.error) throw result.error;
+    unitRows.push(...result.data);
   }
 
   const serializedClaimedModelIds = new Set<string>();
@@ -202,10 +212,9 @@ export async function getAvailability(
       serializedClaimedModelIds.add(asset.model_id);
     }
   }
-  const serializedRows: SerializedAssetRow[] = [];
-  for (const batch of chunks([...serializedClaimedModelIds])) {
-    const { data, error } = await fetchAllRows<SerializedAssetRow>(
-      (rangeFrom, rangeTo) =>
+  const serializedResults = await Promise.all(
+    chunks([...serializedClaimedModelIds]).map((batch) =>
+      fetchAllRows<SerializedAssetRow>((rangeFrom, rangeTo) =>
         supabase
           .from("assets")
           .select("id, model_id, status, models(name, make)")
@@ -214,9 +223,13 @@ export async function getAvailability(
           .in("model_id", batch)
           .order("id")
           .range(rangeFrom, rangeTo),
-    );
-    if (error) throw error;
-    serializedRows.push(...data);
+      ),
+    ),
+  );
+  const serializedRows: SerializedAssetRow[] = [];
+  for (const result of serializedResults) {
+    if (result.error) throw result.error;
+    serializedRows.push(...result.data);
   }
 
   const totals = new Map<

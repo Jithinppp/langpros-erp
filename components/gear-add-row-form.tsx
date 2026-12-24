@@ -1,7 +1,6 @@
 "use client";
 
 import { useActionState } from "react";
-import { useRouter } from "next/navigation";
 import { pushGearReceipt } from "@/components/receipt";
 import { addProjectLine, type FormState } from "@/app/pm/actions";
 import { PlusIcon } from "@/components/icons";
@@ -31,7 +30,6 @@ export default function GearAddRowForm({
   validationError?: string | null;
   onAdded?: () => void;
 }) {
-  const router = useRouter();
   const [state, formAction, pending] = useActionState<
     FormState,
     FormData
@@ -40,7 +38,6 @@ export default function GearAddRowForm({
     if (result && !result.error) {
       pushGearReceipt(result.receipt ?? "Gear item");
       onAdded?.();
-      router.refresh();
     }
     return result;
   }, undefined);

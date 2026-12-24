@@ -2,7 +2,6 @@
 
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { useActionState, useState, useSyncExternalStore } from "react";
-import { useRouter } from "next/navigation";
 import { addProjectLines, type FormState } from "@/app/pm/actions";
 import { pushGearReceipt } from "@/components/receipt";
 import GearAddRowForm from "@/components/gear-add-row-form";
@@ -164,7 +163,6 @@ export default function GearAddTable({
   /** Keeps picks separate for serialized, bulk and numbered sections. */
   storeKey?: string;
 }) {
-  const router = useRouter();
   const projectHref = (id: string) => areaHref(`/pm/projects/${id}`, area);
   const selectionKey = `${projectId}:${storeKey}`;
   const picked = useSyncExternalStore(
@@ -185,7 +183,6 @@ export default function GearAddTable({
           for (const key of addedKeys) delete next[key];
           return next;
         });
-        router.refresh();
       }
       return result;
     },

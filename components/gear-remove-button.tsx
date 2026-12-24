@@ -4,6 +4,7 @@ import { useActionState, useEffect } from "react";
 import { removeProjectLine, type FormState } from "@/app/pm/actions";
 import { pushNamedReceipt } from "@/components/receipt";
 import { CloseIcon } from "@/components/icons";
+import { beginGearSave, endGearSave, useGearBusy } from "@/lib/gear-busy";
 
 // Remove straight from the gear list — no confirmation dialog. Server-side
 // checks (open checkout, frozen project) still refuse with an inline error.
@@ -16,8 +17,16 @@ export default function GearRemoveButton({
   projectId: string;
   label: string;
 }) {
+  const busy = useGearBusy();
   const [state, formAction, pending] = useActionState<FormState, FormData>(
-    removeProjectLine,
+    async (prev, formData) => {
+      beginGearSave();
+      try {
+        return await removeProjectLine(prev, formData);
+      } finally {
+        endGearSave();
+      }
+    },
     undefined,
   );
 
@@ -30,7 +39,7 @@ export default function GearRemoveButton({
       <input type="hidden" name="id" value={lineId} />
       <input type="hidden" name="project_id" value={projectId} />
       <button
-        disabled={pending}
+        disabled={pending || busy}
         aria-label={`Remove ${label}`}
         title={`Remove ${label}`}
         className="icon-action icon-action-danger disabled:opacity-55"

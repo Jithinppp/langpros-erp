@@ -3,7 +3,6 @@
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useActionState, useState } from "react";
-import { useRouter } from "next/navigation";
 import { updateProjectLine, type FormState } from "@/app/pm/actions";
 import { pushReceipt } from "@/components/receipt";
 import { Button } from "@/components/ui/button";
@@ -28,7 +27,6 @@ export default function LineEditor({
     subrent: boolean;
   };
 }) {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   const [state, formAction, pending] = useActionState<
@@ -39,7 +37,6 @@ export default function LineEditor({
     if (result && !result.error) {
       pushReceipt(`Updated ${line.label}`);
       close();
-      router.refresh();
     }
     return result;
   }, undefined);

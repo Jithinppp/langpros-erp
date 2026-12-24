@@ -220,13 +220,23 @@ export default async function TechProjectPage({
       .select("id, code, name")
       .or(`code.ilike.%${cleanCaseQ}%,name.ilike.%${cleanCaseQ}%`)
       .limit(10);
-    for (const row of (data ?? []) as { id: string; code: string; name: string }[]) {
-      const { count } = await supabase
-        .from("numbered_units")
-        .select("id", { head: true, count: "exact" })
-        .eq("case_id", row.id)
-        .is("deleted_at", null);
-      caseHits.push({ ...row, count: count ?? 0 });
+    const rows = (data ?? []) as { id: string; code: string; name: string }[];
+    const ids = rows.map((row) => row.id);
+    const { data: units } = ids.length
+      ? await supabase
+          .from("numbered_units")
+          .select("case_id")
+          .in("case_id", ids)
+          .is("deleted_at", null)
+      : { data: [] as { case_id: string | null }[] };
+    const counts = new Map<string, number>();
+    for (const unit of (units ?? []) as { case_id: string | null }[]) {
+      if (unit.case_id) {
+        counts.set(unit.case_id, (counts.get(unit.case_id) ?? 0) + 1);
+      }
+    }
+    for (const row of rows) {
+      caseHits.push({ ...row, count: counts.get(row.id) ?? 0 });
     }
   }
 

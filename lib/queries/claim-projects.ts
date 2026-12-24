@@ -36,27 +36,37 @@ export async function loadClaimProjects(
     clients: { name: string | null } | null;
     venues: { name: string | null } | null;
   };
-  const projectRows: ProjectDetailRow[] = [];
-  for (const batch of chunks(unique)) {
-    const { data, error } = await supabase
-      .from("projects")
-      .select(
-        "id, job_id, status, event_name, event_start_date, event_end_date, load_in_date, load_out_date, hall_name, address, city, created_by, clients(name), venues(name)",
-      )
-      .in("id", batch);
-    if (error) throw error;
-    projectRows.push(...((data ?? []) as unknown as ProjectDetailRow[]));
-  }
 
+  const [projectResults, assignmentResults] = await Promise.all([
+    Promise.all(
+      chunks(unique).map((batch) =>
+        supabase
+          .from("projects")
+          .select(
+            "id, job_id, status, event_name, event_start_date, event_end_date, load_in_date, load_out_date, hall_name, address, city, created_by, clients(name), venues(name)",
+          )
+          .in("id", batch),
+      ),
+    ),
+    Promise.all(
+      chunks(unique).map((batch) =>
+        supabase
+          .from("project_assignments")
+          .select("project_id, user_id")
+          .in("project_id", batch),
+      ),
+    ),
+  ]);
+  const projectRows: ProjectDetailRow[] = [];
+  for (const result of projectResults) {
+    if (result.error) throw result.error;
+    projectRows.push(...((result.data ?? []) as unknown as ProjectDetailRow[]));
+  }
   const assignments: { project_id: string; user_id: string }[] = [];
-  for (const batch of chunks(unique)) {
-    const { data, error } = await supabase
-      .from("project_assignments")
-      .select("project_id, user_id")
-      .in("project_id", batch);
-    if (error) throw error;
+  for (const result of assignmentResults) {
+    if (result.error) throw result.error;
     assignments.push(
-      ...((data ?? []) as { project_id: string; user_id: string }[]),
+      ...((result.data ?? []) as { project_id: string; user_id: string }[]),
     );
   }
 
@@ -73,13 +83,14 @@ export async function loadClaimProjects(
   }
 
   const names = new Map<string, string>();
-  for (const batch of chunks([...userIds])) {
-    const { data, error } = await supabase
-      .from("profiles")
-      .select("id, full_name")
-      .in("id", batch);
-    if (error) throw error;
-    for (const row of (data ?? []) as {
+  const profileResults = await Promise.all(
+    chunks([...userIds]).map((batch) =>
+      supabase.from("profiles").select("id, full_name").in("id", batch),
+    ),
+  );
+  for (const result of profileResults) {
+    if (result.error) throw result.error;
+    for (const row of (result.data ?? []) as {
       id: string;
       full_name: string | null;
     }[]) {

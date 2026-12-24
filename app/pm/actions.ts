@@ -1372,9 +1372,7 @@ export async function addProjectLines(
   if (!projectId || !Array.isArray(items) || items.length === 0) {
     return { error: "Select at least one gear item." };
   }
-  let added = 0;
-  let firstError: string | null = null;
-  for (const item of items.slice(0, 100)) {
+  const forms = items.slice(0, 100).flatMap((item) => {
     const fd = new FormData();
     fd.set("project_id", projectId);
     const qty = Number(item.quantity);
@@ -1385,8 +1383,25 @@ export async function addProjectLines(
       fd.set("serialized_model_id", String(item.serialized_model_id));
     else if (item.case_id) fd.set("case_id", String(item.case_id));
     else if (item.kit_id) fd.set("kit_id", String(item.kit_id));
-    else continue;
-    const result = await addProjectLine(undefined, fd);
+    else return [];
+    return [fd];
+  });
+  // Run independent adds with bounded concurrency: the UI checks each row
+  // already, and one shared validation pass per row can overlap safely.
+  const results: FormState[] = new Array(forms.length);
+  let nextForm = 0;
+  async function worker() {
+    while (nextForm < forms.length) {
+      const index = nextForm++;
+      results[index] = await addProjectLine(undefined, forms[index]);
+    }
+  }
+  await Promise.all(
+    Array.from({ length: Math.min(8, forms.length) }, () => worker()),
+  );
+  let added = 0;
+  let firstError: string | null = null;
+  for (const result of results) {
     if (result?.receipt) added++;
     if (result?.error) firstError ??= result.error;
   }
@@ -1637,6 +1652,114 @@ export async function removeProjectLine(
 
   revalidateProjectPaths(projectId);
   return { receipt: item };
+}
+
+// Remove any selected gear lines in one go (one request instead of one per
+// row). Each checkbox carries a JSON array so group rows remove their lines.
+export async function removeProjectGear(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const profile = await getProfile();
+  if (!profile || !isPmLike(profile.role)) {
+    redirect("/no-access");
+  }
+  const supabase = await createServerClient();
+
+  const projectId = text(formData, "project_id", 36);
+  if (!projectId) return { error: "Missing project." };
+  const ids = [
+    ...new Set(
+      formData
+        .getAll("line_ids")
+        .flatMap((value) => {
+          const raw = String(value);
+          if (!raw.startsWith("[")) return [raw];
+          try {
+            const parsed: unknown = JSON.parse(raw);
+            return Array.isArray(parsed) ? parsed.map(String) : [];
+          } catch {
+            return [];
+          }
+        })
+        .filter(Boolean),
+    ),
+  ];
+  if (ids.length === 0) return { error: "Select at least one gear item." };
+
+  const { data: project } = await supabase
+    .from("projects")
+    .select("status")
+    .eq("id", projectId)
+    .single();
+  if (!project || !active(project)) {
+    return { error: "That project is completed or cancelled." };
+  }
+
+  const { data: lines } = await supabase
+    .from("project_items")
+    .select("id, asset_id, model_id, case_id")
+    .eq("project_id", projectId)
+    .in("id", ids);
+  const selected = (lines ?? []) as {
+    id: string;
+    asset_id: string | null;
+    model_id: string | null;
+    case_id: string | null;
+  }[];
+  if (selected.length === 0) {
+    return { error: "Those gear lines are no longer on this project." };
+  }
+
+  const { data: openRows } = await supabase
+    .from("checkouts")
+    .select("asset_id, model_id, numbered_units(model_id, case_id)")
+    .eq("project_id", projectId)
+    .is("checked_in_at", null);
+  const open = (openRows ?? []) as unknown as {
+    asset_id: string | null;
+    model_id: string | null;
+    numbered_units: { model_id: string | null; case_id: string | null } | null;
+  }[];
+  const openAssetIds = new Set(
+    open.map((row) => row.asset_id).filter(Boolean) as string[],
+  );
+  const openModelIds = new Set(
+    [
+      ...open.map((row) => row.model_id),
+      ...open.map((row) => row.numbered_units?.model_id),
+    ].filter(Boolean) as string[],
+  );
+  const openCaseIds = new Set(
+    open
+      .map((row) => row.numbered_units?.case_id)
+      .filter(Boolean) as string[],
+  );
+  if (
+    selected.some(
+      (line) =>
+        (line.asset_id && openAssetIds.has(line.asset_id)) ||
+        (line.model_id && openModelIds.has(line.model_id)) ||
+        (line.case_id && openCaseIds.has(line.case_id)),
+    )
+  ) {
+    return { error: "Check the gear back in before removing it." };
+  }
+
+  const { error } = await supabase
+    .from("project_items")
+    .delete()
+    .eq("project_id", projectId)
+    .in("id", selected.map((line) => line.id));
+  if (error) {
+    logServerError("projectItems.removeMany", error);
+    return { error: friendlyDbError(error) ?? "Could not remove that gear." };
+  }
+
+  revalidateProjectPaths(projectId);
+  return {
+    receipt: `${selected.length} gear item${selected.length === 1 ? "" : "s"} removed`,
+  };
 }
 
 // Remove a kit and all of its component asset lines in one go.

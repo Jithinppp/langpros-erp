@@ -138,28 +138,28 @@ export default async function ProjectDetailPage({
     ]);
 
   const crewIds = (crewRows ?? []).map((row) => row.user_id);
-  let crew: { id: string; name: string | null }[] = [];
-  if (crewIds.length > 0) {
-    const { data: crewProfiles } = await supabase
-      .from("profiles")
-      .select("id, full_name")
-      .in("id", crewIds);
-    crew = (crewProfiles ?? []).map((row) => ({
-      id: row.id,
-      name: row.full_name,
-    }));
-  }
-  const names = new Map(crew.map((c) => [c.id, c.name ?? "someone"]));
-
-  const pmName = project.created_by
-    ? (
-        await supabase
+  const [crewProfilesResult, pmProfileResult] = await Promise.all([
+    crewIds.length > 0
+      ? supabase
+          .from("profiles")
+          .select("id, full_name")
+          .in("id", crewIds)
+      : Promise.resolve({ data: [] as { id: string; full_name: string | null }[] }),
+    project.created_by
+      ? supabase
           .from("profiles")
           .select("full_name")
           .eq("id", project.created_by)
           .single()
-      ).data?.full_name ?? null
-    : null;
+      : Promise.resolve({ data: null as { full_name: string | null } | null }),
+  ]);
+  const crew: { id: string; name: string | null }[] =
+    (crewProfilesResult.data ?? []).map((row) => ({
+      id: row.id,
+      name: row.full_name,
+    }));
+  const names = new Map(crew.map((c) => [c.id, c.name ?? "someone"]));
+  const pmName = pmProfileResult.data?.full_name ?? null;
 
   const frozen =
     project.status === "completed" || project.status === "cancelled";

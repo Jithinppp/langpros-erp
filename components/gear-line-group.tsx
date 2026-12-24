@@ -7,6 +7,7 @@ import { pushNamedReceipt } from "@/components/receipt";
 import GearRemoveButton from "@/components/gear-remove-button";
 import { CloseIcon } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
+import { beginGearSave, endGearSave, useGearBusy } from "@/lib/gear-busy";
 
 export type GearGroupLine = {
   id: string;
@@ -38,8 +39,16 @@ export default function GearLineGroup({
   back: number;
 }) {
   const [open, setOpen] = useState(false);
+  const busy = useGearBusy();
   const [state, formAction, pending] = useActionState<FormState, FormData>(
-    removeSerializedGroup,
+    async (prev, formData) => {
+      beginGearSave();
+      try {
+        return await removeSerializedGroup(prev, formData);
+      } finally {
+        endGearSave();
+      }
+    },
     undefined,
   );
 
@@ -52,6 +61,16 @@ export default function GearLineGroup({
   return (
     <>
       <TableRow className="align-middle transition-colors hover:bg-row-hover">
+        <TableCell className="td w-10">
+          <input
+            type="checkbox"
+            name="line_ids"
+            value={idsJson}
+            form="gear-bulk-remove-form"
+            aria-label={`Select ${lines.length} × ${label}`}
+            className="h-4 w-4 accent-brand"
+          />
+        </TableCell>
         <TableCell className="td font-medium text-ink">
           <button
             type="button"
@@ -110,7 +129,7 @@ export default function GearLineGroup({
                 <input type="hidden" name="project_id" value={projectId} />
                 <input type="hidden" name="ids" value={idsJson} />
                 <button
-                  disabled={pending}
+                  disabled={pending || busy}
                   aria-label={`Remove ${lines.length} × ${label}`}
                   title={`Remove ${lines.length} × ${label}`}
                   className="icon-action icon-action-danger disabled:opacity-55"
@@ -133,6 +152,7 @@ export default function GearLineGroup({
             key={l.id}
             className="align-middle transition-colors hover:bg-row-hover"
           >
+            <TableCell className="td w-10" />
             <TableCell className="td pl-8 font-medium text-ink">{l.label}</TableCell>
             <TableCell className="td text-muted">{l.make ?? "—"}</TableCell>
             <TableCell className="td">

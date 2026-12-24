@@ -5,6 +5,7 @@ import { createServerClient } from "@/lib/supabase/server";
 import { exactLike } from "@/lib/validate";
 import AssetTableRows from "@/components/asset-table";
 import SearchBox from "@/components/search-box";
+import Pagination from "@/components/pagination";
 import type { Asset, AssetKind } from "@/lib/types";
 import { toAssetListItems, type AssetListNote, type AssetListRow } from "@/lib/asset-grouping";
 import { Table, TableHeader, TableBody, TableRow, TableHead } from "@/components/ui/table";
@@ -27,18 +28,23 @@ export default async function AssetReadOnlyList({
   basePath,
   kind,
   q,
+  page,
 }: {
   /** Where this copy of the list lives, e.g. /pm/assets or /tech/assets. */
   basePath: string;
   kind?: string;
   q?: string;
+  page?: string;
 }) {
   const supabase = await createServerClient();
+  const PAGE = 50;
+  const pageNumber = Math.max(1, Math.floor(Number(page)) || 1);
 
   let query = supabase
     .from("assets")
-    .select(SELECT)
-    .order("created_at", { ascending: false });
+    .select(SELECT, { count: "exact" })
+    .order("created_at", { ascending: false })
+    .order("id");
 
   const cleanQ = q?.trim().replace(/[,%()]/g, " ") || "";
   const exactTag = q?.trim() ?? "";
@@ -74,18 +80,30 @@ export default async function AssetReadOnlyList({
     );
   }
 
-  const { data } = await query;
+  const { data, count } = await query.range(
+    (pageNumber - 1) * PAGE,
+    pageNumber * PAGE - 1,
+  );
   const rows = (data as unknown as AssetRow[]) ?? [];
+  const total = count ?? rows.length;
+  const pages = Math.max(1, Math.ceil(total / PAGE));
+  const currentPage = Math.min(pageNumber, pages);
 
   const kitByAsset = new Map<string, string>();
-  const { data: memberships } = await supabase
-    .from("kit_items")
-    .select("asset_id, kits(name)");
-  for (const row of (memberships ?? []) as unknown as {
-    asset_id: string;
-    kits: { name: string } | null;
-  }[]) {
-    if (row.kits) kitByAsset.set(row.asset_id, row.kits.name);
+  if (rows.length > 0) {
+    const { data: memberships } = await supabase
+      .from("kit_items")
+      .select("asset_id, kits(name)")
+      .in(
+        "asset_id",
+        rows.map((row) => row.id),
+      );
+    for (const row of (memberships ?? []) as unknown as {
+      asset_id: string;
+      kits: { name: string } | null;
+    }[]) {
+      if (row.kits) kitByAsset.set(row.asset_id, row.kits.name);
+    }
   }
 
   const toRow = (asset: AssetRow): AssetListRow => {
@@ -115,7 +133,7 @@ export default async function AssetReadOnlyList({
       <div>
         <h1 className="page-title mt-1">Assets</h1>
         <p className="muted mt-1">
-          {rows.length} {rows.length === 1 ? "item" : "items"}
+          {total} {total === 1 ? "item" : "items"}
           {q ? ` matching “${q}”` : ""} · read-only
         </p>
       </div>
@@ -172,6 +190,18 @@ export default async function AssetReadOnlyList({
           </div>
         )}
       </section>
+
+      <Pagination
+        page={currentPage}
+        pages={pages}
+        href={(target) => {
+          const params = new URLSearchParams();
+          if (kind) params.set("kind", kind);
+          if (q) params.set("q", q);
+          if (target > 1) params.set("page", String(target));
+          return `${basePath}${params.size ? `?${params}` : ""}`;
+        }}
+      />
     </div>
   );
 }

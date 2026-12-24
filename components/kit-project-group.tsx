@@ -6,6 +6,7 @@ import { removeProjectKit, type FormState } from "@/app/pm/actions";
 import { pushNamedReceipt } from "@/components/receipt";
 import { CloseIcon } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
+import { beginGearSave, endGearSave, useGearBusy } from "@/lib/gear-busy";
 
 export type ProjectKitLine = {
   id: string;
@@ -35,10 +36,19 @@ export default function KitProjectGroup({
   back: number;
 }) {
   const [open, setOpen] = useState(false);
+  const busy = useGearBusy();
   const [state, formAction, pending] = useActionState<FormState, FormData>(
-    removeProjectKit,
+    async (prev, formData) => {
+      beginGearSave();
+      try {
+        return await removeProjectKit(prev, formData);
+      } finally {
+        endGearSave();
+      }
+    },
     undefined,
   );
+  const lineIdsJson = JSON.stringify(lines.map((line) => line.id));
 
   useEffect(() => {
     if (state?.receipt) pushNamedReceipt("gear-removed", state.receipt);
@@ -47,6 +57,16 @@ export default function KitProjectGroup({
   return (
     <>
       <TableRow className="align-middle transition-colors hover:bg-row-hover">
+        <TableCell className="td w-10">
+          <input
+            type="checkbox"
+            name="line_ids"
+            value={lineIdsJson}
+            form="gear-bulk-remove-form"
+            aria-label={`Select ${kitName} kit`}
+            className="h-4 w-4 accent-brand"
+          />
+        </TableCell>
         <TableCell className="td font-medium text-ink">
           <button
             type="button"
@@ -110,7 +130,7 @@ export default function KitProjectGroup({
                 <input type="hidden" name="project_id" value={projectId} />
                 <input type="hidden" name="kit_id" value={kitId} />
                 <button
-                  disabled={pending}
+                  disabled={pending || busy}
                   aria-label={`Remove ${kitName} kit`}
                   title={`Remove ${kitName} kit`}
                   className="icon-action icon-action-danger disabled:opacity-55"
@@ -133,6 +153,7 @@ export default function KitProjectGroup({
             key={line.id}
             className="align-middle transition-colors hover:bg-row-hover"
           >
+            <TableCell className="td w-10" />
             <TableCell className="td pl-8 font-medium text-ink">
               {line.label}
               <span className="mt-0.5 block text-xs font-normal text-muted">
