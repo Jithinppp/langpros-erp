@@ -17,6 +17,15 @@ type KitRow = {
   categories: { name: string | null } | null;
 };
 
+type KitItemRow = {
+  kit_id: string;
+  assets: {
+    asset_tag: string | null;
+    name: string | null;
+    models: { name: string | null } | null;
+  } | null;
+};
+
 export default async function KitsPage() {
   const area = await areaBase();
   const areaLink = (path: string) => areaHref(path, area);
@@ -31,10 +40,10 @@ export default async function KitsPage() {
           .order("id")
           .range(from, to),
       ),
-      fetchAllRows<{ kit_id: string }>((from, to) =>
+      fetchAllRows<KitItemRow>((from, to) =>
         supabase
           .from("kit_items")
-          .select("kit_id")
+          .select("kit_id, assets(asset_tag, name, models(name))")
           .order("kit_id")
           .order("asset_id")
           .range(from, to),
@@ -51,8 +60,18 @@ export default async function KitsPage() {
     ]);
 
   const counts = new Map<string, number>();
+  const labelsByKit = new Map<string, string[]>();
   for (const item of items) {
     counts.set(item.kit_id, (counts.get(item.kit_id) ?? 0) + 1);
+    const asset = item.assets;
+    if (!asset) continue;
+    const label =
+      [asset.asset_tag, asset.name ?? asset.models?.name]
+        .filter(Boolean)
+        .join(" · ") || "Asset";
+    const list = labelsByKit.get(item.kit_id) ?? [];
+    list.push(label);
+    labelsByKit.set(item.kit_id, list);
   }
 
   const catById = new Map((categories ?? []).map((row) => [row.id, row]));
@@ -116,9 +135,20 @@ export default async function KitsPage() {
                   <TableCell className="td text-muted">
                     {categoryLabel(kit.category_id)}
                   </TableCell>
-                  <TableCell className="td text-muted">
-                    {counts.get(kit.id) ?? 0}{" "}
-                    {(counts.get(kit.id) ?? 0) === 1 ? "asset" : "assets"}
+                  <TableCell className="td whitespace-normal text-muted">
+                    <span className="block">
+                      {counts.get(kit.id) ?? 0}{" "}
+                      {(counts.get(kit.id) ?? 0) === 1 ? "asset" : "assets"}
+                    </span>
+                    {(labelsByKit.get(kit.id)?.length ?? 0) > 0 && (
+                      <span className="mt-0.5 block text-xs">
+                        {(() => {
+                          const labels = labelsByKit.get(kit.id) ?? [];
+                          const shown = labels.slice(0, 3);
+                          return `${shown.join(", ")}${labels.length > shown.length ? ` +${labels.length - shown.length}` : ""}`;
+                        })()}
+                      </span>
+                    )}
                   </TableCell>
                 </TableRow>
               ))}
