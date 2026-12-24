@@ -2,7 +2,6 @@
 
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { useActionState, useEffect, useState, useSyncExternalStore } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { addProjectLines, type FormState } from "@/app/pm/actions";
 import { pushGearReceipt } from "@/components/receipt";
@@ -10,7 +9,6 @@ import LineForm from "@/components/line-form";
 import { formatMoney } from "@/lib/locale";
 import { type AvailabilityClaim } from "@/lib/availability";
 import { areaHref, type Area } from "@/lib/area";
-import { formatWhen } from "@/lib/when";
 import {
   clampQuantity,
   pickedPayload,
@@ -51,25 +49,6 @@ export type GearAddRow = {
   maxQty?: number;
   clash: AvailabilityClaim | null;
 };
-
-function projectTitle({
-  eventName,
-  jobId,
-  loadIn,
-  loadOut,
-}: {
-  eventName: string | null;
-  jobId: string;
-  loadIn: string | null;
-  loadOut: string | null;
-}) {
-  const dates = [formatWhen(loadIn), formatWhen(loadOut)]
-    .filter(Boolean)
-    .join(" → ");
-  return [eventName ?? "Untitled project", jobId, dates]
-    .filter(Boolean)
-    .join(" · ");
-}
 
 function ProjectHold({
   quantity,
@@ -366,9 +345,7 @@ export default function GearAddTable({
                         />
                       ))}
                     </div>
-                  ) : row.detail ? (
-                    <span className="text-xs text-muted">{row.detail}</span>
-                  ) : (
+                  ) : row.case_id ? null : (
                     "—"
                   )}
                 </TableCell>
@@ -376,13 +353,11 @@ export default function GearAddTable({
                   {row.clash ? (
                     <Badge variant="secondary" className="badge gap-1.5 bg-negative-soft text-negative">
                       On{" "}
-                      <Link
+                      <AvailabilityClaimLink
+                        claim={row.clash}
                         href={projectHref(row.clash.projectId)}
-                        title={projectTitle(row.clash)}
-                        className="font-mono text-negative underline decoration-negative/30 underline-offset-2 hover:decoration-negative"
-                      >
-                        {row.clash.jobId}
-                      </Link>
+                        className="text-negative decoration-negative/30 hover:decoration-negative"
+                      />
                     </Badge>
                   ) : row.inProject ? (
                     <Badge variant="secondary" className="badge bg-info-soft text-info">

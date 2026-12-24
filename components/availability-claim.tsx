@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { cn } from "cn";
 import { Badge } from "@/components/ui/badge";
 import {
   HoverCard,
@@ -17,9 +18,11 @@ import { formatWhen } from "@/lib/when";
 export default function AvailabilityClaimLink({
   claim,
   href,
+  className,
 }: {
   claim: AvailabilityClaim;
   href?: string;
+  className?: string;
 }) {
   const project = claim.project;
   const showDates =
@@ -34,21 +37,20 @@ export default function AvailabilityClaimLink({
     ? (STATUS_STYLES[project.status as ProjectStatus] ?? "bg-page text-muted")
     : null;
 
+  const triggerClass = cn(
+    "cursor-help rounded-sm font-mono font-medium underline-offset-2 outline-none hover:underline focus-visible:underline",
+    className ?? "text-brand",
+  );
+
   return (
     <HoverCard openDelay={120} closeDelay={80}>
       <HoverCardTrigger asChild>
         {href ? (
-          <Link
-            href={href}
-            className="cursor-help rounded-sm font-mono font-medium text-brand underline-offset-2 outline-none hover:underline focus-visible:underline"
-          >
+          <Link href={href} className={triggerClass}>
             {claim.jobId}
           </Link>
         ) : (
-          <span
-            tabIndex={0}
-            className="cursor-help rounded-sm font-mono font-medium text-brand underline-offset-2 outline-none hover:underline focus-visible:underline"
-          >
+          <span tabIndex={0} className={triggerClass}>
             {claim.jobId}
           </span>
         )}

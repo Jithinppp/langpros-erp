@@ -855,15 +855,6 @@ export default async function GearSection({
       day_rate: null,
       replacement_cost: null,
       free: null,
-      detail:
-        summary.length > 0
-          ? summary
-              .map(
-                (row) =>
-                  `${[row.make, row.label].filter(Boolean).join(" ")} ×${row.quantity}`,
-              )
-              .join(", ")
-          : "Empty case",
       emptyCase: totalUnits === 0,
       fixedQty: true,
       maxQty: 1,
