@@ -417,7 +417,7 @@ h4 {
 }
 
 .erp-datepicker.react-datepicker {
-  padding: 0.85rem 0.5rem 0.5rem;
+  padding: 1.1rem 0.55rem 0.55rem;
   font-family: var(--font-google-sans), "Google Sans Flex", "Google Sans", sans-serif;
   font-size: 13px;
   line-height: 1.25;
@@ -433,7 +433,7 @@ h4 {
 }
 
 .erp-datepicker .react-datepicker__header {
-  padding: 0.25rem 0 0.5rem;
+  padding: 0.45rem 0 0.6rem;
   background: transparent;
   border: 0;
 }
@@ -447,7 +447,7 @@ h4 {
 }
 
 .erp-datepicker .react-datepicker__navigation {
-  top: 0.65rem;
+  top: 1.05rem;
 }
 
 .erp-datepicker .react-datepicker__navigation-icon::before {
