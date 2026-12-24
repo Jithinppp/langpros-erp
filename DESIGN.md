@@ -129,8 +129,8 @@ themed with the Gemini variables below and used across the app:
   project details.
 - **Numeric inputs:** controlled number fields keep a text draft while typing
   so backspace can clear them; never auto-clamp on each keystroke. Validate
-  min/max/integer inline with a short error and disabled submit; the server
-  validates again.
+  min/max/integer with a red field outline and disabled submit (no bulky
+  per-row error text); the server validates again.
 - **Dialogs:** `components/entity-modal.tsx` wraps shadcn `Dialog` for detail
   and add forms; destructive confirmations (`components/confirm-action.tsx`,
   `components/delete-project.tsx`) use shadcn `AlertDialog`. White 28px cards

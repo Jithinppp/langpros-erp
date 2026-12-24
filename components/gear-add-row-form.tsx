@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { pushGearReceipt } from "@/components/receipt";
 import { addProjectLine, type FormState } from "@/app/pm/actions";
 import { PlusIcon } from "@/components/icons";
+import { Input } from "@/components/ui/input";
 
 // One Add button per Add gear row. The quantity stays editable as text so
 // clearing and retyping never snaps back mid-edit; validation runs on the
@@ -51,7 +52,7 @@ export default function GearAddRowForm({
         {fixedQty ? (
           <input type="hidden" name="quantity" value="1" />
         ) : (
-          <input
+          <Input
             name="quantity"
             type="number"
             min={1}
@@ -62,7 +63,12 @@ export default function GearAddRowForm({
             required
             aria-label="Quantity"
             aria-invalid={validationError ? true : undefined}
-            className="input w-20"
+            title={validationError ?? undefined}
+            className={`w-20 ${
+              validationError
+                ? "outline-2 outline-offset-2 outline-negative focus-visible:outline-negative"
+                : ""
+            }`}
           />
         )}
         <button
@@ -74,11 +80,7 @@ export default function GearAddRowForm({
           <PlusIcon />
         </button>
       </div>
-      {validationError ? (
-        <p role="alert" className="text-right text-xs text-negative">
-          {validationError}
-        </p>
-      ) : state?.error ? (
+      {state?.error ? (
         <p role="alert" className="text-right text-xs text-negative">
           {state.error}
         </p>

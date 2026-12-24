@@ -37,10 +37,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   details. Keep the trigger focusable, and show job id, status, client/event,
   dates, venue/address and PM/crew where available.
 - **Numeric inputs:** allow clearing and retyping a number; never clamp or
-  snap the value on every keystroke. Keep the raw text while editing, validate
-  min/max/whole-number inline with a short error and disabled submit, and keep
-  server validation as the final check. Applies to every quantity/count input,
-  including Add gear rows and bulk selection.
+  snap the value on every keystroke. Keep the raw text while editing, mark
+  invalid values with a red field outline (no per-row error paragraph), disable
+  submit, and keep server validation as the final check. Applies to every
+  quantity/count input, including Add gear rows and bulk selection.
 - **Destructive modals:** use the shared `AlertDialog` pattern (`ConfirmAction`
   / `DeleteProject`) with Cancel + red confirm pills and no top-right X close
   button. Form/detail modals may keep `Dialog` + X, but must use `DialogTitle`
