@@ -1085,7 +1085,7 @@ export default async function GearSection({
             <Badge variant="secondary" className="badge ml-2 bg-page text-muted">{lines.length}</Badge>
           </h2>
           {isPM && !frozen && lines.length > 0 && (
-            <GearBulkRemove projectId={project.id} />
+            <GearBulkRemove key={lines.length} projectId={project.id} />
           )}
         </div>
 

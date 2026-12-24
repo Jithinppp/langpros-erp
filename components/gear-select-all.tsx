@@ -38,6 +38,7 @@ export default function GearSelectAll() {
             input.checked = checked;
           });
         event.target.indeterminate = false;
+        document.dispatchEvent(new Event("change"));
       }}
     />
   );

@@ -1,15 +1,31 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { removeProjectGear, type FormState } from "@/app/pm/actions";
 import { pushNamedReceipt } from "@/components/receipt";
 import { beginGearSave, endGearSave, useGearBusy } from "@/lib/gear-busy";
 import { Button } from "@/components/ui/button";
 
 export const GEAR_BULK_FORM_ID = "gear-bulk-remove-form";
+const selector = `input[form="${GEAR_BULK_FORM_ID}"][name="line_ids"]`;
 
 export default function GearBulkRemove({ projectId }: { projectId: string }) {
   const busy = useGearBusy();
+  const [hasSelection, setHasSelection] = useState(false);
+
+  useEffect(() => {
+    const sync = () => {
+      setHasSelection(
+        Array.from(document.querySelectorAll<HTMLInputElement>(selector)).some(
+          (input) => input.checked,
+        ),
+      );
+    };
+    sync();
+    document.addEventListener("change", sync);
+    return () => document.removeEventListener("change", sync);
+  }, []);
+
   const [state, formAction, pending] = useActionState<FormState, FormData>(
     async (prev, formData) => {
       beginGearSave();
@@ -25,6 +41,8 @@ export default function GearBulkRemove({ projectId }: { projectId: string }) {
     },
     undefined,
   );
+
+  if (!hasSelection && !state?.error) return null;
 
   return (
     <form action={formAction} id={GEAR_BULK_FORM_ID} className="flex flex-col items-end gap-1">
