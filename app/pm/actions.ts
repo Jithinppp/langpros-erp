@@ -371,7 +371,7 @@ export async function updateProject(
     };
   }
 
-  revalidatePath(`/pm/projects/${id}`);
+  revalidateProjectPaths(id);
   revalidatePath("/pm");
   const savedName = text(formData, "event_name", 160);
   redirect(
@@ -424,7 +424,7 @@ export async function setProjectStatus(formData: FormData) {
     );
   }
 
-  revalidatePath(`/pm/projects/${id}`);
+  revalidateProjectPaths(id);
   revalidatePath("/pm");
   redirect(
     await areaPath(
@@ -541,7 +541,7 @@ export async function assignTech(
     };
   }
 
-  revalidatePath(`/pm/projects/${projectId}`);
+  revalidateProjectPaths(projectId);
   return { receipt: tech.full_name ?? "Technician" };
 }
 
@@ -583,8 +583,13 @@ export async function removeTech(formData: FormData): Promise<FormState> {
     return { error: "Could not remove that technician." };
   }
 
-  revalidatePath(`/pm/projects/${projectId}`);
+  revalidateProjectPaths(projectId);
   return { receipt: member?.full_name ?? "Technician" };
+}
+
+function revalidateProjectPaths(projectId: string) {
+  revalidateProjectPaths(projectId);
+  revalidatePath(`/pm-inv/projects/${projectId}`);
 }
 
 const active = (project: { status: ProjectStatus }) =>
@@ -975,7 +980,7 @@ export async function addProjectLine(
     const firstTag = eligible[0].asset_tag;
     const lastTag = eligible[eligible.length - 1].asset_tag;
     const range = firstTag && lastTag ? ` · ${firstTag} … ${lastTag}` : "";
-    revalidatePath(`/pm/projects/${projectId}`);
+    revalidateProjectPaths(projectId);
     return {
       receipt: `${eligible.length} gear item${eligible.length === 1 ? "" : "s"} added${range}`,
     };
@@ -1339,7 +1344,7 @@ export async function addProjectLine(
     item = [model?.make, model?.name].filter(Boolean).join(" ") || item;
   }
 
-  revalidatePath(`/pm/projects/${projectId}`);
+  revalidateProjectPaths(projectId);
   return { receipt: item };
 }
 
@@ -1388,7 +1393,7 @@ export async function addProjectLines(
   if (added === 0) {
     return { error: firstError ?? "Could not add that gear." };
   }
-  revalidatePath(`/pm/projects/${projectId}`);
+  revalidateProjectPaths(projectId);
   return {
     receipt: added === 1 ? "Gear added" : `${added} gear items added`,
     error:
@@ -1562,7 +1567,7 @@ export async function updateProjectLine(
     return { error: friendlyDbError(error) ?? "Could not save the line." };
   }
 
-  revalidatePath(`/pm/projects/${projectId}`);
+  revalidateProjectPaths(projectId);
   return {};
 }
 
@@ -1630,7 +1635,7 @@ export async function removeProjectLine(
     return { error: friendlyDbError(error) ?? "Could not remove that line." };
   }
 
-  revalidatePath(`/pm/projects/${projectId}`);
+  revalidateProjectPaths(projectId);
   return { receipt: item };
 }
 
@@ -1698,7 +1703,7 @@ export async function removeProjectKit(
     return { error: friendlyDbError(error) ?? "Could not remove that kit." };
   }
 
-  revalidatePath(`/pm/projects/${projectId}`);
+  revalidateProjectPaths(projectId);
   return { receipt: kit?.name ? `Kit ${kit.name} removed` : "Kit removed" };
 }
 
@@ -1779,7 +1784,7 @@ export async function removeSerializedGroup(
     return { error: friendlyDbError(error) ?? "Could not remove that group." };
   }
 
-  revalidatePath(`/pm/projects/${projectId}`);
+  revalidateProjectPaths(projectId);
   return { receipt: `${ids.length} gear item${ids.length === 1 ? "" : "s"} removed` };
 }
 

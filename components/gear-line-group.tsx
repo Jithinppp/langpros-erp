@@ -2,7 +2,6 @@
 
 import { TableRow, TableCell } from "@/components/ui/table";
 import { useActionState, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { removeSerializedGroup, type FormState } from "@/app/pm/actions";
 import { pushNamedReceipt } from "@/components/receipt";
 import GearRemoveButton from "@/components/gear-remove-button";
@@ -39,17 +38,14 @@ export default function GearLineGroup({
   back: number;
 }) {
   const [open, setOpen] = useState(false);
-  const router = useRouter();
   const [state, formAction, pending] = useActionState<FormState, FormData>(
     removeSerializedGroup,
     undefined,
   );
 
   useEffect(() => {
-    if (!state) return;
-    if (state.receipt) pushNamedReceipt("gear-removed", state.receipt);
-    router.refresh();
-  }, [state, router]);
+    if (state?.receipt) pushNamedReceipt("gear-removed", state.receipt);
+  }, [state]);
 
   const idsJson = JSON.stringify(lines.map((l) => l.id));
 

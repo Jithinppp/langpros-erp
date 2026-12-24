@@ -1,7 +1,6 @@
 "use client";
 
 import { useActionState, useEffect } from "react";
-import { useRouter } from "next/navigation";
 import { removeProjectLine, type FormState } from "@/app/pm/actions";
 import { pushNamedReceipt } from "@/components/receipt";
 import { CloseIcon } from "@/components/icons";
@@ -17,17 +16,14 @@ export default function GearRemoveButton({
   projectId: string;
   label: string;
 }) {
-  const router = useRouter();
   const [state, formAction, pending] = useActionState<FormState, FormData>(
     removeProjectLine,
     undefined,
   );
 
   useEffect(() => {
-    if (!state) return;
-    if (state.receipt) pushNamedReceipt("gear-removed", state.receipt);
-    router.refresh();
-  }, [state, router]);
+    if (state?.receipt) pushNamedReceipt("gear-removed", state.receipt);
+  }, [state]);
 
   return (
     <form action={formAction} className="inline-flex flex-col items-end gap-1">

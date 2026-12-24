@@ -2,7 +2,6 @@
 
 import { TableRow, TableCell } from "@/components/ui/table";
 import { useActionState, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { removeProjectKit, type FormState } from "@/app/pm/actions";
 import { pushNamedReceipt } from "@/components/receipt";
 import { CloseIcon } from "@/components/icons";
@@ -36,17 +35,14 @@ export default function KitProjectGroup({
   back: number;
 }) {
   const [open, setOpen] = useState(false);
-  const router = useRouter();
   const [state, formAction, pending] = useActionState<FormState, FormData>(
     removeProjectKit,
     undefined,
   );
 
   useEffect(() => {
-    if (!state) return;
-    if (state.receipt) pushNamedReceipt("gear-removed", state.receipt);
-    router.refresh();
-  }, [state, router]);
+    if (state?.receipt) pushNamedReceipt("gear-removed", state.receipt);
+  }, [state]);
 
   return (
     <>
