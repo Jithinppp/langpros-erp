@@ -92,7 +92,7 @@ export default function GearLineGroup({
             >
               <path d="m9 18 6-6-6-6" />
             </svg>
-            {lines.length} × {label}
+            {label}
           </button>
         </TableCell>
         <TableCell className="td text-muted">{make ?? "—"}</TableCell>
