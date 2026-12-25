@@ -4,10 +4,10 @@ import { useRouter } from "expo-router";
 import {
   Card,
   ErrorBanner,
-  Field,
   GhostButton,
   LoadingView,
   PageHeader,
+  SearchField,
   Screen,
   StatusPill,
   TableDataRow,
@@ -91,7 +91,7 @@ export default function AssetsScreen() {
             </Pressable>
           ))}
         </View>
-        <Field
+        <SearchField
           value={query}
           onChangeText={(value) => {
             setQuery(value);
@@ -99,8 +99,6 @@ export default function AssetsScreen() {
             setLoading(true);
           }}
           placeholder="Search tag, name, serial"
-          autoCapitalize="none"
-          autoCorrect={false}
         />
       </View>
 

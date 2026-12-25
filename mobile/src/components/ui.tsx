@@ -233,6 +233,41 @@ export function Field({
   );
 }
 
+export function SearchField({
+  value,
+  onChangeText,
+  placeholder = "Search",
+}: {
+  value: string;
+  onChangeText: (value: string) => void;
+  placeholder?: string;
+}) {
+  return (
+    <View style={styles.searchField}>
+      <Ionicons name="search" size={17} color={colors.quiet} />
+      <TextInput
+        value={value}
+        onChangeText={onChangeText}
+        placeholder={placeholder}
+        placeholderTextColor={colors.quiet}
+        autoCapitalize="none"
+        autoCorrect={false}
+        style={styles.searchInput}
+      />
+      {value.length > 0 && (
+        <Pressable
+          onPress={() => onChangeText("")}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel="Clear search"
+        >
+          <Ionicons name="close-circle" size={18} color={colors.quiet} />
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
 export function ErrorBanner({ message }: { message: string | null | undefined }) {
   if (!message) return null;
   return (
@@ -392,7 +427,7 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
   },
   header: {
-    paddingTop: spacing.md,
+    paddingTop: spacing.sm,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -413,8 +448,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   title: {
-    fontSize: 28,
-    lineHeight: 34,
+    fontSize: 24,
+    lineHeight: 29,
     fontWeight: "600",
     color: colors.ink,
   },
@@ -508,6 +543,27 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.ink,
     ...shadow,
+  },
+  searchField: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    minHeight: 42,
+    borderRadius: radius.control,
+    backgroundColor: colors.card,
+    paddingHorizontal: spacing.md + 2,
+    paddingVertical: spacing.sm,
+    shadowColor: "#000",
+    shadowOpacity: 0.04,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 1,
+  },
+  searchInput: {
+    flex: 1,
+    paddingVertical: 0,
+    fontSize: 14,
+    color: colors.ink,
   },
   banner: {
     borderRadius: radius.tile,

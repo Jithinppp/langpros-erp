@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import { Card, ErrorBanner, Field, GhostButton, LoadingView, PageHeader, Pill, Screen, StatusPill, textStyles } from "@/components/ui";
+import { ErrorBanner, LoadingView, Pill, Screen, SearchField, StatusPill, textStyles } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { fetchAssignedProjectIds, fetchProjects, type ProjectSummary } from "@/lib/data";
 import { formatWhen } from "@/lib/format";
@@ -82,81 +82,95 @@ export default function ProjectsScreen() {
           style={({ pressed }) => [
             styles.row,
             index === rows.length - 1 && { borderBottomWidth: 0 },
-            past && { opacity: 0.75 },
+            past && { opacity: 0.72 },
             pressed && { backgroundColor: colors.soft },
           ]}
         >
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <View style={styles.titleLine}>
-              <Text style={[styles.jobId, past && { color: colors.muted }]}>
-                {project.job_id}
-              </Text>
-              <Text style={[styles.projectLine, past && { color: colors.muted }]} numberOfLines={2}>
-                {[project.clients?.name, project.event_name].filter(Boolean).join(" · ") || "—"}
-              </Text>
-            </View>
-            <View style={styles.metaLine}>
-              <Text style={styles.dateText}>
-                {formatWhen(project.load_in_date ?? project.event_start_date)} →{" "}
-                {formatWhen(project.load_out_date ?? project.event_end_date)}
-              </Text>
-              <StatusPill status={project.status} />
-            </View>
+          <View style={styles.rowTop}>
+            <Text style={[styles.jobId, past && { color: colors.muted }]}>
+              {project.job_id}
+            </Text>
+            {assigned && <Pill label="You're on it" tone="info" />}
           </View>
-          {assigned && <Pill label="you're on it" tone="info" />}
+          <Text
+            style={[styles.projectTitle, past && { color: colors.muted }]}
+            numberOfLines={2}
+          >
+            {[project.clients?.name, project.event_name].filter(Boolean).join(" · ") || "—"}
+          </Text>
+          <View style={styles.metaRow}>
+            <Text style={styles.dates} numberOfLines={1}>
+              {formatWhen(project.load_in_date ?? project.event_start_date)} →{" "}
+              {formatWhen(project.load_out_date ?? project.event_end_date)}
+            </Text>
+            <StatusPill status={project.status} />
+          </View>
         </Pressable>
       );
     });
 
+  const totalActive = projects.filter((p) => isActive(p.status)).length;
+  const totalPast = projects.length - totalActive;
+
   return (
-    <Screen>
-      <PageHeader
-        title="Projects"
-        subtitle="Open a project to see its gear list and check gear in and out."
-      />
-      <Field
+    <Screen contentStyle={{ gap: spacing.md }}>
+      <View style={styles.header}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.heading}>Projects</Text>
+          <Text style={styles.subheading}>
+            {loading
+              ? "Loading projects…"
+              : `${totalActive} active · ${totalPast} past`}
+          </Text>
+        </View>
+      </View>
+
+      <SearchField
         value={query}
         onChangeText={setQuery}
         placeholder="Search job, event, client, venue"
-        autoCapitalize="none"
-        autoCorrect={false}
       />
+
       {error && <ErrorBanner message={error} />}
 
       {loading ? (
         <LoadingView label="Loading projects…" />
       ) : !online && projects.length === 0 ? (
-        <Card>
-          <Text style={textStyles.muted}>
+        <View style={styles.sheet}>
+          <Text style={styles.emptyText}>
             Connect to the internet to load projects.
           </Text>
-        </Card>
+        </View>
       ) : (
         <>
-          <Card style={styles.section}>
-            <View style={styles.sectionHead}>
-              <Text style={styles.sectionTitle}>Active projects</Text>
-              <Text style={textStyles.small}>{activeProjects.length}</Text>
+          <View style={styles.sheet}>
+            <View style={styles.sheetHead}>
+              <Text style={styles.sheetTitle}>Active projects</Text>
+              <Text style={styles.count}>{activeProjects.length}</Text>
             </View>
             {activeProjects.length === 0 ? (
-              <Text style={styles.emptyText}>No active projects right now.</Text>
+              <Text style={styles.emptyText}>
+                {query.trim() ? "No active projects match your search." : "No active projects right now."}
+              </Text>
             ) : (
               renderRows(activeProjects)
             )}
-          </Card>
+          </View>
 
           {pastProjects.length > 0 && (
-            <Card style={styles.section}>
-              <View style={styles.sectionHead}>
-                <Text style={styles.sectionTitle}>Past projects</Text>
-                <Text style={textStyles.small}>{pastProjects.length}</Text>
+            <View style={styles.sheet}>
+              <View style={styles.sheetHead}>
+                <Text style={styles.sheetTitle}>Past projects</Text>
+                <Text style={styles.count}>{pastProjects.length}</Text>
               </View>
               {renderRows(pastProjects, true)}
-            </Card>
+            </View>
           )}
 
           {query.trim() && filtered.length === 0 && (
-            <GhostButton label="Clear search" onPress={() => setQuery("")} />
+            <Text style={[textStyles.small, { textAlign: "center" }]}>
+              Try a different search.
+            </Text>
           )}
         </>
       )}
@@ -165,11 +179,34 @@ export default function ProjectsScreen() {
 }
 
 const styles = StyleSheet.create({
-  section: {
-    padding: 0,
-    overflow: "hidden",
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingTop: spacing.sm,
   },
-  sectionHead: {
+  heading: {
+    fontSize: 24,
+    lineHeight: 29,
+    fontWeight: "700",
+    color: colors.ink,
+  },
+  subheading: {
+    marginTop: 2,
+    fontSize: 12,
+    lineHeight: 16,
+    color: colors.muted,
+  },
+  sheet: {
+    backgroundColor: colors.card,
+    borderRadius: 20,
+    overflow: "hidden",
+    shadowColor: "#000",
+    shadowOpacity: 0.04,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 1,
+  },
+  sheetHead: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -177,33 +214,52 @@ const styles = StyleSheet.create({
     paddingTop: spacing.md,
     paddingBottom: spacing.sm,
   },
-  sectionTitle: { fontSize: 15, fontWeight: "600", color: colors.ink },
+  sheetTitle: {
+    fontSize: 14,
+    lineHeight: 19,
+    fontWeight: "600",
+    color: colors.ink,
+  },
+  count: { fontSize: 12, lineHeight: 16, color: colors.quiet, fontWeight: "500" },
   row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
+    paddingVertical: 10,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.soft,
+    gap: 3,
   },
-  titleLine: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", gap: 6 },
+  rowTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+  },
   jobId: {
-    fontSize: 12,
-    lineHeight: 17,
+    fontSize: 11,
+    lineHeight: 15,
     fontWeight: "700",
     color: colors.brand,
     fontFamily: "Courier",
   },
-  projectLine: { fontSize: 14, lineHeight: 19, color: colors.ink, fontWeight: "500" },
-  metaLine: {
-    marginTop: 4,
+  projectTitle: {
+    fontSize: 14,
+    lineHeight: 19,
+    fontWeight: "500",
+    color: colors.ink,
+  },
+  metaRow: {
+    marginTop: 1,
     flexDirection: "row",
-    flexWrap: "wrap",
     alignItems: "center",
+    justifyContent: "space-between",
     gap: spacing.sm,
   },
-  dateText: { fontSize: 12, lineHeight: 16, color: colors.muted },
+  dates: {
+    flex: 1,
+    fontSize: 11,
+    lineHeight: 15,
+    color: colors.muted,
+  },
   emptyText: {
     paddingHorizontal: spacing.md,
     paddingBottom: spacing.md,

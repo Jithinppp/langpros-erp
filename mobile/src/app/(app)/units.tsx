@@ -3,10 +3,10 @@ import { StyleSheet, Text, View } from "react-native";
 import {
   Card,
   ErrorBanner,
-  Field,
   GhostButton,
   LoadingView,
   PageHeader,
+  SearchField,
   Screen,
   StatusPill,
   TableDataRow,
@@ -58,7 +58,7 @@ export default function UnitsScreen() {
         subtitle={`${total.toLocaleString()} ${total === 1 ? "unit" : "units"} · page ${page} of ${pages} · read-only`}
         back
       />
-      <Field
+      <SearchField
         value={query}
         onChangeText={(value) => {
           setQuery(value);
@@ -66,8 +66,6 @@ export default function UnitsScreen() {
           setLoading(true);
         }}
         placeholder="Search code or serial"
-        autoCapitalize="characters"
-        autoCorrect={false}
       />
       {error && <ErrorBanner message={error} />}
 
