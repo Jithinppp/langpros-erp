@@ -247,7 +247,7 @@ const styles = StyleSheet.create({
   },
   avatarText: { fontSize: 20, fontWeight: "700", color: colors.onPrimary },
   greeting: { fontSize: 13, lineHeight: 18, color: colors.muted },
-  userName: { fontSize: 24, lineHeight: 29, fontWeight: "700", color: colors.ink },
+  userName: { fontSize: 20, lineHeight: 25, fontWeight: "700", color: colors.ink },
   emailLine: {
     marginTop: 1,
     fontSize: 10,
