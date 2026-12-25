@@ -1,0 +1,423 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { useRouter } from "expo-router";
+import type { ReactNode } from "react";
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type StyleProp,
+  type TextInputProps,
+  type ViewStyle,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { colors, radius, shadow, spacing, statusTone, toneColors, type Tone } from "@/lib/theme";
+
+export function Screen({
+  children,
+  scroll = true,
+  contentStyle,
+}: {
+  children: ReactNode;
+  scroll?: boolean;
+  contentStyle?: StyleProp<ViewStyle>;
+}) {
+  return (
+    <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
+      {scroll ? (
+        <ScrollView
+          style={styles.flex}
+          contentContainerStyle={[styles.content, contentStyle]}
+          keyboardShouldPersistTaps="handled"
+        >
+          {children}
+        </ScrollView>
+      ) : (
+        <View style={[styles.flex, styles.content, contentStyle]}>{children}</View>
+      )}
+    </SafeAreaView>
+  );
+}
+
+export function PageHeader({
+  title,
+  subtitle,
+  back = false,
+  right,
+}: {
+  title: string;
+  subtitle?: string;
+  back?: boolean;
+  right?: ReactNode;
+}) {
+  const router = useRouter();
+  return (
+    <View style={styles.header}>
+      <View style={styles.headerLeft}>
+        {back && (
+          <Pressable
+            onPress={() => (router.canGoBack() ? router.back() : router.replace("/(app)/(tabs)/home"))}
+            style={styles.backButton}
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+          >
+            <Ionicons name="arrow-back" size={20} color={colors.ink} />
+          </Pressable>
+        )}
+        <View style={styles.flex}>
+          <Text style={styles.title}>{title}</Text>
+          {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+        </View>
+      </View>
+      {right}
+    </View>
+  );
+}
+
+export function Card({
+  children,
+  style,
+  onPress,
+}: {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  onPress?: () => void;
+}) {
+  if (onPress) {
+    return (
+      <Pressable
+        onPress={onPress}
+        style={({ pressed }) => [styles.card, style, pressed && { opacity: 0.85 }]}
+      >
+        {children}
+      </Pressable>
+    );
+  }
+  return <View style={[styles.card, style]}>{children}</View>;
+}
+
+export function Pill({
+  label,
+  tone = "muted",
+}: {
+  label: string;
+  tone?: Tone;
+}) {
+  const pair = toneColors[tone];
+  return (
+    <View style={[styles.pill, { backgroundColor: pair.bg }]}>
+      <Text style={[styles.pillText, { color: pair.fg }]}>{label}</Text>
+    </View>
+  );
+}
+
+export function StatusPill({ status }: { status: string | null | undefined }) {
+  if (!status) return null;
+  const label = status.replace(/_/g, " ");
+  return (
+    <Pill
+      label={label.charAt(0).toUpperCase() + label.slice(1)}
+      tone={statusTone(status)}
+    />
+  );
+}
+
+export function PrimaryButton({
+  label,
+  onPress,
+  disabled = false,
+  loading = false,
+  icon,
+  style,
+}: {
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+  loading?: boolean;
+  icon?: keyof typeof Ionicons.glyphMap;
+  style?: StyleProp<ViewStyle>;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled || loading}
+      style={({ pressed }) => [
+        styles.primaryButton,
+        (disabled || loading) && { opacity: 0.55 },
+        pressed && { backgroundColor: colors.primaryHover },
+        style,
+      ]}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: disabled || loading }}
+    >
+      {loading ? (
+        <ActivityIndicator color={colors.onPrimary} />
+      ) : (
+        <>
+          {icon ? <Ionicons name={icon} size={18} color={colors.onPrimary} /> : null}
+          <Text style={styles.primaryButtonText}>{label}</Text>
+        </>
+      )}
+    </Pressable>
+  );
+}
+
+export function GhostButton({
+  label,
+  onPress,
+  icon,
+  style,
+  disabled,
+}: {
+  label: string;
+  onPress: () => void;
+  icon?: keyof typeof Ionicons.glyphMap;
+  style?: StyleProp<ViewStyle>;
+  disabled?: boolean;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      style={({ pressed }) => [
+        styles.ghostButton,
+        pressed && { backgroundColor: colors.softHover },
+        disabled && { opacity: 0.5 },
+        style,
+      ]}
+      accessibilityRole="button"
+    >
+      {icon ? <Ionicons name={icon} size={17} color={colors.ink} /> : null}
+      <Text style={styles.ghostButtonText}>{label}</Text>
+    </Pressable>
+  );
+}
+
+export function Field({
+  label,
+  style,
+  ...props
+}: TextInputProps & { label?: string }) {
+  return (
+    <View style={style as StyleProp<ViewStyle>}>
+      {label ? <Text style={styles.fieldLabel}>{label}</Text> : null}
+      <TextInput
+        placeholderTextColor={colors.quiet}
+        style={styles.input}
+        autoCapitalize="none"
+        {...props}
+      />
+    </View>
+  );
+}
+
+export function ErrorBanner({ message }: { message: string | null | undefined }) {
+  if (!message) return null;
+  return (
+    <View style={[styles.banner, { backgroundColor: colors.negativeSoft }]}>
+      <Text style={{ color: colors.negative, fontSize: 13 }}>{message}</Text>
+    </View>
+  );
+}
+
+export function SuccessBanner({ message }: { message: string | null | undefined }) {
+  if (!message) return null;
+  return (
+    <View style={[styles.banner, { backgroundColor: colors.positiveSoft }]}>
+      <Text style={{ color: colors.positive, fontSize: 13 }}>{message}</Text>
+    </View>
+  );
+}
+
+export function LoadingView({ label = "Loading…" }: { label?: string }) {
+  return (
+    <View style={styles.loading}>
+      <ActivityIndicator color={colors.brand} />
+      <Text style={styles.mutedText}>{label}</Text>
+    </View>
+  );
+}
+
+export function EmptyState({ title, hint }: { title: string; hint?: string }) {
+  return (
+    <View style={styles.empty}>
+      <Text style={styles.emptyTitle}>{title}</Text>
+      {hint ? <Text style={styles.mutedText}>{hint}</Text> : null}
+    </View>
+  );
+}
+
+export function InfoRow({ label, value }: { label: string; value: string | null | undefined }) {
+  if (!value) return null;
+  return (
+    <View style={styles.infoRow}>
+      <Text style={styles.infoLabel}>{label}</Text>
+      <Text style={styles.infoValue}>{value}</Text>
+    </View>
+  );
+}
+
+export const textStyles = StyleSheet.create({
+  body: { fontSize: 14, lineHeight: 20, color: colors.ink },
+  muted: { fontSize: 13, lineHeight: 18, color: colors.muted },
+  strong: { fontSize: 14, lineHeight: 20, color: colors.ink, fontWeight: "600" },
+  section: { fontSize: 13, lineHeight: 18, color: colors.muted },
+  mono: { fontSize: 13, lineHeight: 18, color: colors.brand, fontWeight: "600" },
+  small: { fontSize: 12, lineHeight: 16, color: colors.muted },
+});
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: colors.page },
+  flex: { flex: 1 },
+  content: {
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.xxl,
+    gap: spacing.lg,
+  },
+  header: {
+    paddingTop: spacing.md,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.md,
+  },
+  headerLeft: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+  backButton: {
+    width: 38,
+    height: 38,
+    borderRadius: radius.control,
+    backgroundColor: colors.soft,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  title: {
+    fontSize: 28,
+    lineHeight: 34,
+    fontWeight: "600",
+    color: colors.ink,
+  },
+  subtitle: {
+    marginTop: 2,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.muted,
+  },
+  card: {
+    backgroundColor: colors.card,
+    borderRadius: radius.card,
+    padding: spacing.lg,
+    ...shadow,
+  },
+  pill: {
+    alignSelf: "flex-start",
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: radius.control,
+  },
+  pillText: {
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: "600",
+    textTransform: "capitalize",
+  },
+  primaryButton: {
+    minHeight: 44,
+    borderRadius: radius.control,
+    backgroundColor: colors.primary,
+    paddingHorizontal: spacing.lg,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing.sm,
+  },
+  primaryButtonText: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: colors.onPrimary,
+  },
+  ghostButton: {
+    minHeight: 42,
+    borderRadius: radius.control,
+    backgroundColor: colors.soft,
+    paddingHorizontal: spacing.lg,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing.sm,
+  },
+  ghostButtonText: {
+    fontSize: 14,
+    fontWeight: "500",
+    color: colors.ink,
+  },
+  fieldLabel: {
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.muted,
+    marginBottom: 6,
+  },
+  input: {
+    minHeight: 46,
+    borderRadius: radius.control,
+    backgroundColor: colors.card,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    fontSize: 14,
+    color: colors.ink,
+    ...shadow,
+  },
+  banner: {
+    borderRadius: radius.tile,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+  },
+  loading: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing.sm,
+    padding: spacing.xl,
+  },
+  empty: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: spacing.xl,
+    gap: spacing.xs,
+  },
+  emptyTitle: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: colors.ink,
+    textAlign: "center",
+  },
+  mutedText: {
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.muted,
+    textAlign: "center",
+  },
+  infoRow: {
+    paddingVertical: spacing.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.soft,
+  },
+  infoLabel: {
+    fontSize: 12,
+    lineHeight: 16,
+    color: colors.muted,
+  },
+  infoValue: {
+    marginTop: 2,
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.ink,
+  },
+});
