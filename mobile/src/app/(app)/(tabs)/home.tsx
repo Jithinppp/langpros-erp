@@ -12,7 +12,7 @@ import {
   type ProjectSummary,
 } from "@/lib/data";
 import { formatWhen } from "@/lib/format";
-import { isInvLike, isPmLike, isTech, roleLabel, roleSummary } from "@/lib/roles";
+import { isInvLike, isPmLike, isTech } from "@/lib/roles";
 import { useOnline } from "@/lib/network";
 import { colors, radius, spacing } from "@/lib/theme";
 
@@ -61,8 +61,10 @@ export default function HomeScreen() {
   }, [load]);
 
   if (!profile || !user) return null;
-  const displayName = profile.full_name?.trim() || user.email || "there";
-  const initial = displayName.slice(0, 1).toUpperCase();
+  const displayName = profile.full_name?.trim() || "Welcome";
+  const initial = (profile.full_name?.trim() || user.email || "U")
+    .slice(0, 1)
+    .toUpperCase();
   const hour = new Date().getHours();
   const greeting =
     hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
@@ -98,8 +100,8 @@ export default function HomeScreen() {
           <Text style={styles.userName} numberOfLines={1}>
             {displayName}
           </Text>
-          <Text style={styles.roleLine}>
-            {roleLabel(profile.role)} · {roleSummary(profile.role)}
+          <Text style={styles.emailLine} numberOfLines={1}>
+            {user.email}
           </Text>
         </View>
         <Pressable
@@ -253,7 +255,7 @@ const styles = StyleSheet.create({
   avatarText: { fontSize: 20, fontWeight: "700", color: colors.onPrimary },
   greeting: { fontSize: 13, lineHeight: 18, color: colors.muted },
   userName: { fontSize: 24, lineHeight: 29, fontWeight: "700", color: colors.ink },
-  roleLine: { marginTop: 2, fontSize: 12, lineHeight: 16, color: colors.quiet },
+  emailLine: { marginTop: 2, fontSize: 12, lineHeight: 16, color: colors.quiet },
   headerAction: {
     width: 46,
     height: 46,
