@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useRouter } from "expo-router";
-import { Card, ErrorBanner, GhostButton, LoadingView, PageHeader, Pill, Screen, StatusPill, textStyles } from "@/components/ui";
+import { Card, ErrorBanner, GhostButton, LoadingView, Screen, StatusPill, textStyles } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import {
   fetchAssignedProjects,
@@ -13,12 +13,14 @@ import {
 } from "@/lib/data";
 import { formatWhen } from "@/lib/format";
 import { isInvLike, isPmLike, isTech, roleLabel, roleSummary } from "@/lib/roles";
+import { useOnline } from "@/lib/network";
 import { colors, radius, spacing } from "@/lib/theme";
 
 const ACTIVE_STATUSES = ["draft", "confirmed", "prep", "on_site"];
 
 export default function HomeScreen() {
   const { profile, user, signOut } = useAuth();
+  const online = useOnline();
   const router = useRouter();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
@@ -27,6 +29,10 @@ export default function HomeScreen() {
 
   const load = useCallback(async () => {
     if (!profile || !user) return;
+    if (!online) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
@@ -48,14 +54,18 @@ export default function HomeScreen() {
     } finally {
       setLoading(false);
     }
-  }, [profile, user]);
+  }, [profile, user, online]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
   if (!profile || !user) return null;
-  const firstName = (profile.full_name ?? user.email ?? "there").split(" ")[0];
+  const displayName = profile.full_name?.trim() || user.email || "there";
+  const initial = displayName.slice(0, 1).toUpperCase();
+  const hour = new Date().getHours();
+  const greeting =
+    hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
   const inv = isInvLike(profile.role);
   const pm = isPmLike(profile.role);
   const tech = isTech(profile.role);
@@ -79,11 +89,33 @@ export default function HomeScreen() {
 
   return (
     <Screen>
-      <PageHeader
-        title={`Hi, ${firstName}`}
-        subtitle={`${roleLabel(profile.role)} · ${roleSummary(profile.role)}`}
-        right={<Pill label={profile.role} tone="brand" />}
-      />
+      <View style={styles.homeHeader}>
+        <View style={styles.avatar}>
+          <Text style={styles.avatarText}>{initial}</Text>
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.greeting}>{greeting}</Text>
+          <Text style={styles.userName} numberOfLines={1}>
+            {displayName}
+          </Text>
+          <Text style={styles.roleLine}>
+            {roleLabel(profile.role)} · {roleSummary(profile.role)}
+          </Text>
+        </View>
+        <Pressable
+          onPress={() => router.push("/(app)/(tabs)/scan" as never)}
+          disabled={!online}
+          style={({ pressed }) => [
+            styles.headerAction,
+            !online && { opacity: 0.45 },
+            pressed && { opacity: 0.8 },
+          ]}
+          accessibilityRole="button"
+          accessibilityLabel="Open scanner"
+        >
+          <Ionicons name="scan-outline" size={22} color={colors.ink} />
+        </Pressable>
+      </View>
 
       {error && <ErrorBanner message={error} />}
 
@@ -98,7 +130,12 @@ export default function HomeScreen() {
         </View>
         <Pressable
           onPress={() => router.push("/(app)/(tabs)/scan")}
-          style={({ pressed }) => [styles.scanButton, pressed && { opacity: 0.85 }]}
+          disabled={!online}
+          style={({ pressed }) => [
+            styles.scanButton,
+            !online && { opacity: 0.45 },
+            pressed && { opacity: 0.85 },
+          ]}
         >
           <Ionicons name="scan" size={22} color={colors.onPrimary} />
           <Text style={styles.scanButtonText}>Open scanner</Text>
@@ -107,6 +144,12 @@ export default function HomeScreen() {
 
       {loading ? (
         <LoadingView label="Loading overview…" />
+      ) : !online && !stats ? (
+        <Card>
+          <Text style={textStyles.muted}>
+            Connect to the internet to load your dashboard.
+          </Text>
+        </Card>
       ) : (
         <>
           {statCards.length > 0 && (
@@ -193,6 +236,37 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
+  homeHeader: {
+    paddingTop: spacing.sm,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+  },
+  avatar: {
+    width: 54,
+    height: 54,
+    borderRadius: 999,
+    backgroundColor: colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarText: { fontSize: 20, fontWeight: "700", color: colors.onPrimary },
+  greeting: { fontSize: 13, lineHeight: 18, color: colors.muted },
+  userName: { fontSize: 24, lineHeight: 29, fontWeight: "700", color: colors.ink },
+  roleLine: { marginTop: 2, fontSize: 12, lineHeight: 16, color: colors.quiet },
+  headerAction: {
+    width: 46,
+    height: 46,
+    borderRadius: 999,
+    backgroundColor: colors.card,
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#000",
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 2,
+  },
   scanCard: { gap: spacing.lg },
   scanCopy: { gap: 4 },
   scanTitle: { fontSize: 18, fontWeight: "600", color: colors.ink },

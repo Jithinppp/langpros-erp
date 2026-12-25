@@ -12,11 +12,13 @@ import {
   textStyles,
 } from "@/components/ui";
 import { fetchKit, type KitDetail } from "@/lib/data";
+import { useOnline } from "@/lib/network";
 import { colors, spacing } from "@/lib/theme";
 
 export default function KitDetailScreen() {
   const params = useLocalSearchParams<{ id: string }>();
   const id = typeof params.id === "string" ? params.id : "";
+  const online = useOnline();
   const router = useRouter();
   const [kit, setKit] = useState<KitDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -24,6 +26,10 @@ export default function KitDetailScreen() {
 
   const load = useCallback(async () => {
     if (!id) return;
+    if (!online) {
+      setLoading(false);
+      return;
+    }
     try {
       setKit(await fetchKit(id));
     } catch (err) {
@@ -31,7 +37,7 @@ export default function KitDetailScreen() {
     } finally {
       setLoading(false);
     }
-  }, [id]);
+  }, [id, online]);
 
   useEffect(() => {
     void load();
@@ -50,7 +56,11 @@ export default function KitDetailScreen() {
       <Screen>
         <PageHeader title="Kit" back />
         {error && <ErrorBanner message={error} />}
-        <EmptyState title="Kit not found" />
+        {!online ? (
+          <EmptyState title="You're offline" hint="Connect to the internet to load this kit." />
+        ) : (
+          <EmptyState title="Kit not found" />
+        )}
       </Screen>
     );
   }

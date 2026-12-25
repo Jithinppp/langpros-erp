@@ -136,26 +136,53 @@ export type AssetListRow = {
   name: string | null;
   kind: string;
   status: string;
+  serial_number: string | null;
+  quantity: number | null;
   models: { name: string | null; make: string | null } | null;
   locations: { name: string | null } | null;
 };
 
-export async function fetchAssets(query = ""): Promise<AssetListRow[]> {
+export async function fetchAssets(
+  query = "",
+  kind = "",
+  page = 1,
+): Promise<{ rows: AssetListRow[]; total: number }> {
+  const PAGE = 50;
+  const from = (Math.max(1, page) - 1) * PAGE;
   let request = supabase
     .from("assets")
-    .select("id, asset_tag, name, kind, status, models(name, make), locations(name)")
+    .select(
+      "id, asset_tag, name, kind, status, serial_number, quantity, models(name, make), locations(name)",
+      { count: "exact" },
+    )
     .is("deleted_at", null)
-    .order("asset_tag")
-    .limit(60);
+    .order("created_at", { ascending: false })
+    .order("id");
+  if (kind) request = request.eq("kind", kind);
   const clean = query.trim().replace(/[,%()]/g, " ");
   if (clean) {
+    const { data: modelHits } = await supabase
+      .from("models")
+      .select("id")
+      .ilike("name", `%${clean}%`);
+    const modelIds = (modelHits ?? []).map((model) => model.id as string);
     request = request.or(
-      `asset_tag.ilike.%${clean}%,name.ilike.%${clean}%,serial_number.ilike.%${clean}%`,
+      [
+        `name.ilike.%${clean}%`,
+        `asset_tag.ilike.%${clean}%`,
+        `serial_number.ilike.%${clean}%`,
+        ...(modelIds.length > 0
+          ? [`model_id.in.(${modelIds.join(",")})`]
+          : []),
+      ].join(","),
     );
   }
-  const { data, error } = await request;
+  const { data, count, error } = await request.range(from, from + PAGE - 1);
   if (error) throw new Error(error.message);
-  return (data ?? []) as unknown as AssetListRow[];
+  return {
+    rows: (data ?? []) as unknown as AssetListRow[],
+    total: count ?? 0,
+  };
 }
 
 export type AssetDetail = {
@@ -292,7 +319,12 @@ export type UnitRow = {
   serial_number: string | null;
   status: string;
   models: { name: string | null; make: string | null } | null;
-  unit_cases: { code: string | null; name: string | null } | null;
+  locations: { name: string | null } | null;
+  unit_cases: {
+    code: string | null;
+    name: string | null;
+    locations?: { name: string | null } | null;
+  } | null;
 };
 
 export async function fetchUnits(
@@ -304,7 +336,7 @@ export async function fetchUnits(
   let request = supabase
     .from("numbered_units")
     .select(
-      "id, code, serial_number, status, models(name, make), unit_cases(code, name)",
+      "id, code, serial_number, status, models(name, make), locations(name), unit_cases(code, name, locations(name))",
       { count: "exact" },
     )
     .is("deleted_at", null)
@@ -329,6 +361,7 @@ export type CaseRow = {
   code: string;
   name: string;
   locations: { name: string | null } | null;
+  unitCodes: string[];
   units: number;
 };
 
@@ -341,21 +374,31 @@ export async function fetchCases(): Promise<CaseRow[]> {
       .limit(500),
     supabase
       .from("numbered_units")
-      .select("case_id")
+      .select("case_id, code")
       .is("deleted_at", null)
+      .order("code")
       .limit(5000),
   ]);
   if (casesRes.error) throw new Error(casesRes.error.message);
-  const counts = new Map<string, number>();
-  for (const row of (unitsRes.data ?? []) as { case_id: string | null }[]) {
-    if (!row.case_id) continue;
-    counts.set(row.case_id, (counts.get(row.case_id) ?? 0) + 1);
+  const codesByCase = new Map<string, string[]>();
+  for (const row of (unitsRes.data ?? []) as {
+    case_id: string | null;
+    code: string | null;
+  }[]) {
+    if (!row.case_id || !row.code) continue;
+    const list = codesByCase.get(row.case_id) ?? [];
+    list.push(row.code);
+    codesByCase.set(row.case_id, list);
   }
-  return ((casesRes.data ?? []) as unknown as Omit<CaseRow, "units">[]).map(
-    (unitCase) => ({
-      ...unitCase,
-      units: counts.get(unitCase.id) ?? 0,
-    }),
+  return ((casesRes.data ?? []) as unknown as Omit<CaseRow, "unitCodes" | "units">[]).map(
+    (unitCase) => {
+      const unitCodes = codesByCase.get(unitCase.id) ?? [];
+      return {
+        ...unitCase,
+        unitCodes,
+        units: unitCodes.length,
+      };
+    },
   );
 }
 

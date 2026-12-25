@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { FlatList, RefreshControl, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import {
   Card,
   ErrorBanner,
@@ -9,155 +9,158 @@ import {
   PageHeader,
   Screen,
   StatusPill,
+  TableDataRow,
+  TableHeadRow,
+  TableShell,
+  tableStyles,
   textStyles,
 } from "@/components/ui";
 import { fetchUnits, type UnitRow } from "@/lib/data";
-import { colors, spacing } from "@/lib/theme";
+import { useOnline } from "@/lib/network";
+import { spacing } from "@/lib/theme";
 
 export default function UnitsScreen() {
+  const online = useOnline();
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState("");
   const [rows, setRows] = useState<UnitRow[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async (nextPage: number, search: string) => {
+  const load = useCallback(async () => {
+    if (!online) {
+      setLoading(false);
+      return;
+    }
     setError(null);
     try {
-      const result = await fetchUnits(nextPage, search);
+      const result = await fetchUnits(page, query);
       setRows(result.rows);
       setTotal(result.total);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load numbered units.");
     } finally {
       setLoading(false);
-      setRefreshing(false);
     }
-  }, []);
+  }, [page, query, online]);
 
   useEffect(() => {
-    setPage(1);
-    setLoading(true);
-    void load(1, query);
-  }, [load, query]);
+    void load();
+  }, [load]);
 
   const pages = Math.max(1, Math.ceil(total / 100));
 
   return (
-    <Screen scroll={false}>
-      <View style={styles.top}>
-        <PageHeader
-          title="Numbered units"
-          subtitle={`${total.toLocaleString()} ${total === 1 ? "unit" : "units"} · page ${page} of ${pages}`}
-          back
-        />
-        <Field
-          value={query}
-          onChangeText={setQuery}
-          placeholder="Search code or serial"
-          autoCapitalize="characters"
-          autoCorrect={false}
-        />
-        {error && <ErrorBanner message={error} />}
-      </View>
+    <Screen>
+      <PageHeader
+        title="Numbered units"
+        subtitle={`${total.toLocaleString()} ${total === 1 ? "unit" : "units"} · page ${page} of ${pages} · read-only`}
+        back
+      />
+      <Field
+        value={query}
+        onChangeText={(value) => {
+          setQuery(value);
+          setPage(1);
+          setLoading(true);
+        }}
+        placeholder="Search code or serial"
+        autoCapitalize="characters"
+        autoCorrect={false}
+      />
+      {error && <ErrorBanner message={error} />}
+
       {loading ? (
         <LoadingView label="Loading numbered units…" />
+      ) : !online && rows.length === 0 ? (
+        <Card>
+          <Text style={textStyles.muted}>
+            Connect to the internet to load numbered units.
+          </Text>
+        </Card>
+      ) : rows.length === 0 ? (
+        <Card>
+          <Text style={textStyles.muted}>
+            {query.trim() ? "No units match that search." : "No numbered units yet."}
+          </Text>
+        </Card>
       ) : (
-        <FlatList
-          data={rows}
-          keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.list}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={() => {
-                setRefreshing(true);
-                void load(page, query);
-              }}
-              tintColor={colors.brand}
-            />
-          }
-          ListEmptyComponent={
-            <Card>
-              <Text style={textStyles.muted}>
-                {query.trim() ? "No units match that search." : "No numbered units yet."}
+        <>
+          <TableShell minWidth={800}>
+            <TableHeadRow>
+              <Text style={[tableStyles.th, { width: 105 }]}>Code</Text>
+              <Text style={[tableStyles.th, { width: 160 }]}>Model</Text>
+              <Text style={[tableStyles.th, { width: 115 }]}>Serial</Text>
+              <Text style={[tableStyles.th, { width: 185 }]}>Location</Text>
+              <Text style={[tableStyles.th, { width: 100 }]}>Status</Text>
+            </TableHeadRow>
+            {rows.map((item) => {
+              const location =
+                item.unit_cases?.locations?.name ?? item.locations?.name ?? "—";
+              return (
+                <TableDataRow key={item.id}>
+                  <Text style={[tableStyles.tdMono, { width: 105 }]} numberOfLines={1}>
+                    {item.code}
+                  </Text>
+                  <Text style={[tableStyles.td, { width: 160 }]} numberOfLines={2}>
+                    {[item.models?.make, item.models?.name].filter(Boolean).join(" ") || "—"}
+                  </Text>
+                  <Text style={[tableStyles.tdMuted, { width: 115 }]} numberOfLines={1}>
+                    {item.serial_number ?? "—"}
+                  </Text>
+                  <View style={{ width: 185 }}>
+                    <Text style={tableStyles.td} numberOfLines={1}>
+                      {location}
+                    </Text>
+                    {item.unit_cases?.code ? (
+                      <Text style={tableStyles.tdSub} numberOfLines={1}>
+                        via {item.unit_cases.code}
+                      </Text>
+                    ) : null}
+                  </View>
+                  <View style={{ width: 100 }}>
+                    <StatusPill status={item.status} />
+                  </View>
+                </TableDataRow>
+              );
+            })}
+          </TableShell>
+
+          {pages > 1 && (
+            <View style={styles.pager}>
+              <GhostButton
+                label="Previous"
+                disabled={page <= 1}
+                onPress={() => {
+                  setPage(Math.max(1, page - 1));
+                  setLoading(true);
+                }}
+              />
+              <Text style={textStyles.small}>
+                Page {page} of {pages}
               </Text>
-            </Card>
-          }
-          ListFooterComponent={
-            pages > 1 ? (
-              <View style={styles.pager}>
-                <GhostButton
-                  label="Previous"
-                  onPress={() => {
-                    const next = Math.max(1, page - 1);
-                    setPage(next);
-                    setLoading(true);
-                    void load(next, query);
-                  }}
-                  disabled={page <= 1}
-                />
-                <Text style={textStyles.small}>
-                  Page {page} of {pages}
-                </Text>
-                <GhostButton
-                  label="Next"
-                  onPress={() => {
-                    const next = Math.min(pages, page + 1);
-                    setPage(next);
-                    setLoading(true);
-                    void load(next, query);
-                  }}
-                  disabled={page >= pages}
-                />
-              </View>
-            ) : undefined
-          }
-          renderItem={({ item }) => (
-            <Card>
-              <View style={styles.rowTop}>
-                <Text style={styles.code}>{item.code}</Text>
-                <StatusPill status={item.status} />
-              </View>
-              <Text style={styles.model}>
-                {[item.models?.make, item.models?.name].filter(Boolean).join(" ") || "—"}
-              </Text>
-              <Text style={textStyles.muted}>
-                {[
-                  item.serial_number ? `serial ${item.serial_number}` : null,
-                  item.unit_cases
-                    ? `case ${item.unit_cases.code}${item.unit_cases.name ? ` · ${item.unit_cases.name}` : ""}`
-                    : "No case",
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </Text>
-            </Card>
+              <GhostButton
+                label="Next"
+                disabled={page >= pages}
+                onPress={() => {
+                  setPage(Math.min(pages, page + 1));
+                  setLoading(true);
+                }}
+              />
+            </View>
           )}
-        />
+        </>
       )}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  top: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, gap: spacing.md },
-  list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.md },
-  rowTop: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: spacing.sm,
-  },
-  code: { fontSize: 14, fontWeight: "700", color: colors.brand, fontFamily: "Courier" },
-  model: { marginTop: spacing.sm, marginBottom: 4, fontSize: 14, fontWeight: "600", color: colors.ink },
   pager: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: spacing.sm,
-    paddingTop: spacing.md,
   },
 });

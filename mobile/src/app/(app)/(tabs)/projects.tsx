@@ -1,23 +1,32 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { FlatList, RefreshControl, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import { Card, ErrorBanner, Field, LoadingView, PageHeader, Screen, StatusPill, textStyles } from "@/components/ui";
+import { Card, ErrorBanner, Field, GhostButton, LoadingView, PageHeader, Pill, Screen, StatusPill, textStyles } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { fetchAssignedProjectIds, fetchProjects, type ProjectSummary } from "@/lib/data";
 import { formatWhen } from "@/lib/format";
+import { useOnline } from "@/lib/network";
 import { colors, spacing } from "@/lib/theme";
+
+function isActive(status: string): boolean {
+  return status !== "completed" && status !== "cancelled";
+}
 
 export default function ProjectsScreen() {
   const { profile, user } = useAuth();
+  const online = useOnline();
   const router = useRouter();
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [assignedIds, setAssignedIds] = useState<Set<string>>(new Set());
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
+    if (!online) {
+      setLoading(false);
+      return;
+    }
     setError(null);
     try {
       const [rows, ids] = await Promise.all([
@@ -30,9 +39,8 @@ export default function ProjectsScreen() {
       setError(err instanceof Error ? err.message : "Could not load projects.");
     } finally {
       setLoading(false);
-      setRefreshing(false);
     }
-  }, [user]);
+  }, [user, online]);
 
   useEffect(() => {
     void load();
@@ -40,8 +48,14 @@ export default function ProjectsScreen() {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return projects;
-    return projects.filter((project) =>
+    const ordered = [...projects].sort((a, b) => {
+      const aActive = isActive(a.status) ? 0 : 1;
+      const bActive = isActive(b.status) ? 0 : 1;
+      if (aActive !== bActive) return aActive - bActive;
+      return (a.load_in_date ?? "").localeCompare(b.load_in_date ?? "");
+    });
+    if (!q) return ordered;
+    return ordered.filter((project) =>
       [
         project.job_id,
         project.event_name,
@@ -55,110 +69,145 @@ export default function ProjectsScreen() {
     );
   }, [projects, query]);
 
+  const activeProjects = filtered.filter((project) => isActive(project.status));
+  const pastProjects = filtered.filter((project) => !isActive(project.status));
+
+  const renderRows = (rows: ProjectSummary[], past = false) =>
+    rows.map((project, index) => {
+      const assigned = assignedIds.has(project.id) && profile?.role === "TECH";
+      return (
+        <Pressable
+          key={project.id}
+          onPress={() => router.push(`/(app)/projects/${project.id}` as never)}
+          style={({ pressed }) => [
+            styles.row,
+            index === rows.length - 1 && { borderBottomWidth: 0 },
+            past && { opacity: 0.75 },
+            pressed && { backgroundColor: colors.soft },
+          ]}
+        >
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <View style={styles.titleLine}>
+              <Text style={[styles.jobId, past && { color: colors.muted }]}>
+                {project.job_id}
+              </Text>
+              <Text style={[styles.projectLine, past && { color: colors.muted }]} numberOfLines={2}>
+                {[project.clients?.name, project.event_name].filter(Boolean).join(" · ") || "—"}
+              </Text>
+            </View>
+            <View style={styles.metaLine}>
+              <Text style={styles.dateText}>
+                {formatWhen(project.load_in_date ?? project.event_start_date)} →{" "}
+                {formatWhen(project.load_out_date ?? project.event_end_date)}
+              </Text>
+              <StatusPill status={project.status} />
+            </View>
+          </View>
+          {assigned && <Pill label="you're on it" tone="info" />}
+        </Pressable>
+      );
+    });
+
   return (
-    <Screen scroll={false}>
-      <View style={styles.top}>
-        <PageHeader
-          title="Projects"
-          subtitle={`${filtered.length} ${filtered.length === 1 ? "project" : "projects"}`}
-        />
-        <Field
-          value={query}
-          onChangeText={setQuery}
-          placeholder="Search job, event, client, venue"
-          autoCapitalize="none"
-          autoCorrect={false}
-        />
-        {error && <ErrorBanner message={error} />}
-      </View>
+    <Screen>
+      <PageHeader
+        title="Projects"
+        subtitle="Open a project to see its gear list and check gear in and out."
+      />
+      <Field
+        value={query}
+        onChangeText={setQuery}
+        placeholder="Search job, event, client, venue"
+        autoCapitalize="none"
+        autoCorrect={false}
+      />
+      {error && <ErrorBanner message={error} />}
+
       {loading ? (
         <LoadingView label="Loading projects…" />
+      ) : !online && projects.length === 0 ? (
+        <Card>
+          <Text style={textStyles.muted}>
+            Connect to the internet to load projects.
+          </Text>
+        </Card>
       ) : (
-        <FlatList
-          data={filtered}
-          keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.list}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={() => {
-                setRefreshing(true);
-                void load();
-              }}
-              tintColor={colors.brand}
-            />
-          }
-          ListEmptyComponent={
-            <Card>
-              <Text style={textStyles.muted}>
-                {query.trim() ? "No projects match that search." : "No projects yet."}
-              </Text>
+        <>
+          <Card style={styles.section}>
+            <View style={styles.sectionHead}>
+              <Text style={styles.sectionTitle}>Active projects</Text>
+              <Text style={textStyles.small}>{activeProjects.length}</Text>
+            </View>
+            {activeProjects.length === 0 ? (
+              <Text style={styles.emptyText}>No active projects right now.</Text>
+            ) : (
+              renderRows(activeProjects)
+            )}
+          </Card>
+
+          {pastProjects.length > 0 && (
+            <Card style={styles.section}>
+              <View style={styles.sectionHead}>
+                <Text style={styles.sectionTitle}>Past projects</Text>
+                <Text style={textStyles.small}>{pastProjects.length}</Text>
+              </View>
+              {renderRows(pastProjects, true)}
             </Card>
-          }
-          renderItem={({ item }) => {
-            const assigned = assignedIds.has(item.id) && profile?.role === "TECH";
-            return (
-              <Card onPress={() => router.push(`/(app)/projects/${item.id}` as never)}>
-                <View style={styles.rowTop}>
-                  <Text style={styles.jobId}>{item.job_id}</Text>
-                  <View style={styles.pills}>
-                    {assigned && (
-                      <View style={[styles.assignedPill]}>
-                        <Text style={styles.assignedText}>you&apos;re on it</Text>
-                      </View>
-                    )}
-                    <StatusPill status={item.status} />
-                  </View>
-                </View>
-                <Text style={styles.title}>
-                  {item.event_name ?? item.clients?.name ?? "Untitled project"}
-                </Text>
-                <Text style={textStyles.muted}>
-                  {[
-                    item.clients?.name,
-                    item.project_types?.name,
-                    item.venues?.name ?? item.venue,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ") || "No client or venue"}
-                </Text>
-                <Text style={styles.dates}>
-                  Load {formatWhen(item.load_in_date ?? item.event_start_date)} →{" "}
-                  {formatWhen(item.load_out_date ?? item.event_end_date)}
-                </Text>
-              </Card>
-            );
-          }}
-        />
+          )}
+
+          {query.trim() && filtered.length === 0 && (
+            <GhostButton label="Clear search" onPress={() => setQuery("")} />
+          )}
+        </>
       )}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  top: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, gap: spacing.md },
-  list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.md },
-  rowTop: {
+  section: {
+    padding: 0,
+    overflow: "hidden",
+  },
+  sectionHead: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.sm,
+  },
+  sectionTitle: { fontSize: 15, fontWeight: "600", color: colors.ink },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.soft,
+  },
+  titleLine: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", gap: 6 },
+  jobId: {
+    fontSize: 12,
+    lineHeight: 17,
+    fontWeight: "700",
+    color: colors.brand,
+    fontFamily: "Courier",
+  },
+  projectLine: { fontSize: 14, lineHeight: 19, color: colors.ink, fontWeight: "500" },
+  metaLine: {
+    marginTop: 4,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
     gap: spacing.sm,
   },
-  jobId: { fontSize: 12, fontWeight: "600", color: colors.brand },
-  pills: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
-  assignedPill: {
-    backgroundColor: colors.infoSoft,
-    borderRadius: 999,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
+  dateText: { fontSize: 12, lineHeight: 16, color: colors.muted },
+  emptyText: {
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.md,
+    fontSize: 13,
+    color: colors.muted,
   },
-  assignedText: { fontSize: 11, fontWeight: "600", color: colors.info },
-  title: {
-    marginTop: spacing.sm,
-    marginBottom: 4,
-    fontSize: 16,
-    fontWeight: "600",
-    color: colors.ink,
-  },
-  dates: { marginTop: spacing.sm, fontSize: 12, color: colors.muted },
 });

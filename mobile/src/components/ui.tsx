@@ -14,7 +14,21 @@ import {
   type ViewStyle,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useOnline } from "@/lib/network";
 import { colors, radius, shadow, spacing, statusTone, toneColors, type Tone } from "@/lib/theme";
+
+export function OfflineBanner() {
+  const online = useOnline();
+  if (online) return null;
+  return (
+    <View style={styles.offlineBanner}>
+      <Ionicons name="cloud-offline-outline" size={17} color={colors.warning} />
+      <Text style={styles.offlineText}>
+        You&apos;re offline — the app needs internet to load or update gear.
+      </Text>
+    </View>
+  );
+}
 
 export function Screen({
   children,
@@ -25,6 +39,7 @@ export function Screen({
   scroll?: boolean;
   contentStyle?: StyleProp<ViewStyle>;
 }) {
+  const online = useOnline();
   return (
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
       {scroll ? (
@@ -33,10 +48,14 @@ export function Screen({
           contentContainerStyle={[styles.content, contentStyle]}
           keyboardShouldPersistTaps="handled"
         >
+          {!online && <OfflineBanner />}
           {children}
         </ScrollView>
       ) : (
-        <View style={[styles.flex, styles.content, contentStyle]}>{children}</View>
+        <View style={[styles.flex, styles.content, contentStyle]}>
+          {!online && <OfflineBanner />}
+          {children}
+        </View>
       )}
     </SafeAreaView>
   );
@@ -260,6 +279,101 @@ export function InfoRow({ label, value }: { label: string; value: string | null 
   );
 }
 
+export function TableShell({
+  children,
+  minWidth = 720,
+}: {
+  children: ReactNode;
+  minWidth?: number;
+}) {
+  return (
+    <View style={styles.tableShell}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ minWidth, flexGrow: 1 }}
+      >
+        <View style={{ minWidth, flex: 1 }}>{children}</View>
+      </ScrollView>
+    </View>
+  );
+}
+
+export function TableHeadRow({ children }: { children: ReactNode }) {
+  return <View style={tableStyles.headRow}>{children}</View>;
+}
+
+export function TableDataRow({
+  children,
+  onPress,
+}: {
+  children: ReactNode;
+  onPress?: () => void;
+}) {
+  if (onPress) {
+    return (
+      <Pressable
+        onPress={onPress}
+        style={({ pressed }) => [tableStyles.row, pressed && { backgroundColor: colors.soft }]}
+      >
+        {children}
+      </Pressable>
+    );
+  }
+  return <View style={tableStyles.row}>{children}</View>;
+}
+
+export const tableStyles = StyleSheet.create({
+  th: {
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: "600",
+    color: colors.muted,
+  },
+  td: {
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.ink,
+  },
+  tdMuted: {
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.muted,
+  },
+  tdMono: {
+    fontSize: 12,
+    lineHeight: 17,
+    color: colors.brand,
+    fontWeight: "600",
+    fontFamily: "Courier",
+  },
+  tdSub: {
+    marginTop: 2,
+    fontSize: 12,
+    lineHeight: 16,
+    color: colors.muted,
+  },
+  headRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: spacing.md,
+    paddingVertical: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.soft,
+    gap: spacing.sm,
+  },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: spacing.md,
+    paddingVertical: 11,
+    minHeight: 48,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.soft,
+    gap: spacing.sm,
+  },
+});
+
 export const textStyles = StyleSheet.create({
   body: { fontSize: 14, lineHeight: 20, color: colors.ink },
   muted: { fontSize: 13, lineHeight: 18, color: colors.muted },
@@ -273,7 +387,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.page },
   flex: { flex: 1 },
   content: {
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.md,
     paddingBottom: spacing.xxl,
     gap: spacing.lg,
   },
@@ -313,8 +427,29 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.card,
     borderRadius: radius.card,
-    padding: spacing.lg,
+    padding: spacing.md + 2,
     ...shadow,
+  },
+  tableShell: {
+    backgroundColor: colors.card,
+    borderRadius: radius.card,
+    overflow: "hidden",
+    ...shadow,
+  },
+  offlineBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    backgroundColor: colors.warningSoft,
+    borderRadius: radius.tile,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  offlineText: {
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.warning,
   },
   pill: {
     alignSelf: "flex-start",

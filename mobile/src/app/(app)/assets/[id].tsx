@@ -14,6 +14,7 @@ import {
   textStyles,
 } from "@/components/ui";
 import { fetchAsset, type AssetDetail } from "@/lib/data";
+import { useOnline } from "@/lib/network";
 import { formatDate } from "@/lib/format";
 import { colors, spacing } from "@/lib/theme";
 
@@ -25,12 +26,17 @@ function money(value: number | null | undefined): string | null {
 export default function AssetDetailScreen() {
   const params = useLocalSearchParams<{ id: string }>();
   const id = typeof params.id === "string" ? params.id : "";
+  const online = useOnline();
   const [asset, setAsset] = useState<AssetDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!id) return;
+    if (!online) {
+      setLoading(false);
+      return;
+    }
     setError(null);
     try {
       setAsset(await fetchAsset(id));
@@ -39,7 +45,7 @@ export default function AssetDetailScreen() {
     } finally {
       setLoading(false);
     }
-  }, [id]);
+  }, [id, online]);
 
   useEffect(() => {
     void load();
@@ -58,7 +64,11 @@ export default function AssetDetailScreen() {
       <Screen>
         <PageHeader title="Asset" back />
         {error && <ErrorBanner message={error} />}
-        <EmptyState title="Asset not found" />
+        {!online ? (
+          <EmptyState title="You're offline" hint="Connect to the internet to load this asset." />
+        ) : (
+          <EmptyState title="Asset not found" />
+        )}
       </Screen>
     );
   }

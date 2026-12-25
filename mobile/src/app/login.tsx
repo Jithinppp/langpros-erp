@@ -2,12 +2,14 @@ import { useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { Redirect, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ErrorBanner, Field, LoadingView, PrimaryButton } from "@/components/ui";
+import { ErrorBanner, Field, LoadingView, OfflineBanner, PrimaryButton } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
+import { useOnline } from "@/lib/network";
 import { colors, radius, shadow, spacing } from "@/lib/theme";
 
 export default function LoginScreen() {
   const { signIn, loading, session, profile, configured } = useAuth();
+  const online = useOnline();
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -24,6 +26,10 @@ export default function LoginScreen() {
   if (session && profile) return <Redirect href="/(app)/(tabs)/home" />;
 
   async function submit() {
+    if (!online) {
+      setError("You're offline. Connect to the internet to sign in.");
+      return;
+    }
     if (!email.trim() || !password) {
       setError("Enter your email and password.");
       return;
@@ -56,6 +62,7 @@ export default function LoginScreen() {
             </Text>
           </View>
 
+          {!online && <OfflineBanner />}
           {!configured && (
             <ErrorBanner message="Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY to mobile/.env.local (copy from .env.example)." />
           )}
@@ -86,7 +93,7 @@ export default function LoginScreen() {
               label="Sign in"
               onPress={submit}
               loading={busy}
-              disabled={!configured}
+              disabled={!configured || !online}
             />
             <Pressable
               onPress={() => router.push("/reset-password" as never)}

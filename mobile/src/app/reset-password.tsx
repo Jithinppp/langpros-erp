@@ -3,16 +3,22 @@ import { StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { ErrorBanner, Field, GhostButton, PageHeader, PrimaryButton, Screen, SuccessBanner } from "@/components/ui";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
+import { useOnline } from "@/lib/network";
 import { colors, radius, shadow, spacing } from "@/lib/theme";
 
 export default function ResetPasswordScreen() {
   const router = useRouter();
+  const online = useOnline();
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
 
   async function submit() {
+    if (!online) {
+      setError("You're offline. Connect to the internet to reset your password.");
+      return;
+    }
     if (!email.trim()) {
       setError("Enter your email address.");
       return;
@@ -53,7 +59,7 @@ export default function ResetPasswordScreen() {
           keyboardType="email-address"
           autoCapitalize="none"
         />
-        <PrimaryButton label="Send reset link" onPress={submit} loading={busy} />
+        <PrimaryButton label="Send reset link" onPress={submit} loading={busy} disabled={!online} />
         <GhostButton label="Back to sign in" onPress={() => router.back()} />
       </View>
     </Screen>

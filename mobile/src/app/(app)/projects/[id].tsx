@@ -25,6 +25,7 @@ import {
 } from "@/lib/data";
 import { formatWhen } from "@/lib/format";
 import { isInvLike, isTech, roleLabel } from "@/lib/roles";
+import { useOnline } from "@/lib/network";
 import { colors, spacing } from "@/lib/theme";
 
 const FROZEN = ["completed", "cancelled"];
@@ -54,6 +55,7 @@ export default function ProjectDetailScreen() {
   const projectId = typeof params.id === "string" ? params.id : "";
   const router = useRouter();
   const { profile, user } = useAuth();
+  const online = useOnline();
   const [project, setProject] = useState<ProjectDetail | null>(null);
   const [items, setItems] = useState<ProjectGearItem[]>([]);
   const [outAssetIds, setOutAssetIds] = useState<Set<string>>(new Set());
@@ -64,6 +66,10 @@ export default function ProjectDetailScreen() {
 
   const load = useCallback(async () => {
     if (!projectId) return;
+    if (!online) {
+      setLoading(false);
+      return;
+    }
     setError(null);
     try {
       const [detail, gear, assignments] = await Promise.all([
@@ -89,7 +95,7 @@ export default function ProjectDetailScreen() {
     } finally {
       setLoading(false);
     }
-  }, [projectId, user]);
+  }, [projectId, user, online]);
 
   useFocusEffect(
     useCallback(() => {
@@ -101,6 +107,7 @@ export default function ProjectDetailScreen() {
   const frozen = project ? FROZEN.includes(project.status) : false;
   const canProjectScan =
     Boolean(project) &&
+    online &&
     !frozen &&
     (isInvLike(role) || (isTech(role) && assigned));
 
@@ -118,7 +125,11 @@ export default function ProjectDetailScreen() {
       <Screen>
         <PageHeader title="Project" back />
         {error && <ErrorBanner message={error} />}
-        <EmptyState title="Project not found" hint="It may have been deleted." />
+        {!online ? (
+          <EmptyState title="You're offline" hint="Connect to the internet to load this project." />
+        ) : (
+          <EmptyState title="Project not found" hint="It may have been deleted." />
+        )}
       </Screen>
     );
   }
@@ -192,6 +203,7 @@ export default function ProjectDetailScreen() {
         <GhostButton
           label="Look up a gear code"
           icon="search-outline"
+          disabled={!online}
           onPress={() => router.push("/(app)/(tabs)/scan" as never)}
         />
       </Card>

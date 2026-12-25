@@ -1,18 +1,33 @@
 import { useCallback, useEffect, useState } from "react";
-import { FlatList, RefreshControl, StyleSheet, Text, View } from "react-native";
+import { Text } from "react-native";
 import { useRouter } from "expo-router";
-import { Card, ErrorBanner, LoadingView, PageHeader, Screen, textStyles } from "@/components/ui";
+import {
+  Card,
+  ErrorBanner,
+  LoadingView,
+  PageHeader,
+  Screen,
+  TableDataRow,
+  TableHeadRow,
+  TableShell,
+  tableStyles,
+  textStyles,
+} from "@/components/ui";
 import { fetchKits, type KitListRow } from "@/lib/data";
-import { colors, spacing } from "@/lib/theme";
+import { useOnline } from "@/lib/network";
 
 export default function KitsScreen() {
   const router = useRouter();
+  const online = useOnline();
   const [kits, setKits] = useState<KitListRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
+    if (!online) {
+      setLoading(false);
+      return;
+    }
     setError(null);
     try {
       setKits(await fetchKits());
@@ -20,69 +35,73 @@ export default function KitsScreen() {
       setError(err instanceof Error ? err.message : "Could not load kits.");
     } finally {
       setLoading(false);
-      setRefreshing(false);
     }
-  }, []);
+  }, [online]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
   return (
-    <Screen scroll={false}>
-      <View style={styles.top}>
-        <PageHeader
-          title="Kits"
-          subtitle={`${kits.length} ${kits.length === 1 ? "kit" : "kits"} · reusable asset containers`}
-          back
-        />
-        {error && <ErrorBanner message={error} />}
-      </View>
+    <Screen>
+      <PageHeader
+        title="Kits"
+        subtitle={`${kits.length} ${kits.length === 1 ? "kit" : "kits"} · reusable containers of serialized assets · read-only`}
+        back
+      />
+      {error && <ErrorBanner message={error} />}
+
       {loading ? (
         <LoadingView label="Loading kits…" />
+      ) : !online && kits.length === 0 ? (
+        <Card>
+          <Text style={textStyles.muted}>
+            Connect to the internet to load kits.
+          </Text>
+        </Card>
+      ) : kits.length === 0 ? (
+        <Card>
+          <Text style={textStyles.muted}>No kits yet.</Text>
+        </Card>
       ) : (
-        <FlatList
-          data={kits}
-          keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.list}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={() => {
-                setRefreshing(true);
-                void load();
-              }}
-              tintColor={colors.brand}
-            />
-          }
-          ListEmptyComponent={
-            <Card>
-              <Text style={textStyles.muted}>No kits yet.</Text>
-            </Card>
-          }
-          renderItem={({ item }) => (
-            <Card onPress={() => router.push(`/(app)/kits/${item.id}` as never)}>
-              <Text style={styles.name}>{item.name}</Text>
-              <Text style={textStyles.muted}>
-                {item.categories?.name ?? "Kit container"}
-              </Text>
-              <Text style={styles.contents}>
-                {item.contents.length} {item.contents.length === 1 ? "asset" : "assets"}
-                {item.contents.length > 0
-                  ? ` · ${item.contents.slice(0, 3).join(", ")}${item.contents.length > 3 ? ` +${item.contents.length - 3}` : ""}`
-                  : ""}
-              </Text>
-            </Card>
-          )}
-        />
+        <TableShell minWidth={700}>
+          <TableHeadRow>
+            <Text style={[tableStyles.th, { width: 170 }]}>Kit</Text>
+            <Text style={[tableStyles.th, { width: 130 }]}>Category</Text>
+            <Text style={[tableStyles.th, { width: 320 }]}>Assets</Text>
+            <Text style={[tableStyles.th, { width: 60 }]}>Count</Text>
+          </TableHeadRow>
+          {kits.map((kit) => {
+            const shown = kit.contents.slice(0, 3);
+            const extra = kit.contents.length - shown.length;
+            return (
+              <TableDataRow
+                key={kit.id}
+                onPress={() => router.push(`/(app)/kits/${kit.id}` as never)}
+              >
+                <Text
+                  style={[tableStyles.td, { width: 170, fontWeight: "600" }]}
+                  numberOfLines={1}
+                >
+                  {kit.name}
+                </Text>
+                <Text style={[tableStyles.tdMuted, { width: 130 }]} numberOfLines={1}>
+                  {kit.categories?.name ?? "—"}
+                </Text>
+                <Text style={[tableStyles.tdMuted, { width: 320 }]} numberOfLines={2}>
+                  {kit.contents.length === 0
+                    ? "—"
+                    : `${shown.join(", ")}${extra > 0 ? ` +${extra}` : ""}`}
+                </Text>
+                <Text style={[tableStyles.td, { width: 60 }]}>
+                  {kit.contents.length}
+                </Text>
+              </TableDataRow>
+            );
+          })}
+        </TableShell>
       )}
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  top: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, gap: spacing.md },
-  list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.md },
-  name: { fontSize: 16, fontWeight: "600", color: colors.ink },
-  contents: { marginTop: spacing.sm, fontSize: 12, lineHeight: 17, color: colors.muted },
-});

@@ -15,6 +15,7 @@ import {
   textStyles,
 } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
+import { useOnline } from "@/lib/network";
 import { fetchProject, type ProjectDetail } from "@/lib/data";
 import {
   lookupCode,
@@ -57,6 +58,7 @@ export default function ScanScreen() {
       ? params.projectId
       : null;
   const { profile } = useAuth();
+  const online = useOnline();
   const router = useRouter();
   const [permission, requestPermission] = useCameraPermissions();
   const [project, setProject] = useState<ProjectDetail | null>(null);
@@ -95,6 +97,17 @@ export default function ScanScreen() {
   const processCode = useCallback(
     async (raw: string) => {
       const code = normalizeScannedCode(raw);
+      if (!online) {
+        setResult({
+          ok: false,
+          action: "error",
+          kind: "unknown",
+          code,
+          title: "You're offline",
+          message: "Connect to the internet to scan, check in or check out gear.",
+        });
+        return;
+      }
       if (!code || busyRef.current) return;
       busyRef.current = true;
       setBusy(true);
@@ -130,7 +143,7 @@ export default function ScanScreen() {
         }, 1600);
       }
     },
-    [projectId],
+    [projectId, online],
   );
 
   const tone = result ? outcomeTone(result) : null;
@@ -173,8 +186,17 @@ export default function ScanScreen() {
         </Card>
       )}
 
+      {!online && (
+        <Card>
+          <Text style={textStyles.muted}>
+            You&apos;re offline. Scanning and gear movements are disabled until
+            the connection returns.
+          </Text>
+        </Card>
+      )}
+
       <View style={styles.cameraWrap}>
-        {permission?.granted ? (
+        {online && permission?.granted ? (
           <CameraView
             style={styles.camera}
             facing="back"
@@ -193,9 +215,11 @@ export default function ScanScreen() {
           <View style={styles.cameraOff}>
             <Ionicons name="camera-outline" size={36} color={colors.muted} />
             <Text style={[textStyles.muted, { textAlign: "center" }]}>
-              {permission && !permission.granted
-                ? "Camera access is off. Enable it to scan stickers, or type a code below."
-                : "Preparing camera…"}
+              {!online
+                ? "Offline — scanning needs internet."
+                : permission && !permission.granted
+                  ? "Camera access is off. Enable it to scan stickers, or type a code below."
+                  : "Preparing camera…"}
             </Text>
             {permission && !permission.canAskAgain && !permission.granted && (
               <Text style={textStyles.small}>
@@ -275,7 +299,7 @@ export default function ScanScreen() {
           label={busy ? "Checking…" : projectId ? "Check in / out" : "Look up code"}
           icon="arrow-forward-circle-outline"
           onPress={() => void processCode(manual)}
-          disabled={!manual.trim()}
+          disabled={!online || !manual.trim()}
           loading={busy}
         />
       </Card>
