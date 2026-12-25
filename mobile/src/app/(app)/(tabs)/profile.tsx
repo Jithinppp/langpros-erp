@@ -22,7 +22,7 @@ export default function ProfileScreen() {
         </View>
         <View style={{ flex: 1, gap: 4 }}>
           <Text style={styles.name}>{profile.full_name ?? "Unnamed user"}</Text>
-          <Text style={textStyles.muted}>{user.email}</Text>
+          <Text style={styles.email}>{user.email}</Text>
           <Pill label={roleLabel(profile.role)} tone="brand" />
         </View>
       </Card>
@@ -76,6 +76,7 @@ const styles = StyleSheet.create({
   },
   avatarText: { fontSize: 22, fontWeight: "700", color: colors.onPrimary },
   name: { fontSize: 19, fontWeight: "600", color: colors.ink },
+  email: { fontSize: 12, lineHeight: 16, fontWeight: "400", color: colors.quiet },
   sectionTitle: {
     fontSize: 15,
     fontWeight: "600",
