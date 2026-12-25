@@ -12,7 +12,7 @@ import {
   type ProjectSummary,
 } from "@/lib/data";
 import { formatWhen } from "@/lib/format";
-import { isInvLike, isPmLike, isTech, roleLabel } from "@/lib/roles";
+import { isInvLike, isPmLike, isTech } from "@/lib/roles";
 import { useOnline } from "@/lib/network";
 import { colors, radius, spacing } from "@/lib/theme";
 
@@ -104,9 +104,6 @@ export default function HomeScreen() {
             ellipsizeMode="middle"
           >
             {user.email}
-          </Text>
-          <Text style={styles.roleLine} numberOfLines={1}>
-            {roleLabel(profile.role)}
           </Text>
         </View>
       </View>
@@ -248,18 +245,11 @@ const styles = StyleSheet.create({
   greeting: { fontSize: 13, lineHeight: 18, color: colors.muted },
   emailLine: {
     marginTop: 2,
-    fontSize: 11,
-    lineHeight: 15,
+    fontSize: 13,
+    lineHeight: 18,
     fontWeight: "400",
-    color: colors.quiet,
-    flexShrink: 1,
-  },
-  roleLine: {
-    marginTop: 1,
-    fontSize: 12,
-    lineHeight: 16,
-    fontWeight: "500",
     color: colors.muted,
+    flexShrink: 1,
   },
   scanCard: { gap: spacing.lg },
   scanCopy: { gap: 4 },
