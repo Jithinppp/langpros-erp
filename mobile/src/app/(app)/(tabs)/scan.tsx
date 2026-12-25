@@ -186,15 +186,6 @@ export default function ScanScreen() {
         </Card>
       )}
 
-      {!online && (
-        <Card>
-          <Text style={textStyles.muted}>
-            You&apos;re offline. Scanning and gear movements are disabled until
-            the connection returns.
-          </Text>
-        </Card>
-      )}
-
       <View style={styles.cameraWrap}>
         {online && permission?.granted ? (
           <CameraView
@@ -318,10 +309,12 @@ const styles = StyleSheet.create({
   modeCard: { gap: spacing.md },
   modeTitle: { fontSize: 14, fontWeight: "600", color: colors.ink },
   cameraWrap: {
-    height: 260,
+    height: 240,
     borderRadius: radius.card,
     overflow: "hidden",
     backgroundColor: colors.soft,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.hairlineStrong,
   },
   camera: { flex: 1 },
   cameraOff: {
@@ -333,7 +326,7 @@ const styles = StyleSheet.create({
   },
   resultCard: {
     borderRadius: radius.card,
-    padding: spacing.lg,
+    padding: 14,
     gap: spacing.sm,
   },
   resultTop: { flexDirection: "row", alignItems: "center", gap: spacing.sm },

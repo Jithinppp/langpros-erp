@@ -1,7 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import { ErrorBanner, LoadingView, Pill, Screen, SearchField, StatusPill, textStyles } from "@/components/ui";
+import {
+  ErrorBanner,
+  ListGroup,
+  LoadingView,
+  PageHeader,
+  Pill,
+  Screen,
+  SearchField,
+  StatusPill,
+  textStyles,
+} from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { fetchAssignedProjectIds, fetchProjects, type ProjectSummary } from "@/lib/data";
 import { formatWhen } from "@/lib/format";
@@ -71,6 +81,8 @@ export default function ProjectsScreen() {
 
   const activeProjects = filtered.filter((project) => isActive(project.status));
   const pastProjects = filtered.filter((project) => !isActive(project.status));
+  const totalActive = projects.filter((p) => isActive(p.status)).length;
+  const totalPast = projects.length - totalActive;
 
   const renderRows = (rows: ProjectSummary[], past = false) =>
     rows.map((project, index) => {
@@ -82,7 +94,7 @@ export default function ProjectsScreen() {
           style={({ pressed }) => [
             styles.row,
             index === rows.length - 1 && { borderBottomWidth: 0 },
-            past && { opacity: 0.72 },
+            past && { opacity: 0.7 },
             pressed && { backgroundColor: colors.soft },
           ]}
         >
@@ -109,22 +121,14 @@ export default function ProjectsScreen() {
       );
     });
 
-  const totalActive = projects.filter((p) => isActive(p.status)).length;
-  const totalPast = projects.length - totalActive;
-
   return (
     <Screen contentStyle={{ gap: spacing.md }}>
-      <View style={styles.header}>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.heading}>Projects</Text>
-          <Text style={styles.subheading}>
-            {loading
-              ? "Loading projects…"
-              : `${totalActive} active · ${totalPast} past`}
-          </Text>
-        </View>
-      </View>
-
+      <PageHeader
+        title="Projects"
+        subtitle={
+          loading ? "Loading projects…" : `${totalActive} active · ${totalPast} past`
+        }
+      />
       <SearchField
         value={query}
         onChangeText={setQuery}
@@ -136,35 +140,37 @@ export default function ProjectsScreen() {
       {loading ? (
         <LoadingView label="Loading projects…" />
       ) : !online && projects.length === 0 ? (
-        <View style={styles.sheet}>
+        <ListGroup>
           <Text style={styles.emptyText}>
             Connect to the internet to load projects.
           </Text>
-        </View>
+        </ListGroup>
       ) : (
         <>
-          <View style={styles.sheet}>
+          <ListGroup>
             <View style={styles.sheetHead}>
               <Text style={styles.sheetTitle}>Active projects</Text>
               <Text style={styles.count}>{activeProjects.length}</Text>
             </View>
             {activeProjects.length === 0 ? (
               <Text style={styles.emptyText}>
-                {query.trim() ? "No active projects match your search." : "No active projects right now."}
+                {query.trim()
+                  ? "No active projects match your search."
+                  : "No active projects right now."}
               </Text>
             ) : (
               renderRows(activeProjects)
             )}
-          </View>
+          </ListGroup>
 
           {pastProjects.length > 0 && (
-            <View style={styles.sheet}>
+            <ListGroup>
               <View style={styles.sheetHead}>
                 <Text style={styles.sheetTitle}>Past projects</Text>
                 <Text style={styles.count}>{pastProjects.length}</Text>
               </View>
               {renderRows(pastProjects, true)}
-            </View>
+            </ListGroup>
           )}
 
           {query.trim() && filtered.length === 0 && (
@@ -179,54 +185,27 @@ export default function ProjectsScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingTop: spacing.sm,
-  },
-  heading: {
-    fontSize: 24,
-    lineHeight: 29,
-    fontWeight: "700",
-    color: colors.ink,
-  },
-  subheading: {
-    marginTop: 2,
-    fontSize: 12,
-    lineHeight: 16,
-    color: colors.muted,
-  },
-  sheet: {
-    backgroundColor: colors.card,
-    borderRadius: 20,
-    overflow: "hidden",
-    shadowColor: "#000",
-    shadowOpacity: 0.04,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
-  },
   sheetHead: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: 14,
     paddingTop: spacing.md,
     paddingBottom: spacing.sm,
   },
   sheetTitle: {
-    fontSize: 14,
-    lineHeight: 19,
+    fontSize: 13,
+    lineHeight: 18,
     fontWeight: "600",
-    color: colors.ink,
+    color: colors.muted,
   },
   count: { fontSize: 12, lineHeight: 16, color: colors.quiet, fontWeight: "500" },
   row: {
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: 14,
     paddingVertical: 10,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.soft,
-    gap: 3,
+    borderBottomColor: colors.hairline,
+    gap: 2,
   },
   rowTop: {
     flexDirection: "row",
@@ -242,13 +221,14 @@ const styles = StyleSheet.create({
     fontFamily: "Courier",
   },
   projectTitle: {
+    marginTop: 2,
     fontSize: 14,
     lineHeight: 19,
-    fontWeight: "500",
+    fontWeight: "600",
     color: colors.ink,
   },
   metaRow: {
-    marginTop: 1,
+    marginTop: 2,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -261,9 +241,11 @@ const styles = StyleSheet.create({
     color: colors.muted,
   },
   emptyText: {
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: 14,
     paddingBottom: spacing.md,
+    paddingTop: spacing.xs,
     fontSize: 13,
+    lineHeight: 18,
     color: colors.muted,
   },
 });

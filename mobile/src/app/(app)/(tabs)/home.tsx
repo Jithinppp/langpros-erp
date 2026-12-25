@@ -1,8 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { Card, ErrorBanner, GhostButton, LoadingView, Screen, StatusPill, textStyles } from "@/components/ui";
+import {
+  ErrorBanner,
+  ListGroup,
+  ListRow,
+  LoadingView,
+  Screen,
+  StatusPill,
+  textStyles,
+} from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import {
   fetchAssignedProjects,
@@ -12,8 +20,8 @@ import {
   type ProjectSummary,
 } from "@/lib/data";
 import { formatWhen } from "@/lib/format";
-import { isInvLike, isPmLike, isTech } from "@/lib/roles";
 import { useOnline } from "@/lib/network";
+import { isInvLike, isPmLike, isTech } from "@/lib/roles";
 import { colors, radius, spacing } from "@/lib/theme";
 
 const ACTIVE_STATUSES = ["draft", "confirmed", "prep", "on_site"];
@@ -38,9 +46,7 @@ export default function HomeScreen() {
     try {
       const [nextStats, nextProjects] = await Promise.all([
         fetchDashboardStats(profile.role, user.id),
-        isTech(profile.role)
-          ? fetchAssignedProjects(user.id)
-          : fetchProjects(),
+        isTech(profile.role) ? fetchAssignedProjects(user.id) : fetchProjects(),
       ]);
       setStats(nextStats);
       const ordered = [...nextProjects].sort((a, b) => {
@@ -61,6 +67,7 @@ export default function HomeScreen() {
   }, [load]);
 
   if (!profile || !user) return null;
+
   const initial = (profile.full_name?.trim() || user.email || "U")
     .slice(0, 1)
     .toUpperCase();
@@ -81,7 +88,7 @@ export default function HomeScreen() {
     inv && { label: "Flight cases", value: stats?.cases ?? null },
   ].filter((item): item is { label: string; value: number | null } => Boolean(item));
 
-  const quickLinks = [
+  const gearLinks = [
     { label: "Assets", icon: "cube-outline" as const, href: "/(app)/assets" },
     { label: "Kits", icon: "albums-outline" as const, href: "/(app)/kits" },
     { label: "Numbered units", icon: "pricetags-outline" as const, href: "/(app)/units" },
@@ -89,7 +96,7 @@ export default function HomeScreen() {
   ];
 
   return (
-    <Screen>
+    <Screen contentStyle={{ gap: 14 }}>
       <View style={styles.homeHeader}>
         <View style={styles.avatar}>
           <Text style={styles.avatarText}>{initial}</Text>
@@ -110,64 +117,71 @@ export default function HomeScreen() {
 
       {error && <ErrorBanner message={error} />}
 
-      <Card style={styles.scanCard}>
-        <View style={styles.scanCopy}>
-          <Text style={styles.scanTitle}>Scan QR / barcode</Text>
-          <Text style={textStyles.muted}>
+      <Pressable
+        onPress={() => router.push("/(app)/(tabs)/scan" as never)}
+        disabled={!online}
+        style={({ pressed }) => [
+          styles.scanAction,
+          !online && { opacity: 0.45 },
+          pressed && { backgroundColor: colors.primaryHover },
+        ]}
+        accessibilityRole="button"
+        accessibilityLabel="Scan gear QR or barcode"
+      >
+        <View style={styles.scanIcon}>
+          <Ionicons name="scan-outline" size={21} color={colors.onPrimary} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.scanTitle}>Scan gear</Text>
+          <Text style={styles.scanHint}>
             {tech || inv
-              ? "Move gear on a project, or look up any asset, case or unit."
-              : "Look up any asset, flight case or numbered unit."}
+              ? "Check gear in or out, or look up a code"
+              : "Look up an asset, case or numbered unit"}
           </Text>
         </View>
-        <Pressable
-          onPress={() => router.push("/(app)/(tabs)/scan")}
-          disabled={!online}
-          style={({ pressed }) => [
-            styles.scanButton,
-            !online && { opacity: 0.45 },
-            pressed && { opacity: 0.85 },
-          ]}
-        >
-          <Ionicons name="scan" size={22} color={colors.onPrimary} />
-          <Text style={styles.scanButtonText}>Open scanner</Text>
-        </Pressable>
-      </Card>
+        <Ionicons name="arrow-forward" size={19} color={colors.onPrimary} />
+      </Pressable>
 
       {loading ? (
         <LoadingView label="Loading overview…" />
       ) : !online && !stats ? (
-        <Card>
+        <View style={styles.emptySheet}>
           <Text style={textStyles.muted}>
             Connect to the internet to load your dashboard.
           </Text>
-        </Card>
+        </View>
       ) : (
         <>
           {statCards.length > 0 && (
-            <View style={styles.statsGrid}>
-              {statCards.map((card) => (
-                <View key={card.label} style={styles.statCard}>
-                  <Text style={styles.statValue}>{card.value ?? "—"}</Text>
-                  <Text style={textStyles.small}>{card.label}</Text>
-                </View>
+            <ListGroup>
+              {statCards.map((card, index) => (
+                <ListRow
+                  key={card.label}
+                  title={card.label}
+                  right={
+                    <Text style={styles.metricValue}>{card.value ?? "—"}</Text>
+                  }
+                  last={index === statCards.length - 1}
+                />
               ))}
-            </View>
+            </ListGroup>
           )}
 
           <View>
-            <Text style={styles.sectionTitle}>Gear</Text>
-            <View style={styles.linksGrid}>
-              {quickLinks.map((link) => (
-                <Pressable
-                  key={link.href}
-                  onPress={() => router.push(link.href as never)}
-                  style={({ pressed }) => [styles.linkCard, pressed && { opacity: 0.8 }]}
-                >
-                  <Ionicons name={link.icon} size={22} color={colors.brand} />
-                  <Text style={styles.linkLabel}>{link.label}</Text>
-                </Pressable>
-              ))}
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitle}>Gear</Text>
             </View>
+            <ListGroup>
+              {gearLinks.map((link, index) => (
+                <ListRow
+                  key={link.href}
+                  icon={link.icon}
+                  title={link.label}
+                  onPress={() => router.push(link.href as never)}
+                  last={index === gearLinks.length - 1}
+                />
+              ))}
+            </ListGroup>
           </View>
 
           <View>
@@ -175,48 +189,52 @@ export default function HomeScreen() {
               <Text style={styles.sectionTitle}>
                 {tech ? "My projects" : "Recent projects"}
               </Text>
-              <Text style={textStyles.small}>{projects.length} shown</Text>
+              <Pressable
+                onPress={() => router.push("/(app)/(tabs)/projects" as never)}
+                hitSlop={10}
+              >
+                <Text style={styles.viewAll}>View all</Text>
+              </Pressable>
             </View>
             {projects.length === 0 ? (
-              <Card>
+              <View style={styles.emptySheet}>
                 <Text style={textStyles.muted}>
-                  {tech
-                    ? "No projects assigned to you yet."
-                    : "No projects yet."}
+                  {tech ? "No projects assigned to you yet." : "No projects yet."}
                 </Text>
-              </Card>
+              </View>
             ) : (
-              <View style={styles.projectList}>
-                {projects.map((project) => (
-                  <Card
+              <ListGroup>
+                {projects.map((project, index) => (
+                  <Pressable
                     key={project.id}
                     onPress={() => router.push(`/(app)/projects/${project.id}` as never)}
+                    style={({ pressed }) => [
+                      styles.projectRow,
+                      index < projects.length - 1 && styles.projectRowDivider,
+                      pressed && { backgroundColor: colors.soft },
+                    ]}
                   >
                     <View style={styles.projectTop}>
                       <Text style={styles.jobId}>{project.job_id}</Text>
                       <StatusPill status={project.status} />
                     </View>
-                    <Text style={styles.projectName}>
-                      {project.event_name ?? project.clients?.name ?? "Untitled project"}
+                    <Text style={styles.projectName} numberOfLines={1}>
+                      {[project.clients?.name, project.event_name]
+                        .filter(Boolean)
+                        .join(" · ") || "Untitled project"}
                     </Text>
-                    <Text style={textStyles.muted}>
+                    <Text style={styles.projectMeta} numberOfLines={1}>
                       {[
-                        project.clients?.name,
                         project.venues?.name ?? project.venue,
                         formatWhen(project.load_in_date ?? project.event_start_date),
                       ]
                         .filter(Boolean)
                         .join(" · ")}
                     </Text>
-                  </Card>
+                  </Pressable>
                 ))}
-              </View>
+              </ListGroup>
             )}
-            <GhostButton
-              label="View all projects"
-              onPress={() => router.push("/(app)/(tabs)/projects")}
-              style={{ marginTop: spacing.md }}
-            />
           </View>
         </>
       )}
@@ -226,85 +244,93 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   homeHeader: {
-    paddingTop: spacing.sm,
+    paddingTop: spacing.xs,
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.md,
+    gap: 12,
   },
   avatar: {
-    width: 54,
-    height: 54,
+    width: 46,
+    height: 46,
     borderRadius: 999,
     backgroundColor: colors.primary,
     alignItems: "center",
     justifyContent: "center",
   },
-  avatarText: { fontSize: 20, fontWeight: "700", color: colors.onPrimary },
-  greeting: { fontSize: 13, lineHeight: 18, color: colors.muted },
+  avatarText: { fontSize: 18, fontWeight: "700", color: colors.onPrimary },
+  greeting: { fontSize: 12, lineHeight: 16, color: colors.muted },
   emailLine: {
     marginTop: 2,
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: "400",
-    color: colors.muted,
-    flexShrink: 1,
+    fontSize: 14,
+    lineHeight: 19,
+    fontWeight: "600",
+    color: colors.ink,
   },
-  scanCard: { gap: spacing.lg },
-  scanCopy: { gap: 4 },
-  scanTitle: { fontSize: 18, fontWeight: "600", color: colors.ink },
-  scanButton: {
-    minHeight: 50,
-    borderRadius: radius.control,
+  scanAction: {
+    minHeight: 62,
+    borderRadius: radius.card,
     backgroundColor: colors.primary,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
     flexDirection: "row",
     alignItems: "center",
+    gap: 12,
+  },
+  scanIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    backgroundColor: "rgba(11, 27, 42, 0.12)",
+    alignItems: "center",
     justifyContent: "center",
-    gap: spacing.sm,
   },
-  scanButtonText: { fontSize: 15, fontWeight: "600", color: colors.onPrimary },
-  statsGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: spacing.md,
-  },
-  statCard: {
-    width: "47%",
-    backgroundColor: colors.card,
-    borderRadius: radius.card,
-    padding: spacing.lg,
-    gap: 4,
-  },
-  statValue: { fontSize: 26, fontWeight: "600", color: colors.ink },
-  sectionTitle: { fontSize: 15, fontWeight: "600", color: colors.ink, marginBottom: spacing.sm },
+  scanTitle: { fontSize: 15, lineHeight: 20, fontWeight: "700", color: colors.onPrimary },
+  scanHint: { marginTop: 1, fontSize: 12, lineHeight: 16, color: "rgba(11, 27, 42, 0.72)" },
+  metricValue: { fontSize: 17, lineHeight: 22, fontWeight: "600", color: colors.ink },
   sectionHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    paddingHorizontal: 4,
+    marginBottom: 8,
   },
-  linksGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md },
-  linkCard: {
-    width: "47%",
-    minHeight: 82,
+  sectionTitle: { fontSize: 13, lineHeight: 18, fontWeight: "600", color: colors.muted },
+  viewAll: { fontSize: 12, lineHeight: 16, fontWeight: "600", color: colors.brand },
+  emptySheet: {
     backgroundColor: colors.card,
-    borderRadius: radius.tile,
-    padding: spacing.lg,
-    justifyContent: "space-between",
-    gap: spacing.sm,
+    borderRadius: radius.card,
+    padding: 14,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.hairline,
   },
-  linkLabel: { fontSize: 13, fontWeight: "600", color: colors.ink },
-  projectList: { gap: spacing.md },
+  projectRow: {
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    gap: 2,
+  },
+  projectRowDivider: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.hairline,
+  },
   projectTop: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: spacing.sm,
   },
-  jobId: { fontSize: 12, fontWeight: "600", color: colors.brand },
+  jobId: {
+    fontSize: 11,
+    lineHeight: 15,
+    fontWeight: "700",
+    color: colors.brand,
+    fontFamily: "Courier",
+  },
   projectName: {
-    marginTop: spacing.sm,
-    marginBottom: 4,
-    fontSize: 15,
+    marginTop: 2,
+    fontSize: 14,
+    lineHeight: 19,
     fontWeight: "600",
     color: colors.ink,
   },
+  projectMeta: { fontSize: 12, lineHeight: 16, color: colors.muted },
 });

@@ -11,12 +11,13 @@ export default function TabsLayout() {
         tabBarInactiveTintColor: colors.muted,
         tabBarStyle: {
           backgroundColor: colors.card,
-          borderTopColor: colors.soft,
-          height: 66,
-          paddingTop: 6,
-          paddingBottom: 8,
+          borderTopColor: colors.hairline,
+          height: 62,
+          paddingTop: 5,
+          paddingBottom: 6,
         },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: "600" },
+        tabBarLabelStyle: { fontSize: 10.5, fontWeight: "600" },
+        tabBarHideOnKeyboard: true,
       }}
     >
       <Tabs.Screen

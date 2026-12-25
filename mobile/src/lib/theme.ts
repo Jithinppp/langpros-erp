@@ -1,34 +1,36 @@
 export const colors = {
-  page: "#FAF9F9",
+  page: "#F7F6F5",
   card: "#FFFFFF",
-  ink: "#1F1F1F",
+  ink: "#1B1C1E",
   inkBlack: "#0F1113",
-  muted: "#444746",
-  quiet: "#737373",
-  soft: "#F2F0F0",
-  softHover: "#E8E6E6",
+  muted: "#55585C",
+  quiet: "#7C8085",
+  soft: "#F1EFEE",
+  softHover: "#E7E4E2",
   primary: "#9DD2FF",
   primaryHover: "#8AC5F5",
-  onPrimary: "#0F1113",
+  onPrimary: "#0B1B2A",
   brand: "#0B57D0",
   brandSoft: "#E8F0FE",
   info: "#2F5FE0",
   infoSoft: "#E4EAFF",
   positive: "#146C2E",
-  positiveSoft: "#D7F5DA",
+  positiveSoft: "#DCF4DF",
   warning: "#9A4300",
   warningSoft: "#FFE8D6",
   negative: "#B3261E",
   negativeSoft: "#FCE7E7",
   white: "#FFFFFF",
+  hairline: "#ECEAE8",
+  hairlineStrong: "#E1DEDB",
 };
 
 export const radius = {
-  card: 28,
-  popover: 24,
+  card: 18,
+  popover: 20,
   control: 999,
-  field: 999,
-  tile: 18,
+  field: 14,
+  tile: 14,
 };
 
 export const spacing = {
@@ -41,11 +43,11 @@ export const spacing = {
 };
 
 export const shadow = {
-  shadowColor: "#000",
-  shadowOpacity: 0.06,
-  shadowRadius: 16,
-  shadowOffset: { width: 0, height: 4 },
-  elevation: 2,
+  shadowColor: "#1B1C1E",
+  shadowOpacity: 0.05,
+  shadowRadius: 12,
+  shadowOffset: { width: 0, height: 3 },
+  elevation: 1,
 };
 
 export const toneColors = {
