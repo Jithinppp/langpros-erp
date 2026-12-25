@@ -95,28 +95,21 @@ export default function HomeScreen() {
         <View style={styles.avatar}>
           <Text style={styles.avatarText}>{initial}</Text>
         </View>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.greeting}>{greeting}</Text>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={styles.greeting} numberOfLines={1}>
+            {greeting}
+          </Text>
           <Text style={styles.userName} numberOfLines={1}>
             {displayName}
           </Text>
-          <Text style={styles.emailLine} numberOfLines={1}>
+          <Text
+            style={styles.emailLine}
+            numberOfLines={1}
+            ellipsizeMode="middle"
+          >
             {user.email}
           </Text>
         </View>
-        <Pressable
-          onPress={() => router.push("/(app)/(tabs)/scan" as never)}
-          disabled={!online}
-          style={({ pressed }) => [
-            styles.headerAction,
-            !online && { opacity: 0.45 },
-            pressed && { opacity: 0.8 },
-          ]}
-          accessibilityRole="button"
-          accessibilityLabel="Open scanner"
-        >
-          <Ionicons name="scan-outline" size={22} color={colors.ink} />
-        </Pressable>
       </View>
 
       {error && <ErrorBanner message={error} />}
@@ -256,24 +249,12 @@ const styles = StyleSheet.create({
   greeting: { fontSize: 13, lineHeight: 18, color: colors.muted },
   userName: { fontSize: 24, lineHeight: 29, fontWeight: "700", color: colors.ink },
   emailLine: {
-    marginTop: 2,
-    fontSize: 11,
-    lineHeight: 15,
+    marginTop: 1,
+    fontSize: 10,
+    lineHeight: 14,
     fontWeight: "400",
     color: colors.quiet,
-  },
-  headerAction: {
-    width: 46,
-    height: 46,
-    borderRadius: 999,
-    backgroundColor: colors.card,
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: "#000",
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 2,
+    flexShrink: 1,
   },
   scanCard: { gap: spacing.lg },
   scanCopy: { gap: 4 },
