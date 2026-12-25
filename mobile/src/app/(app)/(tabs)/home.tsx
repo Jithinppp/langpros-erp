@@ -12,7 +12,7 @@ import {
   type ProjectSummary,
 } from "@/lib/data";
 import { formatWhen } from "@/lib/format";
-import { isInvLike, isPmLike, isTech } from "@/lib/roles";
+import { isInvLike, isPmLike, isTech, roleLabel } from "@/lib/roles";
 import { useOnline } from "@/lib/network";
 import { colors, radius, spacing } from "@/lib/theme";
 
@@ -61,7 +61,6 @@ export default function HomeScreen() {
   }, [load]);
 
   if (!profile || !user) return null;
-  const displayName = profile.full_name?.trim() || "Welcome";
   const initial = (profile.full_name?.trim() || user.email || "U")
     .slice(0, 1)
     .toUpperCase();
@@ -99,15 +98,15 @@ export default function HomeScreen() {
           <Text style={styles.greeting} numberOfLines={1}>
             {greeting}
           </Text>
-          <Text style={styles.userName} numberOfLines={1}>
-            {displayName}
-          </Text>
           <Text
             style={styles.emailLine}
             numberOfLines={1}
             ellipsizeMode="middle"
           >
             {user.email}
+          </Text>
+          <Text style={styles.roleLine} numberOfLines={1}>
+            {roleLabel(profile.role)}
           </Text>
         </View>
       </View>
@@ -247,14 +246,20 @@ const styles = StyleSheet.create({
   },
   avatarText: { fontSize: 20, fontWeight: "700", color: colors.onPrimary },
   greeting: { fontSize: 13, lineHeight: 18, color: colors.muted },
-  userName: { fontSize: 20, lineHeight: 25, fontWeight: "700", color: colors.ink },
   emailLine: {
-    marginTop: 1,
-    fontSize: 10,
-    lineHeight: 14,
+    marginTop: 2,
+    fontSize: 11,
+    lineHeight: 15,
     fontWeight: "400",
     color: colors.quiet,
     flexShrink: 1,
+  },
+  roleLine: {
+    marginTop: 1,
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: "500",
+    color: colors.muted,
   },
   scanCard: { gap: spacing.lg },
   scanCopy: { gap: 4 },
