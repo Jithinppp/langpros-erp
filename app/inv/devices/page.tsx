@@ -32,7 +32,7 @@ type DeviceRow = {
   unit_cases: { code: string | null; locations: { name: string | null } | null } | null;
 };
 
-const PAGE = 50;
+const PAGE = 100;
 
 const modelLabel = (model: Pick<ModelOption, "name" | "make">) =>
   [model.make, model.name].filter(Boolean).join(" ");

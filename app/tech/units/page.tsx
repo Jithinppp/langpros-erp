@@ -1,8 +1,8 @@
 import EmptyState from "@/components/empty-state";
 import Link from "next/link";
 import { createServerClient } from "@/lib/supabase/server";
-import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import SearchBox from "@/components/search-box";
+import Pagination from "@/components/pagination";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 
 type UnitRow = {
@@ -13,19 +13,25 @@ type UnitRow = {
 };
 
 // Numbered units, read-only: recognize a fleet by its codes and cases.
+const PAGE = 100;
+
 export default async function TechUnitsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: string; page?: string }>;
 }) {
-  const { q } = await searchParams;
+  const { q, page } = await searchParams;
+  const pageNumber = Math.max(1, Math.floor(Number(page)) || 1);
   const supabase = await createServerClient();
 
   let query = supabase
     .from("numbered_units")
-    .select("id, code, models(name, make), unit_cases(code, name)")
+    .select("id, code, models(name, make), unit_cases(code, name)", {
+      count: "exact",
+    })
     .is("deleted_at", null)
-    .order("code");
+    .order("code")
+    .order("id");
 
   const cleanQ = q?.trim() || "";
   if (cleanQ) {
@@ -42,17 +48,25 @@ export default async function TechUnitsPage({
     );
   }
 
-  const { data } = await fetchAllRows<UnitRow>((from, to) =>
-    query.range(from, to),
-  );
-  const rows = data;
+  const from = (pageNumber - 1) * PAGE;
+  const { data, count } = await query.range(from, from + PAGE - 1);
+  const rows = (data ?? []) as unknown as UnitRow[];
+  const total = count ?? rows.length;
+  const pages = Math.max(1, Math.ceil(total / PAGE));
+  const pageHref = (target: number) => {
+    const params = new URLSearchParams();
+    if (q) params.set("q", q);
+    if (target > 1) params.set("page", String(target));
+    const query = params.toString();
+    return `/tech/units${query ? `?${query}` : ""}`;
+  };
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="page-title mt-1">Numbered units</h1>
         <p className="muted mt-1">
-          {rows.length} {rows.length === 1 ? "unit" : "units"} · read-only
+          {total.toLocaleString()} {total === 1 ? "unit" : "units"} · read-only
         </p>
       </div>
 
@@ -103,6 +117,12 @@ export default async function TechUnitsPage({
                 ))}
               </TableBody>
             </Table>
+            <Pagination
+              page={pageNumber}
+              pages={pages}
+              href={pageHref}
+              className="mt-4 flex items-center justify-between gap-3"
+            />
           </div>
         )}
       </section>
