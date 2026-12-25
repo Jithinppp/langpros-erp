@@ -19,7 +19,7 @@ import { colors, radius, spacing } from "@/lib/theme";
 const ACTIVE_STATUSES = ["draft", "confirmed", "prep", "on_site"];
 
 export default function HomeScreen() {
-  const { profile, user, signOut } = useAuth();
+  const { profile, user } = useAuth();
   const online = useOnline();
   const router = useRouter();
   const [stats, setStats] = useState<DashboardStats | null>(null);
@@ -220,8 +220,6 @@ export default function HomeScreen() {
           </View>
         </>
       )}
-
-      <GhostButton label="Sign out" icon="log-out-outline" onPress={() => void signOut()} />
     </Screen>
   );
 }
