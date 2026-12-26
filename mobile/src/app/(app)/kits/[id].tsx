@@ -2,10 +2,9 @@ import { useCallback, useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
+  Card,
   EmptyState,
   ErrorBanner,
-  ListGroup,
-  ListRow,
   LoadingView,
   PageHeader,
   Pill,
@@ -14,7 +13,7 @@ import {
 } from "@/components/ui";
 import { fetchKit, type KitDetail } from "@/lib/data";
 import { useOnline } from "@/lib/network";
-import { colors } from "@/lib/theme";
+import { colors, spacing } from "@/lib/theme";
 
 export default function KitDetailScreen() {
   const params = useLocalSearchParams<{ id: string }>();
@@ -74,49 +73,39 @@ export default function KitDetailScreen() {
         back
       />
       {error && <ErrorBanner message={error} />}
-      <View>
+      <Card>
         <Text style={styles.sectionTitle}>Assets in this kit</Text>
         {kit.items.length === 0 ? (
-          <View style={styles.emptySheet}>
-            <Text style={textStyles.muted}>This kit is empty.</Text>
-          </View>
+          <Text style={textStyles.muted}>This kit is empty.</Text>
         ) : (
-          <ListGroup>
-            {kit.items.map((item, index) => (
-              <ListRow
-                key={item.id}
-                title={item.label}
-                right={
-                  <Pill
-                    label={item.status.replace(/_/g, " ")}
-                    tone={item.status === "available" ? "positive" : "warning"}
-                  />
-                }
-                onPress={() => router.push(`/(app)/assets/${item.id}` as never)}
-                last={index === kit.items.length - 1}
-              />
+          <View style={{ gap: spacing.sm }}>
+            {kit.items.map((item) => (
+              <View key={item.id} style={styles.itemRow}>
+                <Text style={styles.itemLabel}>{item.label}</Text>
+                <Pill label={item.status.replace(/_/g, " ")} tone={item.status === "available" ? "positive" : "warning"} />
+                <Text
+                  style={styles.open}
+                  onPress={() => router.push(`/(app)/assets/${item.id}` as never)}
+                >
+                  Open
+                </Text>
+              </View>
             ))}
-          </ListGroup>
+          </View>
         )}
-      </View>
+      </Card>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  sectionTitle: {
-    fontSize: 12,
-    lineHeight: 16,
-    fontWeight: "600",
-    color: colors.muted,
-    marginBottom: 6,
-    paddingHorizontal: 4,
+  sectionTitle: { fontSize: 15, fontWeight: "600", color: colors.ink, marginBottom: spacing.sm },
+  itemRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    paddingVertical: spacing.xs,
   },
-  emptySheet: {
-    backgroundColor: colors.card,
-    borderRadius: 18,
-    padding: 14,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.hairline,
-  },
+  itemLabel: { flex: 1, fontSize: 14, color: colors.ink },
+  open: { fontSize: 13, fontWeight: "600", color: colors.brand },
 });

@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useRouter } from "expo-router";
+import { useRouter, useSegments } from "expo-router";
 import type { ReactNode } from "react";
 import {
   ActivityIndicator,
@@ -15,9 +15,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useOnline } from "@/lib/network";
-import { colors, radius, shadow, spacing, statusTone, toneColors, type Tone } from "@/lib/theme";
-
-const hit = { top: 8, bottom: 8, left: 8, right: 8 };
+import { colors, floatingShadow, radius, shadow, spacing, statusTone, toneColors, type Tone } from "@/lib/theme";
 
 export function OfflineBanner() {
   const online = useOnline();
@@ -26,7 +24,7 @@ export function OfflineBanner() {
     <View style={styles.offlineBanner}>
       <Ionicons name="cloud-offline-outline" size={17} color={colors.warning} />
       <Text style={styles.offlineText}>
-        You&apos;re offline — connect to load or update gear.
+        You&apos;re offline — the app needs internet to load or update gear.
       </Text>
     </View>
   );
@@ -42,20 +40,22 @@ export function Screen({
   contentStyle?: StyleProp<ViewStyle>;
 }) {
   const online = useOnline();
+  const segments = useSegments();
+  const inTabs = segments.some((segment) => String(segment) === "(tabs)");
+  const bottomPad = inTabs ? 116 : spacing.xxl;
   return (
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
       {scroll ? (
         <ScrollView
           style={styles.flex}
-          contentContainerStyle={[styles.content, contentStyle]}
+          contentContainerStyle={[{ paddingBottom: bottomPad }, styles.content, contentStyle]}
           keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
         >
           {!online && <OfflineBanner />}
           {children}
         </ScrollView>
       ) : (
-        <View style={[styles.flex, styles.content, contentStyle]}>
+        <View style={[{ paddingBottom: bottomPad }, styles.flex, styles.content, contentStyle]}>
           {!online && <OfflineBanner />}
           {children}
         </View>
@@ -83,22 +83,15 @@ export function PageHeader({
           <Pressable
             onPress={() => (router.canGoBack() ? router.back() : router.replace("/(app)/(tabs)/home"))}
             style={styles.backButton}
-            hitSlop={hit}
             accessibilityRole="button"
             accessibilityLabel="Go back"
           >
-            <Ionicons name="chevron-back" size={21} color={colors.ink} />
+            <Ionicons name="arrow-back" size={20} color={colors.ink} />
           </Pressable>
         )}
         <View style={styles.flex}>
-          <Text style={styles.title} numberOfLines={1}>
-            {title}
-          </Text>
-          {subtitle ? (
-            <Text style={styles.subtitle} numberOfLines={2}>
-              {subtitle}
-            </Text>
-          ) : null}
+          <Text style={styles.title}>{title}</Text>
+          {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
         </View>
       </View>
       {right}
@@ -119,7 +112,7 @@ export function Card({
     return (
       <Pressable
         onPress={onPress}
-        style={({ pressed }) => [styles.card, style, pressed && { opacity: 0.82 }]}
+        style={({ pressed }) => [styles.card, style, pressed && { opacity: 0.85 }]}
       >
         {children}
       </Pressable>
@@ -128,80 +121,58 @@ export function Card({
   return <View style={[styles.card, style]}>{children}</View>;
 }
 
-export function ListGroup({
+export function Sheet({
   children,
   style,
 }: {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
 }) {
-  return <View style={[styles.listGroup, style]}>{children}</View>;
+  return <View style={[styles.sheet, style]}>{children}</View>;
 }
 
-export function ListRow({
-  icon,
-  title,
-  subtitle,
-  right,
-  onPress,
-  last = false,
+export function SegmentedPills<T extends string>({
+  options,
+  value,
+  onChange,
 }: {
-  icon?: keyof typeof Ionicons.glyphMap;
-  title: string;
-  subtitle?: string | null;
-  right?: ReactNode;
-  onPress?: () => void;
-  last?: boolean;
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
 }) {
-  const content = (
-    <>
-      {icon ? (
-        <View style={styles.listIcon}>
-          <Ionicons name={icon} size={18} color={colors.brand} />
-        </View>
-      ) : null}
-      <View style={styles.flex}>
-        <Text style={styles.listTitle} numberOfLines={1}>
-          {title}
-        </Text>
-        {subtitle ? (
-          <Text style={styles.listSubtitle} numberOfLines={2}>
-            {subtitle}
-          </Text>
-        ) : null}
-      </View>
-      {right}
-      {onPress ? (
-        <Ionicons name="chevron-forward" size={17} color={colors.quiet} />
-      ) : null}
-    </>
-  );
-  if (onPress) {
-    return (
-      <Pressable
-        onPress={onPress}
-        style={({ pressed }) => [
-          styles.listRow,
-          !last && styles.listRowDivider,
-          pressed && { backgroundColor: colors.soft },
-        ]}
-      >
-        {content}
-      </Pressable>
-    );
-  }
   return (
-    <View style={[styles.listRow, !last && styles.listRowDivider]}>{content}</View>
+    <View style={styles.segmentTrack}>
+      {options.map((option) => {
+        const active = option.value === value;
+        return (
+          <Pressable
+            key={option.value}
+            onPress={() => onChange(option.value)}
+            style={[styles.segment, active && styles.segmentActive]}
+            accessibilityRole="button"
+            accessibilityState={{ selected: active }}
+          >
+            <Text style={[styles.segmentText, active && styles.segmentTextActive]}>
+              {option.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }
 
-export function Pill({ label, tone = "muted" }: { label: string; tone?: Tone }) {
+export function Pill({
+  label,
+  tone = "muted",
+}: {
+  label: string;
+  tone?: Tone;
+}) {
   const pair = toneColors[tone];
   return (
     <View style={[styles.pill, { backgroundColor: pair.bg }]}>
-      <Text style={[styles.pillText, { color: pair.fg }]} numberOfLines={1}>
-        {label}
-      </Text>
+      <Text style={[styles.pillText, { color: pair.fg }]}>{label}</Text>
     </View>
   );
 }
@@ -238,7 +209,7 @@ export function PrimaryButton({
       disabled={disabled || loading}
       style={({ pressed }) => [
         styles.primaryButton,
-        (disabled || loading) && { opacity: 0.5 },
+        (disabled || loading) && { opacity: 0.55 },
         pressed && { backgroundColor: colors.primaryHover },
         style,
       ]}
@@ -277,7 +248,7 @@ export function GhostButton({
       style={({ pressed }) => [
         styles.ghostButton,
         pressed && { backgroundColor: colors.softHover },
-        disabled && { opacity: 0.45 },
+        disabled && { opacity: 0.5 },
         style,
       ]}
       accessibilityRole="button"
@@ -330,7 +301,7 @@ export function SearchField({
       {value.length > 0 && (
         <Pressable
           onPress={() => onChangeText("")}
-          hitSlop={hit}
+          hitSlop={8}
           accessibilityRole="button"
           accessibilityLabel="Clear search"
         >
@@ -345,7 +316,7 @@ export function ErrorBanner({ message }: { message: string | null | undefined })
   if (!message) return null;
   return (
     <View style={[styles.banner, { backgroundColor: colors.negativeSoft }]}>
-      <Text style={{ color: colors.negative, fontSize: 13, lineHeight: 18 }}>{message}</Text>
+      <Text style={{ color: colors.negative, fontSize: 13 }}>{message}</Text>
     </View>
   );
 }
@@ -354,31 +325,15 @@ export function SuccessBanner({ message }: { message: string | null | undefined 
   if (!message) return null;
   return (
     <View style={[styles.banner, { backgroundColor: colors.positiveSoft }]}>
-      <Text style={{ color: colors.positive, fontSize: 13, lineHeight: 18 }}>{message}</Text>
+      <Text style={{ color: colors.positive, fontSize: 13 }}>{message}</Text>
     </View>
   );
 }
 
 export function LoadingView({ label = "Loading…" }: { label?: string }) {
   return (
-    <View style={styles.loading} accessibilityRole="progressbar" accessibilityLabel={label}>
-      <View style={styles.skeletonSheet}>
-        {[0.9, 0.65, 0.8].map((width, index) => (
-          <View
-            key={index}
-            style={[
-              styles.skeletonRow,
-              index === 2 && { borderBottomWidth: 0 },
-            ]}
-          >
-            <View style={styles.skeletonMain}>
-              <View style={[styles.skeletonBar, { width: `${width * 100}%` }]} />
-              <View style={[styles.skeletonBarSmall, { width: `${width * 55}%` }]} />
-            </View>
-            <View style={styles.skeletonPill} />
-          </View>
-        ))}
-      </View>
+    <View style={styles.loading}>
+      <ActivityIndicator color={colors.brand} />
       <Text style={styles.mutedText}>{label}</Text>
     </View>
   );
@@ -387,9 +342,6 @@ export function LoadingView({ label = "Loading…" }: { label?: string }) {
 export function EmptyState({ title, hint }: { title: string; hint?: string }) {
   return (
     <View style={styles.empty}>
-      <View style={styles.emptyIcon}>
-        <Ionicons name="file-tray-outline" size={22} color={colors.quiet} />
-      </View>
       <Text style={styles.emptyTitle}>{title}</Text>
       {hint ? <Text style={styles.mutedText}>{hint}</Text> : null}
     </View>
@@ -452,8 +404,8 @@ export function TableDataRow({
 
 export const tableStyles = StyleSheet.create({
   th: {
-    fontSize: 11,
-    lineHeight: 15,
+    fontSize: 12,
+    lineHeight: 16,
     fontWeight: "600",
     color: colors.muted,
   },
@@ -475,29 +427,28 @@ export const tableStyles = StyleSheet.create({
     fontFamily: "Courier",
   },
   tdSub: {
-    marginTop: 1,
-    fontSize: 11,
-    lineHeight: 15,
-    color: colors.quiet,
+    marginTop: 2,
+    fontSize: 12,
+    lineHeight: 16,
+    color: colors.muted,
   },
   headRow: {
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: spacing.md,
     paddingVertical: 10,
-    backgroundColor: colors.page,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.hairlineStrong,
+    borderBottomColor: colors.soft,
     gap: spacing.sm,
   },
   row: {
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: spacing.md,
-    paddingVertical: 10,
-    minHeight: 46,
+    paddingVertical: 11,
+    minHeight: 48,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.hairline,
+    borderBottomColor: colors.soft,
     gap: spacing.sm,
   },
 });
@@ -506,8 +457,8 @@ export const textStyles = StyleSheet.create({
   body: { fontSize: 14, lineHeight: 20, color: colors.ink },
   muted: { fontSize: 13, lineHeight: 18, color: colors.muted },
   strong: { fontSize: 14, lineHeight: 20, color: colors.ink, fontWeight: "600" },
-  section: { fontSize: 12, lineHeight: 16, color: colors.muted, fontWeight: "600" },
-  mono: { fontSize: 12, lineHeight: 17, color: colors.brand, fontWeight: "600", fontFamily: "Courier" },
+  section: { fontSize: 13, lineHeight: 18, color: colors.muted },
+  mono: { fontSize: 13, lineHeight: 18, color: colors.brand, fontWeight: "600" },
   small: { fontSize: 12, lineHeight: 16, color: colors.muted },
 });
 
@@ -516,171 +467,87 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   content: {
     paddingHorizontal: spacing.md,
-    paddingBottom: 96,
-    gap: 14,
+    paddingBottom: spacing.xxl,
+    gap: spacing.lg,
   },
   header: {
     paddingTop: spacing.sm,
     flexDirection: "row",
-    alignItems: "flex-start",
+    alignItems: "center",
     justifyContent: "space-between",
     gap: spacing.md,
   },
   headerLeft: {
     flex: 1,
     flexDirection: "row",
-    alignItems: "flex-start",
+    alignItems: "center",
     gap: spacing.sm,
   },
   backButton: {
-    width: 36,
-    height: 36,
+    width: 38,
+    height: 38,
     borderRadius: radius.control,
     backgroundColor: colors.soft,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 1,
   },
   title: {
-    fontSize: 22,
-    lineHeight: 27,
+    fontSize: 24,
+    lineHeight: 29,
     fontWeight: "600",
     color: colors.ink,
-    letterSpacing: -0.2,
   },
   subtitle: {
     marginTop: 2,
-    fontSize: 12,
-    lineHeight: 17,
+    fontSize: 13,
+    lineHeight: 18,
     color: colors.muted,
   },
   card: {
     backgroundColor: colors.card,
     borderRadius: radius.card,
-    padding: 14,
+    padding: spacing.lg,
     ...shadow,
   },
-  listGroup: {
+  sheet: {
     backgroundColor: colors.card,
-    borderRadius: radius.card,
+    borderRadius: radius.sheet,
     overflow: "hidden",
     ...shadow,
   },
-  listRow: {
+  tableShell: {
+    backgroundColor: colors.card,
+    borderRadius: radius.sheet,
+    overflow: "hidden",
+    ...shadow,
+  },
+  segmentTrack: {
     flexDirection: "row",
     alignItems: "center",
-    minHeight: 54,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    gap: spacing.md,
-  },
-  listRowDivider: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.hairline,
-  },
-  listIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 11,
-    backgroundColor: colors.brandSoft,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  listTitle: {
-    fontSize: 14,
-    lineHeight: 19,
-    fontWeight: "600",
-    color: colors.ink,
-  },
-  listSubtitle: {
-    marginTop: 1,
-    fontSize: 12,
-    lineHeight: 16,
-    color: colors.muted,
-  },
-  pill: {
-    alignSelf: "flex-start",
-    paddingHorizontal: 9,
-    paddingVertical: 3,
-    borderRadius: radius.control,
-    maxWidth: "100%",
-  },
-  pillText: {
-    fontSize: 11,
-    lineHeight: 15,
-    fontWeight: "600",
-    textTransform: "capitalize",
-  },
-  primaryButton: {
-    minHeight: 46,
-    borderRadius: radius.control,
-    backgroundColor: colors.primary,
-    paddingHorizontal: spacing.lg,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: spacing.sm,
-  },
-  primaryButtonText: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: colors.onPrimary,
-  },
-  ghostButton: {
-    minHeight: 42,
+    gap: 4,
+    padding: 4,
     borderRadius: radius.control,
     backgroundColor: colors.soft,
-    paddingHorizontal: spacing.lg,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: spacing.sm,
+    alignSelf: "flex-start",
   },
-  ghostButtonText: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: colors.ink,
+  segment: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: 7,
+    borderRadius: radius.control,
   },
-  fieldLabel: {
+  segmentActive: {
+    backgroundColor: colors.card,
+    ...shadow,
+  },
+  segmentText: {
     fontSize: 12,
     lineHeight: 16,
     fontWeight: "500",
     color: colors.muted,
-    marginBottom: 6,
   },
-  input: {
-    minHeight: 44,
-    borderRadius: radius.field,
-    backgroundColor: colors.card,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    fontSize: 14,
+  segmentTextActive: {
     color: colors.ink,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.hairlineStrong,
-  },
-  searchField: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    minHeight: 42,
-    borderRadius: radius.control,
-    backgroundColor: colors.card,
-    paddingHorizontal: 14,
-    paddingVertical: spacing.sm,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.hairline,
-  },
-  searchInput: {
-    flex: 1,
-    paddingVertical: 0,
-    fontSize: 14,
-    color: colors.ink,
-  },
-  banner: {
-    borderRadius: radius.tile,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    fontWeight: "600",
   },
   offlineBanner: {
     flexDirection: "row",
@@ -693,60 +560,103 @@ const styles = StyleSheet.create({
   },
   offlineText: {
     flex: 1,
-    fontSize: 12,
-    lineHeight: 17,
+    fontSize: 13,
+    lineHeight: 18,
     color: colors.warning,
-    fontWeight: "500",
   },
-  loading: {
-    gap: spacing.md,
-    paddingVertical: spacing.sm,
+  pill: {
+    alignSelf: "flex-start",
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: radius.control,
   },
-  skeletonSheet: {
-    backgroundColor: colors.card,
-    borderRadius: radius.card,
-    overflow: "hidden",
+  pillText: {
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: "600",
+    textTransform: "capitalize",
   },
-  skeletonRow: {
+  primaryButton: {
+    minHeight: 48,
+    borderRadius: radius.control,
+    backgroundColor: colors.primary,
+    paddingHorizontal: spacing.xl,
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.md,
-    paddingHorizontal: 14,
-    paddingVertical: 14,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.hairline,
+    justifyContent: "center",
+    gap: spacing.sm,
   },
-  skeletonMain: { flex: 1, gap: 7 },
-  skeletonBar: {
-    height: 10,
-    borderRadius: 999,
-    backgroundColor: colors.soft,
+  primaryButtonText: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: colors.onPrimary,
   },
-  skeletonBarSmall: {
-    height: 8,
-    borderRadius: 999,
-    backgroundColor: colors.soft,
+  ghostButton: {
+    minHeight: 44,
+    borderRadius: radius.control,
+    backgroundColor: colors.card,
+    paddingHorizontal: spacing.lg,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing.sm,
+    ...shadow,
   },
-  skeletonPill: {
-    width: 60,
-    height: 20,
-    borderRadius: 999,
-    backgroundColor: colors.soft,
+  ghostButtonText: {
+    fontSize: 14,
+    fontWeight: "500",
+    color: colors.ink,
+  },
+  fieldLabel: {
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.muted,
+    marginBottom: 6,
+  },
+  input: {
+    minHeight: 46,
+    borderRadius: radius.control,
+    backgroundColor: colors.card,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    fontSize: 14,
+    color: colors.ink,
+    ...shadow,
+  },
+  searchField: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    minHeight: 46,
+    borderRadius: radius.control,
+    backgroundColor: colors.card,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    ...floatingShadow,
+  },
+  searchInput: {
+    flex: 1,
+    paddingVertical: 0,
+    fontSize: 14,
+    color: colors.ink,
+  },
+  banner: {
+    borderRadius: radius.tile,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+  },
+  loading: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing.sm,
+    padding: spacing.xl,
   },
   empty: {
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: spacing.xl,
     gap: spacing.xs,
-  },
-  emptyIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 999,
-    backgroundColor: colors.soft,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 2,
   },
   emptyTitle: {
     fontSize: 14,
@@ -755,34 +665,25 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   mutedText: {
-    fontSize: 12,
-    lineHeight: 17,
+    fontSize: 13,
+    lineHeight: 18,
     color: colors.muted,
     textAlign: "center",
   },
   infoRow: {
-    paddingVertical: 8,
+    paddingVertical: spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.hairline,
+    borderBottomColor: colors.soft,
   },
   infoLabel: {
-    fontSize: 11,
-    lineHeight: 15,
-    fontWeight: "500",
+    fontSize: 12,
+    lineHeight: 16,
     color: colors.muted,
   },
   infoValue: {
     marginTop: 2,
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 14,
+    lineHeight: 20,
     color: colors.ink,
-  },
-  tableShell: {
-    backgroundColor: colors.card,
-    borderRadius: radius.card,
-    overflow: "hidden",
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.hairline,
-    ...shadow,
   },
 });

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import {
   Card,
@@ -9,6 +9,7 @@ import {
   PageHeader,
   SearchField,
   Screen,
+  SegmentedPills,
   StatusPill,
   TableDataRow,
   TableHeadRow,
@@ -18,7 +19,7 @@ import {
 } from "@/components/ui";
 import { fetchAssets, type AssetListRow } from "@/lib/data";
 import { useOnline } from "@/lib/network";
-import { colors, spacing } from "@/lib/theme";
+import { spacing } from "@/lib/theme";
 
 const KINDS = [
   { value: "", label: "All" },
@@ -69,28 +70,15 @@ export default function AssetsScreen() {
       />
 
       <View style={styles.toolbar}>
-        <View style={styles.filters}>
-          {KINDS.map((option) => (
-            <Pressable
-              key={option.value}
-              onPress={() => {
-                setKind(option.value);
-                setPage(1);
-                setLoading(true);
-              }}
-              style={[styles.filterPill, kind === option.value && styles.filterPillActive]}
-            >
-              <Text
-                style={[
-                  styles.filterText,
-                  kind === option.value && styles.filterTextActive,
-                ]}
-              >
-                {option.label}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
+        <SegmentedPills
+          value={kind}
+          onChange={(value) => {
+            setKind(value);
+            setPage(1);
+            setLoading(true);
+          }}
+          options={KINDS}
+        />
         <SearchField
           value={query}
           onChangeText={(value) => {
@@ -196,16 +184,6 @@ export default function AssetsScreen() {
 
 const styles = StyleSheet.create({
   toolbar: { gap: spacing.md },
-  filters: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  filterPill: {
-    borderRadius: 999,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 8,
-    backgroundColor: colors.soft,
-  },
-  filterPillActive: { backgroundColor: colors.brandSoft },
-  filterText: { fontSize: 13, fontWeight: "500", color: colors.muted },
-  filterTextActive: { color: colors.brand, fontWeight: "600" },
   pager: {
     flexDirection: "row",
     alignItems: "center",

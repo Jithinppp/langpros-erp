@@ -23,7 +23,7 @@ import {
   scanForProject,
   type ScanOutcome,
 } from "@/lib/scan";
-import { colors, radius, spacing } from "@/lib/theme";
+import { colors, floatingShadow, radius, shadow, spacing } from "@/lib/theme";
 
 function outcomeTone(result: ScanOutcome): { bg: string; fg: string; icon: keyof typeof Ionicons.glyphMap } {
   if (!result.ok) {
@@ -186,6 +186,15 @@ export default function ScanScreen() {
         </Card>
       )}
 
+      {!online && (
+        <Card>
+          <Text style={textStyles.muted}>
+            You&apos;re offline. Scanning and gear movements are disabled until
+            the connection returns.
+          </Text>
+        </Card>
+      )}
+
       <View style={styles.cameraWrap}>
         {online && permission?.granted ? (
           <CameraView
@@ -309,12 +318,11 @@ const styles = StyleSheet.create({
   modeCard: { gap: spacing.md },
   modeTitle: { fontSize: 14, fontWeight: "600", color: colors.ink },
   cameraWrap: {
-    height: 240,
-    borderRadius: radius.card,
+    height: 300,
+    borderRadius: radius.sheet,
     overflow: "hidden",
     backgroundColor: colors.soft,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.hairlineStrong,
+    ...floatingShadow,
   },
   camera: { flex: 1 },
   cameraOff: {
@@ -325,9 +333,10 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   resultCard: {
-    borderRadius: radius.card,
-    padding: 14,
+    borderRadius: radius.sheet,
+    padding: spacing.lg + 2,
     gap: spacing.sm,
+    ...shadow,
   },
   resultTop: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   resultAction: { fontSize: 12, fontWeight: "700", textTransform: "uppercase" },
