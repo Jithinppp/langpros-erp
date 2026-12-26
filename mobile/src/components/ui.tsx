@@ -15,7 +15,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useOnline } from "@/lib/network";
-import { colors, floatingShadow, radius, shadow, spacing, statusTone, toneColors, type Tone } from "@/lib/theme";
+import { colors, radius, shadow, spacing, statusTone, toneColors, type Tone } from "@/lib/theme";
 
 export function OfflineBanner() {
   const online = useOnline();
@@ -42,7 +42,7 @@ export function Screen({
   const online = useOnline();
   const segments = useSegments();
   const inTabs = segments.some((segment) => String(segment) === "(tabs)");
-  const bottomPad = inTabs ? 116 : spacing.xxl;
+  const bottomPad = inTabs ? spacing.xl : spacing.xxl;
   return (
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
       {scroll ? (
@@ -83,15 +83,22 @@ export function PageHeader({
           <Pressable
             onPress={() => (router.canGoBack() ? router.back() : router.replace("/(app)/(tabs)/home"))}
             style={styles.backButton}
+            hitSlop={10}
             accessibilityRole="button"
             accessibilityLabel="Go back"
           >
-            <Ionicons name="arrow-back" size={20} color={colors.ink} />
+            <Ionicons name="chevron-back" size={24} color={colors.ink} />
           </Pressable>
         )}
         <View style={styles.flex}>
-          <Text style={styles.title}>{title}</Text>
-          {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+          <Text style={styles.title} numberOfLines={1}>
+            {title}
+          </Text>
+          {subtitle ? (
+            <Text style={styles.subtitle} numberOfLines={1}>
+              {subtitle}
+            </Text>
+          ) : null}
         </View>
       </View>
       {right}
@@ -438,7 +445,7 @@ export const tableStyles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: 10,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.soft,
+    borderBottomColor: colors.line,
     gap: spacing.sm,
   },
   row: {
@@ -448,7 +455,7 @@ export const tableStyles = StyleSheet.create({
     paddingVertical: 11,
     minHeight: 48,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.soft,
+    borderBottomColor: colors.line,
     gap: spacing.sm,
   },
 });
@@ -471,11 +478,11 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
   },
   header: {
-    paddingTop: spacing.sm,
+    paddingTop: spacing.xs,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: spacing.md,
+    gap: spacing.sm,
   },
   headerLeft: {
     flex: 1,
@@ -484,17 +491,16 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   backButton: {
-    width: 38,
-    height: 38,
-    borderRadius: radius.control,
-    backgroundColor: colors.soft,
+    width: 28,
+    height: 32,
+    marginLeft: -6,
     alignItems: "center",
     justifyContent: "center",
   },
   title: {
-    fontSize: 24,
-    lineHeight: 29,
-    fontWeight: "600",
+    fontSize: 20,
+    lineHeight: 25,
+    fontWeight: "700",
     color: colors.ink,
   },
   subtitle: {
@@ -505,21 +511,24 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: colors.card,
-    borderRadius: radius.card,
+    borderRadius: 0,
     padding: spacing.lg,
-    ...shadow,
   },
   sheet: {
     backgroundColor: colors.card,
-    borderRadius: radius.sheet,
+    borderRadius: 0,
     overflow: "hidden",
-    ...shadow,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.line,
   },
   tableShell: {
     backgroundColor: colors.card,
-    borderRadius: radius.sheet,
+    borderRadius: 0,
     overflow: "hidden",
-    ...shadow,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.line,
   },
   segmentTrack: {
     flexDirection: "row",
@@ -537,7 +546,8 @@ const styles = StyleSheet.create({
   },
   segmentActive: {
     backgroundColor: colors.card,
-    ...shadow,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.line,
   },
   segmentText: {
     fontSize: 12,
@@ -594,13 +604,12 @@ const styles = StyleSheet.create({
   ghostButton: {
     minHeight: 44,
     borderRadius: radius.control,
-    backgroundColor: colors.card,
+    backgroundColor: colors.soft,
     paddingHorizontal: spacing.lg,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: spacing.sm,
-    ...shadow,
   },
   ghostButtonText: {
     fontSize: 14,
@@ -627,12 +636,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
-    minHeight: 46,
+    minHeight: 44,
     borderRadius: radius.control,
     backgroundColor: colors.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.line,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
-    ...floatingShadow,
   },
   searchInput: {
     flex: 1,

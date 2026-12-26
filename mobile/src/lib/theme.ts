@@ -7,6 +7,7 @@ export const colors = {
   quiet: "#858582",
   soft: "#F1F1EF",
   softHover: "#E7E7E4",
+  line: "#E7E7E3",
   primary: "#9DD2FF",
   primaryHover: "#8AC5F5",
   onPrimary: "#0F1113",
@@ -24,12 +25,12 @@ export const colors = {
 };
 
 export const radius = {
-  card: 28,
-  popover: 28,
-  sheet: 30,
+  card: 0,
+  popover: 0,
+  sheet: 0,
   control: 999,
   field: 999,
-  tile: 22,
+  tile: 0,
 };
 
 export const spacing = {
@@ -41,21 +42,9 @@ export const spacing = {
   xxl: 28,
 };
 
-export const shadow = {
-  shadowColor: "#000",
-  shadowOpacity: 0.05,
-  shadowRadius: 22,
-  shadowOffset: { width: 0, height: 8 },
-  elevation: 2,
-};
-
-export const floatingShadow = {
-  shadowColor: "#000",
-  shadowOpacity: 0.09,
-  shadowRadius: 20,
-  shadowOffset: { width: 0, height: 8 },
-  elevation: 8,
-};
+// Flat mobile surfaces: no elevation or drop shadows anywhere.
+export const shadow = {};
+export const floatingShadow = {};
 
 export const toneColors = {
   positive: { bg: colors.positiveSoft, fg: colors.positive },

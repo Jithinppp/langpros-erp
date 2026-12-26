@@ -167,8 +167,8 @@ export default function ProjectsScreen() {
 const styles = StyleSheet.create({
   header: { paddingTop: spacing.sm },
   heading: {
-    fontSize: 24,
-    lineHeight: 29,
+    fontSize: 22,
+    lineHeight: 27,
     fontWeight: "700",
     color: colors.ink,
   },

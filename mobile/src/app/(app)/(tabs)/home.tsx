@@ -15,7 +15,7 @@ import {
 } from "@/lib/data";
 import { isInvLike, isPmLike, isTech, roleLabel } from "@/lib/roles";
 import { useOnline } from "@/lib/network";
-import { colors, floatingShadow, radius, shadow, spacing } from "@/lib/theme";
+import { colors, spacing } from "@/lib/theme";
 
 const ACTIVE_STATUSES = ["draft", "confirmed", "prep", "on_site"];
 
@@ -112,11 +112,7 @@ export default function HomeScreen() {
           <Text style={styles.greeting} numberOfLines={1}>
             {greeting}
           </Text>
-          <Text
-            style={styles.emailLine}
-            numberOfLines={1}
-            ellipsizeMode="middle"
-          >
+          <Text style={styles.emailLine} numberOfLines={1} ellipsizeMode="middle">
             {user.email}
           </Text>
         </View>
@@ -134,25 +130,10 @@ export default function HomeScreen() {
         </Card>
       ) : (
         <>
-          <Card style={styles.heroCard}>
-            <View style={styles.heroTop}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.heroLabel}>
-                  {primaryStat?.label ?? "Overview"}
-                </Text>
-                <Text style={styles.heroValue}>
-                  {primaryStat?.value ?? "—"}
-                </Text>
-                <Text style={styles.heroRole}>{roleLabel(profile.role)}</Text>
-              </View>
-              <View style={styles.heroIcon}>
-                <Ionicons
-                  name={primaryStat?.icon ?? "grid-outline"}
-                  size={26}
-                  color={colors.brand}
-                />
-              </View>
-            </View>
+          <View style={styles.hero}>
+            <Text style={styles.heroLabel}>{primaryStat?.label ?? "Overview"}</Text>
+            <Text style={styles.heroValue}>{primaryStat?.value ?? "—"}</Text>
+            <Text style={styles.heroRole}>{roleLabel(profile.role)}</Text>
             <Pressable
               onPress={() => router.push("/(app)/(tabs)/scan" as never)}
               disabled={!online}
@@ -162,22 +143,26 @@ export default function HomeScreen() {
                 pressed && { opacity: 0.85 },
               ]}
             >
-              <Ionicons name="scan" size={20} color={colors.onPrimary} />
+              <Ionicons name="scan-outline" size={19} color={colors.onPrimary} />
               <Text style={styles.scanButtonText}>Scan gear</Text>
             </Pressable>
-          </Card>
+          </View>
 
           {secondaryStats.length > 0 && (
-            <View style={styles.statsGrid}>
-              {secondaryStats.map((card) => (
-                <View key={card.label} style={styles.statCard}>
-                  <View style={styles.statIcon}>
-                    <Ionicons name={card.icon} size={17} color={colors.brand} />
+            <View style={styles.statsList}>
+              {secondaryStats.map((card, index) => (
+                <View
+                  key={card.label}
+                  style={[
+                    styles.statRow,
+                    index === secondaryStats.length - 1 && { borderBottomWidth: 0 },
+                  ]}
+                >
+                  <View style={styles.statLabelWrap}>
+                    <Ionicons name={card.icon} size={17} color={colors.muted} />
+                    <Text style={styles.statLabel}>{card.label}</Text>
                   </View>
                   <Text style={styles.statValue}>{card.value ?? "—"}</Text>
-                  <Text style={styles.statLabel} numberOfLines={2}>
-                    {card.label}
-                  </Text>
                 </View>
               ))}
             </View>
@@ -242,17 +227,14 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   avatar: {
-    width: 52,
-    height: 52,
-    borderRadius: 999,
+    width: 46,
+    height: 46,
+    borderRadius: 23,
     backgroundColor: colors.primary,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 3,
-    borderColor: colors.card,
-    ...shadow,
   },
-  avatarText: { fontSize: 19, fontWeight: "700", color: colors.onPrimary },
+  avatarText: { fontSize: 17, fontWeight: "700", color: colors.onPrimary },
   greeting: { fontSize: 12, lineHeight: 16, color: colors.muted },
   emailLine: {
     marginTop: 1,
@@ -261,32 +243,17 @@ const styles = StyleSheet.create({
     fontWeight: "500",
     color: colors.ink,
   },
-  heroCard: {
-    borderRadius: 30,
-    padding: spacing.xl,
-    gap: spacing.lg,
+  hero: {
+    paddingTop: spacing.xs,
+    paddingBottom: spacing.lg,
+    gap: 2,
   },
-  heroTop: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   heroLabel: { fontSize: 12, lineHeight: 16, color: colors.muted },
-  heroValue: {
-    marginTop: 2,
-    fontSize: 40,
-    lineHeight: 46,
-    fontWeight: "700",
-    color: colors.ink,
-  },
-  heroRole: { marginTop: 2, fontSize: 12, lineHeight: 16, color: colors.quiet },
-  heroIcon: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: colors.soft,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  heroValue: { fontSize: 40, lineHeight: 46, fontWeight: "700", color: colors.ink },
+  heroRole: { fontSize: 12, lineHeight: 16, color: colors.quiet, marginBottom: spacing.md },
   scanButton: {
-    minHeight: 48,
-    borderRadius: radius.control,
+    minHeight: 46,
+    borderRadius: 999,
     backgroundColor: colors.primary,
     flexDirection: "row",
     alignItems: "center",
@@ -294,58 +261,53 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   scanButtonText: { fontSize: 14, fontWeight: "600", color: colors.onPrimary },
-  statsGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm + 2 },
-  statCard: {
-    width: "48.5%",
+  statsList: {
     backgroundColor: colors.card,
-    borderRadius: radius.tile,
-    padding: spacing.md,
-    gap: 5,
-    ...shadow,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.line,
   },
-  statIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: colors.soft,
+  statRow: {
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: spacing.md,
+    paddingVertical: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.line,
   },
-  statValue: { fontSize: 22, lineHeight: 27, fontWeight: "700", color: colors.ink },
-  statLabel: { fontSize: 12, lineHeight: 16, color: colors.muted },
+  statLabelWrap: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  statLabel: { fontSize: 13, color: colors.muted },
+  statValue: { fontSize: 17, fontWeight: "700", color: colors.ink },
   quickRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     gap: spacing.sm,
+    paddingVertical: spacing.xs,
   },
-  quickItem: {
-    flex: 1,
-    alignItems: "center",
-    gap: 7,
-  },
+  quickItem: { flex: 1, alignItems: "center", gap: 6 },
   quickIcon: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    backgroundColor: colors.card,
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: colors.soft,
     alignItems: "center",
     justifyContent: "center",
-    ...floatingShadow,
   },
   quickLabel: { fontSize: 11, lineHeight: 15, fontWeight: "500", color: colors.muted },
   sheetHead: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: spacing.md + 2,
-    paddingTop: spacing.md + 2,
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.md,
     paddingBottom: spacing.sm,
   },
   sheetTitle: { fontSize: 15, lineHeight: 20, fontWeight: "600", color: colors.ink },
   seeAll: { flexDirection: "row", alignItems: "center", gap: 2 },
   seeAllText: { fontSize: 12, fontWeight: "600", color: colors.brand },
   emptyText: {
-    paddingHorizontal: spacing.md + 2,
+    paddingHorizontal: spacing.md,
     paddingBottom: spacing.lg,
     fontSize: 13,
     color: colors.muted,

@@ -142,8 +142,8 @@ export default function ProjectDetailScreen() {
   return (
     <Screen>
       <PageHeader
-        title={project.job_id}
-        subtitle={project.event_name ?? "Untitled project"}
+        title={project.event_name ?? project.clients?.name ?? "Project"}
+        subtitle={[project.job_id, project.clients?.name].filter(Boolean).join(" · ")}
         back
         right={<StatusPill status={project.status} />}
       />

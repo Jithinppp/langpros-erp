@@ -3,7 +3,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Card, GhostButton, PageHeader, Pill, Screen, Sheet, textStyles } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { capabilities, roleLabel, roleSummary } from "@/lib/roles";
-import { colors, shadow, spacing } from "@/lib/theme";
+import { colors, spacing } from "@/lib/theme";
 
 export default function ProfileScreen() {
   const { profile, user, refreshProfile, signOut } = useAuth();
@@ -83,16 +83,13 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
   },
   avatar: {
-    width: 84,
-    height: 84,
-    borderRadius: 42,
+    width: 72,
+    height: 72,
+    borderRadius: 36,
     backgroundColor: colors.primary,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 4,
-    borderColor: colors.card,
     marginBottom: spacing.xs,
-    ...shadow,
   },
   avatarText: { fontSize: 30, fontWeight: "700", color: colors.onPrimary },
   name: { fontSize: 20, lineHeight: 25, fontWeight: "700", color: colors.ink },
@@ -128,6 +125,6 @@ const styles = StyleSheet.create({
     lineHeight: 17,
     color: colors.muted,
   },
-  noteCard: { borderRadius: 22 },
+  noteCard: {},
   noteRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
 });
