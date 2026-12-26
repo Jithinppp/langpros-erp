@@ -3,9 +3,10 @@ import { StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import {
   Card,
+  EmptyState,
   ErrorBanner,
   GhostButton,
-  LoadingView,
+  SkeletonRows,
   PageHeader,
   SearchField,
   Screen,
@@ -93,16 +94,40 @@ export default function AssetsScreen() {
       {error && <ErrorBanner message={error} />}
 
       {loading ? (
-        <LoadingView label="Loading assets…" />
+        <SkeletonRows count={6} />
       ) : !online && rows.length === 0 ? (
         <Card>
-          <Text style={textStyles.muted}>
-            Connect to the internet to load assets.
-          </Text>
+          <EmptyState
+            icon="cloud-offline-outline"
+            title="You're offline"
+            hint="Connect to the internet to load assets."
+          />
         </Card>
       ) : rows.length === 0 ? (
         <Card>
-          <Text style={textStyles.muted}>Nothing matches.</Text>
+          <EmptyState
+            icon="cube-outline"
+            title="No assets found"
+            hint={
+              query.trim() || kind
+                ? "Try a different search or clear the filters."
+                : "Assets added in inventory will appear here."
+            }
+            actionLabel={query.trim() || kind ? "Clear filters" : "Refresh"}
+            onAction={
+              query.trim() || kind
+                ? () => {
+                    setQuery("");
+                    setKind("");
+                    setPage(1);
+                    setLoading(true);
+                  }
+                : () => {
+                    setLoading(true);
+                    void load();
+                  }
+            }
+          />
         </Card>
       ) : (
         <>
@@ -121,7 +146,7 @@ export default function AssetsScreen() {
                 onPress={() => router.push(`/(app)/assets/${item.id}` as never)}
               >
                 <View style={{ width: 180 }}>
-                  <Text style={[tableStyles.td, { fontWeight: "600" }]} numberOfLines={1}>
+                  <Text style={[tableStyles.td, { fontWeight: "700" }]} numberOfLines={1}>
                     {item.name ?? "—"}
                   </Text>
                   {item.models?.name ? (

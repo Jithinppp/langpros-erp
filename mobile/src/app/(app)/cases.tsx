@@ -2,15 +2,15 @@ import { useCallback, useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import {
   Card,
+  EmptyState,
   ErrorBanner,
-  LoadingView,
+  SkeletonRows,
   PageHeader,
   Screen,
   TableDataRow,
   TableHeadRow,
   TableShell,
   tableStyles,
-  textStyles,
 } from "@/components/ui";
 import { fetchCases, type CaseRow } from "@/lib/data";
 import { useOnline } from "@/lib/network";
@@ -50,16 +50,27 @@ export default function CasesScreen() {
       {error && <ErrorBanner message={error} />}
 
       {loading ? (
-        <LoadingView label="Loading flight cases…" />
+        <SkeletonRows count={6} />
       ) : !online && rows.length === 0 ? (
         <Card>
-          <Text style={textStyles.muted}>
-            Connect to the internet to load flight cases.
-          </Text>
+          <EmptyState
+            icon="cloud-offline-outline"
+            title="You're offline"
+            hint="Connect to the internet to load flight cases."
+          />
         </Card>
       ) : rows.length === 0 ? (
         <Card>
-          <Text style={textStyles.muted}>No flight cases yet.</Text>
+          <EmptyState
+            icon="briefcase-outline"
+            title="No flight cases yet"
+            hint="Cases created in inventory will appear here."
+            actionLabel="Refresh"
+            onAction={() => {
+              setLoading(true);
+              void load();
+            }}
+          />
         </Card>
       ) : (
         <TableShell minWidth={660}>

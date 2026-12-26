@@ -78,6 +78,7 @@ export default function LoginScreen() {
               autoCapitalize="none"
               autoCorrect={false}
               textContentType="emailAddress"
+              accessibilityLabel="Email"
             />
             <Field
               label="Password"
@@ -87,6 +88,7 @@ export default function LoginScreen() {
               secureTextEntry
               autoCapitalize="none"
               textContentType="password"
+              accessibilityLabel="Password"
               onSubmitEditing={submit}
             />
             <PrimaryButton
@@ -97,6 +99,8 @@ export default function LoginScreen() {
             />
             <Pressable
               onPress={() => router.push("/reset-password" as never)}
+              accessibilityRole="button"
+              accessibilityLabel="Forgot password"
               style={styles.linkButton}
             >
               <Text style={styles.link}>Forgot password?</Text>
@@ -132,7 +136,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   badgeText: { fontSize: 20, fontWeight: "700", color: colors.onPrimary },
-  title: { fontSize: 30, lineHeight: 38, fontWeight: "600", color: colors.ink },
+  title: { fontSize: 36, lineHeight: 42, fontWeight: "700", color: colors.ink },
   subtitle: {
     fontSize: 14,
     lineHeight: 20,
@@ -147,7 +151,7 @@ const styles = StyleSheet.create({
     ...shadow,
   },
   linkButton: { alignItems: "center", paddingVertical: spacing.xs },
-  link: { fontSize: 13, fontWeight: "600", color: colors.brand },
+  link: { fontSize: 14, fontWeight: "700", color: colors.brand },
   footer: {
     fontSize: 12,
     lineHeight: 17,

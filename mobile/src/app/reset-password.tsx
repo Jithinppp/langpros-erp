@@ -58,6 +58,7 @@ export default function ResetPasswordScreen() {
           placeholder="you@company.com"
           keyboardType="email-address"
           autoCapitalize="none"
+          accessibilityLabel="Email"
         />
         <PrimaryButton label="Send reset link" onPress={submit} loading={busy} disabled={!online} />
         <GhostButton label="Back to sign in" onPress={() => router.back()} />

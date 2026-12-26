@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
   Card,
@@ -57,9 +57,19 @@ export default function KitDetailScreen() {
         <PageHeader title="Kit" back />
         {error && <ErrorBanner message={error} />}
         {!online ? (
-          <EmptyState title="You're offline" hint="Connect to the internet to load this kit." />
+          <EmptyState
+            icon="cloud-offline-outline"
+            title="You're offline"
+            hint="Connect to the internet to load this kit."
+          />
         ) : (
-          <EmptyState title="Kit not found" />
+          <EmptyState
+            icon="albums-outline"
+            title="Kit not found"
+            hint="It may have been removed."
+            actionLabel="Back to kits"
+            onAction={() => router.replace("/(app)/kits" as never)}
+          />
         )}
       </Screen>
     );
@@ -83,12 +93,15 @@ export default function KitDetailScreen() {
               <View key={item.id} style={styles.itemRow}>
                 <Text style={styles.itemLabel}>{item.label}</Text>
                 <Pill label={item.status.replace(/_/g, " ")} tone={item.status === "available" ? "positive" : "warning"} />
-                <Text
-                  style={styles.open}
+                <Pressable
                   onPress={() => router.push(`/(app)/assets/${item.id}` as never)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Open ${item.label}`}
+                  hitSlop={8}
+                  style={styles.openButton}
                 >
-                  Open
-                </Text>
+                  <Text style={styles.open}>Open</Text>
+                </Pressable>
               </View>
             ))}
           </View>
@@ -99,7 +112,7 @@ export default function KitDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  sectionTitle: { fontSize: 15, fontWeight: "600", color: colors.ink, marginBottom: spacing.sm },
+  sectionTitle: { fontSize: 14, fontWeight: "700", color: colors.ink, marginBottom: spacing.sm },
   itemRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -107,5 +120,6 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs,
   },
   itemLabel: { flex: 1, fontSize: 14, color: colors.ink },
-  open: { fontSize: 13, fontWeight: "600", color: colors.brand },
+  openButton: { minHeight: 44, justifyContent: "center", paddingLeft: spacing.sm },
+  open: { fontSize: 14, fontWeight: "700", color: colors.brand },
 });

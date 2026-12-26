@@ -79,7 +79,7 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   profileHead: {
     alignItems: "center",
-    gap: 5,
+    gap: spacing.xs,
     paddingVertical: spacing.sm,
   },
   avatar: {
@@ -91,20 +91,20 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: spacing.xs,
   },
-  avatarText: { fontSize: 30, fontWeight: "700", color: colors.onPrimary },
+  avatarText: { fontSize: 36, fontWeight: "700", color: colors.onPrimary },
   name: { fontSize: 20, lineHeight: 25, fontWeight: "700", color: colors.ink },
   email: { fontSize: 12, lineHeight: 16, color: colors.quiet },
   sheetHead: {
-    paddingHorizontal: spacing.md + 2,
+    paddingHorizontal: spacing.lg,
     paddingTop: spacing.md + 4,
     paddingBottom: spacing.sm,
   },
-  sheetTitle: { fontSize: 15, lineHeight: 20, fontWeight: "600", color: colors.ink },
+  sheetTitle: { fontSize: 14, lineHeight: 20, fontWeight: "700", color: colors.ink },
   accessRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.sm + 2,
-    paddingHorizontal: spacing.md + 2,
+    gap: spacing.sm,
+    paddingHorizontal: spacing.lg,
     paddingVertical: 12,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.soft,
@@ -117,9 +117,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  accessLabel: { flex: 1, fontSize: 14, fontWeight: "500", color: colors.ink },
+  accessLabel: { flex: 1, fontSize: 14, fontWeight: "400", color: colors.ink },
   sheetNote: {
-    paddingHorizontal: spacing.md + 2,
+    paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
     fontSize: 12,
     lineHeight: 17,

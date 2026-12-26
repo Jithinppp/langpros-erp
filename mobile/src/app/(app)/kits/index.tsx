@@ -3,15 +3,15 @@ import { Text } from "react-native";
 import { useRouter } from "expo-router";
 import {
   Card,
+  EmptyState,
   ErrorBanner,
-  LoadingView,
+  SkeletonRows,
   PageHeader,
   Screen,
   TableDataRow,
   TableHeadRow,
   TableShell,
   tableStyles,
-  textStyles,
 } from "@/components/ui";
 import { fetchKits, type KitListRow } from "@/lib/data";
 import { useOnline } from "@/lib/network";
@@ -52,16 +52,27 @@ export default function KitsScreen() {
       {error && <ErrorBanner message={error} />}
 
       {loading ? (
-        <LoadingView label="Loading kits…" />
+        <SkeletonRows count={6} />
       ) : !online && kits.length === 0 ? (
         <Card>
-          <Text style={textStyles.muted}>
-            Connect to the internet to load kits.
-          </Text>
+          <EmptyState
+            icon="cloud-offline-outline"
+            title="You're offline"
+            hint="Connect to the internet to load kits."
+          />
         </Card>
       ) : kits.length === 0 ? (
         <Card>
-          <Text style={textStyles.muted}>No kits yet.</Text>
+          <EmptyState
+            icon="albums-outline"
+            title="No kits yet"
+            hint="Kits created in inventory will appear here."
+            actionLabel="Refresh"
+            onAction={() => {
+              setLoading(true);
+              void load();
+            }}
+          />
         </Card>
       ) : (
         <TableShell minWidth={700}>
@@ -80,7 +91,7 @@ export default function KitsScreen() {
                 onPress={() => router.push(`/(app)/kits/${kit.id}` as never)}
               >
                 <Text
-                  style={[tableStyles.td, { width: 170, fontWeight: "600" }]}
+                  style={[tableStyles.td, { width: 170, fontWeight: "700" }]}
                   numberOfLines={1}
                 >
                   {kit.name}

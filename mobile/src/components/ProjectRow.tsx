@@ -3,7 +3,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pill, StatusPill } from "@/components/ui";
 import type { ProjectSummary } from "@/lib/data";
 import { formatWhen } from "@/lib/format";
-import { colors, spacing } from "@/lib/theme";
+import { colors, monoFont, spacing } from "@/lib/theme";
 
 export default function ProjectRow({
   project,
@@ -21,6 +21,8 @@ export default function ProjectRow({
   return (
     <Pressable
       onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${project.job_id} ${[project.clients?.name, project.event_name].filter(Boolean).join(" ")}`}
       style={({ pressed }) => [
         styles.row,
         last && { borderBottomWidth: 0 },
@@ -64,11 +66,11 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: spacing.sm + 2,
+    gap: spacing.sm,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.soft,
+    borderBottomColor: colors.line,
   },
   iconBubble: {
     width: 36,
@@ -87,17 +89,17 @@ const styles = StyleSheet.create({
   },
   jobId: {
     flex: 1,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 15,
     fontWeight: "700",
     color: colors.brand,
-    fontFamily: "Courier",
+    fontFamily: monoFont,
   },
   projectTitle: {
     marginTop: 2,
     fontSize: 14,
     lineHeight: 19,
-    fontWeight: "600",
+    fontWeight: "700",
     color: colors.ink,
   },
   metaRow: {
@@ -109,7 +111,7 @@ const styles = StyleSheet.create({
   },
   dates: {
     flex: 1,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 15,
     color: colors.muted,
   },

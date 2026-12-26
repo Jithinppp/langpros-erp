@@ -15,7 +15,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useOnline } from "@/lib/network";
-import { colors, radius, shadow, spacing, statusTone, toneColors, type Tone } from "@/lib/theme";
+import { colors, monoFont, radius, shadow, spacing, statusTone, toneColors, type Tone } from "@/lib/theme";
 
 export function OfflineBanner() {
   const online = useOnline();
@@ -119,6 +119,7 @@ export function Card({
     return (
       <Pressable
         onPress={onPress}
+        accessibilityRole="button"
         style={({ pressed }) => [styles.card, style, pressed && { opacity: 0.85 }]}
       >
         {children}
@@ -221,6 +222,7 @@ export function PrimaryButton({
         style,
       ]}
       accessibilityRole="button"
+      accessibilityLabel={label}
       accessibilityState={{ disabled: disabled || loading }}
     >
       {loading ? (
@@ -279,6 +281,7 @@ export function Field({
         style={styles.input}
         autoCapitalize="none"
         {...props}
+        accessibilityLabel={props.accessibilityLabel ?? label ?? props.placeholder}
       />
     </View>
   );
@@ -303,12 +306,14 @@ export function SearchField({
         placeholderTextColor={colors.quiet}
         autoCapitalize="none"
         autoCorrect={false}
+        accessibilityLabel={placeholder}
+        returnKeyType="search"
         style={styles.searchInput}
       />
       {value.length > 0 && (
         <Pressable
           onPress={() => onChangeText("")}
-          hitSlop={8}
+          hitSlop={14}
           accessibilityRole="button"
           accessibilityLabel="Clear search"
         >
@@ -323,7 +328,7 @@ export function ErrorBanner({ message }: { message: string | null | undefined })
   if (!message) return null;
   return (
     <View style={[styles.banner, { backgroundColor: colors.negativeSoft }]}>
-      <Text style={{ color: colors.negative, fontSize: 13 }}>{message}</Text>
+      <Text style={{ color: colors.negative, fontSize: 14 }}>{message}</Text>
     </View>
   );
 }
@@ -332,7 +337,7 @@ export function SuccessBanner({ message }: { message: string | null | undefined 
   if (!message) return null;
   return (
     <View style={[styles.banner, { backgroundColor: colors.positiveSoft }]}>
-      <Text style={{ color: colors.positive, fontSize: 13 }}>{message}</Text>
+      <Text style={{ color: colors.positive, fontSize: 14 }}>{message}</Text>
     </View>
   );
 }
@@ -346,11 +351,50 @@ export function LoadingView({ label = "Loading…" }: { label?: string }) {
   );
 }
 
-export function EmptyState({ title, hint }: { title: string; hint?: string }) {
+export function EmptyState({
+  title,
+  hint,
+  icon = "file-tray-outline",
+  actionLabel,
+  onAction,
+}: {
+  title: string;
+  hint?: string;
+  icon?: keyof typeof Ionicons.glyphMap;
+  actionLabel?: string;
+  onAction?: () => void;
+}) {
   return (
     <View style={styles.empty}>
+      <View style={styles.emptyIcon}>
+        <Ionicons name={icon} size={24} color={colors.muted} />
+      </View>
       <Text style={styles.emptyTitle}>{title}</Text>
       {hint ? <Text style={styles.mutedText}>{hint}</Text> : null}
+      {actionLabel && onAction ? (
+        <GhostButton
+          label={actionLabel}
+          onPress={onAction}
+          style={{ marginTop: spacing.md, minWidth: 150 }}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+export function SkeletonRows({ count = 4 }: { count?: number }) {
+  return (
+    <View style={styles.skeletonList} accessibilityLabel="Loading list">
+      {Array.from({ length: count }).map((_, index) => (
+        <View key={index} style={styles.skeletonRow}>
+          <View style={styles.skeletonBubble} />
+          <View style={{ flex: 1, gap: spacing.sm }}>
+            <View style={[styles.skeletonBar, { width: "38%" }]} />
+            <View style={[styles.skeletonBar, { width: "78%", height: 14 }]} />
+            <View style={[styles.skeletonBar, { width: "55%" }]} />
+          </View>
+        </View>
+      ))}
     </View>
   );
 }
@@ -400,6 +444,7 @@ export function TableDataRow({
     return (
       <Pressable
         onPress={onPress}
+        accessibilityRole="button"
         style={({ pressed }) => [tableStyles.row, pressed && { backgroundColor: colors.soft }]}
       >
         {children}
@@ -413,16 +458,16 @@ export const tableStyles = StyleSheet.create({
   th: {
     fontSize: 12,
     lineHeight: 16,
-    fontWeight: "600",
+    fontWeight: "700",
     color: colors.muted,
   },
   td: {
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 18,
     color: colors.ink,
   },
   tdMuted: {
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 18,
     color: colors.muted,
   },
@@ -430,8 +475,8 @@ export const tableStyles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 17,
     color: colors.brand,
-    fontWeight: "600",
-    fontFamily: "Courier",
+    fontWeight: "700",
+    fontFamily: monoFont,
   },
   tdSub: {
     marginTop: 2,
@@ -443,7 +488,7 @@ export const tableStyles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: spacing.md,
-    paddingVertical: 10,
+    paddingVertical: spacing.md,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.line,
     gap: spacing.sm,
@@ -452,7 +497,7 @@ export const tableStyles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: spacing.md,
-    paddingVertical: 11,
+    paddingVertical: spacing.md,
     minHeight: 48,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.line,
@@ -462,10 +507,10 @@ export const tableStyles = StyleSheet.create({
 
 export const textStyles = StyleSheet.create({
   body: { fontSize: 14, lineHeight: 20, color: colors.ink },
-  muted: { fontSize: 13, lineHeight: 18, color: colors.muted },
-  strong: { fontSize: 14, lineHeight: 20, color: colors.ink, fontWeight: "600" },
-  section: { fontSize: 13, lineHeight: 18, color: colors.muted },
-  mono: { fontSize: 13, lineHeight: 18, color: colors.brand, fontWeight: "600" },
+  muted: { fontSize: 14, lineHeight: 18, color: colors.muted },
+  strong: { fontSize: 14, lineHeight: 20, color: colors.ink, fontWeight: "700" },
+  section: { fontSize: 14, lineHeight: 18, color: colors.muted },
+  mono: { fontSize: 14, lineHeight: 18, color: colors.brand, fontWeight: "700" },
   small: { fontSize: 12, lineHeight: 16, color: colors.muted },
 });
 
@@ -493,7 +538,7 @@ const styles = StyleSheet.create({
   backButton: {
     width: 28,
     height: 32,
-    marginLeft: -6,
+    marginLeft: -4,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -505,7 +550,7 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     marginTop: 2,
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 18,
     color: colors.muted,
   },
@@ -540,9 +585,13 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
   },
   segment: {
+    minHeight: 40,
+    minWidth: 64,
     paddingHorizontal: spacing.md,
-    paddingVertical: 7,
+    paddingVertical: 8,
     borderRadius: radius.control,
+    alignItems: "center",
+    justifyContent: "center",
   },
   segmentActive: {
     backgroundColor: colors.card,
@@ -552,12 +601,12 @@ const styles = StyleSheet.create({
   segmentText: {
     fontSize: 12,
     lineHeight: 16,
-    fontWeight: "500",
+    fontWeight: "400",
     color: colors.muted,
   },
   segmentTextActive: {
     color: colors.ink,
-    fontWeight: "600",
+    fontWeight: "700",
   },
   offlineBanner: {
     flexDirection: "row",
@@ -570,26 +619,28 @@ const styles = StyleSheet.create({
   },
   offlineText: {
     flex: 1,
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 18,
     color: colors.warning,
   },
   pill: {
     alignSelf: "flex-start",
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
     borderRadius: radius.control,
   },
   pillText: {
     fontSize: 12,
     lineHeight: 16,
-    fontWeight: "600",
+    fontWeight: "700",
     textTransform: "capitalize",
   },
   primaryButton: {
     minHeight: 48,
     borderRadius: radius.control,
     backgroundColor: colors.primary,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.primaryBorder,
     paddingHorizontal: spacing.xl,
     flexDirection: "row",
     alignItems: "center",
@@ -598,7 +649,7 @@ const styles = StyleSheet.create({
   },
   primaryButtonText: {
     fontSize: 14,
-    fontWeight: "600",
+    fontWeight: "700",
     color: colors.onPrimary,
   },
   ghostButton: {
@@ -613,11 +664,11 @@ const styles = StyleSheet.create({
   },
   ghostButtonText: {
     fontSize: 14,
-    fontWeight: "500",
+    fontWeight: "400",
     color: colors.ink,
   },
   fieldLabel: {
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 18,
     color: colors.muted,
     marginBottom: 6,
@@ -666,16 +717,51 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: spacing.xl,
-    gap: spacing.xs,
+    paddingHorizontal: spacing.lg,
+    gap: spacing.sm,
+  },
+  emptyIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: colors.soft,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: spacing.xs,
+  },
+  skeletonList: {
+    backgroundColor: colors.card,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.line,
+  },
+  skeletonRow: {
+    flexDirection: "row",
+    gap: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.line,
+  },
+  skeletonBubble: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: colors.soft,
+  },
+  skeletonBar: {
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: colors.soft,
   },
   emptyTitle: {
     fontSize: 14,
-    fontWeight: "600",
+    fontWeight: "700",
     color: colors.ink,
     textAlign: "center",
   },
   mutedText: {
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 18,
     color: colors.muted,
     textAlign: "center",
@@ -683,7 +769,7 @@ const styles = StyleSheet.create({
   infoRow: {
     paddingVertical: spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.soft,
+    borderBottomColor: colors.line,
   },
   infoLabel: {
     fontSize: 12,

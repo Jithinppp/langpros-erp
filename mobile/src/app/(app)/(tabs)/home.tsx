@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useRouter } from "expo-router";
 import ProjectRow from "@/components/ProjectRow";
-import { Card, ErrorBanner, LoadingView, Screen, Sheet, textStyles } from "@/components/ui";
+import { Card, EmptyState, ErrorBanner, Screen, Sheet, SkeletonRows } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import {
   fetchAssignedProjectIds,
@@ -121,12 +121,14 @@ export default function HomeScreen() {
       {error && <ErrorBanner message={error} />}
 
       {loading ? (
-        <LoadingView label="Loading overview…" />
+        <SkeletonRows count={4} />
       ) : !online && !stats ? (
         <Card>
-          <Text style={textStyles.muted}>
-            Connect to the internet to load your dashboard.
-          </Text>
+          <EmptyState
+            icon="cloud-offline-outline"
+            title="You're offline"
+            hint="Connect to the internet to load your dashboard."
+          />
         </Card>
       ) : (
         <>
@@ -137,6 +139,8 @@ export default function HomeScreen() {
             <Pressable
               onPress={() => router.push("/(app)/(tabs)/scan" as never)}
               disabled={!online}
+              accessibilityRole="button"
+              accessibilityLabel="Scan gear"
               style={({ pressed }) => [
                 styles.scanButton,
                 !online && { opacity: 0.45 },
@@ -173,6 +177,8 @@ export default function HomeScreen() {
               <Pressable
                 key={link.href}
                 onPress={() => router.push(link.href as never)}
+                accessibilityRole="button"
+                accessibilityLabel={`Open ${link.label}`}
                 style={({ pressed }) => [styles.quickItem, pressed && { opacity: 0.7 }]}
               >
                 <View style={styles.quickIcon}>
@@ -190,6 +196,8 @@ export default function HomeScreen() {
               </Text>
               <Pressable
                 onPress={() => router.push("/(app)/(tabs)/projects" as never)}
+                accessibilityRole="button"
+                accessibilityLabel="See all projects"
                 style={styles.seeAll}
               >
                 <Text style={styles.seeAllText}>See all</Text>
@@ -197,9 +205,17 @@ export default function HomeScreen() {
               </Pressable>
             </View>
             {projects.length === 0 ? (
-              <Text style={styles.emptyText}>
-                {tech ? "No projects assigned to you yet." : "No projects yet."}
-              </Text>
+              <EmptyState
+                icon="briefcase-outline"
+                title={tech ? "No projects assigned yet" : "No projects yet"}
+                hint={
+                  tech
+                    ? "Your project manager will assign you to jobs."
+                    : "Create your first project in the web app."
+                }
+                actionLabel="View projects"
+                onAction={() => router.push("/(app)/(tabs)/projects" as never)}
+              />
             ) : (
               projects.map((project, index) => (
                 <ProjectRow
@@ -234,13 +250,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  avatarText: { fontSize: 17, fontWeight: "700", color: colors.onPrimary },
+  avatarText: { fontSize: 20, fontWeight: "700", color: colors.onPrimary },
   greeting: { fontSize: 12, lineHeight: 16, color: colors.muted },
   emailLine: {
     marginTop: 1,
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 18,
-    fontWeight: "500",
+    fontWeight: "400",
     color: colors.ink,
   },
   hero: {
@@ -249,7 +265,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   heroLabel: { fontSize: 12, lineHeight: 16, color: colors.muted },
-  heroValue: { fontSize: 40, lineHeight: 46, fontWeight: "700", color: colors.ink },
+  heroValue: { fontSize: 36, lineHeight: 46, fontWeight: "700", color: colors.ink },
   heroRole: { fontSize: 12, lineHeight: 16, color: colors.quiet, marginBottom: spacing.md },
   scanButton: {
     minHeight: 46,
@@ -260,7 +276,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: spacing.sm,
   },
-  scanButtonText: { fontSize: 14, fontWeight: "600", color: colors.onPrimary },
+  scanButtonText: { fontSize: 14, fontWeight: "700", color: colors.onPrimary },
   statsList: {
     backgroundColor: colors.card,
     borderTopWidth: StyleSheet.hairlineWidth,
@@ -277,15 +293,15 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.line,
   },
   statLabelWrap: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  statLabel: { fontSize: 13, color: colors.muted },
-  statValue: { fontSize: 17, fontWeight: "700", color: colors.ink },
+  statLabel: { fontSize: 14, color: colors.muted },
+  statValue: { fontSize: 20, fontWeight: "700", color: colors.ink },
   quickRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     gap: spacing.sm,
     paddingVertical: spacing.xs,
   },
-  quickItem: { flex: 1, alignItems: "center", gap: 6 },
+  quickItem: { flex: 1, alignItems: "center", gap: spacing.sm },
   quickIcon: {
     width: 46,
     height: 46,
@@ -294,7 +310,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  quickLabel: { fontSize: 11, lineHeight: 15, fontWeight: "500", color: colors.muted },
+  quickLabel: { fontSize: 12, lineHeight: 15, fontWeight: "400", color: colors.muted },
   sheetHead: {
     flexDirection: "row",
     alignItems: "center",
@@ -303,13 +319,7 @@ const styles = StyleSheet.create({
     paddingTop: spacing.md,
     paddingBottom: spacing.sm,
   },
-  sheetTitle: { fontSize: 15, lineHeight: 20, fontWeight: "600", color: colors.ink },
+  sheetTitle: { fontSize: 14, lineHeight: 20, fontWeight: "700", color: colors.ink },
   seeAll: { flexDirection: "row", alignItems: "center", gap: 2 },
-  seeAllText: { fontSize: 12, fontWeight: "600", color: colors.brand },
-  emptyText: {
-    paddingHorizontal: spacing.md,
-    paddingBottom: spacing.lg,
-    fontSize: 13,
-    color: colors.muted,
-  },
+  seeAllText: { fontSize: 12, fontWeight: "700", color: colors.brand },
 });

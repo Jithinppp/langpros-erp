@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import ProjectRow from "@/components/ProjectRow";
-import { ErrorBanner, LoadingView, Screen, SearchField, SegmentedPills, Sheet, textStyles } from "@/components/ui";
+import { EmptyState, ErrorBanner, Screen, SearchField, SegmentedPills, Sheet, SkeletonRows } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { fetchAssignedProjectIds, fetchProjects, type ProjectSummary } from "@/lib/data";
 import { useOnline } from "@/lib/network";
@@ -115,12 +115,14 @@ export default function ProjectsScreen() {
       {error && <ErrorBanner message={error} />}
 
       {loading ? (
-        <LoadingView label="Loading projects…" />
+        <SkeletonRows count={4} />
       ) : !online && projects.length === 0 ? (
         <Sheet>
-          <Text style={styles.emptyText}>
-            Connect to the internet to load projects.
-          </Text>
+          <EmptyState
+            icon="cloud-offline-outline"
+            title="You're offline"
+            hint="Connect to the internet to load projects."
+          />
         </Sheet>
       ) : (
         showSections.map((section) =>
@@ -131,13 +133,41 @@ export default function ProjectsScreen() {
                 <Text style={styles.count}>{section.rows.length}</Text>
               </View>
               {section.rows.length === 0 ? (
-                <Text style={styles.emptyText}>
-                  {query.trim()
-                    ? "No projects match your search."
-                    : section.past
-                      ? "No past projects yet."
-                      : "No active projects right now."}
-                </Text>
+                <EmptyState
+                  icon={section.past ? "time-outline" : "briefcase-outline"}
+                  title={
+                    query.trim()
+                      ? "No projects match your search"
+                      : section.past
+                        ? "No past projects yet"
+                        : "No active projects right now"
+                  }
+                  hint={
+                    query.trim()
+                      ? "Try a different job, event, client or venue."
+                      : section.past
+                        ? "Completed and cancelled jobs will appear here."
+                        : "New jobs assigned to your team will appear here."
+                  }
+                  actionLabel={
+                    query.trim()
+                      ? "Clear search"
+                      : filter === "active" && totalPast > 0
+                        ? "View past projects"
+                        : filter === "past" && totalActive > 0
+                          ? "View active projects"
+                          : "Refresh"
+                  }
+                  onAction={
+                    query.trim()
+                      ? () => setQuery("")
+                      : filter === "active" && totalPast > 0
+                        ? () => setFilter("past")
+                        : filter === "past" && totalActive > 0
+                          ? () => setFilter("active")
+                          : () => void load()
+                  }
+                />
               ) : (
                 section.rows.map((project, index) => (
                   <ProjectRow
@@ -155,11 +185,6 @@ export default function ProjectsScreen() {
         )
       )}
 
-      {!loading && query.trim() && filtered.length === 0 && (
-        <Text style={[textStyles.small, { textAlign: "center" }]}>
-          Try a different search.
-        </Text>
-      )}
     </Screen>
   );
 }
@@ -167,7 +192,7 @@ export default function ProjectsScreen() {
 const styles = StyleSheet.create({
   header: { paddingTop: spacing.sm },
   heading: {
-    fontSize: 22,
+    fontSize: 20,
     lineHeight: 27,
     fontWeight: "700",
     color: colors.ink,
@@ -182,21 +207,15 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: spacing.md + 2,
-    paddingTop: spacing.md + 2,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
     paddingBottom: spacing.sm,
   },
   sheetTitle: {
-    fontSize: 15,
+    fontSize: 14,
     lineHeight: 20,
-    fontWeight: "600",
+    fontWeight: "700",
     color: colors.ink,
   },
-  count: { fontSize: 12, lineHeight: 16, color: colors.quiet, fontWeight: "500" },
-  emptyText: {
-    paddingHorizontal: spacing.md + 2,
-    paddingBottom: spacing.lg,
-    fontSize: 13,
-    color: colors.muted,
-  },
+  count: { fontSize: 12, lineHeight: 16, color: colors.quiet, fontWeight: "400" },
 });

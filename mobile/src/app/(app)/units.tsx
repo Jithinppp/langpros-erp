@@ -2,9 +2,10 @@ import { useCallback, useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import {
   Card,
+  EmptyState,
   ErrorBanner,
   GhostButton,
-  LoadingView,
+  SkeletonRows,
   PageHeader,
   SearchField,
   Screen,
@@ -70,18 +71,39 @@ export default function UnitsScreen() {
       {error && <ErrorBanner message={error} />}
 
       {loading ? (
-        <LoadingView label="Loading numbered units…" />
+        <SkeletonRows count={6} />
       ) : !online && rows.length === 0 ? (
         <Card>
-          <Text style={textStyles.muted}>
-            Connect to the internet to load numbered units.
-          </Text>
+          <EmptyState
+            icon="cloud-offline-outline"
+            title="You're offline"
+            hint="Connect to the internet to load numbered units."
+          />
         </Card>
       ) : rows.length === 0 ? (
         <Card>
-          <Text style={textStyles.muted}>
-            {query.trim() ? "No units match that search." : "No numbered units yet."}
-          </Text>
+          <EmptyState
+            icon="pricetags-outline"
+            title={query.trim() ? "No units match that search" : "No numbered units yet"}
+            hint={
+              query.trim()
+                ? "Try a different code or serial."
+                : "Units added in inventory will appear here."
+            }
+            actionLabel={query.trim() ? "Clear search" : "Refresh"}
+            onAction={
+              query.trim()
+                ? () => {
+                    setQuery("");
+                    setPage(1);
+                    setLoading(true);
+                  }
+                : () => {
+                    setLoading(true);
+                    void load();
+                  }
+            }
+          />
         </Card>
       ) : (
         <>

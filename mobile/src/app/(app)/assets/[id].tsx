@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import {
   Card,
   EmptyState,
@@ -26,6 +26,7 @@ function money(value: number | null | undefined): string | null {
 export default function AssetDetailScreen() {
   const params = useLocalSearchParams<{ id: string }>();
   const id = typeof params.id === "string" ? params.id : "";
+  const router = useRouter();
   const online = useOnline();
   const [asset, setAsset] = useState<AssetDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -65,9 +66,19 @@ export default function AssetDetailScreen() {
         <PageHeader title="Asset" back />
         {error && <ErrorBanner message={error} />}
         {!online ? (
-          <EmptyState title="You're offline" hint="Connect to the internet to load this asset." />
+          <EmptyState
+            icon="cloud-offline-outline"
+            title="You're offline"
+            hint="Connect to the internet to load this asset."
+          />
         ) : (
-          <EmptyState title="Asset not found" />
+          <EmptyState
+            icon="cube-outline"
+            title="Asset not found"
+            hint="It may have been archived or deleted."
+            actionLabel="Back to assets"
+            onAction={() => router.replace("/(app)/assets" as never)}
+          />
         )}
       </Screen>
     );
@@ -134,5 +145,5 @@ export default function AssetDetailScreen() {
 
 const styles = StyleSheet.create({
   pills: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  sectionTitle: { fontSize: 15, fontWeight: "600", color: colors.ink, marginBottom: spacing.sm },
+  sectionTitle: { fontSize: 14, fontWeight: "700", color: colors.ink, marginBottom: spacing.sm },
 });

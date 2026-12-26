@@ -1,13 +1,16 @@
+import { Platform } from "react-native";
+
 export const colors = {
   page: "#F7F7F5",
   card: "#FFFFFF",
   ink: "#151515",
   inkBlack: "#0A0A0A",
   muted: "#4A4A48",
-  quiet: "#858582",
+  quiet: "#6B6B68",
   soft: "#F1F1EF",
   softHover: "#E7E7E4",
-  line: "#E7E7E3",
+  line: "#D8D8D2",
+  primaryBorder: "#74B7E8",
   primary: "#9DD2FF",
   primaryHover: "#8AC5F5",
   onPrimary: "#0F1113",
@@ -22,6 +25,19 @@ export const colors = {
   negative: "#B3261E",
   negativeSoft: "#FCE7E7",
   white: "#FFFFFF",
+};
+
+export const monoFont = Platform.select({
+  ios: "Menlo",
+  android: "monospace",
+  default: "monospace",
+}) as string;
+
+export const type = {
+  caption: 12,
+  body: 14,
+  title: 20,
+  metric: 36,
 };
 
 export const radius = {
@@ -39,7 +55,7 @@ export const spacing = {
   md: 12,
   lg: 16,
   xl: 20,
-  xxl: 28,
+  xxl: 24,
 };
 
 // Flat mobile surfaces: no elevation or drop shadows anywhere.

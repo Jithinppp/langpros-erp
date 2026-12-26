@@ -16,11 +16,11 @@ export default function TabsLayout() {
           borderTopColor: colors.line,
           elevation: 0,
           shadowOpacity: 0,
-          height: 60,
-          paddingTop: 5,
-          paddingBottom: 6,
+          height: 64,
+          paddingTop: 8,
+          paddingBottom: 8,
         },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: "600", marginTop: 1 },
+        tabBarLabelStyle: { fontSize: 12, fontWeight: "700", marginTop: 1 },
       }}
     >
       <Tabs.Screen

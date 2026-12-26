@@ -127,9 +127,19 @@ export default function ProjectDetailScreen() {
         <PageHeader title="Project" back />
         {error && <ErrorBanner message={error} />}
         {!online ? (
-          <EmptyState title="You're offline" hint="Connect to the internet to load this project." />
+          <EmptyState
+            icon="cloud-offline-outline"
+            title="You're offline"
+            hint="Connect to the internet to load this project."
+          />
         ) : (
-          <EmptyState title="Project not found" hint="It may have been deleted." />
+          <EmptyState
+            icon="briefcase-outline"
+            title="Project not found"
+            hint="It may have been deleted."
+            actionLabel="Back to projects"
+            onAction={() => router.replace("/(app)/(tabs)/projects" as never)}
+          />
         )}
       </Screen>
     );
@@ -219,7 +229,11 @@ export default function ProjectDetailScreen() {
         </View>
         {items.length === 0 ? (
           <Card>
-            <Text style={textStyles.muted}>No gear is planned on this project yet.</Text>
+            <EmptyState
+              icon="cube-outline"
+              title="No gear planned yet"
+              hint="Gear added to this project will appear here."
+            />
           </Card>
         ) : (
           <Sheet>
@@ -268,7 +282,7 @@ export default function ProjectDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  sectionTitle: { fontSize: 15, fontWeight: "600", color: colors.ink },
+  sectionTitle: { fontSize: 14, fontWeight: "700", color: colors.ink },
   scanCard: { gap: spacing.md },
   gearHeader: {
     flexDirection: "row",
@@ -278,7 +292,7 @@ const styles = StyleSheet.create({
   },
   gearRow: {
     gap: 4,
-    paddingHorizontal: spacing.md + 2,
+    paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.soft,
@@ -289,5 +303,5 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: spacing.sm,
   },
-  gearLabel: { flex: 1, fontSize: 14, fontWeight: "600", color: colors.ink },
+  gearLabel: { flex: 1, fontSize: 14, fontWeight: "700", color: colors.ink },
 });
