@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import Text from "@/components/text";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
@@ -28,7 +28,7 @@ import { formatWhen } from "@/lib/format";
 import { isInvLike, isTech, roleLabel } from "@/lib/roles";
 import { useOnline } from "@/lib/network";
 import { getCachedProject, rememberProject } from "@/lib/project-cache";
-import { colors, spacing } from "@/lib/theme";
+import { colors, monoFont, spacing } from "@/lib/theme";
 
 const FROZEN = ["completed", "cancelled"];
 
@@ -210,13 +210,30 @@ export default function ProjectDetailScreen() {
 
   return (
     <Screen>
-      <PageHeader
-        compact
-        back
-        title={project.event_name ?? project.clients?.name ?? "Project"}
-        subtitle={[project.job_id, project.clients?.name].filter(Boolean).join(" · ")}
-        right={<StatusPill status={project.status} />}
-      />
+      <View style={styles.headerBlock}>
+        <View style={styles.topRow}>
+          <Pressable
+            onPress={() =>
+              router.canGoBack()
+                ? router.back()
+                : router.replace("/(app)/(tabs)/projects" as never)
+            }
+            style={styles.backButton}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+          >
+            <Ionicons name="chevron-back" size={24} color={colors.ink} />
+          </Pressable>
+          <Text style={styles.jobId} numberOfLines={1}>
+            {project.job_id}
+          </Text>
+        </View>
+        <Text style={styles.pageTitle}>
+          {project.event_name ?? project.clients?.name ?? "Project"}
+        </Text>
+        <StatusPill status={project.status} />
+      </View>
 
       {error && <ErrorBanner message={error} />}
 
@@ -393,6 +410,35 @@ export default function ProjectDetailScreen() {
 }
 
 const styles = StyleSheet.create({
+  headerBlock: {
+    gap: spacing.sm,
+  },
+  topRow: {
+    minHeight: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
+  },
+  backButton: {
+    width: 44,
+    height: 44,
+    marginLeft: -8,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  jobId: {
+    fontFamily: monoFont,
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: "500",
+    color: colors.brand,
+  },
+  pageTitle: {
+    fontSize: 32,
+    lineHeight: 36,
+    fontWeight: "300",
+    color: colors.ink,
+  },
   overviewCard: {
     gap: spacing.lg,
   },
