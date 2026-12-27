@@ -215,11 +215,13 @@ export default function HomeScreen() {
                   <View style={styles.barTrack}>
                     {statItems
                       .filter((item) => (item.value ?? 0) > 0)
-                      .map((item) => (
+                      .map((item, index, segments) => (
                         <View
                           key={item.label}
                           style={[
                             styles.barSegment,
+                            index === 0 && styles.barStart,
+                            index === segments.length - 1 && styles.barEnd,
                             {
                               flex: item.value ?? 0,
                               backgroundColor: item.color,
@@ -444,7 +446,9 @@ const styles = StyleSheet.create({
     height: 14,
     flexDirection: "row",
     alignItems: "stretch",
-    gap: 4,
+    borderRadius: 999,
+    overflow: "hidden",
+    backgroundColor: colors.soft,
   },
   barEmpty: {
     height: 14,
@@ -453,11 +457,17 @@ const styles = StyleSheet.create({
   },
   barSegment: {
     minWidth: 6,
-    borderRadius: 999,
+  },
+  barStart: {
+    borderTopLeftRadius: 999,
+    borderBottomLeftRadius: 999,
+  },
+  barEnd: {
+    borderTopRightRadius: 999,
+    borderBottomRightRadius: 999,
   },
   pctRow: {
     flexDirection: "row",
-    gap: 4,
     marginTop: spacing.sm,
   },
   pctCell: {

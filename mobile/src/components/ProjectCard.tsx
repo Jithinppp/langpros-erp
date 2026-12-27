@@ -4,14 +4,7 @@ import { Pill } from "@/components/ui";
 import Text from "@/components/text";
 import type { ProjectSummary } from "@/lib/data";
 import { formatWhen } from "@/lib/format";
-import {
-  colors,
-  humanStatus,
-  monoFont,
-  spacing,
-  statusTone,
-  toneColors,
-} from "@/lib/theme";
+import { colors, monoFont, spacing } from "@/lib/theme";
 
 export default function ProjectCard({
   project,
@@ -24,8 +17,6 @@ export default function ProjectCard({
   past?: boolean;
   onPress: () => void;
 }) {
-  const tone = statusTone(project.status);
-  const pair = toneColors[tone];
   const eventLabel = project.event_name ?? project.clients?.name ?? "Project";
   const client = project.clients?.name;
   const venue = [
@@ -49,28 +40,22 @@ export default function ProjectCard({
         pressed && { opacity: 0.88 },
       ]}
     >
-      <View style={styles.top}>
-        <View style={styles.titleBlock}>
-          <View style={styles.jobRow}>
-            <Text style={styles.jobId} numberOfLines={1}>
-              {project.job_id}
-            </Text>
-            {assigned && <Pill label="You're on it" tone="info" />}
-          </View>
-          <Text style={styles.title} numberOfLines={2}>
-            {eventLabel}
+      <View style={styles.titleBlock}>
+        <View style={styles.jobRow}>
+          <Ionicons name="barcode-outline" size={14} color={colors.brand} />
+          <Text style={styles.jobId} numberOfLines={1}>
+            {project.job_id}
           </Text>
-          {client && client !== eventLabel && (
-            <Text style={styles.client} numberOfLines={1}>
-              {client}
-            </Text>
-          )}
+          {assigned && <Pill label="You're on it" tone="info" />}
         </View>
-        <View style={[styles.tile, { backgroundColor: pair.bg }]}>
-          <Text style={[styles.tileText, { color: pair.fg }]} numberOfLines={2}>
-            {humanStatus(project.status).toUpperCase()}
+        <Text style={styles.title} numberOfLines={2}>
+          {eventLabel}
+        </Text>
+        {client && client !== eventLabel && (
+          <Text style={styles.client} numberOfLines={1}>
+            {client}
           </Text>
-        </View>
+        )}
       </View>
 
       <View style={styles.divider} />
@@ -78,17 +63,34 @@ export default function ProjectCard({
       <View style={styles.detailsRow}>
         <View style={styles.details}>
           {project.project_types?.name ? (
-            <Text style={styles.detailStrong} numberOfLines={1}>
-              {project.project_types.name}
-            </Text>
+            <View style={styles.detailRow}>
+              <Ionicons
+                name="briefcase-outline"
+                size={14}
+                color={colors.muted}
+              />
+              <Text style={styles.detailStrong} numberOfLines={1}>
+                {project.project_types.name}
+              </Text>
+            </View>
           ) : null}
-          <Text style={styles.detail} numberOfLines={1}>
-            {dateRange}
-          </Text>
-          {venue ? (
-            <Text style={styles.detailMuted} numberOfLines={2}>
-              {venue}
+          <View style={styles.detailRow}>
+            <Ionicons name="time-outline" size={14} color={colors.muted} />
+            <Text style={styles.detail} numberOfLines={1}>
+              {dateRange}
             </Text>
+          </View>
+          {venue ? (
+            <View style={[styles.detailRow, styles.detailRowTop]}>
+              <Ionicons
+                name="location-outline"
+                size={14}
+                color={colors.muted}
+              />
+              <Text style={styles.detailMuted} numberOfLines={2}>
+                {venue}
+              </Text>
+            </View>
           ) : null}
         </View>
         <Ionicons
@@ -113,22 +115,14 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 0 },
     elevation: 1,
   },
-  top: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
-    gap: spacing.md,
-  },
   titleBlock: {
-    flex: 1,
-    minWidth: 0,
     gap: 4,
   },
   jobRow: {
     flexDirection: "row",
     alignItems: "center",
     flexWrap: "wrap",
-    gap: spacing.sm,
+    gap: 6,
     marginBottom: 2,
   },
   jobId: {
@@ -153,22 +147,6 @@ const styles = StyleSheet.create({
     letterSpacing: -0.15,
     color: colors.ink,
   },
-  tile: {
-    width: 76,
-    minHeight: 68,
-    borderRadius: 20,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 6,
-  },
-  tileText: {
-    fontSize: 11,
-    lineHeight: 14,
-    fontWeight: "500",
-    letterSpacing: 0.3,
-    textAlign: "center",
-  },
   divider: {
     height: 1,
     backgroundColor: colors.softHover,
@@ -182,21 +160,33 @@ const styles = StyleSheet.create({
   details: {
     flex: 1,
     minWidth: 0,
-    gap: 2,
+    gap: 4,
+  },
+  detailRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+  detailRowTop: {
+    alignItems: "flex-start",
   },
   detailStrong: {
+    flex: 1,
     fontSize: 13,
     lineHeight: 18,
     fontWeight: "500",
     color: colors.ink,
   },
   detail: {
+    flex: 1,
     fontSize: 13,
     lineHeight: 18,
     color: colors.ink,
     fontVariant: ["tabular-nums"],
   },
   detailMuted: {
+    flex: 1,
+    marginTop: 2,
     fontSize: 13,
     lineHeight: 18,
     color: colors.muted,
