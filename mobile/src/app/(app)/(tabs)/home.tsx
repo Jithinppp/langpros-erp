@@ -120,15 +120,17 @@ export default function HomeScreen() {
           : "My work summary";
 
   return (
-    <Screen contentStyle={{ gap: spacing.xl }}>
-      <View style={styles.headerBlock}>
+    <Screen
+      contentStyle={{ gap: spacing.xl }}
+      header={
         <AccountHeader
           displayName={displayName}
           initial={initial}
           onSearch={() => router.push("/(app)/(tabs)/projects" as never)}
         />
-        <Text style={styles.pageTitle}>Your{"\n"}Dashboard</Text>
-      </View>
+      }
+    >
+      <Text style={styles.pageTitle}>Your{"\n"}Dashboard</Text>
 
       {error && <ErrorBanner message={error} />}
 
@@ -277,10 +279,8 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  headerBlock: {
-    gap: spacing.xxl,
-  },
   pageTitle: {
+    marginTop: spacing.sm,
     fontSize: 32,
     lineHeight: 36,
     fontWeight: "300",

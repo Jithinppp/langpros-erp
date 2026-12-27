@@ -134,12 +134,16 @@ export default function ProjectsScreen() {
   const initial = displayName.slice(0, 1).toUpperCase();
 
   return (
-    <Screen contentStyle={{ gap: spacing.lg }}>
-      <AccountHeader
-        displayName={displayName}
-        initial={initial}
-        onSearch={() => searchRef.current?.focus()}
-      />
+    <Screen
+      contentStyle={{ gap: spacing.lg }}
+      header={
+        <AccountHeader
+          displayName={displayName}
+          initial={initial}
+          onSearch={() => searchRef.current?.focus()}
+        />
+      }
+    >
       <Text style={styles.pageTitle}>Your{"\n"}Projects</Text>
 
       <SearchField

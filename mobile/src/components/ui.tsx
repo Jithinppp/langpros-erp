@@ -57,10 +57,12 @@ export function Screen({
   children,
   scroll = true,
   contentStyle,
+  header,
 }: {
   children: ReactNode;
   scroll?: boolean;
   contentStyle?: StyleProp<ViewStyle>;
+  header?: ReactNode;
 }) {
   const online = useOnline();
   const segments = useSegments();
@@ -78,6 +80,7 @@ export function Screen({
         style={styles.flex}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
+        {header ? <View style={styles.stickyHeader}>{header}</View> : null}
         {scroll ? (
           <ScrollView
             style={styles.flex}
@@ -582,6 +585,10 @@ const styles = StyleSheet.create({
     height: 360,
   },
   flex: { flex: 1 },
+  stickyHeader: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
+  },
   content: {
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.lg,
