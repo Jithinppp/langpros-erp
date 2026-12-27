@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
+import Text from "@/components/text";
 import { useRouter } from "expo-router";
 import ProjectCard from "@/components/ProjectCard";
 import {
@@ -18,7 +19,7 @@ import {
   type ProjectSummary,
 } from "@/lib/data";
 import { useOnline } from "@/lib/network";
-import { spacing } from "@/lib/theme";
+import { colors, spacing } from "@/lib/theme";
 
 type Filter = "all" | "active" | "past";
 
@@ -128,6 +129,8 @@ export default function ProjectsScreen() {
 
   return (
     <Screen contentStyle={{ gap: spacing.lg, paddingTop: spacing.lg }}>
+      <Text style={styles.pageTitle}>Your{"\n"}Projects</Text>
+
       <SearchField
         value={query}
         onChangeText={setQuery}
@@ -186,6 +189,12 @@ export default function ProjectsScreen() {
 }
 
 const styles = StyleSheet.create({
+  pageTitle: {
+    fontSize: 32,
+    lineHeight: 36,
+    fontWeight: "300",
+    color: colors.ink,
+  },
   list: {
     gap: spacing.lg,
   },
