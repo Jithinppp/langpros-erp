@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
+import AccountHeader from "@/components/AccountHeader";
 import Text from "@/components/text";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import {
@@ -140,6 +141,9 @@ export default function ProjectDetailScreen() {
   );
 
   const role = profile?.role ?? null;
+  const displayName =
+    profile?.full_name?.trim() || user?.email?.split("@")[0] || "there";
+  const initial = displayName.slice(0, 1).toUpperCase();
   const frozen = project ? FROZEN.includes(project.status) : false;
   const canProjectScan =
     Boolean(project) &&
@@ -210,6 +214,12 @@ export default function ProjectDetailScreen() {
 
   return (
     <Screen>
+      <AccountHeader
+        displayName={displayName}
+        initial={initial}
+        onSearch={() => router.push("/(app)/(tabs)/projects" as never)}
+      />
+
       <View style={styles.headerBlock}>
         <View style={styles.topRow}>
           <Pressable
