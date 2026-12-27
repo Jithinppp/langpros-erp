@@ -1,7 +1,6 @@
 import { useCallback, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import AccountHeader from "@/components/AccountHeader";
 import Text from "@/components/text";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import {
@@ -141,9 +140,6 @@ export default function ProjectDetailScreen() {
   );
 
   const role = profile?.role ?? null;
-  const displayName =
-    profile?.full_name?.trim() || user?.email?.split("@")[0] || "there";
-  const initial = displayName.slice(0, 1).toUpperCase();
   const frozen = project ? FROZEN.includes(project.status) : false;
   const canProjectScan =
     Boolean(project) &&
@@ -214,12 +210,6 @@ export default function ProjectDetailScreen() {
 
   return (
     <Screen>
-      <AccountHeader
-        displayName={displayName}
-        initial={initial}
-        onSearch={() => router.push("/(app)/(tabs)/projects" as never)}
-      />
-
       <View style={styles.headerBlock}>
         <View style={styles.topRow}>
           <Pressable
@@ -242,7 +232,12 @@ export default function ProjectDetailScreen() {
         <Text style={styles.pageTitle}>
           {project.event_name ?? project.clients?.name ?? "Project"}
         </Text>
-        <StatusPill status={project.status} />
+        <View style={styles.statusRow}>
+          <StatusPill status={project.status} />
+          {assigned && role === "TECH" ? (
+            <Pill label="You're on this project" tone="info" />
+          ) : null}
+        </View>
       </View>
 
       {error && <ErrorBanner message={error} />}
@@ -301,9 +296,6 @@ export default function ProjectDetailScreen() {
       )}
 
       <View style={styles.actionsBlock}>
-        {assigned && role === "TECH" ? (
-          <Pill label="You're on this project" tone="info" />
-        ) : null}
         <View style={styles.actionRow}>
           {canProjectScan && (
             <PrimaryButton
@@ -448,6 +440,12 @@ const styles = StyleSheet.create({
     lineHeight: 36,
     fontWeight: "300",
     color: colors.ink,
+  },
+  statusRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: spacing.sm,
   },
   overviewCard: {
     gap: spacing.lg,
