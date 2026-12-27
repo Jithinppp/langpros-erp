@@ -97,6 +97,7 @@ export default function LoginScreen() {
                 textContentType="emailAddress"
                 accessibilityLabel="Email"
                 inputStyle={styles.input}
+                focusColor={LAVENDER}
               />
             </View>
 
@@ -112,6 +113,7 @@ export default function LoginScreen() {
                 accessibilityLabel="Password"
                 onSubmitEditing={submit}
                 inputStyle={styles.input}
+                focusColor={LAVENDER}
               />
               <Pressable
                 onPress={() => router.push("/reset-password" as never)}
@@ -196,13 +198,13 @@ const styles = StyleSheet.create({
     color: colors.ink,
   },
   input: {
-    minHeight: 52,
-    borderRadius: 14,
-    borderWidth: 1,
+    minHeight: 46,
+    borderRadius: 12,
+    borderWidth: 1.5,
     borderColor: LAVENDER_BORDER,
     backgroundColor: colors.card,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
     shadowOpacity: 0,
     elevation: 0,
   },

@@ -1,6 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useRouter, useSegments } from "expo-router";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -273,19 +273,36 @@ export function Field({
   label,
   style,
   inputStyle,
+  focusColor = colors.brand,
+  onFocus,
+  onBlur,
   ...props
 }: TextInputProps & {
   label?: string;
   inputStyle?: StyleProp<TextStyle>;
+  focusColor?: string;
 }) {
+  const [focused, setFocused] = useState(false);
   return (
     <View style={style as StyleProp<ViewStyle>}>
       {label ? <Text style={styles.fieldLabel}>{label}</Text> : null}
       <TextInput
         placeholderTextColor={colors.quiet}
-        style={[styles.input, inputStyle]}
+        style={[
+          styles.input,
+          inputStyle,
+          focused && { borderColor: focusColor },
+        ]}
         autoCapitalize="none"
         {...props}
+        onFocus={(event) => {
+          setFocused(true);
+          onFocus?.(event);
+        }}
+        onBlur={(event) => {
+          setFocused(false);
+          onBlur?.(event);
+        }}
         accessibilityLabel={props.accessibilityLabel ?? label ?? props.placeholder}
       />
     </View>
@@ -675,6 +692,8 @@ const styles = StyleSheet.create({
     minHeight: 42,
     borderRadius: radius.control,
     backgroundColor: colors.card,
+    borderWidth: 1.5,
+    borderColor: "transparent",
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
     fontSize: 14,
