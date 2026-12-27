@@ -43,7 +43,7 @@ function SelectTrigger({
       data-slot="select-trigger"
       data-size={size}
       className={cn(
-        "flex min-h-10 w-full min-w-0 items-center justify-between gap-2 rounded-full border-0 bg-white py-2 pr-4 pl-4 text-sm text-ink whitespace-nowrap shadow-control transition-shadow outline-none select-none focus-visible:shadow-control-focus focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link disabled:cursor-not-allowed disabled:bg-soft disabled:text-quiet aria-invalid:outline-2 aria-invalid:outline-offset-2 aria-invalid:outline-destructive data-placeholder:text-quiet *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "flex min-h-10 w-full min-w-0 items-center justify-between gap-2 rounded-[14px] border-0 bg-soft py-2 pr-4 pl-4 text-sm text-ink whitespace-nowrap transition-shadow outline-none select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime disabled:cursor-not-allowed disabled:bg-soft disabled:text-quiet aria-invalid:outline-2 aria-invalid:outline-offset-2 aria-invalid:outline-destructive data-placeholder:text-quiet *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className
       )}
       {...props}

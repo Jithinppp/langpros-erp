@@ -1,4 +1,4 @@
-/* Hallmark · genre modern-minimal · scope app · system Gemini (project) · keep the warm canvas, sky primary and pill controls; unify spacing, type, focus and modal chrome */
+/* Neobank-inspired · light grey canvas, ink surfaces, lime accents, Sora type */
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
@@ -6,48 +6,50 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
-  /* Gemini system: warm off-white canvas, white rail, pale sky primary, Google blue links. */
-  --color-brand: #0b57d0;
-  --color-brand-dark: #0842a0;
-  --color-brand-soft: #e8f0fe;
-  --color-primary: #9dd2ff;
-  --color-primary-hover: #8ac5f5;
-  --color-on-primary: #0f1113;
-  --color-link: #0b57d0;
-  --color-link-hover: #0842a0;
-  --color-glow: #c2e2fd;
-  --color-page: #faf9f9;
-  --color-soft: #f2f0f0;
-  --color-soft-hover: #e8e6e6;
-  --color-ink: #1f1f1f;
-  --color-ink-black: #0f1113;
-  --color-muted: #444746;
-  --color-quiet: #737373;
-  --color-icon: #727676;
-  --color-line: transparent;
-  --color-row-hover: #f2f0f0;
+  /* Neobank-inspired: light grey canvas, ink surfaces, lime accents, Sora type. */
+  --color-brand: #171717;
+  --color-brand-dark: #0A0A0A;
+  --color-brand-soft: #EEFFD0;
+  --color-primary: #171717;
+  --color-primary-hover: #2E2E2E;
+  --color-on-primary: #FFFFFF;
+  --color-lime: #D4F65A;
+  --color-lime-soft: #EEFFD0;
+  --color-lime-border: #A9D726;
+  --color-link: #171717;
+  --color-link-hover: #0A0A0A;
+  --color-glow: #EEFFD0;
+  --color-page: #F5F5F2;
+  --color-soft: #F0F0EC;
+  --color-soft-hover: #E5E5E0;
+  --color-ink: #171717;
+  --color-ink-black: #0A0A0A;
+  --color-muted: #686863;
+  --color-quiet: #7D7D76;
+  --color-icon: #6F6F6A;
+  --color-line: #E8E8E3;
+  --color-row-hover: #F0F0EC;
   --color-row-stripe: transparent;
 
-  /* Operational status colours kept semantic inside the new shell. */
-  --color-info: #2f5fe0;
-  --color-info-soft: #e4eaff;
-  --color-positive: #146c2e;
-  --color-positive-soft: #d7f5da;
-  --color-negative: #b3261e;
-  --color-negative-dark: #8f1b13;
-  --color-negative-soft: #fce7e7;
-  --color-warning: #9a4300;
-  --color-warning-soft: #ffe8d6;
+  --color-info: #5B3CE6;
+  --color-info-soft: #ECE7FF;
+  --color-positive: #3C6B11;
+  --color-positive-soft: #E9FFC4;
+  --color-negative: #B3261E;
+  --color-negative-dark: #8F1B13;
+  --color-negative-soft: #FDE3E3;
+  --color-warning: #9A5B00;
+  --color-warning-soft: #FFE7C2;
 
-  --color-glow-soft: rgba(194, 226, 253, 0.42);
-  --color-glow-clear: rgba(250, 249, 249, 0);
-  --color-negative-soft-hover: #f8d7d7;
-  --color-toast-success: #dff6e9;
-  --color-toast-success-ink: #1fc75a;
-  --color-toast-warning: #fff3df;
-  --color-toast-warning-ink: #f5a623;
-  --color-toast-error: #fce9e6;
-  --color-toast-error-ink: #f04438;
+  --color-glow-soft: rgba(238, 255, 208, 0.5);
+  --color-glow-clear: rgba(245, 245, 242, 0);
+  --color-negative-soft-hover: #F8D7D7;
+  --color-toast-success: #E9FFC4;
+  --color-toast-success-ink: #3C6B11;
+  --color-toast-warning: #FFF3DF;
+  --color-toast-warning-ink: #9A5B00;
+  --color-toast-error: #FDE3E3;
+  --color-toast-error-ink: #B3261E;
 
   --shadow-card: 0 0 20px rgba(0, 0, 0, 0.04);
   --shadow-control: 0 2px 8px -2px rgba(0, 0, 0, 0.14);
@@ -57,11 +59,10 @@
   --shadow-modal: 0 12px 40px rgba(0, 0, 0, 0.12);
   --shadow-toast: 0 10px 28px rgba(15, 23, 42, 0.08);
 
-  --radius-card: 28px;
+  --radius-card: 24px;
   --radius-popover: 24px;
 
-  --font-sans: var(--font-google-sans), "Google Sans Flex", "Google Sans",
-    ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: var(--font-sora), Sora, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 html {
@@ -91,7 +92,7 @@ h4 {
 
 @layer base {
   :focus-visible {
-    outline: 2px solid var(--color-link);
+    outline: 2px solid var(--color-lime-border);
     outline-offset: 2px;
   }
 
@@ -106,7 +107,7 @@ h4 {
   }
 
   ::selection {
-    background: var(--color-glow);
+    background: var(--color-lime);
     color: var(--color-ink-black);
   }
   html {
@@ -138,19 +139,19 @@ h4 {
 
   .page-title {
     @apply text-[32px] leading-9 text-ink sm:text-[36px] sm:leading-[44px];
-    font-weight: 320;
+    font-weight: 600;
     text-wrap: balance;
   }
 
   .card-title {
     @apply text-[16px] leading-[22px] text-ink;
-    font-weight: 540;
+    font-weight: 600;
     text-wrap: balance;
   }
 
   .modal-title {
     @apply text-[18px] leading-6 text-ink;
-    font-weight: 540;
+    font-weight: 600;
     text-wrap: balance;
   }
 
@@ -163,11 +164,11 @@ h4 {
   }
 
   .label {
-    @apply mb-2 block text-[13px] leading-[17px] font-normal text-ink;
+    @apply mb-2 block text-[13px] leading-[17px] font-semibold text-ink;
   }
 
   .input {
-    @apply block min-h-10 w-full rounded-full border-0 bg-white px-4 py-2 text-sm text-ink caret-link shadow-control outline-none placeholder:text-quiet focus-visible:shadow-control-focus focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link disabled:cursor-not-allowed disabled:bg-soft disabled:text-quiet disabled:opacity-55;
+    @apply block min-h-10 w-full rounded-[14px] border-0 bg-soft px-4 py-2 text-sm text-ink caret-ink outline-none placeholder:text-quiet focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime disabled:cursor-not-allowed disabled:bg-soft disabled:text-quiet disabled:opacity-55;
   }
 
   /* Native select arrows sit too close to the edge; draw our own chevron so
@@ -182,11 +183,11 @@ h4 {
   }
 
   .btn-primary {
-    @apply inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-full bg-primary px-4 text-sm leading-5 font-medium text-on-primary shadow-primary transition-colors hover:bg-primary-hover active:brightness-95 disabled:cursor-not-allowed disabled:opacity-55 whitespace-nowrap;
+    @apply inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-full bg-primary px-4 text-sm leading-5 font-semibold text-on-primary shadow-primary transition-colors hover:bg-primary-hover active:brightness-95 disabled:cursor-not-allowed disabled:opacity-55 whitespace-nowrap;
   }
 
   .btn-ghost {
-    @apply inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-full bg-soft px-4 text-sm leading-5 font-medium text-ink-black transition-colors hover:bg-soft-hover active:brightness-95 disabled:cursor-not-allowed disabled:opacity-55 whitespace-nowrap;
+    @apply inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-full bg-soft px-4 text-sm leading-5 font-semibold text-ink-black transition-colors hover:bg-soft-hover active:brightness-95 disabled:cursor-not-allowed disabled:opacity-55 whitespace-nowrap;
   }
 
   .btn-danger {
@@ -198,7 +199,7 @@ h4 {
   }
 
   .btn-small {
-    @apply inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-soft px-3.5 text-[13px] leading-[17px] font-medium text-ink-black transition-colors hover:bg-soft-hover active:brightness-95 disabled:cursor-not-allowed disabled:opacity-55 whitespace-nowrap;
+    @apply inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-soft px-3.5 text-[13px] leading-[17px] font-semibold text-ink-black transition-colors hover:bg-soft-hover active:brightness-95 disabled:cursor-not-allowed disabled:opacity-55 whitespace-nowrap;
   }
 
   .icon-action {
@@ -224,11 +225,11 @@ h4 {
   }
 
   .pill-active {
-    @apply inline-flex min-h-8 cursor-pointer items-center rounded-full bg-primary px-3 text-[13px] leading-[17px] font-medium text-on-primary shadow-sm;
+    @apply inline-flex min-h-8 cursor-pointer items-center rounded-full bg-lime px-3 text-[13px] leading-[17px] font-semibold text-ink-black shadow-sm;
   }
 
   .th {
-    @apply px-4 py-3 text-left text-[13px] leading-[17px] font-medium tracking-normal whitespace-nowrap text-muted normal-case tabular-nums;
+    @apply px-4 py-3 text-left text-[13px] leading-[17px] font-semibold tracking-normal whitespace-nowrap text-muted normal-case tabular-nums;
     background-color: transparent;
   }
 

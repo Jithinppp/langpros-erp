@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
-import { Google_Sans_Flex } from "next/font/google";
+import { Sora } from "next/font/google";
 import { orgName } from "@/lib/org";
 import PlainCopy from "@/components/plain-copy";
 import "react-datepicker/dist/react-datepicker.css";
 import "./globals.css";
 
-const googleSans = Google_Sans_Flex({
+const sora = Sora({
   subsets: ["latin"],
   weight: "variable",
-  variable: "--font-google-sans",
+  variable: "--font-sora",
   adjustFontFallback: false,
 });
 
@@ -22,7 +22,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${googleSans.variable} h-full antialiased`}
+      className={`${sora.variable} h-full antialiased`}
     >
       <body className="min-h-full font-sans">
         <PlainCopy />

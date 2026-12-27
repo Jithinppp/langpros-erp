@@ -1,80 +1,83 @@
 "use client";
 
-import { Input } from "@/components/ui/input";
 import { useActionState } from "react";
-import OrgName from "@/components/org-name";
-import { orgName } from "@/lib/org";
-import { login } from "../actions";
+import { ShieldCheck } from "lucide-react";
+import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { login } from "../actions";
 
 export default function LoginPage() {
   const [state, formAction, pending] = useActionState(login, undefined);
 
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10">
-      <div
-        aria-hidden="true"
-        className="glow-backdrop pointer-events-none absolute inset-0"
-      />
-      <div className="relative w-full max-w-sm">
-        <div className="mb-7 flex justify-center">
-          <OrgName />
-        </div>
-
-        <form action={formAction} className="card flex flex-col gap-4 p-7">
-          <div>
-            <h1 className="page-title">
-              Welcome back
-            </h1>
-            <p className="mt-1 text-[15px] leading-6 text-muted">
-              Sign in to manage your inventory.
+      <div aria-hidden="true" className="glow-backdrop pointer-events-none absolute inset-0" />
+      <div className="relative w-full max-w-sm space-y-8">
+        <div className="flex flex-col items-center gap-3">
+          <div className="flex size-16 items-center justify-center rounded-2xl bg-lime text-ink-black">
+            <ShieldCheck className="size-8" />
+          </div>
+          <div className="space-y-2 text-center">
+            <h1 className="text-[32px] leading-[38px] font-semibold text-ink">Welcome Back</h1>
+            <p className="text-[14px] leading-[20px] text-muted">
+              Log in to your account to continue.
             </p>
           </div>
+        </div>
 
-          <label>
-            <span className="label">Email</span>
+        <form action={formAction} className="card space-y-5 p-6">
+          <div className="space-y-2">
+            <label htmlFor="email" className="block text-[14px] leading-[18px] font-semibold text-ink">
+              Email
+            </label>
             <Input
+              id="email"
               name="email"
               type="email"
               required
               autoComplete="email"
-              className="input"
-              placeholder="you@company.com"
+              placeholder="Enter your email"
+              className="w-full"
             />
-          </label>
+          </div>
 
-          <label>
-            <span className="label">Password</span>
+          <div className="space-y-2">
+            <label htmlFor="password" className="block text-[14px] leading-[18px] font-semibold text-ink">
+              Password
+            </label>
             <Input
+              id="password"
               name="password"
               type="password"
               required
               autoComplete="current-password"
-              className="input"
-              placeholder="••••••••"
+              placeholder="Enter your password"
+              className="w-full"
             />
-          </label>
+            <div className="flex justify-end">
+              <a
+                href="/reset-password"
+                className="text-[12px] leading-[16px] font-semibold text-ink underline decoration-lime-border"
+              >
+                Forgot Password?
+              </a>
+            </div>
+          </div>
 
           <Button
             type="submit"
             disabled={pending}
-            className="mt-1 min-h-11 w-full">
-            {pending ? "Signing in…" : "Sign in"}
+            className="h-12 w-full"
+          >
+            {pending ? "Signing in…" : "Sign In"}
           </Button>
 
           {state?.error && (
-            <p
-              role="alert"
-              className="rounded-[20px] bg-negative-soft px-4 py-3 text-sm text-negative"
-            >
+            <p role="alert" className="rounded-2xl bg-negative-soft px-4 py-3 text-sm text-negative">
               {state.error}
             </p>
           )}
         </form>
-
-        <p className="mt-6 text-center text-[13px] leading-[17px] text-quiet">
-          © 2026 {orgName}
-        </p>
       </div>
     </div>
   );

@@ -4,6 +4,21 @@ Authoritative tokens and component classes live in `app/globals.css`. Product
 truth lives in `PRODUCT.md`. This file records the visual world and the rules
 that keep it coherent.
 
+## 0. 2026-12-27 refresh
+
+The app now follows a **Neobank-inspired** system:
+
+- **Type:** Sora, loaded through `next/font` as `--font-sora`.
+- **Canvas:** light grey `#F5F5F2`; white cards on `24px` corners.
+- **Ink:** `#171717` text, `#0A0A0A` strongest labels.
+- **Accent:** lime `#D4F65A`, lime-soft `#EEFFD0`, lime-border `#A9D726`.
+- **Controls:** black primary pills with white text, soft grey secondary pills,
+  lime active pills, light grey `14px` inputs with lime focus outlines.
+- **Status:** lime-tinted success, purple info, amber warning, coral error.
+
+This refresh supersedes the older Gemini token values below until the full
+token table is rewritten.
+
 ## 1. Look
 
 A clean Gemini-style product shell: warm off-white canvas `#FAF9F9`, a fixed
