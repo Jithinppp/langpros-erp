@@ -5,7 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { ErrorBanner, Field, LoadingView, OfflineBanner, PrimaryButton } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { useOnline } from "@/lib/network";
-import { colors, radius, spacing } from "@/lib/theme";
+import { colors, radius, shadow, spacing } from "@/lib/theme";
 
 export default function LoginScreen() {
   const { signIn, loading, session, profile, configured } = useAuth();
@@ -60,9 +60,6 @@ export default function LoginScreen() {
             <Text style={styles.subtitle}>
               Inventory, projects and field gear in one place.
             </Text>
-            <View style={styles.tag}>
-              <Text style={styles.tagText}>Inventory · Projects · Field ops</Text>
-            </View>
           </View>
 
           {!online && <OfflineBanner />}
@@ -72,6 +69,12 @@ export default function LoginScreen() {
           {error && <ErrorBanner message={error} />}
 
           <View style={styles.card}>
+            <View>
+              <Text style={styles.cardTitle}>Welcome back</Text>
+              <Text style={styles.cardSubtitle}>
+                Sign in with your LangPros account.
+              </Text>
+            </View>
             <Field
               label="Email"
               value={email}
@@ -126,32 +129,20 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     justifyContent: "center",
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: spacing.lg,
     gap: spacing.xl,
   },
   brand: { alignItems: "center", gap: spacing.sm },
   badge: {
-    width: 72,
-    height: 72,
-    borderRadius: 24,
+    width: 56,
+    height: 56,
+    borderRadius: radius.control,
     backgroundColor: colors.primary,
-    borderWidth: 1.5,
-    borderColor: colors.border,
     alignItems: "center",
     justifyContent: "center",
   },
-  badgeText: { fontSize: 20, fontWeight: "800", color: colors.onPrimary },
-  title: { fontSize: 36, lineHeight: 42, fontWeight: "800", color: colors.ink },
-  tag: {
-    marginTop: spacing.xs,
-    backgroundColor: colors.brandSoft,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    borderRadius: radius.control,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-  },
-  tagText: { fontSize: 12, lineHeight: 16, fontWeight: "800", color: colors.ink },
+  badgeText: { fontSize: 20, fontWeight: "600", color: colors.onPrimary },
+  title: { fontSize: 32, lineHeight: 38, fontWeight: "600", color: colors.ink },
   subtitle: {
     fontSize: 14,
     lineHeight: 20,
@@ -159,13 +150,19 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   card: {
+    backgroundColor: colors.card,
+    borderRadius: radius.card,
+    padding: spacing.xl,
     gap: spacing.lg,
+    ...shadow,
   },
-  linkButton: { alignItems: "center", paddingVertical: spacing.xs },
-  link: { fontSize: 14, fontWeight: "800", color: colors.ink, textDecorationLine: "underline" },
+  cardTitle: { fontSize: 20, lineHeight: 25, fontWeight: "600", color: colors.ink },
+  cardSubtitle: { marginTop: 4, fontSize: 14, lineHeight: 18, color: colors.muted },
+  linkButton: { alignItems: "center", paddingVertical: spacing.xs, minHeight: 44, justifyContent: "center" },
+  link: { fontSize: 14, fontWeight: "600", color: colors.brand },
   footer: {
     fontSize: 12,
-    lineHeight: 17,
+    lineHeight: 16,
     color: colors.quiet,
     textAlign: "center",
   },

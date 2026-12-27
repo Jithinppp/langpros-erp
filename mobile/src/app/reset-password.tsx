@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text } from "react-native";
 import { useRouter } from "expo-router";
-import { ErrorBanner, Field, GhostButton, PageHeader, PrimaryButton, Screen, SuccessBanner } from "@/components/ui";
+import { Card, ErrorBanner, Field, GhostButton, PageHeader, PrimaryButton, Screen, SuccessBanner } from "@/components/ui";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { useOnline } from "@/lib/network";
 import { colors, spacing } from "@/lib/theme";
@@ -43,7 +43,7 @@ export default function ResetPasswordScreen() {
   return (
     <Screen>
       <PageHeader title="Reset password" back />
-      <View style={styles.card}>
+      <Card style={{ gap: spacing.lg }}>
         <Text style={styles.copy}>
           Enter your account email and we&apos;ll send a password reset link.
         </Text>
@@ -62,14 +62,11 @@ export default function ResetPasswordScreen() {
         />
         <PrimaryButton label="Send reset link" onPress={submit} loading={busy} disabled={!online} />
         <GhostButton label="Back to sign in" onPress={() => router.back()} />
-      </View>
+      </Card>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    gap: spacing.lg,
-  },
   copy: { fontSize: 14, lineHeight: 20, color: colors.muted },
 });

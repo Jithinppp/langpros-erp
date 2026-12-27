@@ -1,22 +1,22 @@
 import { Platform } from "react-native";
 
 export const colors = {
-  page: "#F7F6F1",
+  page: "#FAF9F9",
   card: "#FFFFFF",
-  ink: "#1A1919",
-  inkBlack: "#1A1919",
-  muted: "#5A5A55",
-  quiet: "#6E6E67",
-  soft: "#EFEFE8",
-  softHover: "#E5E5DC",
-  line: "#D8D8CE",
-  border: "#1A1919",
-  primary: "#6CFF93",
-  primaryHover: "#54EC7E",
-  onPrimary: "#1A1919",
-  primaryBorder: "#1A1919",
-  brand: "#1A1919",
-  brandSoft: "#C7FFD6",
+  ink: "#1F1F1F",
+  inkBlack: "#0F1113",
+  muted: "#444746",
+  quiet: "#666765",
+  soft: "#F2F0F0",
+  softHover: "#E8E6E6",
+  line: "#ECE9E8",
+  border: "#E3DFDD",
+  primary: "#9DD2FF",
+  primaryHover: "#8AC5F5",
+  onPrimary: "#0F1113",
+  primaryBorder: "transparent",
+  brand: "#0B57D0",
+  brandSoft: "#E8F0FE",
   info: "#2F5FE0",
   infoSoft: "#E4EAFF",
   positive: "#146C2E",
@@ -38,18 +38,18 @@ export const type = {
   caption: 12,
   body: 14,
   title: 20,
-  metric: 36,
+  metric: 32,
 };
 
-export const surfaceRadius = 24;
+export const surfaceRadius = 28;
 
 export const radius = {
-  card: 24,
-  popover: 24,
-  sheet: 24,
+  card: 28,
+  popover: 28,
+  sheet: 28,
   control: 999,
   field: 999,
-  tile: 18,
+  tile: 20,
 };
 
 export const spacing = {
@@ -61,9 +61,21 @@ export const spacing = {
   xxl: 24,
 };
 
-// Flat mobile surfaces: no elevation or drop shadows anywhere.
-export const shadow = {};
-export const floatingShadow = {};
+// Web-matched soft elevation: white surfaces float on the warm canvas.
+export const shadow = {
+  shadowColor: "#000000",
+  shadowOpacity: 0.04,
+  shadowRadius: 18,
+  shadowOffset: { width: 0, height: 4 },
+  elevation: 1,
+};
+export const floatingShadow = {
+  shadowColor: "#000000",
+  shadowOpacity: 0.06,
+  shadowRadius: 12,
+  shadowOffset: { width: 0, height: 3 },
+  elevation: 2,
+};
 
 export const toneColors = {
   positive: { bg: colors.positiveSoft, fg: colors.positive },

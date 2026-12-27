@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { GhostButton, PageHeader, Pill, Screen, Sheet, textStyles } from "@/components/ui";
+import { Card, GhostButton, PageHeader, Pill, Screen, textStyles } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { capabilities, roleLabel, roleSummary } from "@/lib/roles";
 import { colors, spacing } from "@/lib/theme";
@@ -24,39 +24,37 @@ export default function ProfileScreen() {
     <Screen contentStyle={{ gap: spacing.lg }}>
       <PageHeader title="Profile" subtitle="Account and access" />
 
-      <View style={styles.profileHead}>
+      <Card style={styles.profileCard}>
         <View style={styles.avatar}>
           <Text style={styles.avatarText}>{initial}</Text>
         </View>
-        <Text style={styles.name}>{profile.full_name ?? "Unnamed user"}</Text>
-        <Text style={styles.email}>{user.email}</Text>
-        <Pill label={roleLabel(profile.role)} tone="brand" />
-      </View>
-
-      <Sheet>
-        <View style={styles.sheetHead}>
-          <Text style={styles.sectionTitle}>Access on this account</Text>
+        <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+          <Text style={styles.name} numberOfLines={1}>
+            {profile.full_name ?? "Unnamed user"}
+          </Text>
+          <Text style={styles.email} numberOfLines={1} ellipsizeMode="middle">
+            {user.email}
+          </Text>
+          <Pill label={roleLabel(profile.role)} tone="brand" />
         </View>
-        {accessItems.map((item, index) => (
-          <View
-            key={item.label}
-            style={[
-              styles.accessRow,
-              index === accessItems.length - 1 && { borderBottomWidth: 0 },
-            ]}
-          >
+      </Card>
+
+      <Card style={{ gap: spacing.xs }}>
+        <Text style={styles.sectionTitle}>Access on this account</Text>
+        {accessItems.map((item) => (
+          <View key={item.label} style={styles.accessRow}>
             <View style={styles.accessIcon}>
-              <Ionicons name={item.icon} size={19} color={colors.ink} />
+              <Ionicons name={item.icon} size={18} color={colors.brand} />
             </View>
             <Text style={styles.accessLabel}>{item.label}</Text>
             <Ionicons name="checkmark-circle" size={20} color={colors.positive} />
           </View>
         ))}
-        <Text style={styles.sheetNote}>{roleSummary(profile.role)}</Text>
-      </Sheet>
+        <Text style={styles.roleSummary}>{roleSummary(profile.role)}</Text>
+      </Card>
 
       <View style={styles.noteRow}>
-        <Ionicons name="lock-closed-outline" size={17} color={colors.muted} />
+        <Ionicons name="lock-closed-outline" size={16} color={colors.muted} />
         <Text style={[textStyles.small, { flex: 1 }]}>
           Roles and user access are managed in the web app / database. The
           mobile app follows the same Supabase permissions.
@@ -78,66 +76,48 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  profileHead: {
-    alignItems: "center",
-    gap: spacing.xs,
-    paddingVertical: spacing.sm,
-  },
+  profileCard: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   avatar: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: colors.primary,
-    borderWidth: 1.5,
-    borderColor: colors.border,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: colors.brandSoft,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: spacing.xs,
   },
-  avatarText: { fontSize: 36, lineHeight: 42, fontWeight: "800", color: colors.ink },
-  name: { fontSize: 20, lineHeight: 25, fontWeight: "800", color: colors.ink },
+  avatarText: { fontSize: 20, fontWeight: "600", color: colors.brand },
+  name: { fontSize: 20, lineHeight: 25, fontWeight: "600", color: colors.ink },
   email: { fontSize: 12, lineHeight: 16, color: colors.quiet },
-  sheetHead: {
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.xs,
-  },
   sectionTitle: {
     fontSize: 14,
     lineHeight: 18,
-    fontWeight: "800",
+    fontWeight: "600",
     color: colors.ink,
+    paddingBottom: spacing.xs,
   },
   accessRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
-    paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-    minHeight: 56,
+    minHeight: 48,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.line,
   },
   accessIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     backgroundColor: colors.soft,
     alignItems: "center",
     justifyContent: "center",
   },
-  accessLabel: { flex: 1, fontSize: 14, lineHeight: 18, color: colors.ink, fontWeight: "800" },
-  sheetNote: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
-    fontSize: 12,
-    lineHeight: 16,
-    color: colors.muted,
-  },
+  accessLabel: { flex: 1, fontSize: 14, lineHeight: 18, color: colors.ink },
+  roleSummary: { paddingTop: spacing.sm, fontSize: 12, lineHeight: 16, color: colors.muted },
   noteRow: {
     flexDirection: "row",
     alignItems: "flex-start",
     gap: spacing.sm,
-    paddingTop: spacing.xs,
+    paddingHorizontal: spacing.xs,
   },
 });

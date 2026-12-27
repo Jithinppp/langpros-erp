@@ -91,7 +91,7 @@ export default function KitsScreen() {
                 onPress={() => router.push(`/(app)/kits/${kit.id}` as never)}
               >
                 <Text
-                  style={[tableStyles.td, { width: 170, fontWeight: "800" }]}
+                  style={[tableStyles.td, { width: 170, fontWeight: "600" }]}
                   numberOfLines={1}
                 >
                   {kit.name}

@@ -15,7 +15,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useOnline } from "@/lib/network";
-import { colors, monoFont, radius, spacing, statusTone, toneColors, type Tone } from "@/lib/theme";
+import { colors, floatingShadow, monoFont, radius, shadow, spacing, statusTone, toneColors, type Tone } from "@/lib/theme";
 
 export function OfflineBanner() {
   const online = useOnline();
@@ -367,7 +367,7 @@ export function EmptyState({
   return (
     <View style={styles.empty}>
       <View style={styles.emptyIcon}>
-        <Ionicons name={icon} size={24} color={colors.ink} />
+        <Ionicons name={icon} size={24} color={colors.brand} />
       </View>
       <Text style={styles.emptyTitle}>{title}</Text>
       {hint ? <Text style={styles.mutedText}>{hint}</Text> : null}
@@ -458,7 +458,7 @@ export const tableStyles = StyleSheet.create({
   th: {
     fontSize: 12,
     lineHeight: 16,
-    fontWeight: "800",
+    fontWeight: "600",
     color: colors.muted,
   },
   td: {
@@ -475,7 +475,7 @@ export const tableStyles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 17,
     color: colors.brand,
-    fontWeight: "800",
+    fontWeight: "600",
     fontFamily: monoFont,
   },
   tdSub: {
@@ -489,9 +489,8 @@ export const tableStyles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
-    backgroundColor: colors.brandSoft,
-    borderBottomWidth: 1.5,
-    borderBottomColor: colors.border,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.line,
     gap: spacing.sm,
   },
   row: {
@@ -509,9 +508,9 @@ export const tableStyles = StyleSheet.create({
 export const textStyles = StyleSheet.create({
   body: { fontSize: 14, lineHeight: 20, color: colors.ink },
   muted: { fontSize: 14, lineHeight: 18, color: colors.muted },
-  strong: { fontSize: 14, lineHeight: 20, color: colors.ink, fontWeight: "800" },
+  strong: { fontSize: 14, lineHeight: 20, color: colors.ink, fontWeight: "600" },
   section: { fontSize: 14, lineHeight: 18, color: colors.muted },
-  mono: { fontSize: 14, lineHeight: 18, color: colors.brand, fontWeight: "800" },
+  mono: { fontSize: 14, lineHeight: 18, color: colors.brand, fontWeight: "600" },
   small: { fontSize: 12, lineHeight: 16, color: colors.muted },
 });
 
@@ -546,7 +545,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 20,
     lineHeight: 25,
-    fontWeight: "800",
+    fontWeight: "600",
     color: colors.ink,
   },
   subtitle: {
@@ -558,23 +557,20 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.card,
     borderRadius: radius.card,
-    borderWidth: 1.5,
-    borderColor: colors.border,
     padding: spacing.lg,
+    ...shadow,
   },
   sheet: {
     backgroundColor: colors.card,
     borderRadius: radius.sheet,
-    borderWidth: 1.5,
-    borderColor: colors.border,
     overflow: "hidden",
+    ...shadow,
   },
   tableShell: {
     backgroundColor: colors.card,
     borderRadius: radius.sheet,
-    borderWidth: 1.5,
-    borderColor: colors.border,
     overflow: "hidden",
+    ...shadow,
   },
   segmentTrack: {
     flexDirection: "row",
@@ -582,9 +578,7 @@ const styles = StyleSheet.create({
     gap: 4,
     padding: 4,
     borderRadius: radius.control,
-    backgroundColor: colors.card,
-    borderWidth: 1.5,
-    borderColor: colors.border,
+    backgroundColor: colors.soft,
     alignSelf: "flex-start",
   },
   segment: {
@@ -597,7 +591,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   segmentActive: {
-    backgroundColor: colors.ink,
+    backgroundColor: colors.primary,
   },
   segmentText: {
     fontSize: 12,
@@ -606,8 +600,8 @@ const styles = StyleSheet.create({
     color: colors.muted,
   },
   segmentTextActive: {
-    color: colors.primary,
-    fontWeight: "800",
+    color: colors.onPrimary,
+    fontWeight: "600",
   },
   offlineBanner: {
     flexDirection: "row",
@@ -615,8 +609,6 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     backgroundColor: colors.warningSoft,
     borderRadius: radius.tile,
-    borderWidth: 1.5,
-    borderColor: colors.border,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
   },
@@ -635,15 +627,13 @@ const styles = StyleSheet.create({
   pillText: {
     fontSize: 12,
     lineHeight: 16,
-    fontWeight: "800",
+    fontWeight: "600",
     textTransform: "capitalize",
   },
   primaryButton: {
-    minHeight: 50,
+    minHeight: 46,
     borderRadius: radius.control,
     backgroundColor: colors.primary,
-    borderWidth: 1.5,
-    borderColor: colors.primaryBorder,
     paddingHorizontal: spacing.xl,
     flexDirection: "row",
     alignItems: "center",
@@ -652,15 +642,13 @@ const styles = StyleSheet.create({
   },
   primaryButtonText: {
     fontSize: 14,
-    fontWeight: "800",
+    fontWeight: "600",
     color: colors.onPrimary,
   },
   ghostButton: {
-    minHeight: 46,
+    minHeight: 42,
     borderRadius: radius.control,
-    backgroundColor: colors.card,
-    borderWidth: 1.5,
-    borderColor: colors.border,
+    backgroundColor: colors.soft,
     paddingHorizontal: spacing.lg,
     flexDirection: "row",
     alignItems: "center",
@@ -679,27 +667,25 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   input: {
-    minHeight: 48,
+    minHeight: 42,
     borderRadius: radius.control,
     backgroundColor: colors.card,
-    borderWidth: 1.5,
-    borderColor: colors.border,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
     fontSize: 14,
     color: colors.ink,
+    ...floatingShadow,
   },
   searchField: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
-    minHeight: 48,
+    minHeight: 42,
     borderRadius: radius.control,
     backgroundColor: colors.card,
-    borderWidth: 1.5,
-    borderColor: colors.border,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
+    ...floatingShadow,
   },
   searchInput: {
     flex: 1,
@@ -709,8 +695,6 @@ const styles = StyleSheet.create({
   },
   banner: {
     borderRadius: radius.tile,
-    borderWidth: 1.5,
-    borderColor: colors.border,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
   },
@@ -729,12 +713,10 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   emptyIcon: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: colors.primary,
-    borderWidth: 1.5,
-    borderColor: colors.border,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: colors.brandSoft,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: spacing.xs,
@@ -763,7 +745,7 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     fontSize: 14,
-    fontWeight: "800",
+    fontWeight: "600",
     color: colors.ink,
     textAlign: "center",
   },

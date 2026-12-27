@@ -192,7 +192,7 @@ const styles = StyleSheet.create({
   heading: {
     fontSize: 20,
     lineHeight: 27,
-    fontWeight: "800",
+    fontWeight: "600",
     color: colors.ink,
   },
   subheading: {
@@ -212,7 +212,7 @@ const styles = StyleSheet.create({
   sheetTitle: {
     fontSize: 14,
     lineHeight: 18,
-    fontWeight: "800",
+    fontWeight: "600",
     color: colors.ink,
   },
   count: { fontSize: 12, lineHeight: 16, color: colors.quiet, fontWeight: "400" },
