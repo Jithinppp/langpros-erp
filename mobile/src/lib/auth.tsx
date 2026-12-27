@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import type { Session, User } from "@supabase/supabase-js";
 import { isSupabaseConfigured, supabase } from "./supabase";
 import type { Role } from "./roles";
+import { clearProjectCache } from "./project-cache";
 
 export type Profile = {
   id: string;
@@ -63,6 +64,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           void loadProfile(nextSession.user.id);
         } else {
           setProfile(null);
+          clearProjectCache();
         }
       },
     );
@@ -94,6 +96,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     await supabase.auth.signOut();
+    clearProjectCache();
     setProfile(null);
     setSession(null);
   }, []);

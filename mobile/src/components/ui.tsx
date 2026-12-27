@@ -57,12 +57,10 @@ export function Screen({
   children,
   scroll = true,
   contentStyle,
-  stickyHeader,
 }: {
   children: ReactNode;
   scroll?: boolean;
   contentStyle?: StyleProp<ViewStyle>;
-  stickyHeader?: ReactNode;
 }) {
   const online = useOnline();
   const segments = useSegments();
@@ -80,7 +78,6 @@ export function Screen({
         style={styles.flex}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        {stickyHeader ? <View style={styles.stickyHeader}>{stickyHeader}</View> : null}
         {scroll ? (
           <ScrollView
             style={styles.flex}
@@ -108,11 +105,13 @@ export function PageHeader({
   subtitle,
   back = false,
   right,
+  compact = false,
 }: {
   title: string;
   subtitle?: string;
   back?: boolean;
   right?: ReactNode;
+  compact?: boolean;
 }) {
   const router = useRouter();
   return (
@@ -130,11 +129,11 @@ export function PageHeader({
           </Pressable>
         )}
         <View style={styles.flex}>
-          <Text style={styles.title} numberOfLines={2}>
+          <Text style={[styles.title, compact && styles.titleCompact]} numberOfLines={2}>
             {title}
           </Text>
           {subtitle ? (
-            <Text style={styles.subtitle} numberOfLines={2}>
+            <Text style={[styles.subtitle, compact && styles.subtitleCompact]} numberOfLines={2}>
               {subtitle}
             </Text>
           ) : null}
@@ -584,11 +583,6 @@ const styles = StyleSheet.create({
     right: 0,
     height: 360,
   },
-  stickyHeader: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.sm,
-  },
   flex: { flex: 1 },
   content: {
     paddingHorizontal: spacing.lg,
@@ -628,11 +622,22 @@ const styles = StyleSheet.create({
     fontWeight: "300",
     color: colors.ink,
   },
+  titleCompact: {
+    fontSize: 24,
+    lineHeight: 30,
+    fontWeight: "500",
+    letterSpacing: -0.3,
+  },
   subtitle: {
     marginTop: 4,
     fontSize: 14,
     lineHeight: 20,
     color: colors.muted,
+  },
+  subtitleCompact: {
+    marginTop: 2,
+    fontSize: 13,
+    lineHeight: 17,
   },
   card: {
     backgroundColor: colors.card,

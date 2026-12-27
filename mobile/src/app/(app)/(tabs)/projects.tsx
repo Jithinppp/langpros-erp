@@ -20,6 +20,7 @@ import {
   type ProjectSummary,
 } from "@/lib/data";
 import { useOnline } from "@/lib/network";
+import { rememberProject } from "@/lib/project-cache";
 import { colors, spacing } from "@/lib/theme";
 
 type Filter = "all" | "active" | "past";
@@ -134,16 +135,12 @@ export default function ProjectsScreen() {
   const initial = displayName.slice(0, 1).toUpperCase();
 
   return (
-    <Screen
-      contentStyle={{ gap: spacing.lg }}
-      stickyHeader={
-        <AccountHeader
-          displayName={displayName}
-          initial={initial}
-          onSearch={() => searchRef.current?.focus()}
-        />
-      }
-    >
+    <Screen contentStyle={{ gap: spacing.lg }}>
+      <AccountHeader
+        displayName={displayName}
+        initial={initial}
+        onSearch={() => searchRef.current?.focus()}
+      />
       <Text style={styles.pageTitle}>Your{"\n"}Projects</Text>
 
       <SearchField
@@ -193,9 +190,13 @@ export default function ProjectsScreen() {
                 assignedIds.has(project.id) && profile?.role === "TECH"
               }
               past={!isActive(project.status)}
-              onPress={() =>
-                router.push(`/(app)/projects/${project.id}` as never)
-              }
+              onPress={() => {
+                rememberProject(
+                  project,
+                  assignedIds.has(project.id) && profile?.role === "TECH",
+                );
+                router.push(`/(app)/projects/${project.id}` as never);
+              }}
             />
           ))}
         </View>

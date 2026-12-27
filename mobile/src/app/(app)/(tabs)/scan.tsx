@@ -22,6 +22,7 @@ import {
 } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { useOnline } from "@/lib/network";
+import { rememberProject } from "@/lib/project-cache";
 import { fetchProject, type ProjectDetail } from "@/lib/data";
 import {
   lookupCode,
@@ -112,6 +113,7 @@ export default function ScanScreen() {
     let active = true;
     fetchProject(projectId)
       .then((next) => {
+        if (next) rememberProject(next);
         if (active) setProject(next);
       })
       .catch(() => {

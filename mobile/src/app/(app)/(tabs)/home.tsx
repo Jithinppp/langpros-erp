@@ -22,6 +22,7 @@ import {
 } from "@/lib/data";
 import { isInvLike, isPmLike, isTech } from "@/lib/roles";
 import { useOnline } from "@/lib/network";
+import { rememberProject } from "@/lib/project-cache";
 import { chartColors, colors, radius, shadow, spacing } from "@/lib/theme";
 
 const ACTIVE_STATUSES = ["draft", "confirmed", "prep", "on_site"];
@@ -120,17 +121,15 @@ export default function HomeScreen() {
           : "My work summary";
 
   return (
-    <Screen
-      contentStyle={{ gap: spacing.xl }}
-      stickyHeader={
+    <Screen contentStyle={{ gap: spacing.xl }}>
+      <View style={styles.headerBlock}>
         <AccountHeader
           displayName={displayName}
           initial={initial}
           onSearch={() => router.push("/(app)/(tabs)/projects" as never)}
         />
-      }
-    >
-      <Text style={styles.pageTitle}>Your{"\n"}Dashboard</Text>
+        <Text style={styles.pageTitle}>Your{"\n"}Dashboard</Text>
+      </View>
 
       {error && <ErrorBanner message={error} />}
 
@@ -267,7 +266,10 @@ export default function HomeScreen() {
                 <DashboardProjectCard
                   key={project.id}
                   project={project}
-                  onPress={() => router.push(`/(app)/projects/${project.id}` as never)}
+                  onPress={() => {
+                    rememberProject(project, tech ? true : undefined);
+                    router.push(`/(app)/projects/${project.id}` as never);
+                  }}
                 />
               ))
             )}
@@ -279,6 +281,9 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
+  headerBlock: {
+    gap: spacing.xxl,
+  },
   pageTitle: {
     fontSize: 32,
     lineHeight: 36,

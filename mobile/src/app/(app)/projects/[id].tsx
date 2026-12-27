@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { StyleSheet, View } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import Text from "@/components/text";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import {
@@ -7,15 +8,13 @@ import {
   EmptyState,
   ErrorBanner,
   GhostButton,
-  InfoRow,
-  LoadingView,
   PageHeader,
   Pill,
   PrimaryButton,
   Screen,
   Sheet,
+  SkeletonRows,
   StatusPill,
-  textStyles,
 } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import {
@@ -28,6 +27,7 @@ import {
 import { formatWhen } from "@/lib/format";
 import { isInvLike, isTech, roleLabel } from "@/lib/roles";
 import { useOnline } from "@/lib/network";
+import { getCachedProject, rememberProject } from "@/lib/project-cache";
 import { colors, spacing } from "@/lib/theme";
 
 const FROZEN = ["completed", "cancelled"];
@@ -52,24 +52,56 @@ function gearLabel(item: ProjectGearItem): string {
   return "Gear item";
 }
 
+function gearIcon(item: ProjectGearItem): keyof typeof Ionicons.glyphMap {
+  if (item.unit_cases) return "briefcase-outline";
+  if (item.kits) return "albums-outline";
+  if (!item.assets && item.models) return "pricetags-outline";
+  return "cube-outline";
+}
+
+function DetailBlock({
+  icon,
+  label,
+  value,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+  value: string;
+}) {
+  return (
+    <View style={styles.detailBlock}>
+      <View style={styles.detailLabelRow}>
+        <Ionicons name={icon} size={13} color={colors.muted} />
+        <Text style={styles.detailLabel}>{label}</Text>
+      </View>
+      <Text style={styles.detailValue}>{value}</Text>
+    </View>
+  );
+}
+
 export default function ProjectDetailScreen() {
   const params = useLocalSearchParams<{ id: string }>();
   const projectId = typeof params.id === "string" ? params.id : "";
   const router = useRouter();
   const { profile, user } = useAuth();
   const online = useOnline();
-  const [project, setProject] = useState<ProjectDetail | null>(null);
+  const cached = projectId ? getCachedProject(projectId) : undefined;
+  const [project, setProject] = useState<ProjectDetail | null>(
+    cached?.project ?? null,
+  );
   const [items, setItems] = useState<ProjectGearItem[]>([]);
   const [outAssetIds, setOutAssetIds] = useState<Set<string>>(new Set());
   const [backAssetIds, setBackAssetIds] = useState<Set<string>>(new Set());
-  const [assigned, setAssigned] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [assigned, setAssigned] = useState(Boolean(cached?.assigned));
+  const [loading, setLoading] = useState(!cached?.project);
+  const [gearLoading, setGearLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!projectId) return;
     if (!online) {
       setLoading(false);
+      setGearLoading(false);
       return;
     }
     setError(null);
@@ -79,6 +111,7 @@ export default function ProjectDetailScreen() {
         fetchProjectGear(projectId),
         user ? fetchAssignedProjectIds(user.id) : Promise.resolve(new Set<string>()),
       ]);
+      if (detail) rememberProject(detail);
       setProject(detail);
       setItems(gear.items);
       const out = new Set<string>();
@@ -96,6 +129,7 @@ export default function ProjectDetailScreen() {
       setError(err instanceof Error ? err.message : "Could not load this project.");
     } finally {
       setLoading(false);
+      setGearLoading(false);
     }
   }, [projectId, user, online]);
 
@@ -116,8 +150,8 @@ export default function ProjectDetailScreen() {
   if (loading && !project) {
     return (
       <Screen>
-        <PageHeader title="Project" back />
-        <LoadingView label="Loading project…" />
+        <PageHeader title="Project" back compact />
+        <SkeletonRows count={3} />
       </Screen>
     );
   }
@@ -125,17 +159,15 @@ export default function ProjectDetailScreen() {
   if (!project) {
     return (
       <Screen>
-        <PageHeader title="Project" back />
+        <PageHeader title="Project" back compact />
         {error && <ErrorBanner message={error} />}
         {!online ? (
           <EmptyState
-            icon="cloud-offline-outline"
             title="You're offline"
             hint="Connect to the internet to load this project."
           />
         ) : (
           <EmptyState
-            icon="briefcase-outline"
             title="Project not found"
             hint="It may have been deleted."
             actionLabel="Back to projects"
@@ -149,89 +181,155 @@ export default function ProjectDetailScreen() {
   const outCount = items.filter(
     (item) => item.asset_id && outAssetIds.has(item.asset_id),
   ).length;
+  const eventRange =
+    project.event_start_date || project.event_end_date
+      ? `${formatWhen(project.event_start_date)} → ${formatWhen(project.event_end_date)}`
+      : null;
+  const loadRange =
+    project.load_in_date || project.load_out_date
+      ? `${formatWhen(project.load_in_date)} → ${formatWhen(project.load_out_date)}`
+      : null;
+  const venueLine = [
+    project.venues?.name ?? project.venue,
+    project.hall_name,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const addressLine = [project.address, project.city]
+    .filter(Boolean)
+    .join(", ");
+  const locationValue = [venueLine, addressLine].filter(Boolean).join("\n");
+  const hasOverview = Boolean(
+    project.clients?.name ||
+      project.project_types?.name ||
+      loadRange ||
+      eventRange ||
+      locationValue ||
+      project.notes,
+  );
 
   return (
     <Screen>
       <PageHeader
+        compact
+        back
         title={project.event_name ?? project.clients?.name ?? "Project"}
         subtitle={[project.job_id, project.clients?.name].filter(Boolean).join(" · ")}
-        back
         right={<StatusPill status={project.status} />}
       />
 
       {error && <ErrorBanner message={error} />}
 
-      {assigned && role === "TECH" && (
-        <Pill label="You're on this project" tone="info" />
+      {hasOverview && (
+        <Card style={styles.overviewCard}>
+          {(project.clients?.name || project.project_types?.name) && (
+            <View style={styles.gridRow}>
+              {project.clients?.name ? (
+                <DetailBlock
+                  icon="person-outline"
+                  label="Client"
+                  value={project.clients.name}
+                />
+              ) : null}
+              {project.project_types?.name ? (
+                <DetailBlock
+                  icon="briefcase-outline"
+                  label="Type"
+                  value={project.project_types.name}
+                />
+              ) : null}
+            </View>
+          )}
+          <View style={styles.detailStack}>
+            {loadRange ? (
+              <DetailBlock
+                icon="time-outline"
+                label="Load window"
+                value={loadRange}
+              />
+            ) : null}
+            {eventRange ? (
+              <DetailBlock
+                icon="calendar-outline"
+                label="Event"
+                value={eventRange}
+              />
+            ) : null}
+            {locationValue ? (
+              <DetailBlock
+                icon="location-outline"
+                label="Location"
+                value={locationValue}
+              />
+            ) : null}
+            {project.notes ? (
+              <DetailBlock
+                icon="document-text-outline"
+                label="Notes"
+                value={project.notes}
+              />
+            ) : null}
+          </View>
+        </Card>
       )}
 
-      <Card>
-        <Text style={styles.sectionTitle}>Project details</Text>
-        <InfoRow label="Client" value={project.clients?.name} />
-        <InfoRow label="Type" value={project.project_types?.name} />
-        <InfoRow
-          label="Event"
-          value={`${formatWhen(project.event_start_date)} → ${formatWhen(project.event_end_date)}`}
-        />
-        <InfoRow
-          label="Load window"
-          value={`${formatWhen(project.load_in_date)} → ${formatWhen(project.load_out_date)}`}
-        />
-        <InfoRow
-          label="Venue"
-          value={[project.venues?.name ?? project.venue, project.hall_name]
-            .filter(Boolean)
-            .join(" · ")}
-        />
-        <InfoRow
-          label="Address"
-          value={[project.address, project.city].filter(Boolean).join(", ")}
-        />
-        <InfoRow label="Notes" value={project.notes} />
-      </Card>
-
-      <Card style={styles.scanCard}>
-        <View style={{ flex: 1, gap: 4 }}>
-          <Text style={styles.sectionTitle}>Gear scanning</Text>
-          <Text style={textStyles.muted}>
-            {frozen
-              ? "This project is completed or cancelled — scanning is closed."
-              : canProjectScan
-                ? "Open checkouts check in; planned gear checks out."
-                : `Signed in as ${roleLabel(role)}. Use the Scan tab for gear lookup.`}
-          </Text>
-        </View>
-        {canProjectScan && (
-          <PrimaryButton
-            label="Scan this project"
-            icon="scan-outline"
-            onPress={() =>
-              router.push(
-                `/(app)/(tabs)/scan?projectId=${project.id}` as never,
-              )
-            }
+      <View style={styles.actionsBlock}>
+        {assigned && role === "TECH" ? (
+          <Pill label="You're on this project" tone="info" />
+        ) : null}
+        <View style={styles.actionRow}>
+          {canProjectScan && (
+            <PrimaryButton
+              label="Scan gear"
+              icon="scan-outline"
+              style={styles.actionButton}
+              onPress={() =>
+                router.push(
+                  `/(app)/(tabs)/scan?projectId=${project.id}` as never,
+                )
+              }
+            />
+          )}
+          <GhostButton
+            label="Look up code"
+            icon="search-outline"
+            style={styles.actionButton}
+            disabled={!online}
+            onPress={() => router.push("/(app)/(tabs)/scan" as never)}
           />
+        </View>
+        {(frozen || !canProjectScan) && (
+          <Text style={styles.hint}>
+            {frozen
+              ? "Completed or cancelled — scanning is closed."
+              : `Signed in as ${roleLabel(role)}. Use the Scan tab for gear lookup.`}
+          </Text>
         )}
-        <GhostButton
-          label="Look up a gear code"
-          icon="search-outline"
-          disabled={!online}
-          onPress={() => router.push("/(app)/(tabs)/scan" as never)}
-        />
-      </Card>
+      </View>
 
       <View>
         <View style={styles.gearHeader}>
           <Text style={styles.sectionTitle}>Gear list</Text>
-          <Text style={textStyles.small}>
-            {items.length} {items.length === 1 ? "line" : "lines"}
-            {outCount > 0 ? ` · ${outCount} out` : ""}
+          <Text style={styles.gearCount}>
+            {gearLoading && items.length === 0
+              ? "Loading…"
+              : `${items.length} ${items.length === 1 ? "line" : "lines"}${
+                  outCount > 0 ? ` · ${outCount} out` : ""
+                }`}
           </Text>
         </View>
-        {items.length === 0 ? (
+        {gearLoading && items.length === 0 ? (
+          <SkeletonRows count={2} />
+        ) : !online && items.length === 0 ? (
           <Card>
             <EmptyState
-              icon="cube-outline"
+              title="You're offline"
+              hint="Connect to the internet to load this gear list."
+            />
+          </Card>
+        ) : items.length === 0 ? (
+          <Card>
+            <EmptyState
               title="No gear planned yet"
               hint="Gear added to this project will appear here."
             />
@@ -243,32 +341,47 @@ export default function ProjectDetailScreen() {
               const back = Boolean(
                 item.asset_id && backAssetIds.has(item.asset_id) && !out,
               );
+              const modelName = item.models
+                ? [item.models.make, item.models.name].filter(Boolean).join(" ")
+                : null;
               const sub = [
-                item.models ? [item.models.make, item.models.name].filter(Boolean).join(" ") : null,
-                item.suppliers?.name ? `subrent · ${item.suppliers.name}` : null,
-                item.quantity > 1 ? `qty ${item.quantity}` : null,
+                item.assets && modelName ? modelName : null,
+                item.quantity > 1 ? `Qty ${item.quantity}` : null,
               ]
                 .filter(Boolean)
                 .join(" · ");
               return (
-                <View
-                  key={item.id}
-                  style={styles.gearRow}
-                >
-                  <View style={styles.gearTop}>
-                    <Text style={styles.gearLabel}>{gearLabel(item)}</Text>
-                    {out ? (
-                      <Pill label="Out" tone="info" />
-                    ) : back ? (
-                      <Pill label="Back" tone="positive" />
-                    ) : (
-                      <Pill label="Planned" tone="muted" />
-                    )}
+                <View key={item.id} style={styles.gearRow}>
+                  <View style={styles.gearIcon}>
+                    <Ionicons
+                      name={gearIcon(item)}
+                      size={18}
+                      color={colors.brand}
+                    />
                   </View>
-                  {sub ? <Text style={textStyles.muted}>{sub}</Text> : null}
-                  {item.subrent ? (
-                    <Pill label="Subrent" tone="warning" />
-                  ) : null}
+                  <View style={styles.gearInfo}>
+                    <Text style={styles.gearLabel} numberOfLines={2}>
+                      {gearLabel(item)}
+                    </Text>
+                    {sub ? (
+                      <Text style={styles.gearSub} numberOfLines={1}>
+                        {sub}
+                      </Text>
+                    ) : null}
+                    {item.subrent ? (
+                      <Text style={styles.gearSubrent} numberOfLines={1}>
+                        Subrent
+                        {item.suppliers?.name ? ` · ${item.suppliers.name}` : ""}
+                      </Text>
+                    ) : null}
+                  </View>
+                  {out ? (
+                    <Pill label="Out" tone="info" />
+                  ) : back ? (
+                    <Pill label="Back" tone="positive" />
+                  ) : (
+                    <Pill label="Planned" tone="muted" />
+                  )}
                 </View>
               );
             })}
@@ -280,35 +393,105 @@ export default function ProjectDetailScreen() {
 }
 
 const styles = StyleSheet.create({
+  overviewCard: {
+    gap: spacing.lg,
+  },
+  gridRow: {
+    flexDirection: "row",
+    gap: spacing.lg,
+  },
+  detailStack: {
+    gap: 14,
+  },
+  detailBlock: {
+    flex: 1,
+    gap: 4,
+  },
+  detailLabelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  detailLabel: {
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: "500",
+    color: colors.muted,
+  },
+  detailValue: {
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: "500",
+    color: colors.ink,
+  },
+  actionsBlock: {
+    gap: spacing.sm,
+  },
+  actionRow: {
+    flexDirection: "row",
+    gap: spacing.sm,
+  },
+  actionButton: {
+    flex: 1,
+    paddingHorizontal: spacing.md,
+  },
+  hint: {
+    fontSize: 13,
+    lineHeight: 17,
+    color: colors.muted,
+  },
   sectionTitle: {
     fontSize: 16,
     lineHeight: 22,
     fontWeight: "500",
     color: colors.ink,
   },
-  scanCard: { gap: spacing.md },
   gearHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     marginBottom: spacing.md,
   },
-  gearRow: {
-    gap: 4,
-    paddingHorizontal: spacing.xl,
-    paddingVertical: 14,
+  gearCount: {
+    fontSize: 13,
+    lineHeight: 17,
+    color: colors.muted,
   },
-  gearTop: {
+  gearRow: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    gap: spacing.sm,
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: 14,
+  },
+  gearIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 14,
+    backgroundColor: colors.soft,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  gearInfo: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
   },
   gearLabel: {
-    flex: 1,
     fontSize: 14,
     lineHeight: 20,
     fontWeight: "500",
     color: colors.ink,
+  },
+  gearSub: {
+    fontSize: 12,
+    lineHeight: 16,
+    color: colors.muted,
+  },
+  gearSubrent: {
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: "500",
+    color: colors.warning,
   },
 });
