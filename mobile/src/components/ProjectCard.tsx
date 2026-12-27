@@ -42,7 +42,6 @@ export default function ProjectCard({
     >
       <View style={styles.titleBlock}>
         <View style={styles.jobRow}>
-          <Ionicons name="barcode-outline" size={14} color={colors.brand} />
           <Text style={styles.jobId} numberOfLines={1}>
             {project.job_id}
           </Text>
