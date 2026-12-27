@@ -127,7 +127,7 @@ export default function ProjectsScreen() {
         : () => void load();
 
   return (
-    <Screen contentStyle={{ gap: spacing.lg, paddingTop: spacing.sm }}>
+    <Screen contentStyle={{ gap: spacing.lg, paddingTop: spacing.lg }}>
       <SearchField
         value={query}
         onChangeText={setQuery}
