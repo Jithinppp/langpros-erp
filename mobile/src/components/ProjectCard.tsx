@@ -140,10 +140,10 @@ const styles = StyleSheet.create({
     color: colors.ink,
   },
   client: {
-    fontSize: 16,
-    lineHeight: 22,
+    fontSize: 14,
+    lineHeight: 20,
     fontWeight: "500",
-    letterSpacing: -0.15,
+    letterSpacing: -0.1,
     color: colors.ink,
   },
   divider: {
