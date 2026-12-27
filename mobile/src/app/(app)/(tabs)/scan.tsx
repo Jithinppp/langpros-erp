@@ -2,9 +2,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Animated,
+  Keyboard,
   Pressable,
   StyleSheet,
   View,
+  type ScrollViewInstance,
 } from "react-native";
 import Text from "@/components/text";
 import { CameraView, useCameraPermissions } from "expo-camera";
@@ -77,6 +79,8 @@ export default function ScanScreen() {
   const [result, setResult] = useState<ScanOutcome | null>(null);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const manualFocusedRef = useRef(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const resultAnim = useRef(new Animated.Value(0)).current;
 
@@ -84,6 +88,14 @@ export default function ScanScreen() {
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
     };
+  }, []);
+
+  useEffect(() => {
+    const sub = Keyboard.addListener("keyboardDidShow", () => {
+      if (!manualFocusedRef.current) return;
+      setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 60);
+    });
+    return () => sub.remove();
   }, []);
 
   useEffect(() => {
@@ -147,6 +159,9 @@ export default function ScanScreen() {
         return;
       }
       if (!code || busyRef.current) return;
+      Keyboard.dismiss();
+      manualFocusedRef.current = false;
+      setTimeout(() => scrollRef.current?.scrollTo({ y: 0, animated: true }), 120);
       busyRef.current = true;
       setBusy(true);
       setResult(null);
@@ -186,8 +201,13 @@ export default function ScanScreen() {
 
   const tone = result ? outcomeTone(result) : null;
 
+  const revealManualInput = () => {
+    manualFocusedRef.current = true;
+    setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 220);
+  };
+
   return (
-    <Screen contentStyle={{ gap: spacing.lg }}>
+    <Screen scrollRef={scrollRef} contentStyle={{ gap: spacing.lg }}>
       <PageHeader
         title={projectId ? "Project scan" : "Scan gear"}
         subtitle={
@@ -368,6 +388,10 @@ export default function ScanScreen() {
             accessibilityLabel="Gear code"
             returnKeyType="done"
             onSubmitEditing={() => void processCode(manual)}
+            onFocus={revealManualInput}
+            onBlur={() => {
+              manualFocusedRef.current = false;
+            }}
             style={{ flex: 1 }}
           />
           <PrimaryButton
