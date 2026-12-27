@@ -1,4 +1,4 @@
-import { isInvLike, isPmLike, isTech } from "./roles";
+import { isPmLike, isTech } from "./roles";
 import { supabase } from "./supabase";
 
 export type ProjectSummary = {
@@ -422,40 +422,31 @@ export async function fetchDashboardStats(
   role: string | null,
   userId: string,
 ): Promise<DashboardStats> {
-  const inv = isInvLike(role);
-  const tech = isTech(role);
   const pm = isPmLike(role);
+  const tech = isTech(role);
   const [assets, kits, units, cases, activeProjects, assignedProjects] =
     await Promise.all([
-      inv
-        ? countQuery(() =>
-            supabase
-              .from("assets")
-              .select("id", { count: "exact", head: true })
-              .is("deleted_at", null),
-          )
-        : Promise.resolve(null),
-      inv
-        ? countQuery(() =>
-            supabase.from("kits").select("id", { count: "exact", head: true }),
-          )
-        : Promise.resolve(null),
-      inv
-        ? countQuery(() =>
-            supabase
-              .from("numbered_units")
-              .select("id", { count: "exact", head: true })
-              .is("deleted_at", null),
-          )
-        : Promise.resolve(null),
-      inv
-        ? countQuery(() =>
-            supabase
-              .from("unit_cases")
-              .select("id", { count: "exact", head: true }),
-          )
-        : Promise.resolve(null),
-      inv || pm
+      countQuery(() =>
+        supabase
+          .from("assets")
+          .select("id", { count: "exact", head: true })
+          .is("deleted_at", null),
+      ),
+      countQuery(() =>
+        supabase.from("kits").select("id", { count: "exact", head: true }),
+      ),
+      countQuery(() =>
+        supabase
+          .from("numbered_units")
+          .select("id", { count: "exact", head: true })
+          .is("deleted_at", null),
+      ),
+      countQuery(() =>
+        supabase
+          .from("unit_cases")
+          .select("id", { count: "exact", head: true }),
+      ),
+      pm
         ? countQuery(() =>
             supabase
               .from("projects")

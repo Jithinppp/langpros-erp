@@ -1,21 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useRouter } from "expo-router";
-import ProjectRow from "@/components/ProjectRow";
+import DashboardProjectCard from "@/components/DashboardProjectCard";
 import {
   Card,
   EmptyState,
   ErrorBanner,
-  PrimaryButton,
   Screen,
-  Sheet,
   SkeletonRows,
 } from "@/components/ui";
 import Text from "@/components/text";
 import { useAuth } from "@/lib/auth";
 import {
-  fetchAssignedProjectIds,
   fetchAssignedProjects,
   fetchDashboardStats,
   fetchProjects,
@@ -28,13 +25,33 @@ import { colors, radius, shadow, spacing } from "@/lib/theme";
 
 const ACTIVE_STATUSES = ["draft", "confirmed", "prep", "on_site"];
 
+const STAT_LINKS: Record<string, string> = {
+  Assets: "/(app)/assets",
+  Kits: "/(app)/kits",
+  "Numbered units": "/(app)/units",
+  "Flight cases": "/(app)/cases",
+  "Active projects": "/(app)/(tabs)/projects",
+  "Assigned to me": "/(app)/(tabs)/projects",
+  "My jobs": "/(app)/(tabs)/projects",
+};
+
+const CHART_COLORS = [
+  colors.primary,
+  colors.brand,
+  colors.positive,
+  colors.warning,
+];
+
+function formatCount(value: number | null | undefined): string {
+  return typeof value === "number" ? value.toLocaleString() : "—";
+}
+
 export default function HomeScreen() {
   const { profile, user } = useAuth();
   const online = useOnline();
   const router = useRouter();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
-  const [assignedIds, setAssignedIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -47,10 +64,9 @@ export default function HomeScreen() {
     setLoading(true);
     setError(null);
     try {
-      const [nextStats, nextProjects, ids] = await Promise.all([
+      const [nextStats, nextProjects] = await Promise.all([
         fetchDashboardStats(profile.role, user.id),
         isTech(profile.role) ? fetchAssignedProjects(user.id) : fetchProjects(),
-        fetchAssignedProjectIds(user.id),
       ]);
       setStats(nextStats);
       const ordered = [...nextProjects].sort((a, b) => {
@@ -59,7 +75,6 @@ export default function HomeScreen() {
         return aActive - bActive;
       });
       setProjects(ordered.slice(0, 4));
-      setAssignedIds(ids);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load your dashboard.");
     } finally {
@@ -72,12 +87,9 @@ export default function HomeScreen() {
   }, [load]);
 
   if (!profile || !user) return null;
-  const initial = (profile.full_name?.trim() || user.email || "U")
-    .slice(0, 1)
-    .toUpperCase();
-  const hour = new Date().getHours();
-  const greeting =
-    hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  const displayName =
+    profile.full_name?.trim() || user.email?.split("@")[0] || "there";
+  const initial = displayName.slice(0, 1).toUpperCase();
   const inv = isInvLike(profile.role);
   const pm = isPmLike(profile.role);
   const tech = isTech(profile.role);
@@ -90,35 +102,60 @@ export default function HomeScreen() {
     statCards.push({ label: "Active projects", value: stats?.activeProjects ?? null });
     statCards.push({ label: "Assigned to me", value: stats?.assignedProjects ?? null });
   }
-  if (inv) {
-    statCards.push({ label: "Assets", value: stats?.assets ?? null });
-    statCards.push({ label: "Kits", value: stats?.kits ?? null });
-    statCards.push({ label: "Numbered units", value: stats?.units ?? null });
-    statCards.push({ label: "Flight cases", value: stats?.cases ?? null });
-  }
-  const tileWidth = statCards.length === 1 ? "100%" : "47.5%";
+  statCards.push(
+    { label: "Assets", value: stats?.assets ?? null },
+    { label: "Kits", value: stats?.kits ?? null },
+    { label: "Numbered units", value: stats?.units ?? null },
+    { label: "Flight cases", value: stats?.cases ?? null },
+  );
 
-  const quickLinks = [
-    { label: "Assets", icon: "cube-outline" as const, href: "/(app)/assets" },
-    { label: "Kits", icon: "albums-outline" as const, href: "/(app)/kits" },
-    { label: "Units", icon: "pricetags-outline" as const, href: "/(app)/units" },
-    { label: "Cases", icon: "briefcase-outline" as const, href: "/(app)/cases" },
-  ];
+  const statItems = statCards.map((card, index) => ({
+    ...card,
+    color: CHART_COLORS[index % CHART_COLORS.length],
+    href: STAT_LINKS[card.label],
+  }));
+  const hero = statItems[0];
+  const total = statItems.reduce((sum, item) => sum + (item.value ?? 0), 0);
+  const summaryTitle =
+    inv && pm
+      ? "Operations summary"
+      : inv
+        ? "Inventory summary"
+        : pm
+          ? "Projects summary"
+          : "My work summary";
 
   return (
-    <Screen contentStyle={{ gap: spacing.lg }}>
-      <View style={styles.topBar}>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>{initial}</Text>
-        </View>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={styles.greeting} numberOfLines={1}>
-            {greeting}
+    <Screen contentStyle={{ gap: spacing.xl }}>
+      <View style={styles.headerBlock}>
+        <View style={styles.topBar}>
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>{initial}</Text>
+          </View>
+          <Text style={styles.hi} numberOfLines={1}>
+            Hi {displayName}
           </Text>
-          <Text style={styles.email} numberOfLines={1} ellipsizeMode="middle">
-            {user.email}
-          </Text>
+          <View style={styles.topActions}>
+            <Pressable
+              onPress={() => router.push("/(app)/(tabs)/projects" as never)}
+              accessibilityRole="button"
+              accessibilityLabel="Search projects"
+              style={({ pressed }) => [styles.iconButton, pressed && { opacity: 0.7 }]}
+            >
+              <Ionicons name="search-outline" size={21} color={colors.ink} />
+            </Pressable>
+            <Pressable
+              onPress={() => router.push("/(app)/(tabs)/scan" as never)}
+              accessibilityRole="button"
+              accessibilityLabel="Scan gear"
+              style={({ pressed }) => [styles.iconButton, pressed && { opacity: 0.7 }]}
+            >
+              <Ionicons name="scan-outline" size={21} color={colors.ink} />
+            </Pressable>
+          </View>
         </View>
+
+        <Text style={styles.pageTitle}>Your{"\n"}Dashboard</Text>
       </View>
 
       {error && <ErrorBanner message={error} />}
@@ -134,42 +171,95 @@ export default function HomeScreen() {
         </Card>
       ) : (
         <>
-          {statCards.length > 0 && (
-            <View style={styles.tileGrid}>
-              {statCards.map((card) => (
-                <View key={card.label} style={[styles.tile, { width: tileWidth }]}>
-                  <Text style={styles.tileLabel}>{card.label}</Text>
-                  <Text style={styles.tileValue}>{card.value ?? "—"}</Text>
-                </View>
-              ))}
-            </View>
-          )}
-
-          <PrimaryButton
-            label="Scan gear"
-            icon="scan-outline"
-            disabled={!online}
-            onPress={() => router.push("/(app)/(tabs)/scan" as never)}
-          />
-
-          <View style={styles.quickRow}>
-            {quickLinks.map((link) => (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.statsScroll}
+            contentContainerStyle={styles.statsContent}
+          >
+            {statItems.map((item) => (
               <Pressable
-                key={link.href}
-                onPress={() => router.push(link.href as never)}
+                key={item.label}
+                onPress={() => router.push(item.href as never)}
                 accessibilityRole="button"
-                accessibilityLabel={`Open ${link.label}`}
-                style={({ pressed }) => [styles.quickItem, pressed && { opacity: 0.6 }]}
+                accessibilityLabel={`Open ${item.label}: ${formatCount(item.value)}`}
+                style={({ pressed }) => [styles.statPill, pressed && { opacity: 0.8 }]}
               >
-                <View style={styles.quickIcon}>
-                  <Ionicons name={link.icon} size={20} color={colors.brand} />
-                </View>
-                <Text style={styles.quickLabel}>{link.label}</Text>
+                <Text style={styles.statValue}>{formatCount(item.value)}</Text>
+                <Text style={styles.statLabel}>{item.label}</Text>
               </Pressable>
             ))}
-          </View>
+          </ScrollView>
 
-          <View>
+          <Card style={styles.summaryCard}>
+            <View style={styles.summaryHeader}>
+              <Text style={styles.summaryTitle}>{summaryTitle}</Text>
+              <Ionicons name="code-outline" size={18} color={colors.ink} />
+            </View>
+
+            <View style={styles.summaryBody}>
+              <View style={styles.summaryHero}>
+                <Text style={styles.heroValue}>{formatCount(hero?.value)}</Text>
+                <Text style={styles.heroLabel} numberOfLines={2}>
+                  {hero?.label ?? "Overview"}
+                </Text>
+              </View>
+              <View style={styles.legend}>
+                {statItems.map((item) => (
+                  <View key={item.label} style={styles.legendItem}>
+                    <View style={[styles.dot, { backgroundColor: item.color }]} />
+                    <Text style={styles.legendLabel} numberOfLines={1}>
+                      {item.label}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            </View>
+
+            <View style={styles.chart}>
+              {total > 0 ? (
+                <>
+                  <View style={styles.barTrack}>
+                    {statItems
+                      .filter((item) => (item.value ?? 0) > 0)
+                      .map((item) => (
+                        <View
+                          key={item.label}
+                          style={[
+                            styles.barSegment,
+                            {
+                              flex: item.value ?? 0,
+                              backgroundColor: item.color,
+                            },
+                          ]}
+                        />
+                      ))}
+                  </View>
+                  <View style={styles.pctRow}>
+                    {statItems
+                      .filter((item) => (item.value ?? 0) > 0)
+                      .map((item) => {
+                        const pct = Math.round(((item.value ?? 0) / total) * 100);
+                        return (
+                          <View
+                            key={item.label}
+                            style={[styles.pctCell, { flex: item.value ?? 0 }]}
+                          >
+                            {pct >= 8 ? (
+                              <Text style={styles.pctText}>{pct}%</Text>
+                            ) : null}
+                          </View>
+                        );
+                      })}
+                  </View>
+                </>
+              ) : (
+                <View style={styles.barEmpty} />
+              )}
+            </View>
+          </Card>
+
+          <View style={styles.tasksSection}>
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>
                 {tech ? "My projects" : "Recent projects"}
@@ -183,8 +273,8 @@ export default function HomeScreen() {
                 <Text style={styles.seeMore}>See all</Text>
               </Pressable>
             </View>
-            <Sheet>
-              {projects.length === 0 ? (
+            {projects.length === 0 ? (
+              <View style={styles.emptyCard}>
                 <EmptyState
                   title={tech ? "No projects assigned yet" : "No projects yet"}
                   hint={
@@ -195,18 +285,16 @@ export default function HomeScreen() {
                   actionLabel="View projects"
                   onAction={() => router.push("/(app)/(tabs)/projects" as never)}
                 />
-              ) : (
-                projects.map((project) => (
-                  <ProjectRow
-                    key={project.id}
-                    project={project}
-                    assigned={assignedIds.has(project.id) && profile.role === "TECH"}
-                    past={!ACTIVE_STATUSES.includes(project.status)}
-                    onPress={() => router.push(`/(app)/projects/${project.id}` as never)}
-                  />
-                ))
-              )}
-            </Sheet>
+              </View>
+            ) : (
+              projects.map((project) => (
+                <DashboardProjectCard
+                  key={project.id}
+                  project={project}
+                  onPress={() => router.push(`/(app)/projects/${project.id}` as never)}
+                />
+              ))
+            )}
           </View>
         </>
       )}
@@ -215,94 +303,191 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  topBar: {
+  headerBlock: {
     paddingTop: spacing.xs,
+    gap: spacing.xxl,
+  },
+  topBar: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
   },
   avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     backgroundColor: colors.brandSoft,
     alignItems: "center",
     justifyContent: "center",
   },
   avatarText: {
-    fontSize: 15,
+    fontSize: 16,
     lineHeight: 20,
     fontWeight: "500",
     color: colors.brand,
   },
-  greeting: {
-    fontSize: 32,
-    lineHeight: 36,
-    fontWeight: "300",
-    color: colors.ink,
-  },
-  email: {
-    fontSize: 13,
-    lineHeight: 17,
+  hi: {
+    flex: 1,
+    fontSize: 14,
+    lineHeight: 20,
     color: colors.muted,
   },
-  tileGrid: {
+  topActions: {
     flexDirection: "row",
-    flexWrap: "wrap",
-    gap: spacing.md,
-  },
-  tile: {
-    minHeight: 92,
-    justifyContent: "space-between",
-    gap: spacing.md,
-    backgroundColor: colors.card,
-    borderRadius: radius.tile,
-    padding: spacing.lg,
-    ...shadow,
-  },
-  tileLabel: {
-    fontSize: 13,
-    lineHeight: 17,
-    color: colors.muted,
-  },
-  tileValue: {
-    fontSize: 28,
-    lineHeight: 32,
-    fontWeight: "500",
-    letterSpacing: -0.98,
-    fontVariant: ["tabular-nums"],
-    color: colors.ink,
-  },
-  quickRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
+    alignItems: "center",
     gap: spacing.sm,
   },
-  quickItem: {
-    flex: 1,
-    alignItems: "center",
-    gap: 6,
-    minHeight: 64,
-  },
-  quickIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+  iconButton: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     backgroundColor: colors.card,
     alignItems: "center",
     justifyContent: "center",
     ...shadow,
   },
-  quickLabel: {
+  pageTitle: {
+    fontSize: 32,
+    lineHeight: 36,
+    fontWeight: "300",
+    color: colors.ink,
+  },
+  statsScroll: {
+    marginHorizontal: -spacing.lg,
+  },
+  statsContent: {
+    paddingHorizontal: spacing.lg,
+    paddingVertical: 2,
+    gap: spacing.md,
+  },
+  statPill: {
+    minHeight: 60,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.control,
+    backgroundColor: colors.card,
+    ...shadow,
+  },
+  statValue: {
+    fontSize: 26,
+    lineHeight: 30,
+    fontWeight: "300",
+    color: colors.inkBlack,
+    fontVariant: ["tabular-nums"],
+  },
+  statLabel: {
+    marginTop: 2,
+    fontSize: 13,
+    lineHeight: 17,
+    color: colors.ink,
+  },
+  summaryCard: {
+    gap: spacing.lg,
+  },
+  summaryHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+  },
+  summaryTitle: {
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: "500",
+    color: colors.ink,
+  },
+  summaryBody: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: spacing.lg,
+  },
+  summaryHero: {
+    minWidth: 92,
+    gap: 2,
+  },
+  heroValue: {
+    fontSize: 36,
+    lineHeight: 40,
+    fontWeight: "300",
+    color: colors.inkBlack,
+    fontVariant: ["tabular-nums"],
+  },
+  heroLabel: {
+    fontSize: 13,
+    lineHeight: 17,
+    color: colors.muted,
+  },
+  legend: {
+    flex: 1,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    rowGap: 10,
+    paddingTop: 4,
+  },
+  legendItem: {
+    width: "50%",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingRight: 4,
+  },
+  dot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  legendLabel: {
+    flex: 1,
     fontSize: 12,
     lineHeight: 16,
     color: colors.muted,
+  },
+  chart: {
+    paddingTop: spacing.xs,
+  },
+  barTrack: {
+    height: 14,
+    flexDirection: "row",
+    borderRadius: 7,
+    overflow: "hidden",
+    backgroundColor: colors.soft,
+  },
+  barEmpty: {
+    height: 14,
+    borderRadius: 7,
+    backgroundColor: colors.soft,
+  },
+  barSegment: {
+    minWidth: 4,
+  },
+  pctRow: {
+    flexDirection: "row",
+    marginTop: spacing.sm,
+  },
+  pctCell: {
+    minWidth: 0,
+    alignItems: "center",
+    overflow: "hidden",
+  },
+  pctText: {
+    fontSize: 12,
+    lineHeight: 16,
+    color: colors.muted,
+    fontVariant: ["tabular-nums"],
+  },
+  tasksSection: {
+    backgroundColor: colors.soft,
+    borderRadius: radius.card,
+    padding: spacing.lg,
+    gap: spacing.md,
   },
   sectionHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingBottom: spacing.sm,
+    gap: spacing.sm,
   },
   sectionTitle: {
     fontSize: 16,
@@ -315,5 +500,14 @@ const styles = StyleSheet.create({
     lineHeight: 17,
     fontWeight: "500",
     color: colors.link,
+  },
+  emptyCard: {
+    backgroundColor: colors.card,
+    borderRadius: 24,
+    shadowColor: "#000000",
+    shadowOpacity: 0.04,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 0 },
+    elevation: 1,
   },
 });
