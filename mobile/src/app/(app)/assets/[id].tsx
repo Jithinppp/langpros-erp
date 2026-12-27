@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import Text from "@/components/text";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
   Card,
@@ -145,5 +146,11 @@ export default function AssetDetailScreen() {
 
 const styles = StyleSheet.create({
   pills: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  sectionTitle: { fontSize: 14, fontWeight: "700", color: colors.ink, marginBottom: spacing.sm },
+  sectionTitle: {
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: "500",
+    color: colors.ink,
+    marginBottom: spacing.md,
+  },
 });

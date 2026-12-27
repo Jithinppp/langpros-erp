@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import Text from "@/components/text";
 import { useRouter } from "expo-router";
 import ProjectRow from "@/components/ProjectRow";
 import { EmptyState, ErrorBanner, Screen, SearchField, SegmentedPills, Sheet, SkeletonRows } from "@/components/ui";
@@ -88,7 +89,7 @@ export default function ProjectsScreen() {
   const totalPast = projects.length - totalActive;
 
   return (
-    <Screen contentStyle={{ gap: spacing.md }}>
+    <Screen contentStyle={{ gap: spacing.lg }}>
       <View style={styles.header}>
         <Text style={styles.heading}>Projects</Text>
         <Text style={styles.subheading}>
@@ -188,32 +189,32 @@ export default function ProjectsScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: { paddingTop: spacing.sm },
+  header: { paddingTop: spacing.xs },
   heading: {
-    fontSize: 20,
-    lineHeight: 27,
-    fontWeight: "700",
+    fontSize: 32,
+    lineHeight: 36,
+    fontWeight: "300",
     color: colors.ink,
   },
   subheading: {
-    marginTop: 2,
-    fontSize: 12,
-    lineHeight: 16,
+    marginTop: 4,
+    fontSize: 14,
+    lineHeight: 20,
     color: colors.muted,
   },
   sheetHead: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.md,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.lg,
     paddingBottom: spacing.xs,
   },
   sheetTitle: {
-    fontSize: 14,
-    lineHeight: 18,
-    fontWeight: "700",
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: "500",
     color: colors.ink,
   },
-  count: { fontSize: 12, lineHeight: 16, color: colors.quiet, fontWeight: "400" },
+  count: { fontSize: 13, lineHeight: 17, color: colors.quiet },
 });

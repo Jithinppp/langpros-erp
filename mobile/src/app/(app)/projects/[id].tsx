@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import Text from "@/components/text";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import {
   Card,
@@ -237,7 +238,7 @@ export default function ProjectDetailScreen() {
           </Card>
         ) : (
           <Sheet>
-            {items.map((item, index) => {
+            {items.map((item) => {
               const out = Boolean(item.asset_id && outAssetIds.has(item.asset_id));
               const back = Boolean(
                 item.asset_id && backAssetIds.has(item.asset_id) && !out,
@@ -252,10 +253,7 @@ export default function ProjectDetailScreen() {
               return (
                 <View
                   key={item.id}
-                  style={[
-                    styles.gearRow,
-                    index === items.length - 1 && { borderBottomWidth: 0 },
-                  ]}
+                  style={styles.gearRow}
                 >
                   <View style={styles.gearTop}>
                     <Text style={styles.gearLabel}>{gearLabel(item)}</Text>
@@ -282,20 +280,23 @@ export default function ProjectDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  sectionTitle: { fontSize: 14, fontWeight: "700", color: colors.ink },
+  sectionTitle: {
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: "500",
+    color: colors.ink,
+  },
   scanCard: { gap: spacing.md },
   gearHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: spacing.sm,
+    marginBottom: spacing.md,
   },
   gearRow: {
     gap: 4,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.soft,
+    paddingHorizontal: spacing.xl,
+    paddingVertical: 14,
   },
   gearTop: {
     flexDirection: "row",
@@ -303,5 +304,11 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: spacing.sm,
   },
-  gearLabel: { flex: 1, fontSize: 14, fontWeight: "700", color: colors.ink },
+  gearLabel: {
+    flex: 1,
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: "500",
+    color: colors.ink,
+  },
 });

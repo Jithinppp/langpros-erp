@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import Text from "@/components/text";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
   Card,
@@ -112,14 +113,25 @@ export default function KitDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  sectionTitle: { fontSize: 14, fontWeight: "700", color: colors.ink, marginBottom: spacing.sm },
+  sectionTitle: {
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: "500",
+    color: colors.ink,
+    marginBottom: spacing.md,
+  },
   itemRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
-    paddingVertical: spacing.xs,
+    paddingVertical: spacing.sm,
   },
-  itemLabel: { flex: 1, fontSize: 14, color: colors.ink },
+  itemLabel: { flex: 1, fontSize: 14, lineHeight: 20, color: colors.ink },
   openButton: { minHeight: 44, justifyContent: "center", paddingLeft: spacing.sm },
-  open: { fontSize: 14, fontWeight: "700", color: colors.brand },
+  open: {
+    fontSize: 13,
+    lineHeight: 17,
+    fontWeight: "500",
+    color: colors.link,
+  },
 });

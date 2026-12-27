@@ -1,10 +1,27 @@
 import { useState } from "react";
-import { StyleSheet, Text } from "react-native";
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  View,
+} from "react-native";
 import { useRouter } from "expo-router";
-import { Card, ErrorBanner, Field, GhostButton, PageHeader, PrimaryButton, Screen, SuccessBanner } from "@/components/ui";
+import { LinearGradient } from "expo-linear-gradient";
+import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  ErrorBanner,
+  Field,
+  GhostButton,
+  OrgName,
+  PrimaryButton,
+  SuccessBanner,
+  orgName,
+} from "@/components/ui";
+import Text from "@/components/text";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { useOnline } from "@/lib/network";
-import { colors, spacing } from "@/lib/theme";
+import { colors, radius, shadow, spacing } from "@/lib/theme";
 
 export default function ResetPasswordScreen() {
   const router = useRouter();
@@ -41,32 +58,123 @@ export default function ResetPasswordScreen() {
   }
 
   return (
-    <Screen>
-      <PageHeader title="Reset password" back />
-      <Card style={{ gap: spacing.lg }}>
-        <Text style={styles.copy}>
-          Enter your account email and we&apos;ll send a password reset link.
-        </Text>
-        {error && <ErrorBanner message={error} />}
-        {sent && (
-          <SuccessBanner message="If that email has an account, a reset link is on its way." />
-        )}
-        <Field
-          label="Email"
-          value={email}
-          onChangeText={setEmail}
-          placeholder="you@company.com"
-          keyboardType="email-address"
-          autoCapitalize="none"
-          accessibilityLabel="Email"
-        />
-        <PrimaryButton label="Send reset link" onPress={submit} loading={busy} disabled={!online} />
-        <GhostButton label="Back to sign in" onPress={() => router.back()} />
-      </Card>
-    </Screen>
+    <SafeAreaView style={styles.safe}>
+      <LinearGradient
+        pointerEvents="none"
+        colors={["rgba(194, 226, 253, 0.08)", "rgba(194, 226, 253, 0.5)", "rgba(250, 249, 249, 0)"]}
+        locations={[0, 0.32, 0.78]}
+        style={styles.glow}
+      />
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        <ScrollView
+          style={styles.flex}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.inner}>
+            <View style={styles.orgWrap}>
+              <OrgName />
+            </View>
+
+            <View style={styles.card}>
+              <View>
+                <Text style={styles.title}>Reset password</Text>
+                <Text style={styles.subtitle}>
+                  Enter your account email and we&apos;ll send a password reset
+                  link.
+                </Text>
+              </View>
+
+              {error && <ErrorBanner message={error} />}
+              {sent && (
+                <SuccessBanner message="If that email has an account, a reset link is on its way." />
+              )}
+
+              <Field
+                label="Email"
+                value={email}
+                onChangeText={setEmail}
+                placeholder="you@company.com"
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoCorrect={false}
+                accessibilityLabel="Email"
+                onSubmitEditing={submit}
+              />
+
+              <PrimaryButton
+                label="Send reset link"
+                onPress={submit}
+                loading={busy}
+                disabled={!online}
+              />
+              <GhostButton label="Back to sign in" onPress={() => router.back()} />
+            </View>
+
+            <Text style={styles.footer}>
+              © {new Date().getFullYear()} {orgName}
+            </Text>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  copy: { fontSize: 14, lineHeight: 20, color: colors.muted },
+  safe: { flex: 1, backgroundColor: colors.page },
+  flex: { flex: 1 },
+  glow: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 560,
+  },
+  content: {
+    flexGrow: 1,
+    justifyContent: "center",
+    paddingHorizontal: spacing.lg,
+    paddingVertical: 40,
+  },
+  inner: {
+    width: "100%",
+    maxWidth: 384,
+    alignSelf: "center",
+  },
+  orgWrap: {
+    alignItems: "center",
+    marginBottom: 28,
+  },
+  card: {
+    backgroundColor: colors.card,
+    borderRadius: radius.card,
+    padding: spacing.xxl,
+    gap: spacing.lg,
+    ...shadow,
+  },
+  title: {
+    fontSize: 32,
+    lineHeight: 36,
+    fontWeight: "300",
+    color: colors.ink,
+  },
+  subtitle: {
+    marginTop: 4,
+    fontSize: 15,
+    lineHeight: 24,
+    color: colors.muted,
+  },
+  footer: {
+    marginTop: spacing.xxl,
+    textAlign: "center",
+    fontSize: 13,
+    lineHeight: 17,
+    color: colors.quiet,
+  },
 });

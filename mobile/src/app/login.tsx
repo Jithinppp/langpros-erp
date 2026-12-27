@@ -1,22 +1,29 @@
 import { useRef, useState } from "react";
 import {
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
   type ScrollViewInstance,
 } from "react-native";
 import { Redirect, useRouter } from "expo-router";
+import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Ionicons from "@expo/vector-icons/Ionicons";
-import { ErrorBanner, Field, LoadingView, OfflineBanner } from "@/components/ui";
+import {
+  ErrorBanner,
+  Field,
+  LoadingView,
+  OfflineBanner,
+  OrgName,
+  PrimaryButton,
+  orgName,
+} from "@/components/ui";
+import Text from "@/components/text";
 import { useAuth } from "@/lib/auth";
 import { useOnline } from "@/lib/network";
-import { colors, spacing } from "@/lib/theme";
+import { colors, radius, shadow, spacing } from "@/lib/theme";
 
 export default function LoginScreen() {
   const { signIn, loading, session, profile, configured } = useAuth();
@@ -66,6 +73,12 @@ export default function LoginScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
+      <LinearGradient
+        pointerEvents="none"
+        colors={["rgba(194, 226, 253, 0.08)", "rgba(194, 226, 253, 0.5)", "rgba(250, 249, 249, 0)"]}
+        locations={[0, 0.32, 0.78]}
+        style={styles.glow}
+      />
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -78,84 +91,75 @@ export default function LoginScreen() {
           keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.hero}>
-            <View style={styles.logoBox}>
-              <Ionicons name="shield-checkmark" size={34} color={colors.ink} />
+          <View style={styles.inner}>
+            <View style={styles.orgWrap}>
+              <OrgName />
             </View>
-            <Text style={styles.title}>Welcome Back</Text>
-            <Text style={styles.subtitle}>
-              Log in to your account to continue.
-            </Text>
-          </View>
 
-          {!online && <OfflineBanner />}
-          {!configured && (
-            <ErrorBanner message="Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY to mobile/.env.local (copy from .env.example)." />
-          )}
-          {error && <ErrorBanner message={error} />}
+            <View style={styles.card}>
+              <View>
+                <Text style={styles.title}>Welcome back</Text>
+                <Text style={styles.subtitle}>
+                  Sign in to manage your inventory.
+                </Text>
+              </View>
 
-          <View style={styles.form}>
-            <View style={styles.fieldGroup}>
-              <Text style={styles.label}>Email</Text>
+              {!online && <OfflineBanner />}
+              {!configured && (
+                <ErrorBanner message="Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY to mobile/.env.local (copy from .env.example)." />
+              )}
+
               <Field
+                label="Email"
                 value={email}
                 onChangeText={setEmail}
-                placeholder="Enter your email"
+                placeholder="you@company.com"
                 keyboardType="email-address"
                 autoCapitalize="none"
                 autoCorrect={false}
                 textContentType="emailAddress"
                 accessibilityLabel="Email"
-                inputStyle={styles.input}
-                focusColor={colors.limeBorder}
                 onFocus={() => ensureVisible(false)}
               />
-            </View>
 
-            <View style={styles.fieldGroup}>
-              <Text style={styles.label}>Password</Text>
-              <Field
-                value={password}
-                onChangeText={setPassword}
-                placeholder="Enter your password"
-                secureTextEntry
-                autoCapitalize="none"
-                textContentType="password"
-                accessibilityLabel="Password"
-                onSubmitEditing={submit}
-                inputStyle={styles.input}
-                focusColor={colors.limeBorder}
-                onFocus={() => ensureVisible(true)}
+              <View>
+                <Field
+                  label="Password"
+                  value={password}
+                  onChangeText={setPassword}
+                  placeholder="••••••••"
+                  secureTextEntry
+                  autoCapitalize="none"
+                  textContentType="password"
+                  accessibilityLabel="Password"
+                  onSubmitEditing={submit}
+                  onFocus={() => ensureVisible(true)}
+                />
+                <Pressable
+                  onPress={() => router.push("/reset-password" as never)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Forgot password"
+                  hitSlop={10}
+                  style={styles.forgotButton}
+                >
+                  <Text style={styles.forgot}>Forgot password?</Text>
+                </Pressable>
+              </View>
+
+              <PrimaryButton
+                label="Sign in"
+                onPress={submit}
+                loading={busy}
+                disabled={!configured || !online}
+                style={{ marginTop: spacing.xs }}
               />
-              <Pressable
-                onPress={() => router.push("/reset-password" as never)}
-                accessibilityRole="button"
-                accessibilityLabel="Forgot password"
-                hitSlop={10}
-                style={styles.forgotButton}
-              >
-                <Text style={styles.forgot}>Forgot Password?</Text>
-              </Pressable>
+
+              {error && <ErrorBanner message={error} />}
             </View>
 
-            <Pressable
-              onPress={submit}
-              disabled={busy || !configured || !online}
-              accessibilityRole="button"
-              accessibilityLabel="Sign in"
-              accessibilityState={{ disabled: busy || !configured || !online }}
-              style={({ pressed }) => [
-                styles.signInButton,
-                (busy || !configured || !online) && { opacity: 0.55 },
-                pressed && { backgroundColor: colors.primaryHover },
-              ]}
-            >
-              {busy ? (
-                <ActivityIndicator color={colors.white} />
-              ) : (
-                <Text style={styles.signInText}>Sign In</Text>
-              )}
-            </Pressable>
+            <Text style={styles.footer}>
+              © {new Date().getFullYear()} {orgName}
+            </Text>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -164,85 +168,66 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.card },
+  safe: { flex: 1, backgroundColor: colors.page },
   flex: { flex: 1 },
+  glow: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 560,
+  },
   content: {
     flexGrow: 1,
     justifyContent: "center",
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.xl,
-    gap: spacing.xl,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: 40,
   },
-  hero: {
-    alignItems: "center",
-    gap: spacing.sm,
+  inner: {
+    width: "100%",
+    maxWidth: 384,
+    alignSelf: "center",
   },
-  logoBox: {
-    width: 64,
-    height: 64,
-    borderRadius: 18,
-    backgroundColor: colors.lime,
+  orgWrap: {
     alignItems: "center",
-    justifyContent: "center",
-    marginBottom: spacing.xs,
+    marginBottom: 28,
+  },
+  card: {
+    backgroundColor: colors.card,
+    borderRadius: radius.card,
+    padding: spacing.xxl,
+    gap: spacing.lg,
+    ...shadow,
   },
   title: {
     fontSize: 32,
-    lineHeight: 38,
-    fontWeight: "700",
+    lineHeight: 36,
+    fontWeight: "300",
     color: colors.ink,
-    textAlign: "center",
   },
   subtitle: {
-    fontSize: 14,
-    lineHeight: 20,
+    marginTop: 4,
+    fontSize: 15,
+    lineHeight: 24,
     color: colors.muted,
-    textAlign: "center",
-  },
-  form: {
-    gap: spacing.lg,
-  },
-  fieldGroup: {
-    gap: spacing.xs,
-  },
-  label: {
-    fontSize: 14,
-    lineHeight: 18,
-    fontWeight: "700",
-    color: colors.ink,
-  },
-  input: {
-    minHeight: 46,
-    borderRadius: 14,
-    borderWidth: 1.5,
-    borderColor: "transparent",
-    backgroundColor: colors.soft,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    shadowOpacity: 0,
-    elevation: 0,
   },
   forgotButton: {
     alignSelf: "flex-end",
     minHeight: 32,
     justifyContent: "center",
+    marginTop: 4,
   },
   forgot: {
-    fontSize: 12,
-    lineHeight: 16,
-    fontWeight: "700",
-    color: colors.ink,
+    fontSize: 13,
+    lineHeight: 17,
+    fontWeight: "500",
+    color: colors.link,
   },
-  signInButton: {
-    minHeight: 54,
-    borderRadius: 999,
-    backgroundColor: colors.ink,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  signInText: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: colors.white,
+  footer: {
+    marginTop: spacing.xxl,
+    textAlign: "center",
+    fontSize: 13,
+    lineHeight: 17,
+    color: colors.quiet,
   },
 });

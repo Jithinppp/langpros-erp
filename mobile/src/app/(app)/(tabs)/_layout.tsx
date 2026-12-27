@@ -1,7 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { StyleSheet, View } from "react-native";
 import { Tabs } from "expo-router";
-import { colors } from "@/lib/theme";
+import { colors, fonts } from "@/lib/theme";
 
 function tabIcon(name: keyof typeof Ionicons.glyphMap) {
   return function TabIcon({ focused }: { focused: boolean }) {
@@ -10,7 +10,7 @@ function tabIcon(name: keyof typeof Ionicons.glyphMap) {
         <Ionicons
           name={name}
           size={21}
-          color={focused ? colors.ink : colors.muted}
+          color={focused ? colors.inkBlack : colors.muted}
         />
       </View>
     );
@@ -22,7 +22,7 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.ink,
+        tabBarActiveTintColor: colors.inkBlack,
         tabBarInactiveTintColor: colors.muted,
         tabBarStyle: {
           backgroundColor: colors.card,
@@ -34,7 +34,12 @@ export default function TabsLayout() {
           paddingTop: 7,
           paddingBottom: 8,
         },
-        tabBarLabelStyle: { fontSize: 12, fontWeight: "700", marginTop: 1 },
+        tabBarLabelStyle: {
+          fontFamily: fonts.medium,
+          fontSize: 12,
+          lineHeight: 16,
+          marginTop: 1,
+        },
         tabBarHideOnKeyboard: true,
       }}
     >
@@ -67,6 +72,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   iconWrapActive: {
-    backgroundColor: colors.lime,
+    backgroundColor: colors.soft,
   },
 });

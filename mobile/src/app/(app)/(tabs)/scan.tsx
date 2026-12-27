@@ -4,9 +4,9 @@ import {
   Animated,
   Pressable,
   StyleSheet,
-  Text,
   View,
 } from "react-native";
+import Text from "@/components/text";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import * as Haptics from "expo-haptics";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -186,7 +186,7 @@ export default function ScanScreen() {
   const tone = result ? outcomeTone(result) : null;
 
   return (
-    <Screen contentStyle={{ gap: spacing.md }}>
+    <Screen contentStyle={{ gap: spacing.lg }}>
       <PageHeader
         title={projectId ? "Project scan" : "Scan gear"}
         subtitle={
@@ -400,8 +400,8 @@ const styles = StyleSheet.create({
   },
   contextLabel: {
     flex: 1,
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: 13,
+    lineHeight: 17,
     color: colors.muted,
   },
   contextLinks: {
@@ -410,19 +410,17 @@ const styles = StyleSheet.create({
     marginLeft: spacing.xl,
   },
   contextLink: {
-    fontSize: 12,
-    lineHeight: 16,
-    fontWeight: "700",
-    color: colors.brand,
+    fontSize: 13,
+    lineHeight: 17,
+    fontWeight: "500",
+    color: colors.link,
     paddingVertical: spacing.xs,
   },
   cameraWrap: {
     height: 340,
     overflow: "hidden",
     borderRadius: surfaceRadius,
-    backgroundColor: "#111111",
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.line,
+    backgroundColor: colors.inkBlack,
   },
   camera: { flex: 1 },
   viewfinder: {
@@ -433,8 +431,8 @@ const styles = StyleSheet.create({
     height: 196,
     marginLeft: -98,
     borderWidth: 2,
-    borderColor: colors.lime,
-    borderRadius: 18,
+    borderColor: colors.primary,
+    borderRadius: 24,
   },
   cameraHint: {
     position: "absolute",
@@ -444,11 +442,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   cameraHintText: {
-    backgroundColor: colors.ink,
+    backgroundColor: "rgba(15, 17, 19, 0.78)",
     color: colors.primary,
     fontSize: 12,
     lineHeight: 16,
-    fontWeight: "700",
+    fontWeight: "500",
     paddingHorizontal: spacing.md,
     paddingVertical: 6,
     borderRadius: 999,
@@ -465,7 +463,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: spacing.sm,
   },
-  processingText: { color: colors.white, fontSize: 14, fontWeight: "700" },
+  processingText: { color: colors.white, fontSize: 14, fontWeight: "500" },
   cameraOff: {
     flex: 1,
     alignItems: "center",
@@ -480,18 +478,18 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   resultTop: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  resultAction: { fontSize: 12, fontWeight: "700" },
-  resultTitle: { fontSize: 20, lineHeight: 25, fontWeight: "700" },
-  resultCode: { fontSize: 14, lineHeight: 18, fontWeight: "700", fontFamily: monoFont },
-  resultMessage: { fontSize: 14, lineHeight: 18, color: colors.ink },
+  resultAction: { fontSize: 12, lineHeight: 16, fontWeight: "500" },
+  resultTitle: { fontSize: 20, lineHeight: 25, fontWeight: "500" },
+  resultCode: { fontSize: 13, lineHeight: 18, fontWeight: "500", fontFamily: monoFont },
+  resultMessage: { fontSize: 14, lineHeight: 20, color: colors.ink },
   resultActions: {
     flexDirection: "row",
     gap: spacing.sm,
     marginTop: "auto",
   },
   resultActionButton: { flex: 1, paddingHorizontal: spacing.sm },
-  manualCard: { padding: spacing.lg, gap: spacing.sm },
-  manualTitle: { fontSize: 14, lineHeight: 18, fontWeight: "700", color: colors.ink },
+  manualCard: { padding: spacing.xl, gap: spacing.md },
+  manualTitle: { fontSize: 16, lineHeight: 22, fontWeight: "500", color: colors.ink },
   manualRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   manualButton: { minHeight: 46, paddingHorizontal: spacing.lg },
 });

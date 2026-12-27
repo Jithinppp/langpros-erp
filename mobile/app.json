@@ -8,7 +8,7 @@
     "scheme": "langpros",
     "userInterfaceStyle": "light",
     "splash": {
-      "backgroundColor": "#F5F5F2",
+      "backgroundColor": "#FAF9F9",
       "image": "./assets/images/splash-icon.png",
       "resizeMode": "contain"
     },
@@ -19,7 +19,7 @@
     "android": {
       "package": "com.langpros.erp",
       "adaptiveIcon": {
-        "backgroundColor": "#D4F65A",
+        "backgroundColor": "#E8F0FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"

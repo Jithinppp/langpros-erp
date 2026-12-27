@@ -1,9 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useRouter } from "expo-router";
 import ProjectRow from "@/components/ProjectRow";
-import { Card, EmptyState, ErrorBanner, Screen, Sheet, SkeletonRows } from "@/components/ui";
+import {
+  Card,
+  EmptyState,
+  ErrorBanner,
+  PrimaryButton,
+  Screen,
+  Sheet,
+  SkeletonRows,
+} from "@/components/ui";
+import Text from "@/components/text";
 import { useAuth } from "@/lib/auth";
 import {
   fetchAssignedProjectIds,
@@ -15,7 +24,7 @@ import {
 } from "@/lib/data";
 import { isInvLike, isPmLike, isTech } from "@/lib/roles";
 import { useOnline } from "@/lib/network";
-import { colors, shadow, spacing } from "@/lib/theme";
+import { colors, radius, shadow, spacing } from "@/lib/theme";
 
 const ACTIVE_STATUSES = ["draft", "confirmed", "prep", "on_site"];
 
@@ -73,26 +82,21 @@ export default function HomeScreen() {
   const pm = isPmLike(profile.role);
   const tech = isTech(profile.role);
 
-  const statCards: {
-    label: string;
-    value: number | null;
-    icon: keyof typeof Ionicons.glyphMap;
-  }[] = [];
+  const statCards: { label: string; value: number | null }[] = [];
   if (tech) {
-    statCards.push({ label: "My jobs", value: stats?.assignedProjects ?? null, icon: "briefcase-outline" });
+    statCards.push({ label: "My jobs", value: stats?.assignedProjects ?? null });
   }
   if (pm) {
-    statCards.push({ label: "Active projects", value: stats?.activeProjects ?? null, icon: "layers-outline" });
-    statCards.push({ label: "Assigned to me", value: stats?.assignedProjects ?? null, icon: "person-outline" });
+    statCards.push({ label: "Active projects", value: stats?.activeProjects ?? null });
+    statCards.push({ label: "Assigned to me", value: stats?.assignedProjects ?? null });
   }
   if (inv) {
-    statCards.push({ label: "Assets", value: stats?.assets ?? null, icon: "cube-outline" });
-    statCards.push({ label: "Kits", value: stats?.kits ?? null, icon: "albums-outline" });
-    statCards.push({ label: "Numbered units", value: stats?.units ?? null, icon: "pricetags-outline" });
-    statCards.push({ label: "Flight cases", value: stats?.cases ?? null, icon: "business-outline" });
+    statCards.push({ label: "Assets", value: stats?.assets ?? null });
+    statCards.push({ label: "Kits", value: stats?.kits ?? null });
+    statCards.push({ label: "Numbered units", value: stats?.units ?? null });
+    statCards.push({ label: "Flight cases", value: stats?.cases ?? null });
   }
-  const primaryStat = statCards[0];
-  const secondaryStats = statCards.slice(1);
+  const tileWidth = statCards.length === 1 ? "100%" : "47.5%";
 
   const quickLinks = [
     { label: "Assets", icon: "cube-outline" as const, href: "/(app)/assets" },
@@ -124,56 +128,29 @@ export default function HomeScreen() {
       ) : !online && !stats ? (
         <Card>
           <EmptyState
-            icon="cloud-offline-outline"
             title="You're offline"
             hint="Connect to the internet to load your dashboard."
           />
         </Card>
       ) : (
         <>
-          <Card style={styles.summaryCard}>
-            <View style={styles.summaryTop}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.statLabel}>{primaryStat?.label ?? "Overview"}</Text>
-                <Text style={styles.primaryValue}>{primaryStat?.value ?? "—"}</Text>
-              </View>
-              <View style={styles.summaryIcon}>
-                <Ionicons
-                  name={primaryStat?.icon ?? "grid-outline"}
-                  size={24}
-                  color={colors.ink}
-                />
-              </View>
+          {statCards.length > 0 && (
+            <View style={styles.tileGrid}>
+              {statCards.map((card) => (
+                <View key={card.label} style={[styles.tile, { width: tileWidth }]}>
+                  <Text style={styles.tileLabel}>{card.label}</Text>
+                  <Text style={styles.tileValue}>{card.value ?? "—"}</Text>
+                </View>
+              ))}
             </View>
+          )}
 
-            {secondaryStats.length > 0 && (
-              <View style={styles.secondaryGrid}>
-                {secondaryStats.map((card) => (
-                  <View key={card.label} style={styles.secondaryItem}>
-                    <Text style={styles.secondaryValue}>{card.value ?? "—"}</Text>
-                    <Text style={styles.statLabel} numberOfLines={1}>
-                      {card.label}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-            )}
-          </Card>
-
-          <Pressable
-            onPress={() => router.push("/(app)/(tabs)/scan" as never)}
+          <PrimaryButton
+            label="Scan gear"
+            icon="scan-outline"
             disabled={!online}
-            accessibilityRole="button"
-            accessibilityLabel="Scan gear"
-            style={({ pressed }) => [
-              styles.scanButton,
-              !online && { opacity: 0.45 },
-              pressed && { opacity: 0.85 },
-            ]}
-          >
-            <Ionicons name="scan-outline" size={19} color={colors.white} />
-            <Text style={styles.scanButtonText}>Scan gear</Text>
-          </Pressable>
+            onPress={() => router.push("/(app)/(tabs)/scan" as never)}
+          />
 
           <View style={styles.quickRow}>
             {quickLinks.map((link) => (
@@ -185,7 +162,7 @@ export default function HomeScreen() {
                 style={({ pressed }) => [styles.quickItem, pressed && { opacity: 0.6 }]}
               >
                 <View style={styles.quickIcon}>
-                  <Ionicons name={link.icon} size={21} color={colors.brand} />
+                  <Ionicons name={link.icon} size={20} color={colors.brand} />
                 </View>
                 <Text style={styles.quickLabel}>{link.label}</Text>
               </Pressable>
@@ -209,7 +186,6 @@ export default function HomeScreen() {
             <Sheet>
               {projects.length === 0 ? (
                 <EmptyState
-                  icon="briefcase-outline"
                   title={tech ? "No projects assigned yet" : "No projects yet"}
                   hint={
                     tech
@@ -220,13 +196,12 @@ export default function HomeScreen() {
                   onAction={() => router.push("/(app)/(tabs)/projects" as never)}
                 />
               ) : (
-                projects.map((project, index) => (
+                projects.map((project) => (
                   <ProjectRow
                     key={project.id}
                     project={project}
                     assigned={assignedIds.has(project.id) && profile.role === "TECH"}
                     past={!ACTIVE_STATUSES.includes(project.status)}
-                    last={index === projects.length - 1}
                     onPress={() => router.push(`/(app)/projects/${project.id}` as never)}
                   />
                 ))
@@ -241,7 +216,7 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   topBar: {
-    paddingTop: spacing.sm,
+    paddingTop: spacing.xs,
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
@@ -254,53 +229,61 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  avatarText: { fontSize: 20, fontWeight: "700", color: colors.brand },
-  greeting: { fontSize: 12, lineHeight: 16, color: colors.muted },
-  email: { marginTop: 1, fontSize: 14, lineHeight: 18, fontWeight: "700", color: colors.ink },
-  summaryCard: { gap: spacing.md, backgroundColor: colors.ink },
-  summaryTop: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  statLabel: { fontSize: 12, lineHeight: 16, color: "#B8B8B0" },
-  primaryValue: {
-    marginTop: 2,
+  avatarText: {
+    fontSize: 15,
+    lineHeight: 20,
+    fontWeight: "500",
+    color: colors.brand,
+  },
+  greeting: {
     fontSize: 32,
-    lineHeight: 38,
-    fontWeight: "700",
+    lineHeight: 36,
+    fontWeight: "300",
     color: colors.ink,
   },
-  summaryIcon: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    backgroundColor: colors.lime,
-    alignItems: "center",
-    justifyContent: "center",
+  email: {
+    fontSize: 13,
+    lineHeight: 17,
+    color: colors.muted,
   },
-  secondaryGrid: {
+  tileGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    rowGap: spacing.md,
-    paddingTop: spacing.md,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: "rgba(255,255,255,0.16)",
+    gap: spacing.md,
   },
-  secondaryItem: { width: "50%", gap: 2 },
-  secondaryValue: { fontSize: 20, lineHeight: 25, fontWeight: "700", color: colors.ink },
-  scanButton: {
-    minHeight: 48,
-    borderRadius: 999,
-    backgroundColor: colors.ink,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: spacing.sm,
+  tile: {
+    minHeight: 92,
+    justifyContent: "space-between",
+    gap: spacing.md,
+    backgroundColor: colors.card,
+    borderRadius: radius.tile,
+    padding: spacing.lg,
+    ...shadow,
   },
-  scanButtonText: { fontSize: 14, fontWeight: "700", color: colors.onPrimary },
+  tileLabel: {
+    fontSize: 13,
+    lineHeight: 17,
+    color: colors.muted,
+  },
+  tileValue: {
+    fontSize: 28,
+    lineHeight: 32,
+    fontWeight: "500",
+    letterSpacing: -0.98,
+    fontVariant: ["tabular-nums"],
+    color: colors.ink,
+  },
   quickRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     gap: spacing.sm,
   },
-  quickItem: { flex: 1, alignItems: "center", gap: spacing.xs, minHeight: 64 },
+  quickItem: {
+    flex: 1,
+    alignItems: "center",
+    gap: 6,
+    minHeight: 64,
+  },
   quickIcon: {
     width: 44,
     height: 44,
@@ -310,13 +293,27 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     ...shadow,
   },
-  quickLabel: { fontSize: 12, lineHeight: 16, color: colors.muted },
+  quickLabel: {
+    fontSize: 12,
+    lineHeight: 16,
+    color: colors.muted,
+  },
   sectionHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingBottom: spacing.sm,
   },
-  sectionTitle: { fontSize: 14, lineHeight: 18, fontWeight: "700", color: colors.ink },
-  seeMore: { fontSize: 12, lineHeight: 16, fontWeight: "700", color: colors.brand },
+  sectionTitle: {
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: "500",
+    color: colors.ink,
+  },
+  seeMore: {
+    fontSize: 13,
+    lineHeight: 17,
+    fontWeight: "500",
+    color: colors.link,
+  },
 });

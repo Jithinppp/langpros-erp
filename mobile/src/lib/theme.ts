@@ -1,35 +1,47 @@
 import { Platform } from "react-native";
 
+// Mirrors the web app's Gemini design tokens in app/globals.css.
 export const colors = {
-  page: "#F5F5F2",
+  page: "#FAF9F9",
   card: "#FFFFFF",
-  ink: "#171717",
-  inkBlack: "#0A0A0A",
-  muted: "#686863",
-  quiet: "#7D7D76",
-  soft: "#F0F0EC",
-  softHover: "#E5E5E0",
-  line: "#E8E8E3",
-  border: "#171717",
-  primary: "#171717",
-  primaryHover: "#2E2E2E",
-  onPrimary: "#FFFFFF",
+  ink: "#1F1F1F",
+  inkBlack: "#0F1113",
+  muted: "#444746",
+  quiet: "#737373",
+  icon: "#727676",
+  soft: "#F2F0F0",
+  softHover: "#E8E6E6",
+  line: "transparent",
+  border: "transparent",
+  primary: "#9DD2FF",
+  primaryHover: "#8AC5F5",
+  onPrimary: "#0F1113",
   primaryBorder: "transparent",
-  lime: "#D4F65A",
-  limeSoft: "#EEFFD0",
-  limeBorder: "#A9D726",
-  brand: "#171717",
-  brandSoft: "#EEFFD0",
-  info: "#5B3CE6",
-  infoSoft: "#ECE7FF",
-  positive: "#3C6B11",
-  positiveSoft: "#E9FFC4",
-  warning: "#9A5B00",
-  warningSoft: "#FFE7C2",
+  brand: "#0B57D0",
+  brandDark: "#0842A0",
+  brandSoft: "#E8F0FE",
+  link: "#0B57D0",
+  linkHover: "#0842A0",
+  glow: "#C2E2FD",
+  glowSoft: "rgba(194, 226, 253, 0.42)",
+  info: "#2F5FE0",
+  infoSoft: "#E4EAFF",
+  positive: "#146C2E",
+  positiveSoft: "#D7F5DA",
+  warning: "#9A4300",
+  warningSoft: "#FFE8D6",
   negative: "#B3261E",
-  negativeSoft: "#FDE3E3",
-  purple: "#7B4DFF",
+  negativeDark: "#8F1B13",
+  negativeSoft: "#FCE7E7",
+  negativeSoftHover: "#F8D7D7",
   white: "#FFFFFF",
+};
+
+// Google Sans Flex, loaded in app/_layout.tsx to match the web app.
+export const fonts = {
+  light: "GoogleSansFlex_300Light",
+  regular: "GoogleSansFlex_400Regular",
+  medium: "GoogleSansFlex_500Medium",
 };
 
 export const monoFont = Platform.select({
@@ -39,21 +51,21 @@ export const monoFont = Platform.select({
 }) as string;
 
 export const type = {
-  caption: 12,
+  metric: 28,
   body: 14,
-  title: 20,
-  metric: 32,
+  small: 13,
+  caption: 12,
 };
 
-export const surfaceRadius = 24;
+export const surfaceRadius = 28;
 
 export const radius = {
-  card: 24,
+  card: 28,
   popover: 24,
-  sheet: 24,
+  sheet: 28,
   control: 999,
-  field: 14,
-  tile: 16,
+  field: 999,
+  tile: 28,
 };
 
 export const spacing = {
@@ -65,19 +77,28 @@ export const spacing = {
   xxl: 24,
 };
 
-// Web-matched soft elevation: white surfaces float on the warm canvas.
+// Web-matched elevation: white cards float on the warm off-white canvas.
 export const shadow = {
   shadowColor: "#000000",
   shadowOpacity: 0.04,
-  shadowRadius: 18,
-  shadowOffset: { width: 0, height: 4 },
+  shadowRadius: 20,
+  shadowOffset: { width: 0, height: 0 },
   elevation: 1,
 };
-export const floatingShadow = {
+
+export const controlShadow = {
   shadowColor: "#000000",
-  shadowOpacity: 0.06,
-  shadowRadius: 12,
-  shadowOffset: { width: 0, height: 3 },
+  shadowOpacity: 0.14,
+  shadowRadius: 8,
+  shadowOffset: { width: 0, height: 2 },
+  elevation: 2,
+};
+
+export const primaryShadow = {
+  shadowColor: "#000000",
+  shadowOpacity: 0.16,
+  shadowRadius: 8,
+  shadowOffset: { width: 0, height: 2 },
   elevation: 2,
 };
 
@@ -95,18 +116,19 @@ export type Tone = keyof typeof toneColors;
 export function statusTone(status: string | null | undefined): Tone {
   switch (status) {
     case "available":
-    case "confirmed":
     case "on_site":
-    case "completed":
       return "positive";
     case "checked_out":
-    case "prep":
-    case "draft":
+    case "confirmed":
       return "info";
     case "in_repair":
-    case "missing":
+    case "prep":
+      return "warning";
     case "cancelled":
+    case "missing":
       return "negative";
+    case "draft":
+    case "completed":
     case "retired":
       return "muted";
     default:

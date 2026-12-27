@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { Text } from "react-native";
+import {  } from "react-native";
+import Text from "@/components/text";
 import { useRouter } from "expo-router";
 import {
   Card,
@@ -91,7 +92,7 @@ export default function KitsScreen() {
                 onPress={() => router.push(`/(app)/kits/${kit.id}` as never)}
               >
                 <Text
-                  style={[tableStyles.td, { width: 170, fontWeight: "700" }]}
+                  style={[tableStyles.td, { width: 170, fontWeight: "500" }]}
                   numberOfLines={1}
                 >
                   {kit.name}

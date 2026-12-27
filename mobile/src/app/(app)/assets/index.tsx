@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import Text from "@/components/text";
 import { useRouter } from "expo-router";
 import {
   Card,
@@ -71,15 +72,6 @@ export default function AssetsScreen() {
       />
 
       <View style={styles.toolbar}>
-        <SegmentedPills
-          value={kind}
-          onChange={(value) => {
-            setKind(value);
-            setPage(1);
-            setLoading(true);
-          }}
-          options={KINDS}
-        />
         <SearchField
           value={query}
           onChangeText={(value) => {
@@ -88,6 +80,15 @@ export default function AssetsScreen() {
             setLoading(true);
           }}
           placeholder="Search tag, name, serial"
+        />
+        <SegmentedPills
+          value={kind}
+          onChange={(value) => {
+            setKind(value);
+            setPage(1);
+            setLoading(true);
+          }}
+          options={KINDS}
         />
       </View>
 
@@ -146,7 +147,7 @@ export default function AssetsScreen() {
                 onPress={() => router.push(`/(app)/assets/${item.id}` as never)}
               >
                 <View style={{ width: 180 }}>
-                  <Text style={[tableStyles.td, { fontWeight: "700" }]} numberOfLines={1}>
+                  <Text style={[tableStyles.td, { fontWeight: "500" }]} numberOfLines={1}>
                     {item.name ?? "—"}
                   </Text>
                   {item.models?.name ? (
