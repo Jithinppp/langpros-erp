@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Animated,
   Keyboard,
+  Modal,
   Pressable,
   StyleSheet,
   View,
@@ -26,9 +27,11 @@ import { useOnline } from "@/lib/network";
 import { rememberProject } from "@/lib/project-cache";
 import { fetchProject, type ProjectDetail } from "@/lib/data";
 import {
+  commitProjectScan,
   lookupCode,
   normalizeScannedCode,
-  scanForProject,
+  prepareProjectScan,
+  type PendingScan,
   type ScanOutcome,
 } from "@/lib/scan";
 import { colors, monoFont, spacing, surfaceRadius } from "@/lib/theme";
@@ -63,6 +66,31 @@ function actionLabel(result: ScanOutcome): string {
   }
 }
 
+function pendingTone(pending: PendingScan): {
+  bg: string;
+  fg: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  title: string;
+  confirm: string;
+} {
+  if (pending.action === "checked_in") {
+    return {
+      bg: colors.positiveSoft,
+      fg: colors.positive,
+      icon: "log-in-outline",
+      title: "Confirm check in",
+      confirm: "Check in",
+    };
+  }
+  return {
+    bg: colors.infoSoft,
+    fg: colors.info,
+    icon: "log-out-outline",
+    title: "Confirm check out",
+    confirm: "Check out",
+  };
+}
+
 export default function ScanScreen() {
   const params = useLocalSearchParams<{ projectId?: string }>();
   const projectId =
@@ -76,6 +104,8 @@ export default function ScanScreen() {
   const [project, setProject] = useState<ProjectDetail | null>(null);
   const [manual, setManual] = useState("");
   const [result, setResult] = useState<ScanOutcome | null>(null);
+  const [pending, setPending] = useState<PendingScan | null>(null);
+  const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -104,6 +134,8 @@ export default function ScanScreen() {
 
   useEffect(() => {
     setResult(null);
+    setPending(null);
+    setConfirming(false);
     setManual("");
     busyRef.current = false;
     if (timerRef.current) clearTimeout(timerRef.current);
@@ -130,8 +162,53 @@ export default function ScanScreen() {
     busyRef.current = false;
     setBusy(false);
     setResult(null);
+    setPending(null);
+    setConfirming(false);
     setManual("");
   }, []);
+
+  const cancelPending = useCallback(() => {
+    if (confirming) return;
+    setPending(null);
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => {
+      busyRef.current = false;
+    }, 600);
+  }, [confirming]);
+
+  const confirmPending = useCallback(async () => {
+    if (!pending || !projectId || confirming) return;
+    setConfirming(true);
+    try {
+      const outcome = await commitProjectScan(projectId, pending);
+      setPending(null);
+      setResult(outcome);
+      await Haptics.notificationAsync(
+        outcome.ok
+          ? Haptics.NotificationFeedbackType.Success
+          : Haptics.NotificationFeedbackType.Error,
+      );
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "Could not process that scan.";
+      setPending(null);
+      setResult({
+        ok: false,
+        action: "error",
+        kind: pending.kind,
+        code: pending.code,
+        title: "Scan failed",
+        message,
+      });
+      await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+    } finally {
+      setConfirming(false);
+      if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = setTimeout(() => {
+        busyRef.current = false;
+      }, 1200);
+    }
+  }, [pending, projectId, confirming]);
 
   const processCode = useCallback(
     async (raw: string) => {
@@ -152,16 +229,29 @@ export default function ScanScreen() {
       busyRef.current = true;
       setBusy(true);
       setResult(null);
+      setPending(null);
+      let keepLocked = false;
       try {
-        const next = projectId
-          ? await scanForProject(projectId, code)
-          : await lookupCode(code);
-        setResult(next);
-        await Haptics.notificationAsync(
-          next.ok
-            ? Haptics.NotificationFeedbackType.Success
-            : Haptics.NotificationFeedbackType.Error,
-        );
+        if (projectId) {
+          const prepared = await prepareProjectScan(projectId, code);
+          if (prepared.ok) {
+            keepLocked = true;
+            setManual("");
+            setPending(prepared.pending);
+            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            return;
+          }
+          setResult(prepared.outcome);
+          await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+        } else {
+          const next = await lookupCode(code);
+          setResult(next);
+          await Haptics.notificationAsync(
+            next.ok
+              ? Haptics.NotificationFeedbackType.Success
+              : Haptics.NotificationFeedbackType.Error,
+          );
+        }
       } catch (err) {
         const message =
           err instanceof Error ? err.message : "Could not process that scan.";
@@ -177,18 +267,22 @@ export default function ScanScreen() {
       } finally {
         setBusy(false);
         setManual("");
-        if (timerRef.current) clearTimeout(timerRef.current);
-        timerRef.current = setTimeout(() => {
-          busyRef.current = false;
-        }, 1200);
+        if (!keepLocked) {
+          if (timerRef.current) clearTimeout(timerRef.current);
+          timerRef.current = setTimeout(() => {
+            busyRef.current = false;
+          }, 1200);
+        }
       }
     },
     [projectId, online],
   );
 
   const tone = result ? outcomeTone(result) : null;
+  const pendingLook = pending ? pendingTone(pending) : null;
 
   return (
+    <>
     <Screen contentStyle={{ gap: spacing.lg }}>
       <PageHeader
         title={projectId ? "Project scan" : "Scan gear"}
@@ -336,7 +430,7 @@ export default function ScanScreen() {
                 barcodeTypes: ["qr", "code128", "code39", "ean13"],
               }}
               onBarcodeScanned={
-                busy
+                busy || pending || confirming
                   ? undefined
                   : (event) => {
                       void processCode(event.data);
@@ -388,6 +482,57 @@ export default function ScanScreen() {
         </Text>
       )}
     </Screen>
+    <Modal
+      visible={Boolean(pending && pendingLook)}
+      transparent
+      animationType="fade"
+      statusBarTranslucent
+      onRequestClose={cancelPending}
+    >
+      <View style={styles.modalBackdrop}>
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={cancelPending}
+          accessibilityRole="button"
+          accessibilityLabel="Cancel"
+        />
+        {pending && pendingLook ? (
+          <View style={styles.modalCard} accessibilityViewIsModal>
+            <View style={[styles.modalIcon, { backgroundColor: pendingLook.bg }]}>
+              <Ionicons
+                name={pendingLook.icon}
+                size={24}
+                color={pendingLook.fg}
+              />
+            </View>
+            <Text style={styles.modalTitle}>{pendingLook.title}</Text>
+            <View style={styles.modalItemBlock}>
+              <Text style={styles.modalKind}>
+                {pending.kind === "case" ? "Flight case" : "Asset"}
+              </Text>
+              <Text style={styles.modalItem}>{pending.title}</Text>
+              <Text style={styles.modalCode}>{pending.code}</Text>
+              <Text style={styles.modalDetail}>{pending.detail}</Text>
+            </View>
+            <View style={styles.modalActions}>
+              <GhostButton
+                label="Cancel"
+                onPress={cancelPending}
+                disabled={confirming}
+                style={styles.modalButton}
+              />
+              <PrimaryButton
+                label={pendingLook.confirm}
+                onPress={() => void confirmPending()}
+                loading={confirming}
+                style={styles.modalButton}
+              />
+            </View>
+          </View>
+        ) : null}
+      </View>
+    </Modal>
+    </>
   );
 }
 
@@ -494,4 +639,76 @@ const styles = StyleSheet.create({
   manualTitle: { fontSize: 16, lineHeight: 22, fontWeight: "500", color: colors.ink },
   manualRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   manualButton: { minHeight: 46, paddingHorizontal: spacing.lg },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(15, 17, 19, 0.45)",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: spacing.xl,
+  },
+  modalCard: {
+    width: "100%",
+    maxWidth: 360,
+    backgroundColor: colors.card,
+    borderRadius: 28,
+    padding: spacing.xxl,
+    gap: spacing.md,
+    shadowColor: "#000000",
+    shadowOpacity: 0.18,
+    shadowRadius: 28,
+    shadowOffset: { width: 0, height: 12 },
+    elevation: 10,
+  },
+  modalIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  modalTitle: {
+    fontSize: 20,
+    lineHeight: 26,
+    fontWeight: "500",
+    color: colors.ink,
+  },
+  modalItemBlock: {
+    gap: 4,
+  },
+  modalKind: {
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: "500",
+    color: colors.muted,
+    textTransform: "uppercase",
+    letterSpacing: 0.4,
+  },
+  modalItem: {
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: "500",
+    color: colors.ink,
+  },
+  modalCode: {
+    fontFamily: monoFont,
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: "500",
+    color: colors.brand,
+  },
+  modalDetail: {
+    marginTop: 4,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.muted,
+  },
+  modalActions: {
+    flexDirection: "row",
+    gap: spacing.sm,
+    marginTop: spacing.sm,
+  },
+  modalButton: {
+    flex: 1,
+    paddingHorizontal: spacing.sm,
+  },
 });

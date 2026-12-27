@@ -36,15 +36,32 @@ function failure(code: string, message: string): ScanOutcome {
   };
 }
 
+export type PendingScan = {
+  action: "checked_in" | "checked_out";
+  kind: "asset" | "case";
+  code: string;
+  title: string;
+  detail: string;
+  assetId?: string;
+  caseId?: string;
+  checkoutId?: string;
+  unitCount?: number;
+};
+
+export type PrepareScanResult =
+  | { ok: true; pending: PendingScan }
+  | { ok: false; outcome: ScanOutcome };
+
 // Mirrors the web tech scan console: an open checkout on this project checks
 // an asset back in; otherwise a planned asset checks out. Flight-case codes do
-// the same for every numbered unit inside the case.
-export async function scanForProject(
+// the same for every numbered unit inside the case. This first resolves what
+// the scan will do so the app can ask for confirmation before moving gear.
+export async function prepareProjectScan(
   projectId: string,
   rawCode: string,
-): Promise<ScanOutcome> {
+): Promise<PrepareScanResult> {
   const code = normalizeScannedCode(rawCode);
-  if (!code) return failure("", "Scan or type a code first.");
+  if (!code) return { ok: false, outcome: failure("", "Scan or type a code first.") };
 
   const { data: asset } = await supabase
     .from("assets")
@@ -55,6 +72,7 @@ export async function scanForProject(
 
   if (asset) {
     const assetId = asset.id as string;
+    const assetCode = asset.asset_tag ?? code;
     const label = [asset.asset_tag, asset.name].filter(Boolean).join(" · ");
 
     const { data: open } = await supabase
@@ -66,30 +84,17 @@ export async function scanForProject(
       .maybeSingle();
 
     if (open) {
-      const { error } = await supabase.rpc("checkin_asset", {
-        p_checkout: open.id,
-        p_condition: "good",
-        p_notes: null,
-      });
-      if (error) {
-        return {
-          ok: false,
-          action: "error",
-          kind: "asset",
-          code: asset.asset_tag ?? code,
-          title: "Check-in failed",
-          message: rpcMessage(error),
-          assetId,
-        };
-      }
       return {
         ok: true,
-        action: "checked_in",
-        kind: "asset",
-        code: asset.asset_tag ?? code,
-        title: `Checked in ${asset.asset_tag ?? code}`,
-        message: label,
-        assetId,
+        pending: {
+          action: "checked_in",
+          kind: "asset",
+          code: assetCode,
+          title: label || assetCode,
+          detail: "Open checkout on this project",
+          assetId,
+          checkoutId: open.id as string,
+        },
       };
     }
 
@@ -100,37 +105,25 @@ export async function scanForProject(
       .eq("asset_id", assetId)
       .maybeSingle();
     if (!planned) {
-      return failure(
-        asset.asset_tag ?? code,
-        `${asset.asset_tag ?? code} is not on this project's gear list.`,
-      );
-    }
-
-    const { error } = await supabase.rpc("checkout_asset", {
-      p_asset: assetId,
-      p_condition: "good",
-      p_notes: null,
-      p_project: projectId,
-    });
-    if (error) {
       return {
         ok: false,
-        action: "error",
-        kind: "asset",
-        code: asset.asset_tag ?? code,
-        title: "Check-out failed",
-        message: rpcMessage(error),
-        assetId,
+        outcome: failure(
+          assetCode,
+          `${assetCode} is not on this project's gear list.`,
+        ),
       };
     }
+
     return {
       ok: true,
-      action: "checked_out",
-      kind: "asset",
-      code: asset.asset_tag ?? code,
-      title: `Checked out ${asset.asset_tag ?? code}`,
-      message: label,
-      assetId,
+      pending: {
+        action: "checked_out",
+        kind: "asset",
+        code: assetCode,
+        title: label || assetCode,
+        detail: "Planned on this project's gear list",
+        assetId,
+      },
     };
   }
 
@@ -150,7 +143,10 @@ export async function scanForProject(
       .is("deleted_at", null);
     const unitIds = (caseUnits ?? []).map((unit) => unit.id as string);
     if (unitIds.length === 0) {
-      return failure(unitCase.code, `${unitCase.code} has no units inside.`);
+      return {
+        ok: false,
+        outcome: failure(unitCase.code, `${unitCase.code} has no units inside.`),
+      };
     }
 
     const { data: openUnits } = await supabase
@@ -162,57 +158,31 @@ export async function scanForProject(
       .limit(1);
 
     if ((openUnits ?? []).length > 0) {
-      const { data: count, error } = await supabase.rpc("checkin_case", {
-        p_case: caseId,
-        p_project: projectId,
-      });
-      if (error) {
-        return {
-          ok: false,
-          action: "error",
-          kind: "case",
-          code: unitCase.code,
-          title: "Case check-in failed",
-          message: rpcMessage(error),
-          caseId,
-        };
-      }
-      const units = Number(count ?? 0);
       return {
         ok: true,
-        action: "checked_in",
-        kind: "case",
-        code: unitCase.code,
-        title: `Checked in case ${unitCase.code}`,
-        message: `${units} ${units === 1 ? "unit" : "units"} returned · ${label}`,
-        caseId,
+        pending: {
+          action: "checked_in",
+          kind: "case",
+          code: unitCase.code,
+          title: label || unitCase.code,
+          detail: `${unitIds.length} ${unitIds.length === 1 ? "unit" : "units"} in this case`,
+          caseId,
+          unitCount: unitIds.length,
+        },
       };
     }
 
-    const { data: checkedOutCount, error } = await supabase.rpc("checkout_case", {
-      p_case: caseId,
-      p_project: projectId,
-    });
-    if (error) {
-      return {
-        ok: false,
-        action: "error",
-        kind: "case",
-        code: unitCase.code,
-        title: "Case check-out failed",
-        message: rpcMessage(error),
-        caseId,
-      };
-    }
-    const units = Number(checkedOutCount ?? unitIds.length);
     return {
       ok: true,
-      action: "checked_out",
-      kind: "case",
-      code: unitCase.code,
-      title: `Checked out case ${unitCase.code}`,
-      message: `${units} ${units === 1 ? "unit" : "units"} planned out · ${label}`,
-      caseId,
+      pending: {
+        action: "checked_out",
+        kind: "case",
+        code: unitCase.code,
+        title: label || unitCase.code,
+        detail: `${unitIds.length} ${unitIds.length === 1 ? "unit" : "units"} planned out`,
+        caseId,
+        unitCount: unitIds.length,
+      },
     };
   }
 
@@ -224,15 +194,146 @@ export async function scanForProject(
     .maybeSingle();
   if (unit) {
     const caseCode = (unit.unit_cases as unknown as { code: string } | null)?.code;
-    return failure(
-      unit.code,
-      caseCode
-        ? `Unit ${unit.code} is in flight case ${caseCode} — scan the case code to move its units.`
-        : `Unit ${unit.code} is not linked to a flight case. Scan an asset tag or case code.`,
-    );
+    return {
+      ok: false,
+      outcome: failure(
+        unit.code,
+        caseCode
+          ? `Unit ${unit.code} is in flight case ${caseCode} — scan the case code to move its units.`
+          : `Unit ${unit.code} is not linked to a flight case. Scan an asset tag or case code.`,
+      ),
+    };
   }
 
-  return failure(code, `No asset, flight case or numbered unit matches ${code}.`);
+  return {
+    ok: false,
+    outcome: failure(code, `No asset, flight case or numbered unit matches ${code}.`),
+  };
+}
+
+export async function commitProjectScan(
+  projectId: string,
+  pending: PendingScan,
+): Promise<ScanOutcome> {
+  if (pending.kind === "asset") {
+    if (!pending.assetId) {
+      return failure(pending.code, "Asset is missing from this scan.");
+    }
+    if (pending.action === "checked_in") {
+      if (!pending.checkoutId) {
+        return failure(pending.code, "Open checkout not found.");
+      }
+      const { error } = await supabase.rpc("checkin_asset", {
+        p_checkout: pending.checkoutId,
+        p_condition: "good",
+        p_notes: null,
+      });
+      if (error) {
+        return {
+          ok: false,
+          action: "error",
+          kind: "asset",
+          code: pending.code,
+          title: "Check-in failed",
+          message: rpcMessage(error),
+          assetId: pending.assetId,
+        };
+      }
+      return {
+        ok: true,
+        action: "checked_in",
+        kind: "asset",
+        code: pending.code,
+        title: `Checked in ${pending.code}`,
+        message: pending.title,
+        assetId: pending.assetId,
+      };
+    }
+
+    const { error } = await supabase.rpc("checkout_asset", {
+      p_asset: pending.assetId,
+      p_condition: "good",
+      p_notes: null,
+      p_project: projectId,
+    });
+    if (error) {
+      return {
+        ok: false,
+        action: "error",
+        kind: "asset",
+        code: pending.code,
+        title: "Check-out failed",
+        message: rpcMessage(error),
+        assetId: pending.assetId,
+      };
+    }
+    return {
+      ok: true,
+      action: "checked_out",
+      kind: "asset",
+      code: pending.code,
+      title: `Checked out ${pending.code}`,
+      message: pending.title,
+      assetId: pending.assetId,
+    };
+  }
+
+  if (!pending.caseId) {
+    return failure(pending.code, "Flight case is missing from this scan.");
+  }
+  if (pending.action === "checked_in") {
+    const { data: count, error } = await supabase.rpc("checkin_case", {
+      p_case: pending.caseId,
+      p_project: projectId,
+    });
+    if (error) {
+      return {
+        ok: false,
+        action: "error",
+        kind: "case",
+        code: pending.code,
+        title: "Case check-in failed",
+        message: rpcMessage(error),
+        caseId: pending.caseId,
+      };
+    }
+    const units = Number(count ?? pending.unitCount ?? 0);
+    return {
+      ok: true,
+      action: "checked_in",
+      kind: "case",
+      code: pending.code,
+      title: `Checked in case ${pending.code}`,
+      message: `${units} ${units === 1 ? "unit" : "units"} returned · ${pending.title}`,
+      caseId: pending.caseId,
+    };
+  }
+
+  const { data: checkedOutCount, error } = await supabase.rpc("checkout_case", {
+    p_case: pending.caseId,
+    p_project: projectId,
+  });
+  if (error) {
+    return {
+      ok: false,
+      action: "error",
+      kind: "case",
+      code: pending.code,
+      title: "Case check-out failed",
+      message: rpcMessage(error),
+      caseId: pending.caseId,
+    };
+  }
+  const units = Number(checkedOutCount ?? pending.unitCount ?? 0);
+  return {
+    ok: true,
+    action: "checked_out",
+    kind: "case",
+    code: pending.code,
+    title: `Checked out case ${pending.code}`,
+    message: `${units} ${units === 1 ? "unit" : "units"} planned out · ${pending.title}`,
+    caseId: pending.caseId,
+  };
 }
 
 export async function lookupCode(rawCode: string): Promise<ScanOutcome> {
