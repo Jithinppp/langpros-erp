@@ -136,7 +136,7 @@ export default function ProjectsScreen() {
   return (
     <Screen
       contentStyle={{ gap: spacing.lg }}
-      header={
+      stickyHeader={
         <AccountHeader
           displayName={displayName}
           initial={initial}

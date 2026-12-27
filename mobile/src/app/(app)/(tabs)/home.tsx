@@ -122,7 +122,7 @@ export default function HomeScreen() {
   return (
     <Screen
       contentStyle={{ gap: spacing.xl }}
-      header={
+      stickyHeader={
         <AccountHeader
           displayName={displayName}
           initial={initial}
@@ -280,7 +280,6 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   pageTitle: {
-    marginTop: spacing.sm,
     fontSize: 32,
     lineHeight: 36,
     fontWeight: "300",
