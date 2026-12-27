@@ -4,7 +4,7 @@ import { useRouter } from "expo-router";
 import { ErrorBanner, Field, GhostButton, PageHeader, PrimaryButton, Screen, SuccessBanner } from "@/components/ui";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { useOnline } from "@/lib/network";
-import { colors, radius, shadow, spacing } from "@/lib/theme";
+import { colors, spacing } from "@/lib/theme";
 
 export default function ResetPasswordScreen() {
   const router = useRouter();
@@ -69,11 +69,7 @@ export default function ResetPasswordScreen() {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.card,
-    borderRadius: radius.card,
-    padding: spacing.xl,
     gap: spacing.lg,
-    ...shadow,
   },
   copy: { fontSize: 14, lineHeight: 20, color: colors.muted },
 });

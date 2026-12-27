@@ -5,7 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { ErrorBanner, Field, LoadingView, OfflineBanner, PrimaryButton } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { useOnline } from "@/lib/network";
-import { colors, radius, shadow, spacing } from "@/lib/theme";
+import { colors, radius, spacing } from "@/lib/theme";
 
 export default function LoginScreen() {
   const { signIn, loading, session, profile, configured } = useAuth();
@@ -144,11 +144,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   card: {
-    backgroundColor: colors.card,
-    borderRadius: radius.card,
-    padding: spacing.xl,
     gap: spacing.lg,
-    ...shadow,
   },
   linkButton: { alignItems: "center", paddingVertical: spacing.xs },
   link: { fontSize: 14, fontWeight: "700", color: colors.brand },

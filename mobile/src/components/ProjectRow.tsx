@@ -1,9 +1,9 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { Pill, StatusPill } from "@/components/ui";
+import { StatusPill } from "@/components/ui";
 import type { ProjectSummary } from "@/lib/data";
 import { formatWhen } from "@/lib/format";
-import { colors, monoFont, spacing } from "@/lib/theme";
+import { colors, spacing } from "@/lib/theme";
 
 export default function ProjectRow({
   project,
@@ -26,37 +26,32 @@ export default function ProjectRow({
       style={({ pressed }) => [
         styles.row,
         last && { borderBottomWidth: 0 },
-        past && { opacity: 0.65 },
+        past && { opacity: 0.6 },
         pressed && { backgroundColor: colors.soft },
       ]}
     >
-      <View style={styles.iconBubble}>
+      <View style={styles.iconTile}>
         <Ionicons
-          name="briefcase-outline"
-          size={17}
-          color={past ? colors.muted : colors.brand}
+          name={past ? "time-outline" : "briefcase-outline"}
+          size={20}
+          color={past ? colors.muted : colors.ink}
         />
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <View style={styles.rowTop}>
-          <Text style={[styles.jobId, past && { color: colors.muted }]} numberOfLines={1}>
-            {project.job_id}
-          </Text>
-          {assigned && <Pill label="You're on it" tone="info" />}
-        </View>
         <Text
           style={[styles.projectTitle, past && { color: colors.muted }]}
-          numberOfLines={2}
+          numberOfLines={1}
         >
           {[project.clients?.name, project.event_name].filter(Boolean).join(" · ") || "—"}
         </Text>
-        <View style={styles.metaRow}>
-          <Text style={styles.dates} numberOfLines={1}>
-            {formatWhen(project.load_in_date ?? project.event_start_date)} →{" "}
-            {formatWhen(project.load_out_date ?? project.event_end_date)}
-          </Text>
-          <StatusPill status={project.status} />
-        </View>
+        <Text style={styles.meta} numberOfLines={1}>
+          {project.job_id} · {formatWhen(project.load_in_date ?? project.event_start_date)} →{" "}
+          {formatWhen(project.load_out_date ?? project.event_end_date)}
+        </Text>
+        {assigned && <Text style={styles.assigned}>You&apos;re on it</Text>}
+      </View>
+      <View style={styles.trailing}>
+        <StatusPill status={project.status} />
       </View>
     </Pressable>
   );
@@ -65,54 +60,43 @@ export default function ProjectRow({
 const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
-    alignItems: "flex-start",
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
+    alignItems: "center",
+    gap: spacing.md,
     paddingVertical: spacing.md,
+    paddingHorizontal: 0,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.line,
+    minHeight: 66,
   },
-  iconBubble: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+  iconTile: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
     backgroundColor: colors.soft,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 1,
-  },
-  rowTop: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: spacing.sm,
-  },
-  jobId: {
-    flex: 1,
-    fontSize: 12,
-    lineHeight: 15,
-    fontWeight: "700",
-    color: colors.brand,
-    fontFamily: monoFont,
   },
   projectTitle: {
-    marginTop: 2,
     fontSize: 14,
-    lineHeight: 19,
+    lineHeight: 18,
     fontWeight: "700",
     color: colors.ink,
   },
-  metaRow: {
-    marginTop: 5,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: spacing.sm,
-  },
-  dates: {
-    flex: 1,
+  meta: {
+    marginTop: 3,
     fontSize: 12,
-    lineHeight: 15,
+    lineHeight: 16,
     color: colors.muted,
+  },
+  assigned: {
+    marginTop: 3,
+    fontSize: 12,
+    lineHeight: 16,
+    color: colors.brand,
+    fontWeight: "700",
+  },
+  trailing: {
+    alignItems: "flex-end",
+    justifyContent: "center",
   },
 });

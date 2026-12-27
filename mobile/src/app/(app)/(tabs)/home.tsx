@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useRouter } from "expo-router";
 import ProjectRow from "@/components/ProjectRow";
-import { Card, EmptyState, ErrorBanner, Screen, Sheet, SkeletonRows } from "@/components/ui";
+import { EmptyState, ErrorBanner, Screen, SkeletonRows } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import {
   fetchAssignedProjectIds,
@@ -15,7 +15,7 @@ import {
 } from "@/lib/data";
 import { isInvLike, isPmLike, isTech, roleLabel } from "@/lib/roles";
 import { useOnline } from "@/lib/network";
-import { colors, spacing } from "@/lib/theme";
+import { colors, spacing, surfaceRadius } from "@/lib/theme";
 
 const ACTIVE_STATUSES = ["draft", "confirmed", "prep", "on_site"];
 
@@ -49,7 +49,7 @@ export default function HomeScreen() {
         const bActive = ACTIVE_STATUSES.includes(b.status) ? 0 : 1;
         return aActive - bActive;
       });
-      setProjects(ordered.slice(0, 3));
+      setProjects(ordered.slice(0, 4));
       setAssignedIds(ids);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load your dashboard.");
@@ -66,9 +66,6 @@ export default function HomeScreen() {
   const initial = (profile.full_name?.trim() || user.email || "U")
     .slice(0, 1)
     .toUpperCase();
-  const hour = new Date().getHours();
-  const greeting =
-    hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
   const inv = isInvLike(profile.role);
   const pm = isPmLike(profile.role);
   const tech = isTech(profile.role);
@@ -91,31 +88,48 @@ export default function HomeScreen() {
     statCards.push({ label: "Numbered units", value: stats?.units ?? null, icon: "pricetags-outline" });
     statCards.push({ label: "Flight cases", value: stats?.cases ?? null, icon: "business-outline" });
   }
-
   const primaryStat = statCards[0];
-  const secondaryStats = statCards.slice(1);
 
   const quickLinks = [
-    { label: "Assets", icon: "cube-outline" as const, href: "/(app)/assets" },
-    { label: "Kits", icon: "albums-outline" as const, href: "/(app)/kits" },
-    { label: "Units", icon: "pricetags-outline" as const, href: "/(app)/units" },
-    { label: "Cases", icon: "briefcase-outline" as const, href: "/(app)/cases" },
+    { label: "Assets", icon: "cube-outline" as const, href: "/(app)/assets", value: inv ? stats?.assets : null },
+    { label: "Kits", icon: "albums-outline" as const, href: "/(app)/kits", value: inv ? stats?.kits : null },
+    { label: "Units", icon: "pricetags-outline" as const, href: "/(app)/units", value: inv ? stats?.units : null },
+    { label: "Cases", icon: "briefcase-outline" as const, href: "/(app)/cases", value: inv ? stats?.cases : null },
   ];
 
   return (
     <Screen contentStyle={{ gap: spacing.lg }}>
-      <View style={styles.homeHeader}>
-        <View style={styles.avatar}>
+      <View style={styles.topBar}>
+        <Pressable
+          onPress={() => router.push("/(app)/(tabs)/profile" as never)}
+          accessibilityRole="button"
+          accessibilityLabel="Open profile"
+          style={styles.avatar}
+        >
           <Text style={styles.avatarText}>{initial}</Text>
-        </View>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={styles.greeting} numberOfLines={1}>
-            {greeting}
+        </Pressable>
+        <Pressable
+          onPress={() => router.push("/(app)/(tabs)/profile" as never)}
+          accessibilityRole="button"
+          accessibilityLabel={`Account role ${roleLabel(profile.role)}`}
+          style={styles.accountPill}
+        >
+          <View style={styles.accountDot} />
+          <Text style={styles.accountText} numberOfLines={1}>
+            {roleLabel(profile.role)}
           </Text>
-          <Text style={styles.emailLine} numberOfLines={1} ellipsizeMode="middle">
-            {user.email}
-          </Text>
-        </View>
+          <Ionicons name="chevron-down" size={14} color={colors.muted} />
+        </Pressable>
+        <Pressable
+          onPress={() => router.push("/(app)/(tabs)/scan" as never)}
+          disabled={!online}
+          accessibilityRole="button"
+          accessibilityLabel="Open scanner"
+          hitSlop={10}
+          style={styles.topAction}
+        >
+          <Ionicons name="scan-outline" size={24} color={colors.ink} />
+        </Pressable>
       </View>
 
       {error && <ErrorBanner message={error} />}
@@ -123,85 +137,82 @@ export default function HomeScreen() {
       {loading ? (
         <SkeletonRows count={4} />
       ) : !online && !stats ? (
-        <Card>
-          <EmptyState
-            icon="cloud-offline-outline"
-            title="You're offline"
-            hint="Connect to the internet to load your dashboard."
-          />
-        </Card>
+        <EmptyState
+          icon="cloud-offline-outline"
+          title="You're offline"
+          hint="Connect to the internet to load your dashboard."
+        />
       ) : (
         <>
           <View style={styles.hero}>
             <Text style={styles.heroLabel}>{primaryStat?.label ?? "Overview"}</Text>
             <Text style={styles.heroValue}>{primaryStat?.value ?? "—"}</Text>
-            <Text style={styles.heroRole}>{roleLabel(profile.role)}</Text>
-            <Pressable
-              onPress={() => router.push("/(app)/(tabs)/scan" as never)}
-              disabled={!online}
-              accessibilityRole="button"
-              accessibilityLabel="Scan gear"
-              style={({ pressed }) => [
-                styles.scanButton,
-                !online && { opacity: 0.45 },
-                pressed && { opacity: 0.85 },
-              ]}
-            >
-              <Ionicons name="scan-outline" size={19} color={colors.onPrimary} />
-              <Text style={styles.scanButtonText}>Scan gear</Text>
-            </Pressable>
+            <View style={styles.heroMeta}>
+              <View style={styles.heroPill}>
+                <Ionicons
+                  name={primaryStat?.icon ?? "sparkles-outline"}
+                  size={13}
+                  color={colors.brand}
+                />
+                <Text style={styles.heroPillText}>{roleLabel(profile.role)}</Text>
+              </View>
+              <Text style={styles.heroHint}>Live gear overview</Text>
+            </View>
           </View>
 
-          {secondaryStats.length > 0 && (
-            <View style={styles.statsList}>
-              {secondaryStats.map((card, index) => (
-                <View
-                  key={card.label}
-                  style={[
-                    styles.statRow,
-                    index === secondaryStats.length - 1 && { borderBottomWidth: 0 },
-                  ]}
-                >
-                  <View style={styles.statLabelWrap}>
-                    <Ionicons name={card.icon} size={17} color={colors.muted} />
-                    <Text style={styles.statLabel}>{card.label}</Text>
-                  </View>
-                  <Text style={styles.statValue}>{card.value ?? "—"}</Text>
-                </View>
-              ))}
-            </View>
-          )}
-
-          <View style={styles.quickRow}>
+          <View style={styles.actionsRow}>
             {quickLinks.map((link) => (
               <Pressable
                 key={link.href}
                 onPress={() => router.push(link.href as never)}
                 accessibilityRole="button"
                 accessibilityLabel={`Open ${link.label}`}
-                style={({ pressed }) => [styles.quickItem, pressed && { opacity: 0.7 }]}
+                style={({ pressed }) => [styles.actionItem, pressed && { opacity: 0.6 }]}
               >
-                <View style={styles.quickIcon}>
-                  <Ionicons name={link.icon} size={21} color={colors.ink} />
-                </View>
-                <Text style={styles.quickLabel}>{link.label}</Text>
+                <Ionicons name={link.icon} size={23} color={colors.ink} />
+                <Text style={styles.actionLabel}>{link.label}</Text>
+                {link.value != null ? (
+                  <Text style={styles.actionValue}>{link.value.toLocaleString()}</Text>
+                ) : null}
               </Pressable>
             ))}
           </View>
 
-          <Sheet>
-            <View style={styles.sheetHead}>
-              <Text style={styles.sheetTitle}>
-                {tech ? "My projects" : "Recent projects"}
+          <Pressable
+            onPress={() => router.push("/(app)/(tabs)/scan" as never)}
+            disabled={!online}
+            accessibilityRole="button"
+            accessibilityLabel="Scan gear"
+            style={({ pressed }) => [
+              styles.featureCard,
+              !online && { opacity: 0.45 },
+              pressed && { opacity: 0.85 },
+            ]}
+          >
+            <View style={styles.featureIcon}>
+              <Ionicons name="scan-outline" size={25} color={colors.brand} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.featureTitle}>Scan gear</Text>
+              <Text style={styles.featureSub}>
+                Check items in and out in seconds with your camera or scanner.
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color={colors.ink} />
+          </Pressable>
+
+          <View>
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitle}>
+                {tech ? "My recent projects" : "Recent projects"}
               </Text>
               <Pressable
                 onPress={() => router.push("/(app)/(tabs)/projects" as never)}
                 accessibilityRole="button"
                 accessibilityLabel="See all projects"
-                style={styles.seeAll}
+                hitSlop={10}
               >
-                <Text style={styles.seeAllText}>See all</Text>
-                <Ionicons name="chevron-forward" size={14} color={colors.brand} />
+                <Text style={styles.seeMore}>See more</Text>
               </Pressable>
             </View>
             {projects.length === 0 ? (
@@ -228,7 +239,7 @@ export default function HomeScreen() {
                 />
               ))
             )}
-          </Sheet>
+          </View>
         </>
       )}
     </Screen>
@@ -236,90 +247,124 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  homeHeader: {
+  topBar: {
     paddingTop: spacing.sm,
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "space-between",
     gap: spacing.md,
   },
   avatar: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    backgroundColor: colors.primary,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.brandSoft,
     alignItems: "center",
     justifyContent: "center",
   },
-  avatarText: { fontSize: 20, fontWeight: "700", color: colors.onPrimary },
-  greeting: { fontSize: 12, lineHeight: 16, color: colors.muted },
-  emailLine: {
-    marginTop: 1,
-    fontSize: 14,
-    lineHeight: 18,
-    fontWeight: "400",
+  avatarText: { fontSize: 20, fontWeight: "700", color: colors.brand },
+  accountPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
+    backgroundColor: colors.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.line,
+    borderRadius: 999,
+    paddingHorizontal: spacing.md,
+    minHeight: 44,
+    maxWidth: "58%",
+  },
+  accountDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: colors.positive,
+  },
+  accountText: {
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: "700",
     color: colors.ink,
+    flexShrink: 1,
+  },
+  topAction: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
   },
   hero: {
-    paddingTop: spacing.xs,
-    paddingBottom: spacing.lg,
-    gap: 2,
+    alignItems: "center",
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.sm,
+    gap: 4,
   },
-  heroLabel: { fontSize: 12, lineHeight: 16, color: colors.muted },
-  heroValue: { fontSize: 36, lineHeight: 46, fontWeight: "700", color: colors.ink },
-  heroRole: { fontSize: 12, lineHeight: 16, color: colors.quiet, marginBottom: spacing.md },
-  scanButton: {
-    minHeight: 46,
+  heroLabel: { fontSize: 14, lineHeight: 18, color: colors.muted },
+  heroValue: {
+    fontSize: 36,
+    lineHeight: 44,
+    fontWeight: "700",
+    color: colors.ink,
+    letterSpacing: -0.5,
+  },
+  heroMeta: {
+    marginTop: spacing.sm,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+  heroPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
+    backgroundColor: colors.brandSoft,
     borderRadius: 999,
-    backgroundColor: colors.primary,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: spacing.sm,
-  },
-  scanButtonText: { fontSize: 14, fontWeight: "700", color: colors.onPrimary },
-  statsList: {
-    backgroundColor: colors.card,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.line,
-  },
-  statRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: spacing.md,
-    paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.line,
-  },
-  statLabelWrap: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  statLabel: { fontSize: 14, color: colors.muted },
-  statValue: { fontSize: 20, fontWeight: "700", color: colors.ink },
-  quickRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    gap: spacing.sm,
+    paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
   },
-  quickItem: { flex: 1, alignItems: "center", gap: spacing.sm },
-  quickIcon: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
+  heroPillText: { fontSize: 12, lineHeight: 16, fontWeight: "700", color: colors.brand },
+  heroHint: { fontSize: 12, lineHeight: 16, color: colors.muted },
+  actionsRow: {
+    flexDirection: "row",
+    justifyContent: "space-around",
+    alignItems: "flex-start",
+    paddingVertical: spacing.sm,
+  },
+  actionItem: {
+    flex: 1,
+    alignItems: "center",
+    gap: spacing.xs,
+    minHeight: 64,
+  },
+  actionLabel: { fontSize: 12, lineHeight: 16, color: colors.ink },
+  actionValue: { fontSize: 12, lineHeight: 16, color: colors.quiet, fontWeight: "400" },
+  featureCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
     backgroundColor: colors.soft,
+    borderRadius: surfaceRadius,
+    padding: spacing.lg,
+    minHeight: 84,
+  },
+  featureIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    backgroundColor: colors.card,
     alignItems: "center",
     justifyContent: "center",
   },
-  quickLabel: { fontSize: 12, lineHeight: 15, fontWeight: "400", color: colors.muted },
-  sheetHead: {
+  featureTitle: { fontSize: 14, lineHeight: 18, fontWeight: "700", color: colors.ink },
+  featureSub: { marginTop: 3, fontSize: 12, lineHeight: 16, color: colors.muted },
+  sectionHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.sm,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.xs,
   },
-  sheetTitle: { fontSize: 14, lineHeight: 20, fontWeight: "700", color: colors.ink },
-  seeAll: { flexDirection: "row", alignItems: "center", gap: 2 },
-  seeAllText: { fontSize: 12, fontWeight: "700", color: colors.brand },
+  sectionTitle: { fontSize: 14, lineHeight: 18, fontWeight: "700", color: colors.ink },
+  seeMore: { fontSize: 12, lineHeight: 16, color: colors.muted },
 });

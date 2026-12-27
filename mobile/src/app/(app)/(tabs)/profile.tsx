@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { Card, GhostButton, PageHeader, Pill, Screen, Sheet, textStyles } from "@/components/ui";
+import { GhostButton, PageHeader, Pill, Screen, textStyles } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { capabilities, roleLabel, roleSummary } from "@/lib/roles";
 import { colors, spacing } from "@/lib/theme";
@@ -33,34 +33,33 @@ export default function ProfileScreen() {
         <Pill label={roleLabel(profile.role)} tone="brand" />
       </View>
 
-      <Sheet>
-        <View style={styles.sheetHead}>
-          <Text style={styles.sheetTitle}>Access on this account</Text>
-        </View>
+      <View>
+        <Text style={styles.sectionTitle}>Access on this account</Text>
         {accessItems.map((item, index) => (
           <View
             key={item.label}
-            style={[styles.accessRow, index === accessItems.length - 1 && { borderBottomWidth: 0 }]}
+            style={[
+              styles.accessRow,
+              index === accessItems.length - 1 && { borderBottomWidth: 0 },
+            ]}
           >
             <View style={styles.accessIcon}>
-              <Ionicons name={item.icon} size={17} color={colors.brand} />
+              <Ionicons name={item.icon} size={19} color={colors.ink} />
             </View>
             <Text style={styles.accessLabel}>{item.label}</Text>
-            <Ionicons name="checkmark-circle" size={19} color={colors.positive} />
+            <Ionicons name="checkmark-circle" size={20} color={colors.positive} />
           </View>
         ))}
         <Text style={styles.sheetNote}>{roleSummary(profile.role)}</Text>
-      </Sheet>
+      </View>
 
-      <Card style={styles.noteCard}>
-        <View style={styles.noteRow}>
-          <Ionicons name="lock-closed-outline" size={17} color={colors.muted} />
-          <Text style={[textStyles.small, { flex: 1 }]}>
-            Roles and user access are managed in the web app / database. The
-            mobile app follows the same Supabase permissions.
-          </Text>
-        </View>
-      </Card>
+      <View style={styles.noteRow}>
+        <Ionicons name="lock-closed-outline" size={17} color={colors.muted} />
+        <Text style={[textStyles.small, { flex: 1 }]}>
+          Roles and user access are managed in the web app / database. The
+          mobile app follows the same Supabase permissions.
+        </Text>
+      </View>
 
       <GhostButton
         label="Refresh profile"
@@ -86,45 +85,49 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.brandSoft,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: spacing.xs,
   },
-  avatarText: { fontSize: 36, fontWeight: "700", color: colors.onPrimary },
+  avatarText: { fontSize: 36, lineHeight: 42, fontWeight: "700", color: colors.brand },
   name: { fontSize: 20, lineHeight: 25, fontWeight: "700", color: colors.ink },
   email: { fontSize: 12, lineHeight: 16, color: colors.quiet },
-  sheetHead: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md + 4,
-    paddingBottom: spacing.sm,
+  sectionTitle: {
+    fontSize: 14,
+    lineHeight: 18,
+    fontWeight: "700",
+    color: colors.ink,
+    paddingBottom: spacing.xs,
   },
-  sheetTitle: { fontSize: 14, lineHeight: 20, fontWeight: "700", color: colors.ink },
   accessRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: 12,
+    gap: spacing.md,
+    paddingVertical: spacing.sm,
+    minHeight: 56,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.soft,
+    borderBottomColor: colors.line,
   },
   accessIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 40,
+    height: 40,
+    borderRadius: 12,
     backgroundColor: colors.soft,
     alignItems: "center",
     justifyContent: "center",
   },
-  accessLabel: { flex: 1, fontSize: 14, fontWeight: "400", color: colors.ink },
+  accessLabel: { flex: 1, fontSize: 14, lineHeight: 18, color: colors.ink, fontWeight: "700" },
   sheetNote: {
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    paddingTop: spacing.md,
     fontSize: 12,
-    lineHeight: 17,
+    lineHeight: 16,
     color: colors.muted,
   },
-  noteCard: {},
-  noteRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  noteRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: spacing.sm,
+    paddingTop: spacing.xs,
+  },
 });

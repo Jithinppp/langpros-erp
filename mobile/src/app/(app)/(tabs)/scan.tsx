@@ -30,7 +30,7 @@ import {
   scanForProject,
   type ScanOutcome,
 } from "@/lib/scan";
-import { colors, monoFont, spacing } from "@/lib/theme";
+import { colors, monoFont, spacing, surfaceRadius } from "@/lib/theme";
 
 function outcomeTone(result: ScanOutcome): {
   bg: string;
@@ -419,6 +419,7 @@ const styles = StyleSheet.create({
   cameraWrap: {
     height: 340,
     overflow: "hidden",
+    borderRadius: surfaceRadius,
     backgroundColor: "#111111",
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.line,

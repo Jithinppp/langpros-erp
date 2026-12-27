@@ -555,25 +555,19 @@ const styles = StyleSheet.create({
     color: colors.muted,
   },
   card: {
-    backgroundColor: colors.card,
+    backgroundColor: "transparent",
     borderRadius: 0,
-    padding: spacing.lg,
+    padding: 0,
   },
   sheet: {
-    backgroundColor: colors.card,
+    backgroundColor: "transparent",
     borderRadius: 0,
     overflow: "hidden",
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.line,
   },
   tableShell: {
-    backgroundColor: colors.card,
+    backgroundColor: "transparent",
     borderRadius: 0,
     overflow: "hidden",
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.line,
   },
   segmentTrack: {
     flexDirection: "row",
@@ -730,10 +724,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
   },
   skeletonList: {
-    backgroundColor: colors.card,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.line,
+    backgroundColor: "transparent",
   },
   skeletonRow: {
     flexDirection: "row",

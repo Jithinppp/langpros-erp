@@ -1,15 +1,15 @@
 import { Platform } from "react-native";
 
 export const colors = {
-  page: "#F7F7F5",
+  page: "#FAFAF8",
   card: "#FFFFFF",
   ink: "#151515",
   inkBlack: "#0A0A0A",
   muted: "#4A4A48",
   quiet: "#6B6B68",
-  soft: "#F1F1EF",
-  softHover: "#E7E7E4",
-  line: "#D8D8D2",
+  soft: "#F2F2EF",
+  softHover: "#E8E8E4",
+  line: "#E5E5E0",
   primaryBorder: "#74B7E8",
   primary: "#9DD2FF",
   primaryHover: "#8AC5F5",
@@ -39,6 +39,8 @@ export const type = {
   title: 20,
   metric: 36,
 };
+
+export const surfaceRadius = 20;
 
 export const radius = {
   card: 0,
