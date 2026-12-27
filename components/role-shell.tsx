@@ -32,11 +32,11 @@ export default function RoleShell({
     <div className="min-h-screen">
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-white focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:shadow"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:rounded-[8px] focus:border focus:border-ink focus:bg-white focus:px-3 focus:py-2 focus:text-sm focus:font-medium"
       >
         Skip to content
       </a>
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[288px] flex-col bg-white px-2 py-5 lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[288px] flex-col border-r border-ink bg-white px-2 py-5 lg:flex">
         <div className="px-3">
           <OrgName />
         </div>
@@ -54,7 +54,7 @@ export default function RoleShell({
           aria-hidden="true"
           className="glow-backdrop pointer-events-none absolute inset-x-0 top-0 h-[420px]"
         />
-        <header className="sticky top-0 z-20 bg-page">
+        <header className="sticky top-0 z-20 border-b border-line bg-page">
           <div className="flex items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
             <div className="lg:hidden">
               <OrgName />
@@ -123,9 +123,9 @@ async function SidebarProfile({ href }: { href: string }) {
   return (
     <Link
       href={href}
-      className="flex items-center gap-2.5 rounded-full px-3 py-2 transition-colors hover:bg-soft"
+      className="flex items-center gap-2.5 rounded-[8px] px-3 py-2 transition-colors hover:bg-brand-soft"
     >
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-soft text-xs font-medium text-ink-black">
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-primary text-xs font-semibold text-white">
         {initials(profile.full_name)}
       </span>
       <span className="min-w-0 text-[13px] leading-[17px]">

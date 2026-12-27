@@ -1,4 +1,4 @@
-/* Neobank-inspired · light grey canvas, ink surfaces, lime accents, Sora type */
+/* LangPros ERP — Deep Black / Off-White / Vibrant Violet system */
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
@@ -6,76 +6,73 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
-  /* Neobank-inspired: light grey canvas, ink surfaces, lime accents, Sora type. */
-  --color-brand: #171717;
-  --color-brand-dark: #0A0A0A;
-  --color-brand-soft: #EEFFD0;
-  --color-primary: #171717;
-  --color-primary-hover: #2E2E2E;
-  --color-on-primary: #FFFFFF;
-  --color-lime: #D4F65A;
-  --color-lime-soft: #EEFFD0;
-  --color-lime-border: #A9D726;
-  --color-link: #171717;
-  --color-link-hover: #0A0A0A;
-  --color-glow: #EEFFD0;
-  --color-page: #F5F5F2;
-  --color-soft: #F0F0EC;
-  --color-soft-hover: #E5E5E0;
-  --color-ink: #171717;
-  --color-ink-black: #0A0A0A;
-  --color-muted: #686863;
-  --color-quiet: #7D7D76;
-  --color-icon: #6F6F6A;
-  --color-line: #E8E8E3;
-  --color-row-hover: #F0F0EC;
+  --color-brand: #7c4dff;
+  --color-brand-dark: #5f32e6;
+  --color-brand-soft: #ede7ff;
+  --color-primary: #7c4dff;
+  --color-primary-hover: #6a3cf0;
+  --color-on-primary: #ffffff;
+  --color-link: #6c3ff5;
+  --color-link-hover: #5a2ee0;
+  --color-glow: #7c4dff;
+  --color-page: #f5f5f5;
+  --color-white: #ffffff;
+  --color-soft: #ededed;
+  --color-soft-hover: #e2e2e2;
+  --color-ink: #1a1a1a;
+  --color-ink-black: #101010;
+  --color-muted: #5e5e5e;
+  --color-quiet: #6c6c6c;
+  --color-icon: #5e5e5e;
+  --color-line: #dcdcdc;
+  --color-row-hover: #efefef;
   --color-row-stripe: transparent;
 
-  --color-info: #5B3CE6;
-  --color-info-soft: #ECE7FF;
-  --color-positive: #3C6B11;
-  --color-positive-soft: #E9FFC4;
-  --color-negative: #B3261E;
-  --color-negative-dark: #8F1B13;
-  --color-negative-soft: #FDE3E3;
-  --color-warning: #9A5B00;
-  --color-warning-soft: #FFE7C2;
+  --color-info: #6c3ff5;
+  --color-info-soft: #ede7ff;
+  --color-positive: #1f7a3a;
+  --color-positive-soft: #ddf4e3;
+  --color-negative: #b3261e;
+  --color-negative-dark: #8f1b13;
+  --color-negative-soft: #fce7e7;
+  --color-warning: #a14c00;
+  --color-warning-soft: #ffe8d6;
 
-  --color-glow-soft: rgba(238, 255, 208, 0.5);
-  --color-glow-clear: rgba(245, 245, 242, 0);
-  --color-negative-soft-hover: #F8D7D7;
-  --color-toast-success: #E9FFC4;
-  --color-toast-success-ink: #3C6B11;
-  --color-toast-warning: #FFF3DF;
-  --color-toast-warning-ink: #9A5B00;
-  --color-toast-error: #FDE3E3;
-  --color-toast-error-ink: #B3261E;
+  --color-glow-soft: rgba(124, 77, 255, 0.12);
+  --color-glow-clear: rgba(245, 245, 245, 0);
+  --color-negative-soft-hover: #f8d7d7;
+  --color-toast-success: #ddf4e3;
+  --color-toast-success-ink: #1f7a3a;
+  --color-toast-warning: #ffe8d6;
+  --color-toast-warning-ink: #a14c00;
+  --color-toast-error: #fce7e7;
+  --color-toast-error-ink: #b3261e;
 
-  --shadow-card: 0 0 20px rgba(0, 0, 0, 0.04);
-  --shadow-control: 0 2px 8px -2px rgba(0, 0, 0, 0.14);
-  --shadow-control-focus: 0 2px 10px -2px rgba(0, 0, 0, 0.22);
-  --shadow-primary: 0 2px 8px -2px rgba(0, 0, 0, 0.16);
-  --shadow-popover: 0 8px 28px rgba(0, 0, 0, 0.14);
-  --shadow-modal: 0 12px 40px rgba(0, 0, 0, 0.12);
-  --shadow-toast: 0 10px 28px rgba(15, 23, 42, 0.08);
+  --shadow-card: 0 0 0 0 transparent;
+  --shadow-control: 0 0 0 0 transparent;
+  --shadow-control-focus: 0 0 0 0 transparent;
+  --shadow-primary: 0 0 0 0 transparent;
+  --shadow-popover: 0 0 0 0 transparent;
+  --shadow-modal: 0 0 0 0 transparent;
+  --shadow-toast: 0 0 0 0 transparent;
 
-  --radius-card: 24px;
-  --radius-popover: 24px;
+  --radius-card: 16px;
+  --radius-popover: 12px;
 
-  --font-sans: var(--font-sora), Sora, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Helvetica Neue", Helvetica, Arial, ui-sans-serif, system-ui, sans-serif;
 }
 
 html {
-  /* No global smooth scrolling: form confirmations must not glide. */
   scroll-behavior: auto;
   overflow-x: clip;
   color-scheme: light;
-  scrollbar-color: var(--color-soft-hover) transparent;
+  scrollbar-color: var(--color-primary) transparent;
 }
 
 body {
   background-color: var(--color-page);
   color: var(--color-ink);
+  font-family: var(--font-sans);
   font-size: 16px;
   line-height: 24px;
   overflow-x: clip;
@@ -92,7 +89,7 @@ h4 {
 
 @layer base {
   :focus-visible {
-    outline: 2px solid var(--color-lime-border);
+    outline: 2px solid var(--color-primary);
     outline-offset: 2px;
   }
 
@@ -107,8 +104,8 @@ h4 {
   }
 
   ::selection {
-    background: var(--color-lime);
-    color: var(--color-ink-black);
+    background: var(--color-primary);
+    color: #ffffff;
   }
   html {
     @apply font-sans;
@@ -117,46 +114,42 @@ h4 {
 
 @layer components {
   .glow-backdrop {
-    background: radial-gradient(
-      ellipse 62% 72% at 50% 34%,
-      var(--color-glow) 0%,
-      var(--color-glow-soft) 32%,
-      var(--color-glow-clear) 72%
-    );
+    display: none;
+    background: none;
   }
 
   .card {
-    @apply rounded-[var(--radius-card)] bg-white p-5 shadow-card sm:p-6;
+    @apply rounded-[16px] border border-ink bg-white p-5 sm:p-6;
   }
 
   .card-flush {
-    @apply rounded-[var(--radius-card)] bg-white shadow-card;
+    @apply rounded-[16px] border border-ink bg-white;
   }
 
   .tile {
-    @apply rounded-[var(--radius-card)] bg-white p-4 shadow-card;
+    @apply rounded-[16px] border border-ink bg-white p-4;
   }
 
   .page-title {
-    @apply text-[32px] leading-9 text-ink sm:text-[36px] sm:leading-[44px];
-    font-weight: 600;
+    @apply text-[34px] leading-[40px] tracking-[-0.03em] text-ink sm:text-[40px] sm:leading-[46px];
+    font-weight: 700;
     text-wrap: balance;
   }
 
   .card-title {
-    @apply text-[16px] leading-[22px] text-ink;
-    font-weight: 600;
+    @apply text-[16px] leading-[22px] tracking-[-0.01em] text-ink;
+    font-weight: 700;
     text-wrap: balance;
   }
 
   .modal-title {
-    @apply text-[18px] leading-6 text-ink;
-    font-weight: 600;
+    @apply text-[20px] leading-[26px] tracking-[-0.02em] text-ink;
+    font-weight: 700;
     text-wrap: balance;
   }
 
   .section-label {
-    @apply text-[13px] leading-[17px] font-normal normal-case tracking-normal text-muted;
+    @apply text-[12px] leading-[16px] font-semibold uppercase tracking-[0.08em] text-muted;
   }
 
   .muted {
@@ -164,50 +157,48 @@ h4 {
   }
 
   .label {
-    @apply mb-2 block text-[13px] leading-[17px] font-semibold text-ink;
+    @apply mb-2 block text-[13px] leading-[17px] font-medium text-ink;
   }
 
   .input {
-    @apply block min-h-10 w-full rounded-[14px] border-0 bg-soft px-4 py-2 text-sm text-ink caret-ink outline-none placeholder:text-quiet focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime disabled:cursor-not-allowed disabled:bg-soft disabled:text-quiet disabled:opacity-55;
+    @apply block min-h-11 w-full rounded-[8px] border border-ink bg-page px-3.5 py-2 text-sm text-ink caret-primary outline-none placeholder:text-quiet focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:bg-soft disabled:text-quiet disabled:opacity-60;
   }
 
-  /* Native select arrows sit too close to the edge; draw our own chevron so
-     it lines up with the search icon. */
   .select {
     appearance: none;
     padding-right: 2.25rem;
-    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23737373' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231A1A1A' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 0.75rem center;
     background-size: 1rem 1rem;
   }
 
   .btn-primary {
-    @apply inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-full bg-primary px-4 text-sm leading-5 font-semibold text-on-primary shadow-primary transition-colors hover:bg-primary-hover active:brightness-95 disabled:cursor-not-allowed disabled:opacity-55 whitespace-nowrap;
+    @apply inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-[8px] border border-primary bg-primary px-4 text-sm leading-5 font-semibold text-white transition-colors hover:bg-primary-hover active:brightness-95 disabled:cursor-not-allowed disabled:opacity-55 whitespace-nowrap;
   }
 
   .btn-ghost {
-    @apply inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-full bg-soft px-4 text-sm leading-5 font-semibold text-ink-black transition-colors hover:bg-soft-hover active:brightness-95 disabled:cursor-not-allowed disabled:opacity-55 whitespace-nowrap;
+    @apply inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-[8px] border border-ink bg-page px-4 text-sm leading-5 font-medium text-ink transition-colors hover:bg-soft active:brightness-95 disabled:cursor-not-allowed disabled:opacity-55 whitespace-nowrap;
   }
 
   .btn-danger {
-    @apply inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-full bg-negative px-4 text-sm leading-5 font-medium text-white shadow-primary transition-colors hover:bg-negative-dark active:brightness-95 disabled:cursor-not-allowed disabled:opacity-55 whitespace-nowrap;
+    @apply inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-[8px] border border-negative bg-negative px-4 text-sm leading-5 font-semibold text-white transition-colors hover:bg-negative-dark active:brightness-95 disabled:cursor-not-allowed disabled:opacity-55 whitespace-nowrap;
   }
 
   .btn-outline-danger {
-    @apply inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-full bg-negative-soft px-4 text-sm leading-5 font-medium text-negative transition-colors hover:bg-negative-soft-hover active:brightness-95 disabled:cursor-not-allowed disabled:opacity-55 whitespace-nowrap;
+    @apply inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-[8px] border border-negative bg-white px-4 text-sm leading-5 font-medium text-negative transition-colors hover:bg-negative-soft active:brightness-95 disabled:cursor-not-allowed disabled:opacity-55 whitespace-nowrap;
   }
 
   .btn-small {
-    @apply inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-soft px-3.5 text-[13px] leading-[17px] font-semibold text-ink-black transition-colors hover:bg-soft-hover active:brightness-95 disabled:cursor-not-allowed disabled:opacity-55 whitespace-nowrap;
+    @apply inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-[8px] border border-ink bg-page px-3.5 text-[13px] leading-[17px] font-medium text-ink transition-colors hover:bg-soft active:brightness-95 disabled:cursor-not-allowed disabled:opacity-55 whitespace-nowrap;
   }
 
   .icon-action {
-    @apply relative z-10 inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted transition-colors hover:bg-soft hover:text-brand disabled:cursor-not-allowed disabled:opacity-55;
+    @apply relative z-10 inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[8px] text-muted transition-colors hover:bg-soft hover:text-primary disabled:cursor-not-allowed disabled:opacity-55;
   }
 
   .row-link {
-    @apply absolute inset-0 cursor-pointer rounded-full focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none focus-visible:ring-inset;
+    @apply absolute inset-0 cursor-pointer rounded-[12px] focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none focus-visible:ring-inset;
   }
 
   .icon-action::after {
@@ -221,15 +212,15 @@ h4 {
   }
 
   .pill {
-    @apply inline-flex min-h-8 cursor-pointer items-center rounded-full bg-soft px-3 text-[13px] leading-[17px] font-medium text-ink transition-colors hover:bg-soft-hover;
+    @apply inline-flex min-h-8 cursor-pointer items-center rounded-full border border-ink bg-page px-3 text-[13px] leading-[17px] font-medium text-ink transition-colors hover:bg-soft;
   }
 
   .pill-active {
-    @apply inline-flex min-h-8 cursor-pointer items-center rounded-full bg-lime px-3 text-[13px] leading-[17px] font-semibold text-ink-black shadow-sm;
+    @apply inline-flex min-h-8 cursor-pointer items-center rounded-full border border-primary bg-primary px-3 text-[13px] leading-[17px] font-medium text-white transition-colors;
   }
 
   .th {
-    @apply px-4 py-3 text-left text-[13px] leading-[17px] font-semibold tracking-normal whitespace-nowrap text-muted normal-case tabular-nums;
+    @apply px-4 py-3 text-left text-[12px] leading-4 font-semibold tracking-[0.05em] whitespace-nowrap text-muted uppercase tabular-nums;
     background-color: transparent;
   }
 
@@ -245,13 +236,10 @@ h4 {
     @apply text-[13px] leading-[17px] font-medium text-link transition-colors hover:text-link-hover hover:underline;
   }
 
-  .row-divide {
-    /* Minimal tables: no row rules, zebra stripes or hover fills. */
+  .row-divide > tr + tr {
+    border-top: 1px solid var(--color-line);
   }
 
-  /* Form rhythm: one place that decides label/control, grid and button
-     spacing so every form in the app feels the same. Flex (not space-y) so
-     children keep free control of their own margins. */
   .form-stack {
     @apply flex flex-col gap-4;
   }
@@ -261,7 +249,7 @@ h4 {
   }
 
   .form-section {
-    @apply flex flex-col gap-4 pt-6;
+    @apply flex flex-col gap-4 border-t border-line pt-6;
   }
 
   .form-actions {
@@ -269,29 +257,9 @@ h4 {
   }
 }
 
-/* Keep state changes, drop the motion. Skeletons stay as a static grey. */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  ::before,
-  ::after {
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-  }
-}
-
-@media print {
-  body { margin: 0; background: transparent !important; }
-  aside, header, nav, .no-print { display: none !important; }
-  main { max-width: none; margin: 0; padding: 0; }
-  .print-only { display: block !important; }
-}
-
 @theme inline {
-  --font-heading: var(--font-google-sans), "Google Sans Flex", "Google Sans",
-    ui-sans-serif, system-ui, sans-serif;
-  --font-sans: var(--font-google-sans), "Google Sans Flex", "Google Sans",
-    ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "Helvetica Neue", Helvetica, Arial, ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Helvetica Neue", Helvetica, Arial, ui-sans-serif, system-ui, sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -323,51 +291,49 @@ h4 {
   --color-card: var(--card);
   --color-foreground: var(--foreground);
   --color-background: var(--background);
-  --radius-sm: 16px;
-  --radius-md: 22px;
-  --radius-lg: 28px;
-  --radius-xl: 32px;
-  --radius-2xl: 40px;
-  --radius-3xl: 48px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+  --radius-3xl: 24px;
   --radius-4xl: 9999px;
 }
 
 :root {
-  --background: #faf9f9;
-  --foreground: #1f1f1f;
+  --background: #f5f5f5;
+  --foreground: #1a1a1a;
   --card: #ffffff;
-  --card-foreground: #1f1f1f;
+  --card-foreground: #1a1a1a;
   --popover: #ffffff;
-  --popover-foreground: #1f1f1f;
-  --primary: #9dd2ff;
-  --primary-foreground: #0f1113;
-  --secondary: #f2f0f0;
-  --secondary-foreground: #0f1113;
-  --muted: #444746;
-  --muted-foreground: #444746;
-  --accent: #f2f0f0;
-  --accent-foreground: #0f1113;
+  --popover-foreground: #1a1a1a;
+  --primary: #7c4dff;
+  --primary-foreground: #ffffff;
+  --secondary: #ededed;
+  --secondary-foreground: #1a1a1a;
+  --muted: #5e5e5e;
+  --muted-foreground: #5e5e5e;
+  --accent: #ede7ff;
+  --accent-foreground: #1a1a1a;
   --destructive: #b3261e;
-  --border: transparent;
-  --input: transparent;
-  --ring: #0b57d0;
-  --chart-1: #7055f6;
-  --chart-2: #61d1ab;
-  --chart-3: #ffa900;
-  --chart-4: #d94326;
-  --chart-5: #5a8cf2;
-  --radius: 1.75rem;
+  --border: #1a1a1a;
+  --input: #1a1a1a;
+  --ring: #7c4dff;
+  --chart-1: #7c4dff;
+  --chart-2: #1f7a3a;
+  --chart-3: #a14c00;
+  --chart-4: #b3261e;
+  --chart-5: #1a1a1a;
+  --radius: 12px;
   --sidebar: #ffffff;
-  --sidebar-foreground: #1f1f1f;
-  --sidebar-primary: #9dd2ff;
-  --sidebar-primary-foreground: #0f1113;
-  --sidebar-accent: #f2f0f0;
-  --sidebar-accent-foreground: #0f1113;
-  --sidebar-border: transparent;
-  --sidebar-ring: #0b57d0;
+  --sidebar-foreground: #1a1a1a;
+  --sidebar-primary: #7c4dff;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #ede7ff;
+  --sidebar-accent-foreground: #1a1a1a;
+  --sidebar-border: #1a1a1a;
+  --sidebar-ring: #7c4dff;
 }
-
-
 
 /* Calendar fields (react-datepicker) follow the Gemini pill and popover look.
    Scoped to .date-field / .erp-datepicker so the overrides win regardless of
@@ -418,15 +384,15 @@ h4 {
 }
 
 .erp-datepicker.react-datepicker {
-  padding: 1.1rem 0.55rem 0.55rem;
-  font-family: var(--font-google-sans), "Google Sans Flex", "Google Sans", sans-serif;
+  padding: 1rem 0.5rem 0.5rem;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-size: 13px;
   line-height: 1.25;
   color: var(--color-ink);
   background: #fff;
-  border: 0;
-  border-radius: var(--radius-popover);
-  box-shadow: var(--shadow-modal);
+  border: 1px solid #1a1a1a;
+  border-radius: 12px;
+  box-shadow: none;
 }
 
 .erp-datepicker .react-datepicker__triangle {
@@ -470,7 +436,7 @@ h4 {
   font-size: 13px;
   line-height: 2.25rem;
   color: var(--color-ink);
-  border-radius: 9999px;
+  border-radius: 8px;
 }
 
 .erp-datepicker .react-datepicker__day:hover:not([aria-disabled="true"]) {
@@ -495,9 +461,9 @@ h4 {
 .erp-datepicker .react-datepicker__day--selected,
 .erp-datepicker .react-datepicker__day--selected:hover,
 .erp-datepicker .react-datepicker__day--keyboard-selected {
-  color: var(--color-on-primary);
+  color: #ffffff;
   background: var(--color-primary);
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .erp-datepicker .react-datepicker__time-container {
@@ -520,7 +486,7 @@ h4 {
   padding: 0.4rem 0.5rem;
   font-size: 13px;
   line-height: 1.2;
-  border-radius: 9999px;
+  border-radius: 8px;
 }
 
 .erp-datepicker .react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item:hover {
@@ -529,9 +495,9 @@ h4 {
 
 .erp-datepicker .react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item--selected,
 .erp-datepicker .react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item--selected:hover {
-  color: var(--color-on-primary);
+  color: #ffffff;
   background: var(--color-primary);
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .erp-datepicker .react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item--disabled {

@@ -144,7 +144,7 @@ export default function Nav({ variant = "sidebar" }: { variant?: "sidebar" | "mo
         href={navItem.href}
         className={`flex ${variant === "mobile" ? "h-11" : "h-8"} shrink-0 items-center gap-2.5 rounded-full px-3 text-[13px] leading-[17px] transition-colors ${
           active
-            ? "bg-lime font-semibold text-ink-black"
+            ? "bg-primary font-medium text-white"
             : "font-normal text-ink hover:bg-soft"
         }`}
       >
