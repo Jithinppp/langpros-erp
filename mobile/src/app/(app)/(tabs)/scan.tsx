@@ -92,10 +92,22 @@ function pendingTone(pending: PendingScan): {
 }
 
 export default function ScanScreen() {
-  const params = useLocalSearchParams<{ projectId?: string }>();
+  const params = useLocalSearchParams<{
+    projectId?: string;
+    expectedCode?: string;
+    expectedLabel?: string;
+  }>();
   const projectId =
     typeof params.projectId === "string" && params.projectId
       ? params.projectId
+      : null;
+  const expectedCode =
+    typeof params.expectedCode === "string" && params.expectedCode.trim()
+      ? params.expectedCode.trim()
+      : null;
+  const expectedLabel =
+    typeof params.expectedLabel === "string" && params.expectedLabel.trim()
+      ? params.expectedLabel.trim()
       : null;
   const { profile } = useAuth();
   const online = useOnline();
@@ -235,6 +247,24 @@ export default function ScanScreen() {
         if (projectId) {
           const prepared = await prepareProjectScan(projectId, code);
           if (prepared.ok) {
+            if (
+              expectedCode &&
+              prepared.pending.code.trim().toUpperCase() !==
+                expectedCode.toUpperCase()
+            ) {
+              setResult({
+                ok: false,
+                action: "error",
+                kind: "unknown",
+                code: prepared.pending.code,
+                title: "Wrong item scanned",
+                message: `This scan is for ${expectedLabel ?? expectedCode}. You scanned ${prepared.pending.title}.`,
+              });
+              await Haptics.notificationAsync(
+                Haptics.NotificationFeedbackType.Error,
+              );
+              return;
+            }
             keepLocked = true;
             setManual("");
             setPending(prepared.pending);
@@ -275,7 +305,7 @@ export default function ScanScreen() {
         }
       }
     },
-    [projectId, online],
+    [projectId, online, expectedCode, expectedLabel],
   );
 
   const tone = result ? outcomeTone(result) : null;
@@ -322,9 +352,15 @@ export default function ScanScreen() {
       {projectId && (
         <View style={styles.contextRow}>
           <View style={styles.contextText}>
-            <Ionicons name="cube-outline" size={16} color={colors.brand} />
+            <Ionicons
+              name={expectedCode ? "scan-outline" : "cube-outline"}
+              size={16}
+              color={colors.brand}
+            />
             <Text style={styles.contextLabel} numberOfLines={1}>
-              Open checkouts check in · planned gear checks out
+              {expectedCode
+                ? `Scanning ${expectedLabel ?? expectedCode}`
+                : "Open checkouts check in · planned gear checks out"}
             </Text>
           </View>
           <View style={styles.contextLinks}>
@@ -338,14 +374,27 @@ export default function ScanScreen() {
                 <Text style={styles.contextLink}>Project</Text>
               </Pressable>
             ) : null}
-            <Pressable
-              onPress={() => router.replace("/(app)/(tabs)/scan" as never)}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel="Switch to lookup"
-            >
-              <Text style={styles.contextLink}>Lookup</Text>
-            </Pressable>
+            {expectedCode ? (
+              <Pressable
+                onPress={() =>
+                  router.replace(`/(app)/(tabs)/scan?projectId=${projectId}` as never)
+                }
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel="Scan any project gear"
+              >
+                <Text style={styles.contextLink}>All gear</Text>
+              </Pressable>
+            ) : (
+              <Pressable
+                onPress={() => router.replace("/(app)/(tabs)/scan" as never)}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel="Switch to lookup"
+              >
+                <Text style={styles.contextLink}>Lookup</Text>
+              </Pressable>
+            )}
           </View>
         </View>
       )}

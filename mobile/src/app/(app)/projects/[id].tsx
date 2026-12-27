@@ -59,6 +59,14 @@ function gearIcon(item: ProjectGearItem): keyof typeof Ionicons.glyphMap {
   return "cube-outline";
 }
 
+function scanCodeFor(item: ProjectGearItem): string | null {
+  const assetTag = item.assets?.asset_tag?.trim();
+  if (assetTag) return assetTag;
+  const caseCode = item.unit_cases?.code?.trim();
+  if (caseCode) return caseCode;
+  return null;
+}
+
 function DetailBlock({
   icon,
   label,
@@ -369,8 +377,9 @@ export default function ProjectDetailScreen() {
               ]
                 .filter(Boolean)
                 .join(" · ");
-              return (
-                <View key={item.id} style={styles.gearRow}>
+              const scanCode = canProjectScan ? scanCodeFor(item) : null;
+              const row = (
+                <>
                   <View style={styles.gearIcon}>
                     <Ionicons
                       name={gearIcon(item)}
@@ -394,14 +403,49 @@ export default function ProjectDetailScreen() {
                       </Text>
                     ) : null}
                   </View>
-                  {out ? (
-                    <Pill label="Out" tone="info" />
-                  ) : back ? (
-                    <Pill label="Back" tone="positive" />
-                  ) : (
-                    <Pill label="Planned" tone="muted" />
-                  )}
-                </View>
+                  <View style={styles.gearTrailing}>
+                    {out ? (
+                      <Pill label="Out" tone="info" />
+                    ) : back ? (
+                      <Pill label="Back" tone="positive" />
+                    ) : (
+                      <Pill label="Planned" tone="muted" />
+                    )}
+                    {scanCode ? (
+                      <Ionicons
+                        name="scan-outline"
+                        size={16}
+                        color={colors.brand}
+                      />
+                    ) : null}
+                  </View>
+                </>
+              );
+              if (!scanCode) {
+                return (
+                  <View key={item.id} style={styles.gearRow}>
+                    {row}
+                  </View>
+                );
+              }
+              const label = gearLabel(item);
+              return (
+                <Pressable
+                  key={item.id}
+                  onPress={() =>
+                    router.push(
+                      `/(app)/(tabs)/scan?projectId=${project.id}&expectedCode=${encodeURIComponent(scanCode)}&expectedLabel=${encodeURIComponent(label)}` as never,
+                    )
+                  }
+                  accessibilityRole="button"
+                  accessibilityLabel={`Scan ${label}`}
+                  style={({ pressed }) => [
+                    styles.gearRow,
+                    pressed && { backgroundColor: colors.soft },
+                  ]}
+                >
+                  {row}
+                </Pressable>
               );
             })}
           </Sheet>
@@ -530,6 +574,11 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     gap: 2,
+  },
+  gearTrailing: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
   },
   gearLabel: {
     fontSize: 14,
