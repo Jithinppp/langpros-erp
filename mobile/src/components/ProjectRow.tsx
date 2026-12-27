@@ -63,7 +63,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing.md,
     paddingVertical: spacing.md,
-    paddingHorizontal: 0,
+    paddingHorizontal: spacing.md,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.line,
     minHeight: 66,
@@ -71,15 +71,17 @@ const styles = StyleSheet.create({
   iconTile: {
     width: 44,
     height: 44,
-    borderRadius: 12,
-    backgroundColor: colors.soft,
+    borderRadius: 14,
+    backgroundColor: colors.brandSoft,
+    borderWidth: 1.5,
+    borderColor: colors.border,
     alignItems: "center",
     justifyContent: "center",
   },
   projectTitle: {
     fontSize: 14,
     lineHeight: 18,
-    fontWeight: "700",
+    fontWeight: "800",
     color: colors.ink,
   },
   meta: {
@@ -93,7 +95,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 16,
     color: colors.brand,
-    fontWeight: "700",
+    fontWeight: "800",
   },
   trailing: {
     alignItems: "flex-end",

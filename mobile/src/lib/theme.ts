@@ -1,21 +1,22 @@
 import { Platform } from "react-native";
 
 export const colors = {
-  page: "#FAFAF8",
+  page: "#F7F6F1",
   card: "#FFFFFF",
-  ink: "#151515",
-  inkBlack: "#0A0A0A",
-  muted: "#4A4A48",
-  quiet: "#6B6B68",
-  soft: "#F2F2EF",
-  softHover: "#E8E8E4",
-  line: "#E5E5E0",
-  primaryBorder: "#74B7E8",
-  primary: "#9DD2FF",
-  primaryHover: "#8AC5F5",
-  onPrimary: "#0F1113",
-  brand: "#0B57D0",
-  brandSoft: "#E8F0FE",
+  ink: "#1A1919",
+  inkBlack: "#1A1919",
+  muted: "#5A5A55",
+  quiet: "#6E6E67",
+  soft: "#EFEFE8",
+  softHover: "#E5E5DC",
+  line: "#D8D8CE",
+  border: "#1A1919",
+  primary: "#6CFF93",
+  primaryHover: "#54EC7E",
+  onPrimary: "#1A1919",
+  primaryBorder: "#1A1919",
+  brand: "#1A1919",
+  brandSoft: "#C7FFD6",
   info: "#2F5FE0",
   infoSoft: "#E4EAFF",
   positive: "#146C2E",
@@ -40,15 +41,15 @@ export const type = {
   metric: 36,
 };
 
-export const surfaceRadius = 20;
+export const surfaceRadius = 24;
 
 export const radius = {
-  card: 0,
-  popover: 0,
-  sheet: 0,
+  card: 24,
+  popover: 24,
+  sheet: 24,
   control: 999,
   field: 999,
-  tile: 0,
+  tile: 18,
 };
 
 export const spacing = {

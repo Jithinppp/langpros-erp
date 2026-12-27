@@ -412,7 +412,7 @@ const styles = StyleSheet.create({
   contextLink: {
     fontSize: 12,
     lineHeight: 16,
-    fontWeight: "700",
+    fontWeight: "800",
     color: colors.brand,
     paddingVertical: spacing.xs,
   },
@@ -421,8 +421,8 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     borderRadius: surfaceRadius,
     backgroundColor: "#111111",
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.line,
+    borderWidth: 1.5,
+    borderColor: colors.border,
   },
   camera: { flex: 1 },
   viewfinder: {
@@ -433,7 +433,7 @@ const styles = StyleSheet.create({
     height: 196,
     marginLeft: -98,
     borderWidth: 2,
-    borderColor: "rgba(255,255,255,0.85)",
+    borderColor: colors.primary,
     borderRadius: 18,
   },
   cameraHint: {
@@ -444,10 +444,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   cameraHintText: {
-    backgroundColor: "rgba(0,0,0,0.55)",
-    color: colors.white,
+    backgroundColor: colors.ink,
+    color: colors.primary,
     fontSize: 12,
     lineHeight: 16,
+    fontWeight: "800",
     paddingHorizontal: spacing.md,
     paddingVertical: 6,
     borderRadius: 999,
@@ -464,7 +465,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: spacing.sm,
   },
-  processingText: { color: colors.white, fontSize: 14, fontWeight: "700" },
+  processingText: { color: colors.white, fontSize: 14, fontWeight: "800" },
   cameraOff: {
     flex: 1,
     alignItems: "center",
@@ -479,9 +480,9 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   resultTop: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  resultAction: { fontSize: 12, fontWeight: "700" },
-  resultTitle: { fontSize: 20, lineHeight: 25, fontWeight: "700" },
-  resultCode: { fontSize: 14, lineHeight: 18, fontWeight: "700", fontFamily: monoFont },
+  resultAction: { fontSize: 12, fontWeight: "800" },
+  resultTitle: { fontSize: 20, lineHeight: 25, fontWeight: "800" },
+  resultCode: { fontSize: 14, lineHeight: 18, fontWeight: "800", fontFamily: monoFont },
   resultMessage: { fontSize: 14, lineHeight: 18, color: colors.ink },
   resultActions: {
     flexDirection: "row",
@@ -490,7 +491,7 @@ const styles = StyleSheet.create({
   },
   resultActionButton: { flex: 1, paddingHorizontal: spacing.sm },
   manualCard: { padding: spacing.lg, gap: spacing.sm },
-  manualTitle: { fontSize: 14, lineHeight: 18, fontWeight: "700", color: colors.ink },
+  manualTitle: { fontSize: 14, lineHeight: 18, fontWeight: "800", color: colors.ink },
   manualRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   manualButton: { minHeight: 46, paddingHorizontal: spacing.lg },
 });

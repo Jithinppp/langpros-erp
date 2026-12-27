@@ -60,6 +60,9 @@ export default function LoginScreen() {
             <Text style={styles.subtitle}>
               Inventory, projects and field gear in one place.
             </Text>
+            <View style={styles.tag}>
+              <Text style={styles.tagText}>Inventory · Projects · Field ops</Text>
+            </View>
           </View>
 
           {!online && <OfflineBanner />}
@@ -128,15 +131,27 @@ const styles = StyleSheet.create({
   },
   brand: { alignItems: "center", gap: spacing.sm },
   badge: {
-    width: 56,
-    height: 56,
-    borderRadius: radius.control,
+    width: 72,
+    height: 72,
+    borderRadius: 24,
     backgroundColor: colors.primary,
+    borderWidth: 1.5,
+    borderColor: colors.border,
     alignItems: "center",
     justifyContent: "center",
   },
-  badgeText: { fontSize: 20, fontWeight: "700", color: colors.onPrimary },
-  title: { fontSize: 36, lineHeight: 42, fontWeight: "700", color: colors.ink },
+  badgeText: { fontSize: 20, fontWeight: "800", color: colors.onPrimary },
+  title: { fontSize: 36, lineHeight: 42, fontWeight: "800", color: colors.ink },
+  tag: {
+    marginTop: spacing.xs,
+    backgroundColor: colors.brandSoft,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    borderRadius: radius.control,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+  },
+  tagText: { fontSize: 12, lineHeight: 16, fontWeight: "800", color: colors.ink },
   subtitle: {
     fontSize: 14,
     lineHeight: 20,
@@ -147,7 +162,7 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
   },
   linkButton: { alignItems: "center", paddingVertical: spacing.xs },
-  link: { fontSize: 14, fontWeight: "700", color: colors.brand },
+  link: { fontSize: 14, fontWeight: "800", color: colors.ink, textDecorationLine: "underline" },
   footer: {
     fontSize: 12,
     lineHeight: 17,

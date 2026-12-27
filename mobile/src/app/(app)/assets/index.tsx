@@ -146,7 +146,7 @@ export default function AssetsScreen() {
                 onPress={() => router.push(`/(app)/assets/${item.id}` as never)}
               >
                 <View style={{ width: 180 }}>
-                  <Text style={[tableStyles.td, { fontWeight: "700" }]} numberOfLines={1}>
+                  <Text style={[tableStyles.td, { fontWeight: "800" }]} numberOfLines={1}>
                     {item.name ?? "—"}
                   </Text>
                   {item.models?.name ? (

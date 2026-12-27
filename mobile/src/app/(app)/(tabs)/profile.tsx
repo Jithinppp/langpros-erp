@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { GhostButton, PageHeader, Pill, Screen, textStyles } from "@/components/ui";
+import { GhostButton, PageHeader, Pill, Screen, Sheet, textStyles } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { capabilities, roleLabel, roleSummary } from "@/lib/roles";
 import { colors, spacing } from "@/lib/theme";
@@ -33,8 +33,10 @@ export default function ProfileScreen() {
         <Pill label={roleLabel(profile.role)} tone="brand" />
       </View>
 
-      <View>
-        <Text style={styles.sectionTitle}>Access on this account</Text>
+      <Sheet>
+        <View style={styles.sheetHead}>
+          <Text style={styles.sectionTitle}>Access on this account</Text>
+        </View>
         {accessItems.map((item, index) => (
           <View
             key={item.label}
@@ -51,7 +53,7 @@ export default function ProfileScreen() {
           </View>
         ))}
         <Text style={styles.sheetNote}>{roleSummary(profile.role)}</Text>
-      </View>
+      </Sheet>
 
       <View style={styles.noteRow}>
         <Ionicons name="lock-closed-outline" size={17} color={colors.muted} />
@@ -85,25 +87,32 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: colors.brandSoft,
+    backgroundColor: colors.primary,
+    borderWidth: 1.5,
+    borderColor: colors.border,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: spacing.xs,
   },
-  avatarText: { fontSize: 36, lineHeight: 42, fontWeight: "700", color: colors.brand },
-  name: { fontSize: 20, lineHeight: 25, fontWeight: "700", color: colors.ink },
+  avatarText: { fontSize: 36, lineHeight: 42, fontWeight: "800", color: colors.ink },
+  name: { fontSize: 20, lineHeight: 25, fontWeight: "800", color: colors.ink },
   email: { fontSize: 12, lineHeight: 16, color: colors.quiet },
+  sheetHead: {
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xs,
+  },
   sectionTitle: {
     fontSize: 14,
     lineHeight: 18,
-    fontWeight: "700",
+    fontWeight: "800",
     color: colors.ink,
-    paddingBottom: spacing.xs,
   },
   accessRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
+    paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     minHeight: 56,
     borderBottomWidth: StyleSheet.hairlineWidth,
@@ -117,9 +126,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  accessLabel: { flex: 1, fontSize: 14, lineHeight: 18, color: colors.ink, fontWeight: "700" },
+  accessLabel: { flex: 1, fontSize: 14, lineHeight: 18, color: colors.ink, fontWeight: "800" },
   sheetNote: {
-    paddingTop: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
     fontSize: 12,
     lineHeight: 16,
     color: colors.muted,

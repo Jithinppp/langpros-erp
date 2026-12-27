@@ -282,7 +282,7 @@ export default function ProjectDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  sectionTitle: { fontSize: 14, fontWeight: "700", color: colors.ink },
+  sectionTitle: { fontSize: 14, fontWeight: "800", color: colors.ink },
   scanCard: { gap: spacing.md },
   gearHeader: {
     flexDirection: "row",
@@ -303,5 +303,5 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: spacing.sm,
   },
-  gearLabel: { flex: 1, fontSize: 14, fontWeight: "700", color: colors.ink },
+  gearLabel: { flex: 1, fontSize: 14, fontWeight: "800", color: colors.ink },
 });

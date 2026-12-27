@@ -145,5 +145,5 @@ export default function AssetDetailScreen() {
 
 const styles = StyleSheet.create({
   pills: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  sectionTitle: { fontSize: 14, fontWeight: "700", color: colors.ink, marginBottom: spacing.sm },
+  sectionTitle: { fontSize: 14, fontWeight: "800", color: colors.ink, marginBottom: spacing.sm },
 });

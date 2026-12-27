@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import ProjectRow from "@/components/ProjectRow";
-import { EmptyState, ErrorBanner, Screen, SearchField, SegmentedPills, SkeletonRows } from "@/components/ui";
+import { EmptyState, ErrorBanner, Screen, SearchField, SegmentedPills, Sheet, SkeletonRows } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { fetchAssignedProjectIds, fetchProjects, type ProjectSummary } from "@/lib/data";
 import { useOnline } from "@/lib/network";
@@ -125,7 +125,7 @@ export default function ProjectsScreen() {
       ) : (
         showSections.map((section) =>
           section.key === "past" && filter === "all" && section.rows.length === 0 ? null : (
-            <View key={section.key}>
+            <Sheet key={section.key}>
               <View style={styles.sheetHead}>
                 <Text style={styles.sheetTitle}>{section.title}</Text>
                 <Text style={styles.count}>{section.rows.length}</Text>
@@ -178,7 +178,7 @@ export default function ProjectsScreen() {
                   />
                 ))
               )}
-            </View>
+            </Sheet>
           ),
         )
       )}
@@ -192,7 +192,7 @@ const styles = StyleSheet.create({
   heading: {
     fontSize: 20,
     lineHeight: 27,
-    fontWeight: "700",
+    fontWeight: "800",
     color: colors.ink,
   },
   subheading: {
@@ -205,13 +205,14 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingTop: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.md,
     paddingBottom: spacing.xs,
   },
   sheetTitle: {
     fontSize: 14,
     lineHeight: 18,
-    fontWeight: "700",
+    fontWeight: "800",
     color: colors.ink,
   },
   count: { fontSize: 12, lineHeight: 16, color: colors.quiet, fontWeight: "400" },
