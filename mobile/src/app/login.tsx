@@ -16,6 +16,10 @@ import { useAuth } from "@/lib/auth";
 import { useOnline } from "@/lib/network";
 import { colors, spacing } from "@/lib/theme";
 
+const LAVENDER = "#6C63FF";
+const LAVENDER_PRESSED = "#594FE6";
+const LAVENDER_BORDER = "#CBC5F6";
+
 export default function LoginScreen() {
   const { signIn, loading, session, profile, configured } = useAuth();
   const online = useOnline();
@@ -65,7 +69,7 @@ export default function LoginScreen() {
             <Ionicons
               name="shield-checkmark"
               size={68}
-              color={colors.brand}
+              color={LAVENDER}
             />
             <View style={styles.dot} />
             <Text style={styles.title}>Welcome Back</Text>
@@ -129,7 +133,7 @@ export default function LoginScreen() {
               style={({ pressed }) => [
                 styles.signInButton,
                 (busy || !configured || !online) && { opacity: 0.55 },
-                pressed && { backgroundColor: colors.primaryHover },
+                pressed && { backgroundColor: LAVENDER_PRESSED },
               ]}
             >
               {busy ? (
@@ -162,7 +166,7 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: colors.brand,
+    backgroundColor: LAVENDER,
     marginTop: -2,
     marginBottom: spacing.xs,
   },
@@ -195,7 +199,7 @@ const styles = StyleSheet.create({
     minHeight: 52,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "#D6D3E8",
+    borderColor: LAVENDER_BORDER,
     backgroundColor: colors.card,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
@@ -211,12 +215,12 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 16,
     fontWeight: "600",
-    color: colors.brand,
+    color: LAVENDER,
   },
   signInButton: {
     minHeight: 54,
     borderRadius: 999,
-    backgroundColor: colors.brand,
+    backgroundColor: LAVENDER,
     alignItems: "center",
     justifyContent: "center",
   },
