@@ -15,7 +15,6 @@ import {
   Field,
   GhostButton,
   PageHeader,
-  Pill,
   PrimaryButton,
   Screen,
   Sheet,
@@ -196,7 +195,6 @@ export default function ScanScreen() {
               : "Loading project…"
             : "Asset tag, flight case or numbered unit"
         }
-        right={profile ? <Pill label={profile.role} tone="brand" /> : undefined}
       />
 
       {projectId && (
