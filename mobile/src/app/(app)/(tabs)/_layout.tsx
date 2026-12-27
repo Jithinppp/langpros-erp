@@ -21,6 +21,7 @@ export default function TabsLayout() {
           paddingBottom: 8,
         },
         tabBarLabelStyle: { fontSize: 12, fontWeight: "600", marginTop: 1 },
+        tabBarHideOnKeyboard: true,
       }}
     >
       <Tabs.Screen

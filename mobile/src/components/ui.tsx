@@ -3,6 +3,8 @@ import { useRouter, useSegments } from "expo-router";
 import { useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -46,21 +48,28 @@ export function Screen({
   const bottomPad = inTabs ? spacing.xl : spacing.xxl;
   return (
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
-      {scroll ? (
-        <ScrollView
-          style={styles.flex}
-          contentContainerStyle={[{ paddingBottom: bottomPad }, styles.content, contentStyle]}
-          keyboardShouldPersistTaps="handled"
-        >
-          {!online && <OfflineBanner />}
-          {children}
-        </ScrollView>
-      ) : (
-        <View style={[{ paddingBottom: bottomPad }, styles.flex, styles.content, contentStyle]}>
-          {!online && <OfflineBanner />}
-          {children}
-        </View>
-      )}
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        {scroll ? (
+          <ScrollView
+            style={styles.flex}
+            contentContainerStyle={[{ paddingBottom: bottomPad }, styles.content, contentStyle]}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            automaticallyAdjustKeyboardInsets
+          >
+            {!online && <OfflineBanner />}
+            {children}
+          </ScrollView>
+        ) : (
+          <View style={[{ paddingBottom: bottomPad }, styles.flex, styles.content, contentStyle]}>
+            {!online && <OfflineBanner />}
+            {children}
+          </View>
+        )}
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

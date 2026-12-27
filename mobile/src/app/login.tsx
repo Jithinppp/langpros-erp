@@ -1,12 +1,14 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
+  type ScrollViewInstance,
 } from "react-native";
 import { Redirect, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -28,6 +30,14 @@ export default function LoginScreen() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const scrollRef = useRef<ScrollViewInstance>(null);
+
+  const ensureVisible = (toEnd: boolean) => {
+    setTimeout(() => {
+      if (toEnd) scrollRef.current?.scrollToEnd({ animated: true });
+      else scrollRef.current?.scrollTo({ y: 0, animated: true });
+    }, 180);
+  };
 
   if (loading) {
     return (
@@ -64,7 +74,14 @@ export default function LoginScreen() {
         style={styles.flex}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        <View style={styles.content}>
+        <ScrollView
+          ref={scrollRef}
+          style={styles.flex}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          showsVerticalScrollIndicator={false}
+        >
           <View style={styles.hero}>
             <Ionicons
               name="shield-checkmark"
@@ -98,6 +115,7 @@ export default function LoginScreen() {
                 accessibilityLabel="Email"
                 inputStyle={styles.input}
                 focusColor={LAVENDER}
+                onFocus={() => ensureVisible(false)}
               />
             </View>
 
@@ -114,6 +132,7 @@ export default function LoginScreen() {
                 onSubmitEditing={submit}
                 inputStyle={styles.input}
                 focusColor={LAVENDER}
+                onFocus={() => ensureVisible(true)}
               />
               <Pressable
                 onPress={() => router.push("/reset-password" as never)}
@@ -145,7 +164,7 @@ export default function LoginScreen() {
               )}
             </Pressable>
           </View>
-        </View>
+        </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -155,9 +174,10 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.card },
   flex: { flex: 1 },
   content: {
-    flex: 1,
+    flexGrow: 1,
     justifyContent: "center",
     paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.xl,
     gap: spacing.xl,
   },
   hero: {
