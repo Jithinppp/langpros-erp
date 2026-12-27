@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useRouter } from "expo-router";
+import AccountHeader from "@/components/AccountHeader";
 import DashboardProjectCard from "@/components/DashboardProjectCard";
 import {
   Card,
@@ -121,33 +122,11 @@ export default function HomeScreen() {
   return (
     <Screen contentStyle={{ gap: spacing.xl }}>
       <View style={styles.headerBlock}>
-        <View style={styles.topBar}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{initial}</Text>
-          </View>
-          <Text style={styles.hi} numberOfLines={1}>
-            Hi {displayName}
-          </Text>
-          <View style={styles.topActions}>
-            <Pressable
-              onPress={() => router.push("/(app)/(tabs)/projects" as never)}
-              accessibilityRole="button"
-              accessibilityLabel="Search projects"
-              style={({ pressed }) => [styles.iconButton, pressed && { opacity: 0.7 }]}
-            >
-              <Ionicons name="search-outline" size={21} color={colors.ink} />
-            </Pressable>
-            <Pressable
-              onPress={() => router.push("/(app)/(tabs)/scan" as never)}
-              accessibilityRole="button"
-              accessibilityLabel="Scan gear"
-              style={({ pressed }) => [styles.iconButton, pressed && { opacity: 0.7 }]}
-            >
-              <Ionicons name="scan-outline" size={21} color={colors.ink} />
-            </Pressable>
-          </View>
-        </View>
-
+        <AccountHeader
+          displayName={displayName}
+          initial={initial}
+          onSearch={() => router.push("/(app)/(tabs)/projects" as never)}
+        />
         <Text style={styles.pageTitle}>Your{"\n"}Dashboard</Text>
       </View>
 
@@ -301,45 +280,6 @@ const styles = StyleSheet.create({
   headerBlock: {
     paddingTop: spacing.xs,
     gap: spacing.xxl,
-  },
-  topBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-  },
-  avatar: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: colors.brandSoft,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  avatarText: {
-    fontSize: 16,
-    lineHeight: 20,
-    fontWeight: "500",
-    color: colors.brand,
-  },
-  hi: {
-    flex: 1,
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.muted,
-  },
-  topActions: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-  },
-  iconButton: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: colors.card,
-    alignItems: "center",
-    justifyContent: "center",
-    ...shadow,
   },
   pageTitle: {
     fontSize: 32,

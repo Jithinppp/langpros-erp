@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { StyleSheet, View, type TextInputInstance } from "react-native";
 import Text from "@/components/text";
 import { useRouter } from "expo-router";
+import AccountHeader from "@/components/AccountHeader";
 import ProjectCard from "@/components/ProjectCard";
 import {
   Card,
@@ -31,6 +32,7 @@ export default function ProjectsScreen() {
   const { profile, user } = useAuth();
   const online = useOnline();
   const router = useRouter();
+  const searchRef = useRef<TextInputInstance>(null);
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [assignedIds, setAssignedIds] = useState<Set<string>>(new Set());
   const [query, setQuery] = useState("");
@@ -127,11 +129,21 @@ export default function ProjectsScreen() {
         ? () => setFilter("active")
         : () => void load();
 
+  const displayName =
+    profile?.full_name?.trim() || user?.email?.split("@")[0] || "there";
+  const initial = displayName.slice(0, 1).toUpperCase();
+
   return (
     <Screen contentStyle={{ gap: spacing.lg, paddingTop: spacing.lg }}>
+      <AccountHeader
+        displayName={displayName}
+        initial={initial}
+        onSearch={() => searchRef.current?.focus()}
+      />
       <Text style={styles.pageTitle}>Your{"\n"}Projects</Text>
 
       <SearchField
+        inputRef={searchRef}
         value={query}
         onChangeText={setQuery}
         placeholder="Search job, event, client, venue"

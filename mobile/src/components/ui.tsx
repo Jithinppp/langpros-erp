@@ -1,6 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useRouter, useSegments } from "expo-router";
-import { useState, type ReactNode } from "react";
+import { useState, type ReactNode, type Ref } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -11,6 +11,7 @@ import {
   TextInput,
   View,
   type StyleProp,
+  type TextInputInstance,
   type TextInputProps,
   type TextStyle,
   type ViewStyle,
@@ -344,16 +345,19 @@ export function SearchField({
   value,
   onChangeText,
   placeholder = "Search",
+  inputRef,
 }: {
   value: string;
   onChangeText: (value: string) => void;
   placeholder?: string;
+  inputRef?: Ref<TextInputInstance>;
 }) {
   const [focused, setFocused] = useState(false);
   return (
     <View style={[styles.searchField, focused && { borderColor: colors.link }]}>
       <Ionicons name="search" size={17} color={colors.icon} />
       <TextInput
+        ref={inputRef}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
