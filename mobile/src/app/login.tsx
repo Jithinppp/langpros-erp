@@ -1,11 +1,20 @@
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { Redirect, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ErrorBanner, Field, LoadingView, OfflineBanner, PrimaryButton } from "@/components/ui";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { ErrorBanner, Field, LoadingView, OfflineBanner } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { useOnline } from "@/lib/network";
-import { colors, radius, shadow, spacing } from "@/lib/theme";
+import { colors, spacing } from "@/lib/theme";
 
 export default function LoginScreen() {
   const { signIn, loading, session, profile, configured } = useAuth();
@@ -52,13 +61,16 @@ export default function LoginScreen() {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <View style={styles.content}>
-          <View style={styles.brand}>
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>LP</Text>
-            </View>
-            <Text style={styles.title}>LangPros ERP</Text>
+          <View style={styles.hero}>
+            <Ionicons
+              name="shield-checkmark"
+              size={68}
+              color={colors.brand}
+            />
+            <View style={styles.dot} />
+            <Text style={styles.title}>Welcome Back</Text>
             <Text style={styles.subtitle}>
-              Inventory, projects and field gear in one place.
+              Log in to your account to continue.
             </Text>
           </View>
 
@@ -68,55 +80,65 @@ export default function LoginScreen() {
           )}
           {error && <ErrorBanner message={error} />}
 
-          <View style={styles.card}>
-            <View>
-              <Text style={styles.cardTitle}>Welcome back</Text>
-              <Text style={styles.cardSubtitle}>
-                Sign in with your LangPros account.
-              </Text>
+          <View style={styles.form}>
+            <View style={styles.fieldGroup}>
+              <Text style={styles.label}>Email</Text>
+              <Field
+                value={email}
+                onChangeText={setEmail}
+                placeholder="Enter your email"
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoCorrect={false}
+                textContentType="emailAddress"
+                accessibilityLabel="Email"
+                inputStyle={styles.input}
+              />
             </View>
-            <Field
-              label="Email"
-              value={email}
-              onChangeText={setEmail}
-              placeholder="you@company.com"
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              textContentType="emailAddress"
-              accessibilityLabel="Email"
-            />
-            <Field
-              label="Password"
-              value={password}
-              onChangeText={setPassword}
-              placeholder="Your password"
-              secureTextEntry
-              autoCapitalize="none"
-              textContentType="password"
-              accessibilityLabel="Password"
-              onSubmitEditing={submit}
-            />
-            <PrimaryButton
-              label="Sign in"
-              onPress={submit}
-              loading={busy}
-              disabled={!configured || !online}
-            />
+
+            <View style={styles.fieldGroup}>
+              <Text style={styles.label}>Password</Text>
+              <Field
+                value={password}
+                onChangeText={setPassword}
+                placeholder="Enter your password"
+                secureTextEntry
+                autoCapitalize="none"
+                textContentType="password"
+                accessibilityLabel="Password"
+                onSubmitEditing={submit}
+                inputStyle={styles.input}
+              />
+              <Pressable
+                onPress={() => router.push("/reset-password" as never)}
+                accessibilityRole="button"
+                accessibilityLabel="Forgot password"
+                hitSlop={10}
+                style={styles.forgotButton}
+              >
+                <Text style={styles.forgot}>Forgot Password?</Text>
+              </Pressable>
+            </View>
+
             <Pressable
-              onPress={() => router.push("/reset-password" as never)}
+              onPress={submit}
+              disabled={busy || !configured || !online}
               accessibilityRole="button"
-              accessibilityLabel="Forgot password"
-              style={styles.linkButton}
+              accessibilityLabel="Sign in"
+              accessibilityState={{ disabled: busy || !configured || !online }}
+              style={({ pressed }) => [
+                styles.signInButton,
+                (busy || !configured || !online) && { opacity: 0.55 },
+                pressed && { backgroundColor: colors.primaryHover },
+              ]}
             >
-              <Text style={styles.link}>Forgot password?</Text>
+              {busy ? (
+                <ActivityIndicator color={colors.white} />
+              ) : (
+                <Text style={styles.signInText}>Sign In</Text>
+              )}
             </Pressable>
           </View>
-
-          <Text style={styles.footer}>
-            Use the same account as the web app. Access follows your role and
-            Supabase security rules.
-          </Text>
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -124,46 +146,83 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.page },
+  safe: { flex: 1, backgroundColor: colors.card },
   flex: { flex: 1 },
   content: {
     flex: 1,
     justifyContent: "center",
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.xl,
     gap: spacing.xl,
   },
-  brand: { alignItems: "center", gap: spacing.sm },
-  badge: {
-    width: 56,
-    height: 56,
-    borderRadius: radius.control,
-    backgroundColor: colors.primary,
+  hero: {
     alignItems: "center",
-    justifyContent: "center",
+    gap: spacing.sm,
   },
-  badgeText: { fontSize: 20, fontWeight: "600", color: colors.onPrimary },
-  title: { fontSize: 32, lineHeight: 38, fontWeight: "600", color: colors.ink },
+  dot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: colors.brand,
+    marginTop: -2,
+    marginBottom: spacing.xs,
+  },
+  title: {
+    fontSize: 32,
+    lineHeight: 38,
+    fontWeight: "600",
+    color: colors.ink,
+    textAlign: "center",
+  },
   subtitle: {
     fontSize: 14,
     lineHeight: 20,
     color: colors.muted,
     textAlign: "center",
   },
-  card: {
-    backgroundColor: colors.card,
-    borderRadius: radius.card,
-    padding: spacing.xl,
+  form: {
     gap: spacing.lg,
-    ...shadow,
   },
-  cardTitle: { fontSize: 20, lineHeight: 25, fontWeight: "600", color: colors.ink },
-  cardSubtitle: { marginTop: 4, fontSize: 14, lineHeight: 18, color: colors.muted },
-  linkButton: { alignItems: "center", paddingVertical: spacing.xs, minHeight: 44, justifyContent: "center" },
-  link: { fontSize: 14, fontWeight: "600", color: colors.brand },
-  footer: {
+  fieldGroup: {
+    gap: spacing.xs,
+  },
+  label: {
+    fontSize: 14,
+    lineHeight: 18,
+    fontWeight: "600",
+    color: colors.ink,
+  },
+  input: {
+    minHeight: 52,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "#D6D3E8",
+    backgroundColor: colors.card,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    shadowOpacity: 0,
+    elevation: 0,
+  },
+  forgotButton: {
+    alignSelf: "flex-end",
+    minHeight: 32,
+    justifyContent: "center",
+  },
+  forgot: {
     fontSize: 12,
     lineHeight: 16,
-    color: colors.quiet,
-    textAlign: "center",
+    fontWeight: "600",
+    color: colors.brand,
+  },
+  signInButton: {
+    minHeight: 54,
+    borderRadius: 999,
+    backgroundColor: colors.brand,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  signInText: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: colors.white,
   },
 });

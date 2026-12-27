@@ -11,6 +11,7 @@ import {
   View,
   type StyleProp,
   type TextInputProps,
+  type TextStyle,
   type ViewStyle,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -271,14 +272,18 @@ export function GhostButton({
 export function Field({
   label,
   style,
+  inputStyle,
   ...props
-}: TextInputProps & { label?: string }) {
+}: TextInputProps & {
+  label?: string;
+  inputStyle?: StyleProp<TextStyle>;
+}) {
   return (
     <View style={style as StyleProp<ViewStyle>}>
       {label ? <Text style={styles.fieldLabel}>{label}</Text> : null}
       <TextInput
         placeholderTextColor={colors.quiet}
-        style={styles.input}
+        style={[styles.input, inputStyle]}
         autoCapitalize="none"
         {...props}
         accessibilityLabel={props.accessibilityLabel ?? label ?? props.placeholder}
