@@ -10,7 +10,6 @@ import {
   StyleSheet,
   TextInput,
   View,
-  type ScrollViewInstance,
   type StyleProp,
   type TextInputInstance,
   type TextInputProps,
@@ -58,12 +57,10 @@ export function Screen({
   children,
   scroll = true,
   contentStyle,
-  scrollRef,
 }: {
   children: ReactNode;
   scroll?: boolean;
   contentStyle?: StyleProp<ViewStyle>;
-  scrollRef?: Ref<ScrollViewInstance>;
 }) {
   const online = useOnline();
   const segments = useSegments();
@@ -83,7 +80,6 @@ export function Screen({
       >
         {scroll ? (
           <ScrollView
-            ref={scrollRef}
             style={styles.flex}
             contentContainerStyle={[{ paddingBottom: bottomPad }, styles.content, contentStyle]}
             keyboardShouldPersistTaps="handled"

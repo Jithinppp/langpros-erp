@@ -6,7 +6,6 @@ import {
   Pressable,
   StyleSheet,
   View,
-  type ScrollViewInstance,
 } from "react-native";
 import Text from "@/components/text";
 import { CameraView, useCameraPermissions } from "expo-camera";
@@ -79,8 +78,6 @@ export default function ScanScreen() {
   const [result, setResult] = useState<ScanOutcome | null>(null);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
-  const scrollRef = useRef<ScrollViewInstance>(null);
-  const manualFocusedRef = useRef(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const resultAnim = useRef(new Animated.Value(0)).current;
 
@@ -88,14 +85,6 @@ export default function ScanScreen() {
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
     };
-  }, []);
-
-  useEffect(() => {
-    const sub = Keyboard.addListener("keyboardDidShow", () => {
-      if (!manualFocusedRef.current) return;
-      setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 60);
-    });
-    return () => sub.remove();
   }, []);
 
   useEffect(() => {
@@ -160,8 +149,6 @@ export default function ScanScreen() {
       }
       if (!code || busyRef.current) return;
       Keyboard.dismiss();
-      manualFocusedRef.current = false;
-      setTimeout(() => scrollRef.current?.scrollTo({ y: 0, animated: true }), 120);
       busyRef.current = true;
       setBusy(true);
       setResult(null);
@@ -201,13 +188,8 @@ export default function ScanScreen() {
 
   const tone = result ? outcomeTone(result) : null;
 
-  const revealManualInput = () => {
-    manualFocusedRef.current = true;
-    setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 220);
-  };
-
   return (
-    <Screen scrollRef={scrollRef} contentStyle={{ gap: spacing.lg }}>
+    <Screen contentStyle={{ gap: spacing.lg }}>
       <PageHeader
         title={projectId ? "Project scan" : "Scan gear"}
         subtitle={
@@ -218,6 +200,30 @@ export default function ScanScreen() {
             : "Asset tag, flight case or numbered unit"
         }
       />
+
+      <Sheet style={styles.manualCard}>
+        <Text style={styles.manualTitle}>Or enter code manually</Text>
+        <View style={styles.manualRow}>
+          <Field
+            value={manual}
+            onChangeText={setManual}
+            placeholder="Tag, case or unit code"
+            autoCapitalize="characters"
+            autoCorrect={false}
+            accessibilityLabel="Gear code"
+            returnKeyType="done"
+            onSubmitEditing={() => void processCode(manual)}
+            style={{ flex: 1 }}
+          />
+          <PrimaryButton
+            label={busy ? "Checking…" : "Go"}
+            onPress={() => void processCode(manual)}
+            disabled={!online || !manual.trim()}
+            loading={busy}
+            style={styles.manualButton}
+          />
+        </View>
+      </Sheet>
 
       {projectId && (
         <View style={styles.contextRow}>
@@ -375,34 +381,6 @@ export default function ScanScreen() {
           </View>
         )}
       </View>
-
-      <Sheet style={styles.manualCard}>
-        <Text style={styles.manualTitle}>Or enter code manually</Text>
-        <View style={styles.manualRow}>
-          <Field
-            value={manual}
-            onChangeText={setManual}
-            placeholder="Tag, case or unit code"
-            autoCapitalize="characters"
-            autoCorrect={false}
-            accessibilityLabel="Gear code"
-            returnKeyType="done"
-            onSubmitEditing={() => void processCode(manual)}
-            onFocus={revealManualInput}
-            onBlur={() => {
-              manualFocusedRef.current = false;
-            }}
-            style={{ flex: 1 }}
-          />
-          <PrimaryButton
-            label={busy ? "Checking…" : "Go"}
-            onPress={() => void processCode(manual)}
-            disabled={!online || !manual.trim()}
-            loading={busy}
-            style={styles.manualButton}
-          />
-        </View>
-      </Sheet>
 
       {profile && !projectId && (
         <Text style={[textStyles.small, { textAlign: "center" }]}>
