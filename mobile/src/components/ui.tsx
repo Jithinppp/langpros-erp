@@ -584,7 +584,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   content: {
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
+    paddingTop: spacing.lg,
     paddingBottom: spacing.xxl,
     gap: spacing.lg,
   },
@@ -596,7 +596,6 @@ const styles = StyleSheet.create({
     color: colors.inkBlack,
   },
   header: {
-    paddingTop: spacing.xs,
     flexDirection: "row",
     alignItems: "flex-start",
     justifyContent: "space-between",

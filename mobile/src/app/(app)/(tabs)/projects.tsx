@@ -134,7 +134,7 @@ export default function ProjectsScreen() {
   const initial = displayName.slice(0, 1).toUpperCase();
 
   return (
-    <Screen contentStyle={{ gap: spacing.lg, paddingTop: spacing.lg }}>
+    <Screen contentStyle={{ gap: spacing.lg }}>
       <AccountHeader
         displayName={displayName}
         initial={initial}

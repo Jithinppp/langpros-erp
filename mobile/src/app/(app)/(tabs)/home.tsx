@@ -278,7 +278,6 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   headerBlock: {
-    paddingTop: spacing.xs,
     gap: spacing.xxl,
   },
   pageTitle: {
