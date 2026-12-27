@@ -18,7 +18,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useOnline } from "@/lib/network";
-import { colors, floatingShadow, monoFont, radius, shadow, spacing, statusTone, toneColors, type Tone } from "@/lib/theme";
+import { colors, monoFont, radius, shadow, spacing, statusTone, toneColors, type Tone } from "@/lib/theme";
 
 export function OfflineBanner() {
   const online = useOnline();
@@ -236,7 +236,7 @@ export function PrimaryButton({
       accessibilityState={{ disabled: disabled || loading }}
     >
       {loading ? (
-        <ActivityIndicator color={colors.onPrimary} />
+        <ActivityIndicator color={colors.white} />
       ) : (
         <>
           {icon ? <Ionicons name={icon} size={18} color={colors.onPrimary} /> : null}
@@ -489,7 +489,7 @@ export const tableStyles = StyleSheet.create({
   th: {
     fontSize: 12,
     lineHeight: 16,
-    fontWeight: "600",
+    fontWeight: "700",
     color: colors.muted,
   },
   td: {
@@ -506,7 +506,7 @@ export const tableStyles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 17,
     color: colors.brand,
-    fontWeight: "600",
+    fontWeight: "700",
     fontFamily: monoFont,
   },
   tdSub: {
@@ -539,9 +539,9 @@ export const tableStyles = StyleSheet.create({
 export const textStyles = StyleSheet.create({
   body: { fontSize: 14, lineHeight: 20, color: colors.ink },
   muted: { fontSize: 14, lineHeight: 18, color: colors.muted },
-  strong: { fontSize: 14, lineHeight: 20, color: colors.ink, fontWeight: "600" },
+  strong: { fontSize: 14, lineHeight: 20, color: colors.ink, fontWeight: "700" },
   section: { fontSize: 14, lineHeight: 18, color: colors.muted },
-  mono: { fontSize: 14, lineHeight: 18, color: colors.brand, fontWeight: "600" },
+  mono: { fontSize: 14, lineHeight: 18, color: colors.brand, fontWeight: "700" },
   small: { fontSize: 12, lineHeight: 16, color: colors.muted },
 });
 
@@ -576,7 +576,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 20,
     lineHeight: 25,
-    fontWeight: "600",
+    fontWeight: "700",
     color: colors.ink,
   },
   subtitle: {
@@ -608,7 +608,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 4,
     padding: 4,
-    borderRadius: radius.control,
+    borderRadius: radius.field,
     backgroundColor: colors.soft,
     alignSelf: "flex-start",
   },
@@ -622,7 +622,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   segmentActive: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.lime,
   },
   segmentText: {
     fontSize: 12,
@@ -631,8 +631,8 @@ const styles = StyleSheet.create({
     color: colors.muted,
   },
   segmentTextActive: {
-    color: colors.onPrimary,
-    fontWeight: "600",
+    color: colors.ink,
+    fontWeight: "700",
   },
   offlineBanner: {
     flexDirection: "row",
@@ -658,13 +658,13 @@ const styles = StyleSheet.create({
   pillText: {
     fontSize: 12,
     lineHeight: 16,
-    fontWeight: "600",
+    fontWeight: "700",
     textTransform: "capitalize",
   },
   primaryButton: {
-    minHeight: 46,
+    minHeight: 48,
     borderRadius: radius.control,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.ink,
     paddingHorizontal: spacing.xl,
     flexDirection: "row",
     alignItems: "center",
@@ -673,11 +673,11 @@ const styles = StyleSheet.create({
   },
   primaryButtonText: {
     fontSize: 14,
-    fontWeight: "600",
-    color: colors.onPrimary,
+    fontWeight: "700",
+    color: colors.white,
   },
   ghostButton: {
-    minHeight: 42,
+    minHeight: 44,
     borderRadius: radius.control,
     backgroundColor: colors.soft,
     paddingHorizontal: spacing.lg,
@@ -698,27 +698,25 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   input: {
-    minHeight: 42,
-    borderRadius: radius.control,
-    backgroundColor: colors.card,
+    minHeight: 44,
+    borderRadius: radius.field,
+    backgroundColor: colors.soft,
     borderWidth: 1.5,
     borderColor: "transparent",
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
     fontSize: 14,
     color: colors.ink,
-    ...floatingShadow,
   },
   searchField: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
-    minHeight: 42,
-    borderRadius: radius.control,
-    backgroundColor: colors.card,
-    paddingHorizontal: spacing.lg,
+    minHeight: 44,
+    borderRadius: radius.field,
+    backgroundColor: colors.soft,
+    paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-    ...floatingShadow,
   },
   searchInput: {
     flex: 1,
@@ -778,7 +776,7 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     fontSize: 14,
-    fontWeight: "600",
+    fontWeight: "700",
     color: colors.ink,
     textAlign: "center",
   },

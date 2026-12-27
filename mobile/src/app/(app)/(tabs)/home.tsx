@@ -141,7 +141,7 @@ export default function HomeScreen() {
                 <Ionicons
                   name={primaryStat?.icon ?? "grid-outline"}
                   size={24}
-                  color={colors.brand}
+                  color={colors.ink}
                 />
               </View>
             </View>
@@ -171,7 +171,7 @@ export default function HomeScreen() {
               pressed && { opacity: 0.85 },
             ]}
           >
-            <Ionicons name="scan-outline" size={19} color={colors.onPrimary} />
+            <Ionicons name="scan-outline" size={19} color={colors.white} />
             <Text style={styles.scanButtonText}>Scan gear</Text>
           </Pressable>
 
@@ -254,24 +254,24 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  avatarText: { fontSize: 20, fontWeight: "600", color: colors.brand },
+  avatarText: { fontSize: 20, fontWeight: "700", color: colors.brand },
   greeting: { fontSize: 12, lineHeight: 16, color: colors.muted },
-  email: { marginTop: 1, fontSize: 14, lineHeight: 18, fontWeight: "600", color: colors.ink },
-  summaryCard: { gap: spacing.md },
+  email: { marginTop: 1, fontSize: 14, lineHeight: 18, fontWeight: "700", color: colors.ink },
+  summaryCard: { gap: spacing.md, backgroundColor: colors.ink },
   summaryTop: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  statLabel: { fontSize: 12, lineHeight: 16, color: colors.muted },
+  statLabel: { fontSize: 12, lineHeight: 16, color: "#B8B8B0" },
   primaryValue: {
     marginTop: 2,
     fontSize: 32,
     lineHeight: 38,
-    fontWeight: "600",
+    fontWeight: "700",
     color: colors.ink,
   },
   summaryIcon: {
     width: 46,
     height: 46,
     borderRadius: 23,
-    backgroundColor: colors.brandSoft,
+    backgroundColor: colors.lime,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -281,20 +281,20 @@ const styles = StyleSheet.create({
     rowGap: spacing.md,
     paddingTop: spacing.md,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.line,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   secondaryItem: { width: "50%", gap: 2 },
-  secondaryValue: { fontSize: 20, lineHeight: 25, fontWeight: "600", color: colors.ink },
+  secondaryValue: { fontSize: 20, lineHeight: 25, fontWeight: "700", color: colors.ink },
   scanButton: {
-    minHeight: 46,
+    minHeight: 48,
     borderRadius: 999,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.ink,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: spacing.sm,
   },
-  scanButtonText: { fontSize: 14, fontWeight: "600", color: colors.onPrimary },
+  scanButtonText: { fontSize: 14, fontWeight: "700", color: colors.onPrimary },
   quickRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -317,6 +317,6 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingBottom: spacing.sm,
   },
-  sectionTitle: { fontSize: 14, lineHeight: 18, fontWeight: "600", color: colors.ink },
-  seeMore: { fontSize: 12, lineHeight: 16, fontWeight: "600", color: colors.brand },
+  sectionTitle: { fontSize: 14, lineHeight: 18, fontWeight: "700", color: colors.ink },
+  seeMore: { fontSize: 12, lineHeight: 16, fontWeight: "700", color: colors.brand },
 });

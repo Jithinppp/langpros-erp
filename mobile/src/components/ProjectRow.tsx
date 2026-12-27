@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Pill, StatusPill } from "@/components/ui";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { StatusPill } from "@/components/ui";
 import type { ProjectSummary } from "@/lib/data";
 import { formatWhen } from "@/lib/format";
 import { colors, monoFont, spacing } from "@/lib/theme";
@@ -25,73 +26,68 @@ export default function ProjectRow({
       style={({ pressed }) => [
         styles.row,
         last && { borderBottomWidth: 0 },
-        past && { opacity: 0.65 },
+        past && { opacity: 0.62 },
         pressed && { backgroundColor: colors.soft },
       ]}
     >
-      <View style={styles.rowTop}>
-        <Text style={[styles.jobId, past && { color: colors.muted }]} numberOfLines={1}>
-          {project.job_id}
-        </Text>
-        {assigned && <Pill label="You're on it" tone="info" />}
+      <View style={styles.iconTile}>
+        <Ionicons name="briefcase-outline" size={19} color={colors.ink} />
       </View>
-      <Text
-        style={[styles.projectTitle, past && { color: colors.muted }]}
-        numberOfLines={1}
-      >
-        {[project.clients?.name, project.event_name].filter(Boolean).join(" · ") || "—"}
-      </Text>
-      <View style={styles.metaRow}>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text
+          style={[styles.projectTitle, past && { color: colors.muted }]}
+          numberOfLines={1}
+        >
+          {[project.clients?.name, project.event_name].filter(Boolean).join(" · ") || "—"}
+        </Text>
         <Text style={styles.meta} numberOfLines={1}>
-          {formatWhen(project.load_in_date ?? project.event_start_date)} →{" "}
+          {project.job_id} · {formatWhen(project.load_in_date ?? project.event_start_date)} →{" "}
           {formatWhen(project.load_out_date ?? project.event_end_date)}
         </Text>
-        <StatusPill status={project.status} />
+        {assigned && (
+          <View style={styles.assignedRow}>
+            <Ionicons name="person-outline" size={12} color={colors.positive} />
+            <Text style={styles.assigned}>You&apos;re on it</Text>
+          </View>
+        )}
       </View>
+      <StatusPill status={project.status} />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   row: {
-    gap: 3,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
-    minHeight: 66,
+    minHeight: 72,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.line,
   },
-  rowTop: {
-    flexDirection: "row",
+  iconTile: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: colors.limeSoft,
     alignItems: "center",
-    justifyContent: "space-between",
-    gap: spacing.sm,
-  },
-  jobId: {
-    flex: 1,
-    fontSize: 12,
-    lineHeight: 16,
-    fontWeight: "600",
-    color: colors.brand,
-    fontFamily: monoFont,
+    justifyContent: "center",
   },
   projectTitle: {
     fontSize: 14,
     lineHeight: 18,
-    fontWeight: "600",
+    fontWeight: "700",
     color: colors.ink,
   },
-  metaRow: {
-    marginTop: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: spacing.sm,
-  },
   meta: {
-    flex: 1,
+    marginTop: 3,
     fontSize: 12,
     lineHeight: 16,
     color: colors.muted,
+    fontFamily: monoFont,
   },
+  assignedRow: { marginTop: 4, flexDirection: "row", alignItems: "center", gap: 4 },
+  assigned: { fontSize: 12, lineHeight: 16, fontWeight: "700", color: colors.positive },
 });

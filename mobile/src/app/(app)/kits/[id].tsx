@@ -112,7 +112,7 @@ export default function KitDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  sectionTitle: { fontSize: 14, fontWeight: "600", color: colors.ink, marginBottom: spacing.sm },
+  sectionTitle: { fontSize: 14, fontWeight: "700", color: colors.ink, marginBottom: spacing.sm },
   itemRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -121,5 +121,5 @@ const styles = StyleSheet.create({
   },
   itemLabel: { flex: 1, fontSize: 14, color: colors.ink },
   openButton: { minHeight: 44, justifyContent: "center", paddingLeft: spacing.sm },
-  open: { fontSize: 14, fontWeight: "600", color: colors.brand },
+  open: { fontSize: 14, fontWeight: "700", color: colors.brand },
 });

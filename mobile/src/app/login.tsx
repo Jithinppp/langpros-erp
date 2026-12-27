@@ -18,10 +18,6 @@ import { useAuth } from "@/lib/auth";
 import { useOnline } from "@/lib/network";
 import { colors, spacing } from "@/lib/theme";
 
-const LAVENDER = "#6C63FF";
-const LAVENDER_PRESSED = "#594FE6";
-const LAVENDER_BORDER = "#CBC5F6";
-
 export default function LoginScreen() {
   const { signIn, loading, session, profile, configured } = useAuth();
   const online = useOnline();
@@ -83,12 +79,9 @@ export default function LoginScreen() {
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.hero}>
-            <Ionicons
-              name="shield-checkmark"
-              size={68}
-              color={LAVENDER}
-            />
-            <View style={styles.dot} />
+            <View style={styles.logoBox}>
+              <Ionicons name="shield-checkmark" size={34} color={colors.ink} />
+            </View>
             <Text style={styles.title}>Welcome Back</Text>
             <Text style={styles.subtitle}>
               Log in to your account to continue.
@@ -114,7 +107,7 @@ export default function LoginScreen() {
                 textContentType="emailAddress"
                 accessibilityLabel="Email"
                 inputStyle={styles.input}
-                focusColor={LAVENDER}
+                focusColor={colors.limeBorder}
                 onFocus={() => ensureVisible(false)}
               />
             </View>
@@ -131,7 +124,7 @@ export default function LoginScreen() {
                 accessibilityLabel="Password"
                 onSubmitEditing={submit}
                 inputStyle={styles.input}
-                focusColor={LAVENDER}
+                focusColor={colors.limeBorder}
                 onFocus={() => ensureVisible(true)}
               />
               <Pressable
@@ -154,7 +147,7 @@ export default function LoginScreen() {
               style={({ pressed }) => [
                 styles.signInButton,
                 (busy || !configured || !online) && { opacity: 0.55 },
-                pressed && { backgroundColor: LAVENDER_PRESSED },
+                pressed && { backgroundColor: colors.primaryHover },
               ]}
             >
               {busy ? (
@@ -184,18 +177,19 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing.sm,
   },
-  dot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: LAVENDER,
-    marginTop: -2,
+  logoBox: {
+    width: 64,
+    height: 64,
+    borderRadius: 18,
+    backgroundColor: colors.lime,
+    alignItems: "center",
+    justifyContent: "center",
     marginBottom: spacing.xs,
   },
   title: {
     fontSize: 32,
     lineHeight: 38,
-    fontWeight: "600",
+    fontWeight: "700",
     color: colors.ink,
     textAlign: "center",
   },
@@ -214,15 +208,15 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 14,
     lineHeight: 18,
-    fontWeight: "600",
+    fontWeight: "700",
     color: colors.ink,
   },
   input: {
     minHeight: 46,
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1.5,
-    borderColor: LAVENDER_BORDER,
-    backgroundColor: colors.card,
+    borderColor: "transparent",
+    backgroundColor: colors.soft,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     shadowOpacity: 0,
@@ -236,19 +230,19 @@ const styles = StyleSheet.create({
   forgot: {
     fontSize: 12,
     lineHeight: 16,
-    fontWeight: "600",
-    color: LAVENDER,
+    fontWeight: "700",
+    color: colors.ink,
   },
   signInButton: {
     minHeight: 54,
     borderRadius: 999,
-    backgroundColor: LAVENDER,
+    backgroundColor: colors.ink,
     alignItems: "center",
     justifyContent: "center",
   },
   signInText: {
     fontSize: 14,
-    fontWeight: "600",
+    fontWeight: "700",
     color: colors.white,
   },
 });

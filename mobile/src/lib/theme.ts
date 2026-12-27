@@ -1,30 +1,34 @@
 import { Platform } from "react-native";
 
 export const colors = {
-  page: "#FAF9F9",
+  page: "#F5F5F2",
   card: "#FFFFFF",
-  ink: "#1F1F1F",
-  inkBlack: "#0F1113",
-  muted: "#444746",
-  quiet: "#666765",
-  soft: "#F2F0F0",
-  softHover: "#E8E6E6",
-  line: "#ECE9E8",
-  border: "#E3DFDD",
-  primary: "#9DD2FF",
-  primaryHover: "#8AC5F5",
-  onPrimary: "#0F1113",
+  ink: "#171717",
+  inkBlack: "#0A0A0A",
+  muted: "#686863",
+  quiet: "#7D7D76",
+  soft: "#F0F0EC",
+  softHover: "#E5E5E0",
+  line: "#E8E8E3",
+  border: "#171717",
+  primary: "#171717",
+  primaryHover: "#2E2E2E",
+  onPrimary: "#FFFFFF",
   primaryBorder: "transparent",
-  brand: "#0B57D0",
-  brandSoft: "#E8F0FE",
-  info: "#2F5FE0",
-  infoSoft: "#E4EAFF",
-  positive: "#146C2E",
-  positiveSoft: "#D7F5DA",
-  warning: "#9A4300",
-  warningSoft: "#FFE8D6",
+  lime: "#D4F65A",
+  limeSoft: "#EEFFD0",
+  limeBorder: "#A9D726",
+  brand: "#171717",
+  brandSoft: "#EEFFD0",
+  info: "#5B3CE6",
+  infoSoft: "#ECE7FF",
+  positive: "#3C6B11",
+  positiveSoft: "#E9FFC4",
+  warning: "#9A5B00",
+  warningSoft: "#FFE7C2",
   negative: "#B3261E",
-  negativeSoft: "#FCE7E7",
+  negativeSoft: "#FDE3E3",
+  purple: "#7B4DFF",
   white: "#FFFFFF",
 };
 
@@ -41,15 +45,15 @@ export const type = {
   metric: 32,
 };
 
-export const surfaceRadius = 28;
+export const surfaceRadius = 24;
 
 export const radius = {
-  card: 28,
-  popover: 28,
-  sheet: 28,
+  card: 24,
+  popover: 24,
+  sheet: 24,
   control: 999,
-  field: 999,
-  tile: 20,
+  field: 14,
+  tile: 16,
 };
 
 export const spacing = {
