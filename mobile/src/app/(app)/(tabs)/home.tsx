@@ -21,7 +21,7 @@ import {
 } from "@/lib/data";
 import { isInvLike, isPmLike, isTech } from "@/lib/roles";
 import { useOnline } from "@/lib/network";
-import { colors, radius, shadow, spacing } from "@/lib/theme";
+import { chartColors, colors, radius, shadow, spacing } from "@/lib/theme";
 
 const ACTIVE_STATUSES = ["draft", "confirmed", "prep", "on_site"];
 
@@ -34,13 +34,6 @@ const STAT_LINKS: Record<string, string> = {
   "Assigned to me": "/(app)/(tabs)/projects",
   "My jobs": "/(app)/(tabs)/projects",
 };
-
-const CHART_COLORS = [
-  colors.primary,
-  colors.brand,
-  colors.positive,
-  colors.warning,
-];
 
 function formatCount(value: number | null | undefined): string {
   return typeof value === "number" ? value.toLocaleString() : "—";
@@ -111,7 +104,7 @@ export default function HomeScreen() {
 
   const statItems = statCards.map((card, index) => ({
     ...card,
-    color: CHART_COLORS[index % CHART_COLORS.length],
+    color: chartColors[index % chartColors.length],
     href: STAT_LINKS[card.label],
   }));
   const hero = statItems[0];
@@ -450,20 +443,21 @@ const styles = StyleSheet.create({
   barTrack: {
     height: 14,
     flexDirection: "row",
-    borderRadius: 7,
-    overflow: "hidden",
-    backgroundColor: colors.soft,
+    alignItems: "stretch",
+    gap: 4,
   },
   barEmpty: {
     height: 14,
-    borderRadius: 7,
+    borderRadius: 999,
     backgroundColor: colors.soft,
   },
   barSegment: {
-    minWidth: 4,
+    minWidth: 6,
+    borderRadius: 999,
   },
   pctRow: {
     flexDirection: "row",
+    gap: 4,
     marginTop: spacing.sm,
   },
   pctCell: {

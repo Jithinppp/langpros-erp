@@ -50,6 +50,16 @@ export const monoFont = Platform.select({
   default: "monospace",
 }) as string;
 
+// Web chart palette from app/globals.css (--chart-1 … --chart-5 + brand blue).
+export const chartColors = [
+  "#7055F6",
+  "#61D1AB",
+  "#FFA900",
+  "#D94326",
+  "#5A8CF2",
+  "#0B57D0",
+];
+
 export const type = {
   metric: 28,
   body: 14,
