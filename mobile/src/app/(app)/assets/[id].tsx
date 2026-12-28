@@ -124,12 +124,32 @@ export default function AssetDetailScreen() {
   return (
     <>
       <Screen>
-        <PageHeader
-          title={asset.name ?? asset.models?.name ?? asset.asset_tag ?? "Asset"}
-          subtitle={modelName ?? "Asset details"}
-          back
-          right={<StatusPill status={asset.status} />}
-        />
+        <View style={styles.headerBlock}>
+          <View style={styles.topRow}>
+            <Pressable
+              onPress={() =>
+                router.canGoBack()
+                  ? router.back()
+                  : router.replace("/(app)/(tabs)/assets" as never)
+              }
+              style={styles.backButton}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Go back"
+            >
+              <Ionicons name="chevron-back" size={24} color={colors.ink} />
+            </Pressable>
+            <Text style={styles.headerAssetId} numberOfLines={1}>
+              {asset.asset_tag ?? asset.id}
+            </Text>
+          </View>
+          <Text style={styles.pageTitle}>
+            {asset.name ?? asset.models?.name ?? "Unnamed asset"}
+          </Text>
+          <View style={styles.statusRow}>
+            <StatusPill status={asset.status} />
+          </View>
+        </View>
         {error && <ErrorBanner message={error} />}
 
         <Card style={styles.identityCard}>
@@ -428,6 +448,41 @@ export default function AssetDetailScreen() {
 }
 
 const styles = StyleSheet.create({
+  headerBlock: {
+    gap: spacing.sm,
+  },
+  topRow: {
+    minHeight: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
+  },
+  backButton: {
+    width: 44,
+    height: 44,
+    marginLeft: -8,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  headerAssetId: {
+    fontFamily: monoFont,
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: "500",
+    color: colors.brand,
+  },
+  pageTitle: {
+    fontSize: 32,
+    lineHeight: 36,
+    fontWeight: "300",
+    color: colors.ink,
+  },
+  statusRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: spacing.sm,
+  },
   identityCard: {
     flexDirection: "row",
     alignItems: "center",
