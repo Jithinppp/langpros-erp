@@ -12,7 +12,6 @@ import {
   Screen,
   SearchField,
   SkeletonRows,
-  StatusPill,
   TableDataRow,
   TableHeadRow,
   TableShell,
@@ -190,13 +189,11 @@ export default function UnitsScreen() {
           </Card>
         ) : (
           <>
-            <TableShell minWidth={800} padded>
+            <TableShell minWidth={560} padded>
               <TableHeadRow style={styles.tableRow}>
                 <Text style={[tableStyles.th, { width: 105 }]}>Code</Text>
-                <Text style={[tableStyles.th, { width: 160 }]}>Model</Text>
-                <Text style={[tableStyles.th, { width: 115 }]}>Serial</Text>
-                <Text style={[tableStyles.th, { width: 185 }]}>Location</Text>
-                <Text style={[tableStyles.th, { width: 100 }]}>Status</Text>
+                <Text style={[tableStyles.th, { width: 205 }]}>Model</Text>
+                <Text style={[tableStyles.th, { width: 205 }]}>Location</Text>
               </TableHeadRow>
               {rows.map((item) => {
                 const location =
@@ -212,21 +209,15 @@ export default function UnitsScreen() {
                       {item.code}
                     </Text>
                     <Text
-                      style={[tableStyles.td, { width: 160 }]}
+                      style={[tableStyles.td, { width: 205 }]}
                       numberOfLines={2}
                     >
                       {[item.models?.make, item.models?.name]
                         .filter(Boolean)
                         .join(" ") || "—"}
                     </Text>
-                    <Text
-                      style={[tableStyles.tdMuted, { width: 115 }]}
-                      numberOfLines={1}
-                    >
-                      {item.serial_number ?? "—"}
-                    </Text>
-                    <View style={{ width: 185 }}>
-                      <Text style={tableStyles.td} numberOfLines={1}>
+                    <View style={{ width: 205 }}>
+                      <Text style={tableStyles.td} numberOfLines={2}>
                         {location}
                       </Text>
                       {item.unit_cases?.code ? (
@@ -234,9 +225,6 @@ export default function UnitsScreen() {
                           via {item.unit_cases.code}
                         </Text>
                       ) : null}
-                    </View>
-                    <View style={{ width: 100 }}>
-                      <StatusPill status={item.status} />
                     </View>
                   </TableDataRow>
                 );
