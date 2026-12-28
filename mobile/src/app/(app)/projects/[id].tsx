@@ -94,6 +94,63 @@ function DetailRow({
   );
 }
 
+type DatePart = { date: string; time: string | null };
+
+function datePart(value: string | null | undefined): DatePart | null {
+  const formatted = formatWhen(value);
+  if (!formatted || formatted === "—") return null;
+  const space = formatted.indexOf(" ");
+  if (space === -1) return { date: formatted, time: null };
+  return {
+    date: formatted.slice(0, space),
+    time: formatted.slice(space + 1),
+  };
+}
+
+function DateCell({ part }: { part: DatePart }) {
+  return (
+    <View style={styles.dateCell}>
+      <Text style={styles.dateText}>{part.date}</Text>
+      {part.time ? <Text style={styles.timeText}>{part.time}</Text> : null}
+    </View>
+  );
+}
+
+function DateRangeRow({
+  icon,
+  label,
+  start,
+  end,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+  start: DatePart | null;
+  end: DatePart | null;
+}) {
+  if (!start && !end) return null;
+  return (
+    <View style={styles.detailRow}>
+      <View style={styles.detailIcon}>
+        <Ionicons name={icon} size={17} color={colors.muted} />
+      </View>
+      <View style={styles.detailContent}>
+        <Text style={styles.detailLabel}>{label}</Text>
+        <View style={styles.dateCells}>
+          {start ? <DateCell part={start} /> : null}
+          {start && end ? (
+            <Ionicons
+              name="arrow-forward"
+              size={14}
+              color={colors.muted}
+            />
+          ) : null}
+          {end ? <DateCell part={end} /> : null}
+        </View>
+      </View>
+    </View>
+  );
+}
+
 export default function ProjectDetailScreen() {
   const params = useLocalSearchParams<{ id: string }>();
   const projectId = typeof params.id === "string" ? params.id : "";
@@ -196,14 +253,11 @@ export default function ProjectDetailScreen() {
   const outCount = items.filter(
     (item) => item.asset_id && outAssetIds.has(item.asset_id),
   ).length;
-  const eventRange =
-    project.event_start_date || project.event_end_date
-      ? `${formatWhen(project.event_start_date)} → ${formatWhen(project.event_end_date)}`
-      : null;
-  const loadRange =
-    project.load_in_date || project.load_out_date
-      ? `${formatWhen(project.load_in_date)} → ${formatWhen(project.load_out_date)}`
-      : null;
+  const eventStart = datePart(project.event_start_date);
+  const eventEnd = datePart(project.event_end_date);
+  const loadStart = datePart(project.load_in_date);
+  const loadEnd = datePart(project.load_out_date);
+  const hasSchedule = Boolean(loadStart || loadEnd || eventStart || eventEnd);
   const venueLine = [
     project.venues?.name ?? project.venue,
     project.hall_name,
@@ -219,8 +273,7 @@ export default function ProjectDetailScreen() {
   const hasOverview = Boolean(
     project.clients?.name ||
       projectType ||
-      loadRange ||
-      eventRange ||
+      hasSchedule ||
       hasLocation ||
       project.notes,
   );
@@ -286,22 +339,20 @@ export default function ProjectDetailScreen() {
             </View>
           )}
 
-          {(loadRange || eventRange) && (
+          {hasSchedule && (
             <View style={styles.infoGroup}>
-              {loadRange ? (
-                <DetailRow
-                  icon="time-outline"
-                  label="Load window"
-                  value={loadRange}
-                />
-              ) : null}
-              {eventRange ? (
-                <DetailRow
-                  icon="calendar-outline"
-                  label="Event"
-                  value={eventRange}
-                />
-              ) : null}
+              <DateRangeRow
+                icon="time-outline"
+                label="Load window"
+                start={loadStart}
+                end={loadEnd}
+              />
+              <DateRangeRow
+                icon="calendar-outline"
+                label="Event"
+                start={eventStart}
+                end={eventEnd}
+              />
             </View>
           )}
 
@@ -584,6 +635,34 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
     color: colors.muted,
+  },
+  dateCells: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    marginTop: 4,
+  },
+  dateCell: {
+    flex: 1,
+    backgroundColor: colors.soft,
+    borderRadius: 14,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    gap: 2,
+  },
+  dateText: {
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: "500",
+    letterSpacing: -0.25,
+    color: colors.ink,
+    fontVariant: ["tabular-nums"],
+  },
+  timeText: {
+    fontSize: 11,
+    lineHeight: 15,
+    color: colors.muted,
+    fontVariant: ["tabular-nums"],
   },
   notesBox: {
     gap: 6,
