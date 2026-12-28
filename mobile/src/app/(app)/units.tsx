@@ -8,6 +8,7 @@ import {
   ErrorBanner,
   GhostButton,
   PageHeader,
+  Pill,
   Screen,
   SearchField,
   SkeletonRows,
@@ -291,9 +292,9 @@ export default function UnitsScreen() {
               <Text style={[styles.modelName, styles.modelCol]}>
                 {model.label}
               </Text>
-              <Text style={[styles.unitCount, styles.unitsCol]}>
-                {model.count.toLocaleString()}
-              </Text>
+              <View style={[styles.unitsCol, styles.unitsCell]}>
+                <Pill label={model.count.toLocaleString()} tone="muted" />
+              </View>
             </TableDataRow>
           ))}
         </View>
@@ -322,7 +323,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.line,
     overflow: "hidden",
-    padding: spacing.xs,
+    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.sm,
   },
   tableRow: {
     paddingHorizontal: spacing.sm,
@@ -333,21 +335,17 @@ const styles = StyleSheet.create({
     paddingRight: spacing.sm,
   },
   unitsCol: {
-    width: 42,
+    width: 56,
     textAlign: "right",
+  },
+  unitsCell: {
+    alignItems: "flex-end",
   },
   modelName: {
     fontSize: 14,
     lineHeight: 20,
     fontWeight: "500",
     color: colors.ink,
-  },
-  unitCount: {
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: "500",
-    color: colors.ink,
-    fontVariant: ["tabular-nums"],
   },
   pager: {
     flexDirection: "row",
