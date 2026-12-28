@@ -157,7 +157,10 @@ export default function UnitsScreen() {
 
       {listing ? (
         loadingUnits ? (
-          <UnitsListSkeleton count={6} />
+          <UnitsListSkeleton
+            count={6}
+            secondaryLabel={modelId ? "Location" : "Model"}
+          />
         ) : !online && rows.length === 0 ? (
           <Card>
             <EmptyState
@@ -194,9 +197,8 @@ export default function UnitsScreen() {
             <View style={styles.tableCard}>
               <TableHeadRow style={styles.tableRow}>
                 <Text style={[tableStyles.th, styles.codeCol]}>Code</Text>
-                <Text style={[tableStyles.th, styles.modelCol]}>Model</Text>
                 <Text style={[tableStyles.th, styles.locationCol]}>
-                  Location
+                  {modelId ? "Location" : "Model"}
                 </Text>
               </TableHeadRow>
               {rows.map((item) => {
@@ -212,19 +214,22 @@ export default function UnitsScreen() {
                     >
                       {item.code}
                     </Text>
-                    <Text style={[styles.modelText, styles.modelCol]}>
-                      {[item.models?.make, item.models?.name]
-                        .filter(Boolean)
-                        .join(" ") || "—"}
-                    </Text>
-                    <View style={styles.locationCol}>
-                      <Text style={tableStyles.td}>{location}</Text>
-                      {item.unit_cases?.code ? (
-                        <Text style={tableStyles.tdSub}>
-                          via {item.unit_cases.code}
-                        </Text>
-                      ) : null}
-                    </View>
+                    {modelId ? (
+                      <View style={styles.locationCol}>
+                        <Text style={tableStyles.td}>{location}</Text>
+                        {item.unit_cases?.code ? (
+                          <Text style={tableStyles.tdSub}>
+                            via {item.unit_cases.code}
+                          </Text>
+                        ) : null}
+                      </View>
+                    ) : (
+                      <Text style={[styles.modelText, styles.locationCol]}>
+                        {[item.models?.make, item.models?.name]
+                          .filter(Boolean)
+                          .join(" ") || "—"}
+                      </Text>
+                    )}
                   </TableDataRow>
                 );
               })}

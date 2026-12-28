@@ -312,20 +312,16 @@ export function CasesTableSkeleton({ count = 6 }: { count?: number }) {
     <View style={styles.tableCard}>
       <TableHeadRow style={styles.tableRowPad}>
         <Text style={[tableStyles.th, styles.caseCol]}>Case</Text>
-        <Text style={[tableStyles.th, styles.unitsColWide]}>Units</Text>
-        <Text style={[tableStyles.th, styles.countCol]}>Count</Text>
+        <Text style={[tableStyles.th, styles.unitsPillCol]}>Units</Text>
       </TableHeadRow>
       {Array.from({ length: count }).map((_, index) => (
         <View key={index} style={styles.tableRow}>
           <View style={styles.caseCol}>
-            <Bone width="70%" height={11} />
-            <Bone width="52%" height={8} style={{ marginTop: 5 }} />
+            <Bone width="54%" height={11} />
+            <Bone width="70%" height={8} style={{ marginTop: 5 }} />
           </View>
-          <View style={styles.unitsColWide}>
-            <Bone width="84%" height={9} />
-          </View>
-          <View style={styles.countCol}>
-            <Bone width={22} height={12} />
+          <View style={styles.unitsPillCol}>
+            <Bone width={30} height={20} radius={999} />
           </View>
         </View>
       ))}
@@ -354,13 +350,18 @@ export function UnitsModelsSkeleton({ count = 6 }: { count?: number }) {
   );
 }
 
-export function UnitsListSkeleton({ count = 6 }: { count?: number }) {
+export function UnitsListSkeleton({
+  count = 6,
+  secondaryLabel = "Model",
+}: {
+  count?: number;
+  secondaryLabel?: string;
+}) {
   return (
     <View style={styles.tableCard}>
       <TableHeadRow style={styles.tableRowPad}>
         <Text style={[tableStyles.th, styles.unitCodeCol]}>Code</Text>
-        <Text style={[tableStyles.th, styles.flex1]}>Model</Text>
-        <Text style={[tableStyles.th, styles.flex1]}>Location</Text>
+        <Text style={[tableStyles.th, styles.flex1]}>{secondaryLabel}</Text>
       </TableHeadRow>
       {Array.from({ length: count }).map((_, index) => (
         <View key={index} style={styles.tableRow}>
@@ -370,9 +371,6 @@ export function UnitsListSkeleton({ count = 6 }: { count?: number }) {
           <View style={[styles.flex1, styles.padRight]}>
             <Bone width="82%" height={10} />
             <Bone width="56%" height={10} style={{ marginTop: 5 }} />
-          </View>
-          <View style={styles.flex1}>
-            <Bone width="76%" height={10} />
           </View>
         </View>
       ))}
@@ -656,7 +654,8 @@ const styles = StyleSheet.create({
   },
   unitsPillCol: {
     width: 56,
-    alignItems: "flex-end",
+    alignItems: "center",
+    textAlign: "center",
   },
   unitCodeCol: {
     width: 96,

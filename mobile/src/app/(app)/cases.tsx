@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Text from "@/components/text";
 import { CasesTableSkeleton } from "@/components/skeletons";
 import {
@@ -7,14 +7,15 @@ import {
   EmptyState,
   ErrorBanner,
   PageHeader,
+  Pill,
   Screen,
   TableDataRow,
   TableHeadRow,
-  TableShell,
   tableStyles,
 } from "@/components/ui";
 import { fetchCases, type CaseRow } from "@/lib/data";
 import { useOnline } from "@/lib/network";
+import { colors, monoFont, spacing } from "@/lib/theme";
 
 export default function CasesScreen() {
   const online = useOnline();
@@ -74,36 +75,68 @@ export default function CasesScreen() {
           />
         </Card>
       ) : (
-        <TableShell minWidth={660}>
-          <TableHeadRow>
-            <Text style={[tableStyles.th, { width: 220 }]}>Case</Text>
-            <Text style={[tableStyles.th, { width: 340 }]}>Units</Text>
-            <Text style={[tableStyles.th, { width: 70 }]}>Count</Text>
+        <View style={styles.tableCard}>
+          <TableHeadRow style={styles.tableRow}>
+            <Text style={[tableStyles.th, styles.caseCol]}>Case</Text>
+            <Text style={[tableStyles.th, styles.unitsCol]}>Units</Text>
           </TableHeadRow>
-          {rows.map((item) => {
-            const shown = item.unitCodes.slice(0, 4);
-            const extra = item.unitCodes.length - shown.length;
-            return (
-              <TableDataRow key={item.id}>
-                <View style={{ width: 220 }}>
-                  <Text style={tableStyles.tdMono} numberOfLines={1}>
-                    {item.code}
-                  </Text>
-                  <Text style={tableStyles.tdSub} numberOfLines={1}>
-                    {item.name}
-                  </Text>
-                </View>
-                <Text style={[tableStyles.tdMuted, { width: 340 }]} numberOfLines={2}>
-                  {item.unitCodes.length === 0
-                    ? "—"
-                    : `${shown.join(", ")}${extra > 0 ? ` +${extra}` : ""}`}
+          {rows.map((item) => (
+            <TableDataRow key={item.id} style={styles.tableRow}>
+              <View style={styles.caseCol}>
+                <Text style={styles.caseCode} numberOfLines={1}>
+                  {item.code}
                 </Text>
-                <Text style={[tableStyles.td, { width: 70 }]}>{item.units}</Text>
-              </TableDataRow>
-            );
-          })}
-        </TableShell>
+                <Text style={styles.caseName} numberOfLines={2}>
+                  {item.name}
+                </Text>
+              </View>
+              <View style={[styles.unitsCol, styles.unitsCell]}>
+                <Pill label={String(item.units)} tone="muted" />
+              </View>
+            </TableDataRow>
+          ))}
+        </View>
       )}
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  tableCard: {
+    backgroundColor: colors.card,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: colors.line,
+    overflow: "hidden",
+    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.sm,
+  },
+  tableRow: {
+    paddingHorizontal: spacing.sm,
+  },
+  caseCol: {
+    flex: 1,
+    minWidth: 0,
+    paddingRight: spacing.sm,
+  },
+  caseCode: {
+    fontFamily: monoFont,
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: "500",
+    color: colors.brand,
+  },
+  caseName: {
+    marginTop: 2,
+    fontSize: 12,
+    lineHeight: 16,
+    color: colors.muted,
+  },
+  unitsCol: {
+    width: 56,
+    textAlign: "center",
+  },
+  unitsCell: {
+    alignItems: "center",
+  },
+});
