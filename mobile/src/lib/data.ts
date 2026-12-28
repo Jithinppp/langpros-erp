@@ -683,7 +683,7 @@ export type KitListRow = {
   id: string;
   name: string;
   categories: { name: string | null; parent_id?: string | null } | null;
-  contents: string[];
+  tags: string[];
 };
 
 export async function fetchKits(): Promise<KitListRow[]> {
@@ -705,18 +705,19 @@ export async function fetchKits(): Promise<KitListRow[]> {
     assets: { asset_tag: string | null; name: string | null; models: { name: string | null } | null } | null;
   }[])) {
     if (!row.assets) continue;
-    const label =
-      [row.assets.asset_tag, row.assets.name ?? row.assets.models?.name]
-        .filter(Boolean)
-        .join(" · ") || "Asset";
+    const tag =
+      row.assets.asset_tag ||
+      row.assets.name ||
+      row.assets.models?.name ||
+      "Asset";
     const list = byKit.get(row.kit_id) ?? [];
-    list.push(label);
+    list.push(tag);
     byKit.set(row.kit_id, list);
   }
-  return ((kitsRes.data ?? []) as unknown as Omit<KitListRow, "contents">[]).map(
+  return ((kitsRes.data ?? []) as unknown as Omit<KitListRow, "tags">[]).map(
     (kit) => ({
       ...kit,
-      contents: byKit.get(kit.id) ?? [],
+      tags: byKit.get(kit.id) ?? [],
     }),
   );
 }

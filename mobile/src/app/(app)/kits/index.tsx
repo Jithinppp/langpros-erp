@@ -18,6 +18,12 @@ import { fetchKits, type KitListRow } from "@/lib/data";
 import { useOnline } from "@/lib/network";
 import { colors, spacing } from "@/lib/theme";
 
+function tagsText(tags: string[]): string {
+  const shown = tags.slice(0, 3);
+  const more = tags.length - shown.length;
+  return `${shown.join(", ")}${more > 0 ? ` +${more}` : ""}`;
+}
+
 export default function KitsScreen() {
   const router = useRouter();
   const online = useOnline();
@@ -93,9 +99,14 @@ export default function KitsScreen() {
                 {kit.categories?.name ? (
                   <Text style={styles.kitCategory}>{kit.categories.name}</Text>
                 ) : null}
+                {kit.tags.length > 0 ? (
+                  <Text style={styles.kitTags} numberOfLines={1}>
+                    {tagsText(kit.tags)}
+                  </Text>
+                ) : null}
               </View>
               <View style={styles.pillCol}>
-                <Pill label={String(kit.contents.length)} tone="muted" />
+                <Pill label={String(kit.tags.length)} tone="muted" />
               </View>
             </TableDataRow>
           ))}
@@ -138,6 +149,12 @@ const styles = StyleSheet.create({
     color: colors.ink,
   },
   kitCategory: {
+    marginTop: 2,
+    fontSize: 12,
+    lineHeight: 16,
+    color: colors.muted,
+  },
+  kitTags: {
     marginTop: 2,
     fontSize: 12,
     lineHeight: 16,

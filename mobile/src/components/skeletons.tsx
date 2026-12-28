@@ -289,6 +289,7 @@ export function KitsTableSkeleton({ count = 6 }: { count?: number }) {
           <View style={styles.kitCol}>
             <Bone width="62%" height={12} />
             <Bone width="40%" height={8} style={{ marginTop: 5 }} />
+            <Bone width="74%" height={8} style={{ marginTop: 5 }} />
           </View>
           <View style={styles.pillCellCol}>
             <Bone width={30} height={20} radius={999} />
