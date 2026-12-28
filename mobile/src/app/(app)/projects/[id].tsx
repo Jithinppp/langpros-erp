@@ -94,24 +94,82 @@ function DetailRow({
   );
 }
 
-type DatePart = { date: string; time: string | null };
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
+type DatePart = {
+  dayLabel: string;
+  hour: string | null;
+  minute: string | null;
+  period: string | null;
+};
 
 function datePart(value: string | null | undefined): DatePart | null {
   const formatted = formatWhen(value);
   if (!formatted || formatted === "—") return null;
-  const space = formatted.indexOf(" ");
-  if (space === -1) return { date: formatted, time: null };
-  return {
-    date: formatted.slice(0, space),
-    time: formatted.slice(space + 1),
-  };
+  const [dateText, timeText] = formatted.split(" ");
+  let dayLabel = dateText ?? formatted;
+  const match = /^(\d{2})-(\d{2})-(\d{4})$/.exec(dateText ?? "");
+  if (match) {
+    const target = new Date(
+      Number(match[3]),
+      Number(match[2]) - 1,
+      Number(match[1]),
+    );
+    if (!Number.isNaN(target.getTime())) {
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const diff = Math.round((target.getTime() - today.getTime()) / 86400000);
+      if (diff === 0) dayLabel = "Today";
+      else if (diff === 1) dayLabel = "Tomorrow";
+      else if (diff === -1) dayLabel = "Yesterday";
+      else if (target.getFullYear() === today.getFullYear()) {
+        dayLabel = `${target.getDate()} ${MONTHS[target.getMonth()]}`;
+      } else {
+        dayLabel = `${target.getDate()} ${MONTHS[target.getMonth()]} ${target.getFullYear()}`;
+      }
+    }
+  }
+
+  let hour: string | null = null;
+  let minute: string | null = null;
+  let period: string | null = null;
+  const timeMatch = /^(\d{2}):(\d{2})$/.exec(timeText ?? "");
+  if (timeMatch) {
+    const h = Number(timeMatch[1]);
+    const m = Number(timeMatch[2]);
+    period = h >= 12 ? "PM" : "AM";
+    hour = String(h % 12 || 12);
+    minute = String(m).padStart(2, "0");
+  }
+  return { dayLabel, hour, minute, period };
 }
 
-function DateCell({ part }: { part: DatePart }) {
+function DateTimeBar({ part }: { part: DatePart }) {
   return (
-    <View style={styles.dateCell}>
-      <Text style={styles.dateText}>{part.date}</Text>
-      {part.time ? <Text style={styles.timeText}>{part.time}</Text> : null}
+    <View style={styles.timeBar}>
+      <Text style={styles.dayLabel} numberOfLines={1}>
+        {part.dayLabel}
+      </Text>
+      {part.hour && part.minute && part.period ? (
+        <View style={styles.timeParts}>
+          <Text style={styles.timeNum}>{part.hour}</Text>
+          <Text style={styles.timeNum}>{part.minute}</Text>
+          <Text style={styles.period}>{part.period}</Text>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -128,6 +186,13 @@ function DateRangeRow({
   end: DatePart | null;
 }) {
   if (!start && !end) return null;
+  const same =
+    start &&
+    end &&
+    start.dayLabel === end.dayLabel &&
+    start.hour === end.hour &&
+    start.minute === end.minute &&
+    start.period === end.period;
   return (
     <View style={styles.detailRow}>
       <View style={styles.detailIcon}>
@@ -135,16 +200,9 @@ function DateRangeRow({
       </View>
       <View style={styles.detailContent}>
         <Text style={styles.detailLabel}>{label}</Text>
-        <View style={styles.dateCells}>
-          {start ? <DateCell part={start} /> : null}
-          {start && end ? (
-            <Ionicons
-              name="arrow-forward"
-              size={14}
-              color={colors.muted}
-            />
-          ) : null}
-          {end ? <DateCell part={end} /> : null}
+        <View style={styles.timeBars}>
+          {start ? <DateTimeBar part={start} /> : null}
+          {end && !same ? <DateTimeBar part={end} /> : null}
         </View>
       </View>
     </View>
@@ -636,33 +694,47 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     color: colors.muted,
   },
-  dateCells: {
-    flexDirection: "row",
-    alignItems: "center",
+  timeBars: {
     gap: spacing.sm,
     marginTop: 4,
   },
-  dateCell: {
-    flex: 1,
+  timeBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
     backgroundColor: colors.soft,
     borderRadius: 14,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    gap: 2,
+    paddingVertical: 9,
   },
-  dateText: {
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: "500",
+  dayLabel: {
+    flex: 1,
+    fontSize: 14,
+    lineHeight: 20,
+    letterSpacing: -0.2,
+    color: colors.ink,
+  },
+  timeParts: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  timeNum: {
+    minWidth: 20,
+    textAlign: "center",
+    fontSize: 14,
+    lineHeight: 20,
     letterSpacing: -0.25,
     color: colors.ink,
     fontVariant: ["tabular-nums"],
   },
-  timeText: {
-    fontSize: 11,
-    lineHeight: 15,
-    color: colors.muted,
-    fontVariant: ["tabular-nums"],
+  period: {
+    minWidth: 24,
+    textAlign: "right",
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: "500",
+    color: colors.ink,
   },
   notesBox: {
     gap: 6,
