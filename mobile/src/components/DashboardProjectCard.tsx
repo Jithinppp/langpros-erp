@@ -2,7 +2,6 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { StatusPill } from "@/components/ui";
 import Text from "@/components/text";
 import type { ProjectSummary } from "@/lib/data";
-import { formatDate } from "@/lib/format";
 import { colors, monoFont, spacing } from "@/lib/theme";
 
 const MONTHS = [
@@ -72,10 +71,6 @@ export default function DashboardProjectCard({
         </View>
         <Text style={styles.title} numberOfLines={2}>
           {eventLabel}
-        </Text>
-        <Text style={styles.meta} numberOfLines={2}>
-          {formatDate(project.load_in_date ?? project.event_start_date)} →{" "}
-          {formatDate(project.load_out_date ?? project.event_end_date)}
         </Text>
         {chips.length > 0 && (
           <View style={styles.chipsRow}>
@@ -157,13 +152,6 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     fontWeight: "500",
     color: colors.ink,
-  },
-  meta: {
-    fontSize: 11,
-    lineHeight: 15,
-    letterSpacing: -0.3,
-    color: colors.muted,
-    fontVariant: ["tabular-nums"],
   },
   chipsRow: {
     flexDirection: "row",
