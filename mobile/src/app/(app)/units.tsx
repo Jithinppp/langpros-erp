@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { BackHandler, Pressable, StyleSheet, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { useFocusEffect } from "expo-router";
 import Text from "@/components/text";
 import {
   Card,
@@ -101,11 +102,22 @@ export default function UnitsScreen() {
     setPage(1);
   };
 
-  const showModels = () => {
+  const showModels = useCallback(() => {
     setModelId(null);
     setQuery("");
     setPage(1);
-  };
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!listing) return;
+      const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+        showModels();
+        return true;
+      });
+      return () => sub.remove();
+    }, [listing, showModels]),
+  );
 
   const title = modelId
     ? (activeModel?.label ?? "Numbered units")
@@ -124,7 +136,12 @@ export default function UnitsScreen() {
 
   return (
     <Screen>
-      <PageHeader title={title} subtitle={subtitle} back />
+      <PageHeader
+        title={title}
+        subtitle={subtitle}
+        back
+        onBack={listing ? showModels : undefined}
+      />
 
       {modelId ? (
         <Pressable
@@ -336,10 +353,10 @@ const styles = StyleSheet.create({
   },
   unitsCol: {
     width: 56,
-    textAlign: "left",
+    textAlign: "center",
   },
   unitsCell: {
-    alignItems: "flex-start",
+    alignItems: "center",
   },
   modelName: {
     fontSize: 14,

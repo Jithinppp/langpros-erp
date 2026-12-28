@@ -102,12 +102,14 @@ export function PageHeader({
   title,
   subtitle,
   back = false,
+  onBack,
   right,
   compact = false,
 }: {
   title: string;
   subtitle?: string;
   back?: boolean;
+  onBack?: () => void;
   right?: ReactNode;
   compact?: boolean;
 }) {
@@ -117,7 +119,13 @@ export function PageHeader({
       <View style={styles.headerLeft}>
         {back && (
           <Pressable
-            onPress={() => (router.canGoBack() ? router.back() : router.replace("/(app)/(tabs)/home"))}
+            onPress={() =>
+              onBack
+                ? onBack()
+                : router.canGoBack()
+                  ? router.back()
+                  : router.replace("/(app)/(tabs)/home")
+            }
             style={styles.backButton}
             hitSlop={8}
             accessibilityRole="button"
