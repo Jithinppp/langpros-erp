@@ -67,22 +67,29 @@ function scanCodeFor(item: ProjectGearItem): string | null {
   return null;
 }
 
-function DetailBlock({
+function DetailRow({
   icon,
   label,
   value,
+  secondary,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
   label: string;
   value: string;
+  secondary?: string;
 }) {
   return (
-    <View style={styles.detailBlock}>
-      <View style={styles.detailLabelRow}>
-        <Ionicons name={icon} size={13} color={colors.muted} />
-        <Text style={styles.detailLabel}>{label}</Text>
+    <View style={styles.detailRow}>
+      <View style={styles.detailIcon}>
+        <Ionicons name={icon} size={17} color={colors.muted} />
       </View>
-      <Text style={styles.detailValue}>{value}</Text>
+      <View style={styles.detailContent}>
+        <Text style={styles.detailLabel}>{label}</Text>
+        <Text style={styles.detailValue}>{value}</Text>
+        {secondary ? (
+          <Text style={styles.detailSecondary}>{secondary}</Text>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -206,15 +213,15 @@ export default function ProjectDetailScreen() {
   const addressLine = [project.address, project.city]
     .filter(Boolean)
     .join(", ");
-  const locationValue = [venueLine, addressLine].filter(Boolean).join("\n");
   const projectType =
     project.project_types?.code ?? project.project_types?.name ?? null;
+  const hasLocation = Boolean(venueLine || addressLine);
   const hasOverview = Boolean(
     project.clients?.name ||
       projectType ||
       loadRange ||
       eventRange ||
-      locationValue ||
+      hasLocation ||
       project.notes,
   );
 
@@ -245,7 +252,7 @@ export default function ProjectDetailScreen() {
         <View style={styles.statusRow}>
           <StatusPill status={project.status} />
           {assigned && role === "TECH" ? (
-            <Pill label="You're on this project" tone="info" />
+            <Pill label="You're on this project" tone="positive" />
           ) : null}
         </View>
       </View>
@@ -255,53 +262,71 @@ export default function ProjectDetailScreen() {
       {hasOverview && (
         <Card style={styles.overviewCard}>
           {(project.clients?.name || projectType) && (
-            <View style={styles.gridRow}>
+            <View style={styles.topMetaRow}>
               {project.clients?.name ? (
-                <DetailBlock
-                  icon="person-outline"
-                  label="Client"
-                  value={project.clients.name}
+                <View style={styles.clientBlock}>
+                  <View style={styles.detailIcon}>
+                    <Ionicons
+                      name="person-outline"
+                      size={17}
+                      color={colors.muted}
+                    />
+                  </View>
+                  <View style={styles.clientText}>
+                    <Text style={styles.detailLabel}>Client</Text>
+                    <Text style={styles.detailValue}>
+                      {project.clients.name}
+                    </Text>
+                  </View>
+                </View>
+              ) : (
+                <View style={styles.clientBlock} />
+              )}
+              {projectType ? <Pill label={projectType} tone="muted" /> : null}
+            </View>
+          )}
+
+          {(loadRange || eventRange) && (
+            <View style={styles.infoGroup}>
+              {loadRange ? (
+                <DetailRow
+                  icon="time-outline"
+                  label="Load window"
+                  value={loadRange}
                 />
               ) : null}
-              {projectType ? (
-                <DetailBlock
-                  icon="briefcase-outline"
-                  label="Type"
-                  value={projectType}
+              {eventRange ? (
+                <DetailRow
+                  icon="calendar-outline"
+                  label="Event"
+                  value={eventRange}
                 />
               ) : null}
             </View>
           )}
-          <View style={styles.detailStack}>
-            {loadRange ? (
-              <DetailBlock
-                icon="time-outline"
-                label="Load window"
-                value={loadRange}
-              />
-            ) : null}
-            {eventRange ? (
-              <DetailBlock
-                icon="calendar-outline"
-                label="Event"
-                value={eventRange}
-              />
-            ) : null}
-            {locationValue ? (
-              <DetailBlock
-                icon="location-outline"
-                label="Location"
-                value={locationValue}
-              />
-            ) : null}
-            {project.notes ? (
-              <DetailBlock
-                icon="document-text-outline"
-                label="Notes"
-                value={project.notes}
-              />
-            ) : null}
-          </View>
+
+          {hasLocation ? (
+            <DetailRow
+              icon="location-outline"
+              label="Location"
+              value={venueLine || addressLine}
+              secondary={venueLine ? addressLine || undefined : undefined}
+            />
+          ) : null}
+
+          {project.notes ? (
+            <View style={styles.notesBox}>
+              <View style={styles.detailLabelRow}>
+                <Ionicons
+                  name="document-text-outline"
+                  size={14}
+                  color={colors.muted}
+                />
+                <Text style={styles.detailLabel}>Notes</Text>
+              </View>
+              <Text style={styles.notesText}>{project.notes}</Text>
+            </View>
+          ) : null}
         </Card>
       )}
 
@@ -494,18 +519,48 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   overviewCard: {
+    padding: spacing.xl,
     gap: spacing.lg,
   },
-  gridRow: {
+  topMetaRow: {
     flexDirection: "row",
-    gap: spacing.lg,
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.md,
   },
-  detailStack: {
+  clientBlock: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+  },
+  clientText: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  infoGroup: {
     gap: 14,
   },
-  detailBlock: {
+  detailRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: spacing.md,
+  },
+  detailIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 12,
+    backgroundColor: colors.soft,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  detailContent: {
     flex: 1,
-    gap: 4,
+    minWidth: 0,
+    gap: 2,
+    paddingTop: 1,
   },
   detailLabelRow: {
     flexDirection: "row",
@@ -522,6 +577,23 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
     fontWeight: "500",
+    color: colors.ink,
+  },
+  detailSecondary: {
+    marginTop: 2,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.muted,
+  },
+  notesBox: {
+    gap: 6,
+    backgroundColor: colors.soft,
+    borderRadius: 16,
+    padding: spacing.md,
+  },
+  notesText: {
+    fontSize: 14,
+    lineHeight: 21,
     color: colors.ink,
   },
   actionsBlock: {
