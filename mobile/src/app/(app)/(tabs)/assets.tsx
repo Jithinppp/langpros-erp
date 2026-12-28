@@ -253,7 +253,7 @@ export default function AssetsScreen() {
           </Card>
         ) : (
           <>
-            <Sheet>
+            <Sheet style={styles.tableCard}>
               <TableHeadRow>
                 <Text style={[tableStyles.th, styles.colAsset]}>Asset</Text>
                 <Text style={[tableStyles.th, styles.colQty]}>Qty</Text>
@@ -326,6 +326,9 @@ export default function AssetsScreen() {
 
 const styles = StyleSheet.create({
   toolbar: { gap: spacing.md },
+  tableCard: {
+    padding: spacing.sm,
+  },
   filterRow: {
     flexDirection: "row",
     alignItems: "center",
