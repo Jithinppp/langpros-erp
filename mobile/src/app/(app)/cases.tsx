@@ -78,19 +78,15 @@ export default function CasesScreen() {
         <View style={styles.tableCard}>
           <TableHeadRow style={styles.tableRow}>
             <Text style={[tableStyles.th, styles.caseCol]}>Case</Text>
-            <Text style={[tableStyles.th, styles.unitsCol]}>Units</Text>
+            <Text style={[tableStyles.th, styles.pillHeader]}>Units</Text>
           </TableHeadRow>
           {rows.map((item) => (
             <TableDataRow key={item.id} style={styles.tableRow}>
               <View style={styles.caseCol}>
-                <Text style={styles.caseCode} numberOfLines={1}>
-                  {item.code}
-                </Text>
-                <Text style={styles.caseName} numberOfLines={2}>
-                  {item.name}
-                </Text>
+                <Text style={styles.caseCode}>{item.code}</Text>
+                <Text style={styles.caseName}>{item.name}</Text>
               </View>
-              <View style={[styles.unitsCol, styles.unitsCell]}>
+              <View style={styles.pillCol}>
                 <Pill label={String(item.units)} tone="muted" />
               </View>
             </TableDataRow>
@@ -119,10 +115,18 @@ const styles = StyleSheet.create({
     minWidth: 0,
     paddingRight: spacing.sm,
   },
+  pillHeader: {
+    width: 64,
+    textAlign: "center",
+  },
+  pillCol: {
+    width: 64,
+    alignItems: "center",
+  },
   caseCode: {
     fontFamily: monoFont,
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: 13,
+    lineHeight: 18,
     fontWeight: "500",
     color: colors.brand,
   },
@@ -131,12 +135,5 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 16,
     color: colors.muted,
-  },
-  unitsCol: {
-    width: 56,
-    textAlign: "center",
-  },
-  unitsCell: {
-    alignItems: "center",
   },
 });

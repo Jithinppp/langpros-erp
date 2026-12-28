@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import {  } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Text from "@/components/text";
 import { KitsTableSkeleton } from "@/components/skeletons";
 import { useRouter } from "expo-router";
@@ -8,14 +8,15 @@ import {
   EmptyState,
   ErrorBanner,
   PageHeader,
+  Pill,
   Screen,
   TableDataRow,
   TableHeadRow,
-  TableShell,
   tableStyles,
 } from "@/components/ui";
 import { fetchKits, type KitListRow } from "@/lib/data";
 import { useOnline } from "@/lib/network";
+import { colors, spacing } from "@/lib/theme";
 
 export default function KitsScreen() {
   const router = useRouter();
@@ -76,44 +77,70 @@ export default function KitsScreen() {
           />
         </Card>
       ) : (
-        <TableShell minWidth={700}>
-          <TableHeadRow>
-            <Text style={[tableStyles.th, { width: 170 }]}>Kit</Text>
-            <Text style={[tableStyles.th, { width: 130 }]}>Category</Text>
-            <Text style={[tableStyles.th, { width: 320 }]}>Assets</Text>
-            <Text style={[tableStyles.th, { width: 60 }]}>Count</Text>
+        <View style={styles.tableCard}>
+          <TableHeadRow style={styles.tableRow}>
+            <Text style={[tableStyles.th, styles.kitCol]}>Kit</Text>
+            <Text style={[tableStyles.th, styles.pillHeader]}>Assets</Text>
           </TableHeadRow>
-          {kits.map((kit) => {
-            const shown = kit.contents.slice(0, 3);
-            const extra = kit.contents.length - shown.length;
-            return (
-              <TableDataRow
-                key={kit.id}
-                onPress={() => router.push(`/(app)/kits/${kit.id}` as never)}
-              >
-                <Text
-                  style={[tableStyles.td, { width: 170, fontWeight: "500" }]}
-                  numberOfLines={1}
-                >
-                  {kit.name}
-                </Text>
-                <Text style={[tableStyles.tdMuted, { width: 130 }]} numberOfLines={1}>
-                  {kit.categories?.name ?? "—"}
-                </Text>
-                <Text style={[tableStyles.tdMuted, { width: 320 }]} numberOfLines={2}>
-                  {kit.contents.length === 0
-                    ? "—"
-                    : `${shown.join(", ")}${extra > 0 ? ` +${extra}` : ""}`}
-                </Text>
-                <Text style={[tableStyles.td, { width: 60 }]}>
-                  {kit.contents.length}
-                </Text>
-              </TableDataRow>
-            );
-          })}
-        </TableShell>
+          {kits.map((kit) => (
+            <TableDataRow
+              key={kit.id}
+              onPress={() => router.push(`/(app)/kits/${kit.id}` as never)}
+              style={styles.tableRow}
+            >
+              <View style={styles.kitCol}>
+                <Text style={styles.kitName}>{kit.name}</Text>
+                {kit.categories?.name ? (
+                  <Text style={styles.kitCategory}>{kit.categories.name}</Text>
+                ) : null}
+              </View>
+              <View style={styles.pillCol}>
+                <Pill label={String(kit.contents.length)} tone="muted" />
+              </View>
+            </TableDataRow>
+          ))}
+        </View>
       )}
     </Screen>
   );
 }
 
+const styles = StyleSheet.create({
+  tableCard: {
+    backgroundColor: colors.card,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: colors.line,
+    overflow: "hidden",
+    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.sm,
+  },
+  tableRow: {
+    paddingHorizontal: spacing.sm,
+  },
+  kitCol: {
+    flex: 1,
+    minWidth: 0,
+    paddingRight: spacing.sm,
+  },
+  pillHeader: {
+    width: 64,
+    textAlign: "center",
+  },
+  pillCol: {
+    width: 64,
+    alignItems: "center",
+  },
+  kitName: {
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: "500",
+    color: colors.ink,
+  },
+  kitCategory: {
+    marginTop: 2,
+    fontSize: 12,
+    lineHeight: 16,
+    color: colors.muted,
+  },
+});

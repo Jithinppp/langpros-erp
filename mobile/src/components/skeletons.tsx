@@ -282,24 +282,16 @@ export function KitsTableSkeleton({ count = 6 }: { count?: number }) {
     <View style={styles.tableCard}>
       <TableHeadRow style={styles.tableRowPad}>
         <Text style={[tableStyles.th, styles.kitCol]}>Kit</Text>
-        <Text style={[tableStyles.th, styles.categoryCol]}>Category</Text>
-        <Text style={[tableStyles.th, styles.assetsCol]}>Assets</Text>
-        <Text style={[tableStyles.th, styles.countCol]}>Count</Text>
+        <Text style={[tableStyles.th, styles.pillHeaderCol]}>Assets</Text>
       </TableHeadRow>
       {Array.from({ length: count }).map((_, index) => (
         <View key={index} style={styles.tableRow}>
           <View style={styles.kitCol}>
-            <Bone width="76%" height={12} />
+            <Bone width="62%" height={12} />
+            <Bone width="40%" height={8} style={{ marginTop: 5 }} />
           </View>
-          <View style={styles.categoryCol}>
-            <Bone width="68%" height={9} />
-          </View>
-          <View style={styles.assetsCol}>
-            <Bone width="88%" height={9} />
-            <Bone width="54%" height={9} style={{ marginTop: 5 }} />
-          </View>
-          <View style={styles.countCol}>
-            <Bone width={22} height={12} />
+          <View style={styles.pillCellCol}>
+            <Bone width={30} height={20} radius={999} />
           </View>
         </View>
       ))}
@@ -311,16 +303,16 @@ export function CasesTableSkeleton({ count = 6 }: { count?: number }) {
   return (
     <View style={styles.tableCard}>
       <TableHeadRow style={styles.tableRowPad}>
-        <Text style={[tableStyles.th, styles.caseCol]}>Case</Text>
-        <Text style={[tableStyles.th, styles.unitsPillCol]}>Units</Text>
+        <Text style={[tableStyles.th, styles.kitCol]}>Case</Text>
+        <Text style={[tableStyles.th, styles.pillHeaderCol]}>Units</Text>
       </TableHeadRow>
       {Array.from({ length: count }).map((_, index) => (
         <View key={index} style={styles.tableRow}>
-          <View style={styles.caseCol}>
-            <Bone width="54%" height={11} />
-            <Bone width="70%" height={8} style={{ marginTop: 5 }} />
+          <View style={styles.kitCol}>
+            <Bone width="46%" height={10} />
+            <Bone width="64%" height={9} style={{ marginTop: 5 }} />
           </View>
-          <View style={styles.unitsPillCol}>
+          <View style={styles.pillCellCol}>
             <Bone width={30} height={20} radius={999} />
           </View>
         </View>
@@ -350,18 +342,13 @@ export function UnitsModelsSkeleton({ count = 6 }: { count?: number }) {
   );
 }
 
-export function UnitsListSkeleton({
-  count = 6,
-  secondaryLabel = "Model",
-}: {
-  count?: number;
-  secondaryLabel?: string;
-}) {
+export function UnitsListSkeleton({ count = 6 }: { count?: number }) {
   return (
     <View style={styles.tableCard}>
       <TableHeadRow style={styles.tableRowPad}>
         <Text style={[tableStyles.th, styles.unitCodeCol]}>Code</Text>
-        <Text style={[tableStyles.th, styles.flex1]}>{secondaryLabel}</Text>
+        <Text style={[tableStyles.th, styles.flex1]}>Model</Text>
+        <Text style={[tableStyles.th, styles.flex1]}>Location</Text>
       </TableHeadRow>
       {Array.from({ length: count }).map((_, index) => (
         <View key={index} style={styles.tableRow}>
@@ -371,6 +358,9 @@ export function UnitsListSkeleton({
           <View style={[styles.flex1, styles.padRight]}>
             <Bone width="82%" height={10} />
             <Bone width="56%" height={10} style={{ marginTop: 5 }} />
+          </View>
+          <View style={styles.flex1}>
+            <Bone width="76%" height={10} />
           </View>
         </View>
       ))}
@@ -625,37 +615,21 @@ const styles = StyleSheet.create({
     width: 56,
   },
   kitCol: {
-    flex: 1.1,
+    flex: 1,
     minWidth: 0,
     paddingRight: spacing.sm,
   },
-  categoryCol: {
-    flex: 0.9,
-    minWidth: 0,
-    paddingRight: spacing.sm,
+  pillHeaderCol: {
+    width: 64,
+    textAlign: "center",
   },
-  assetsCol: {
-    flex: 1.4,
-    minWidth: 0,
-    paddingRight: spacing.sm,
-  },
-  countCol: {
-    width: 34,
-  },
-  caseCol: {
-    flex: 1.2,
-    minWidth: 0,
-    paddingRight: spacing.sm,
-  },
-  unitsColWide: {
-    flex: 1.5,
-    minWidth: 0,
-    paddingRight: spacing.sm,
+  pillCellCol: {
+    width: 64,
+    alignItems: "center",
   },
   unitsPillCol: {
     width: 56,
     alignItems: "center",
-    textAlign: "center",
   },
   unitCodeCol: {
     width: 96,
