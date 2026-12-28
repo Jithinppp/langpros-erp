@@ -144,6 +144,7 @@ export default function AssetsScreen() {
       <TableDataRow
         key={asset.id}
         onPress={() => router.push(`/(app)/assets/${asset.id}` as never)}
+        style={styles.tableRow}
       >
         <View style={[styles.colAsset, nested && styles.nestedAssetCol]}>
           <Text style={styles.assetName}>{title}</Text>
@@ -257,7 +258,7 @@ export default function AssetsScreen() {
         ) : (
           <>
             <Sheet style={styles.tableCard}>
-              <TableHeadRow>
+              <TableHeadRow style={styles.tableRow}>
                 <Text style={[tableStyles.th, styles.colAsset]}>Asset</Text>
                 <Text style={[tableStyles.th, styles.colQty]}>Qty</Text>
               </TableHeadRow>
@@ -272,7 +273,10 @@ export default function AssetsScreen() {
                 );
                 return (
                   <Fragment key={`group:${group.modelId}`}>
-                    <TableDataRow onPress={() => toggleGroup(group.modelId)}>
+                    <TableDataRow
+                      onPress={() => toggleGroup(group.modelId)}
+                      style={styles.tableRow}
+                    >
                       <View style={styles.colAsset}>
                         <View style={styles.groupHeader}>
                           <Ionicons
@@ -333,6 +337,9 @@ const styles = StyleSheet.create({
   toolbar: { gap: spacing.md },
   tableCard: {
     padding: spacing.xs,
+  },
+  tableRow: {
+    paddingHorizontal: spacing.sm,
   },
   filterRow: {
     flexDirection: "row",

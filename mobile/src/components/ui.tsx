@@ -495,29 +495,41 @@ export function TableShell({
   );
 }
 
-export function TableHeadRow({ children }: { children: ReactNode }) {
-  return <View style={tableStyles.headRow}>{children}</View>;
+export function TableHeadRow({
+  children,
+  style,
+}: {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+}) {
+  return <View style={[tableStyles.headRow, style]}>{children}</View>;
 }
 
 export function TableDataRow({
   children,
   onPress,
+  style,
 }: {
   children: ReactNode;
   onPress?: () => void;
+  style?: StyleProp<ViewStyle>;
 }) {
   if (onPress) {
     return (
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
-        style={({ pressed }) => [tableStyles.row, pressed && { backgroundColor: colors.soft }]}
+        style={({ pressed }) => [
+          tableStyles.row,
+          style,
+          pressed && { backgroundColor: colors.soft },
+        ]}
       >
         {children}
       </Pressable>
     );
   }
-  return <View style={tableStyles.row}>{children}</View>;
+  return <View style={[tableStyles.row, style]}>{children}</View>;
 }
 
 export const tableStyles = StyleSheet.create({
