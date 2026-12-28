@@ -108,7 +108,6 @@ const styles = StyleSheet.create({
     elevation: 1,
   },
   dateCol: {
-    width: "25%",
     alignItems: "center",
     justifyContent: "center",
     gap: 2,
