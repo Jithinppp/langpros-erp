@@ -12,16 +12,16 @@ import {
   SearchField,
   Screen,
   SegmentedPills,
+  Sheet,
   StatusPill,
   TableDataRow,
   TableHeadRow,
-  TableShell,
   tableStyles,
   textStyles,
 } from "@/components/ui";
 import { fetchAssets, type AssetListRow } from "@/lib/data";
 import { useOnline } from "@/lib/network";
-import { spacing } from "@/lib/theme";
+import { colors, monoFont, spacing } from "@/lib/theme";
 
 const KINDS = [
   { value: "", label: "All" },
@@ -131,50 +131,50 @@ export default function AssetsScreen() {
         </Card>
       ) : (
         <>
-          <TableShell minWidth={820}>
+          <Sheet>
             <TableHeadRow>
-              <Text style={[tableStyles.th, { width: 180 }]}>Name</Text>
-              <Text style={[tableStyles.th, { width: 105 }]}>Tag</Text>
-              <Text style={[tableStyles.th, { width: 80 }]}>Kind</Text>
-              <Text style={[tableStyles.th, { width: 110 }]}>Serial / Qty</Text>
-              <Text style={[tableStyles.th, { width: 130 }]}>Location</Text>
-              <Text style={[tableStyles.th, { width: 105 }]}>Status</Text>
+              <Text style={[tableStyles.th, styles.colAsset]}>Asset</Text>
+              <Text style={[tableStyles.th, styles.colLocation]}>Location</Text>
+              <Text style={[tableStyles.th, styles.colStatus]}>Status</Text>
             </TableHeadRow>
-            {rows.map((item) => (
-              <TableDataRow
-                key={item.id}
-                onPress={() => router.push(`/(app)/assets/${item.id}` as never)}
-              >
-                <View style={{ width: 180 }}>
-                  <Text style={[tableStyles.td, { fontWeight: "500" }]} numberOfLines={1}>
-                    {item.name ?? "—"}
-                  </Text>
-                  {item.models?.name ? (
-                    <Text style={tableStyles.tdSub} numberOfLines={1}>
-                      {[item.models.make, item.models.name].filter(Boolean).join(" ")}
+            {rows.map((item) => {
+              const modelName = [item.models?.make, item.models?.name]
+                .filter(Boolean)
+                .join(" ");
+              const title =
+                item.name || modelName || item.asset_tag || "Unnamed asset";
+              const tag =
+                item.asset_tag && item.asset_tag !== title
+                  ? item.asset_tag
+                  : null;
+              return (
+                <TableDataRow
+                  key={item.id}
+                  onPress={() => router.push(`/(app)/assets/${item.id}` as never)}
+                >
+                  <View style={styles.colAsset}>
+                    <Text style={styles.assetName} numberOfLines={1}>
+                      {title}
                     </Text>
-                  ) : null}
-                </View>
-                <Text style={[tableStyles.tdMono, { width: 105 }]} numberOfLines={1}>
-                  {item.asset_tag ?? "—"}
-                </Text>
-                <Text style={[tableStyles.td, { width: 80, textTransform: "capitalize" }]}>
-                  {item.kind}
-                </Text>
-                <Text style={[tableStyles.td, { width: 110 }]} numberOfLines={1}>
-                  {item.kind === "bulk"
-                    ? `${item.quantity ?? "—"} units`
-                    : (item.serial_number ?? "—")}
-                </Text>
-                <Text style={[tableStyles.tdMuted, { width: 130 }]} numberOfLines={1}>
-                  {item.locations?.name ?? "—"}
-                </Text>
-                <View style={{ width: 105 }}>
-                  <StatusPill status={item.status} />
-                </View>
-              </TableDataRow>
-            ))}
-          </TableShell>
+                    {tag ? (
+                      <Text style={styles.assetTag} numberOfLines={1}>
+                        {tag}
+                      </Text>
+                    ) : null}
+                  </View>
+                  <Text
+                    style={[styles.colLocation, styles.locationText]}
+                    numberOfLines={2}
+                  >
+                    {item.locations?.name ?? "—"}
+                  </Text>
+                  <View style={styles.colStatus}>
+                    <StatusPill status={item.status} />
+                  </View>
+                </TableDataRow>
+              );
+            })}
+          </Sheet>
 
           {pages > 1 && (
             <View style={styles.pager}>
@@ -209,6 +209,36 @@ export default function AssetsScreen() {
 
 const styles = StyleSheet.create({
   toolbar: { gap: spacing.md },
+  colAsset: {
+    flex: 1.4,
+    minWidth: 0,
+  },
+  colLocation: {
+    flex: 0.8,
+    minWidth: 0,
+  },
+  colStatus: {
+    width: 84,
+  },
+  locationText: {
+    fontSize: 12,
+    lineHeight: 16,
+    color: colors.muted,
+  },
+  assetName: {
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: "500",
+    color: colors.ink,
+  },
+  assetTag: {
+    marginTop: 2,
+    fontFamily: monoFont,
+    fontSize: 11,
+    lineHeight: 15,
+    fontWeight: "500",
+    color: colors.brand,
+  },
   pager: {
     flexDirection: "row",
     alignItems: "center",
