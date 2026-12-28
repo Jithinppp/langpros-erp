@@ -43,11 +43,11 @@ export const colors = {
   white: "#FFFFFF",
 };
 
-// Montserrat, loaded in app/_layout.tsx.
+// Google Sans Flex, loaded in app/_layout.tsx to match the web app.
 export const fonts = {
-  light: "Montserrat_300Light",
-  regular: "Montserrat_400Regular",
-  medium: "Montserrat_500Medium",
+  light: "GoogleSansFlex_300Light",
+  regular: "GoogleSansFlex_400Regular",
+  medium: "GoogleSansFlex_500Medium",
 };
 
 export const monoFont = Platform.select({
