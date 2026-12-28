@@ -281,12 +281,6 @@ export default function AssetsScreen() {
                             {group.label}
                           </Text>
                         </View>
-                        <View style={styles.groupMetaRow}>
-                          <Text style={styles.groupCount}>
-                            {group.rows.length}
-                          </Text>
-                          <Text style={styles.groupMeta}> serialized</Text>
-                        </View>
                       </View>
                       <Text style={styles.colQty}>{qty}</Text>
                     </TableDataRow>
@@ -412,6 +406,7 @@ const styles = StyleSheet.create({
   colAsset: {
     flex: 1,
     minWidth: 0,
+    paddingRight: spacing.md,
   },
   nestedAssetCol: {
     paddingLeft: spacing.md,
@@ -445,23 +440,6 @@ const styles = StyleSheet.create({
   },
   groupLabel: {
     flex: 1,
-  },
-  groupMetaRow: {
-    marginTop: 2,
-    flexDirection: "row",
-    alignItems: "baseline",
-    flexWrap: "wrap",
-  },
-  groupCount: {
-    fontSize: 11,
-    lineHeight: 15,
-    fontWeight: "700",
-    color: colors.ink,
-  },
-  groupMeta: {
-    fontSize: 11,
-    lineHeight: 15,
-    color: colors.muted,
   },
   pager: {
     flexDirection: "row",
