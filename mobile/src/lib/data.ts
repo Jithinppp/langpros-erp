@@ -726,7 +726,13 @@ export type KitDetail = {
   name: string;
   notes: string | null;
   categories: { name: string | null } | null;
-  items: { id: string; label: string; status: string }[];
+  items: {
+    id: string;
+    name: string | null;
+    asset_tag: string | null;
+    model: string | null;
+    status: string;
+  }[];
 };
 
 export async function fetchKit(id: string): Promise<KitDetail | null> {
@@ -756,10 +762,9 @@ export async function fetchKit(id: string): Promise<KitDetail | null> {
     .filter((row) => Boolean(row.assets))
     .map((row) => ({
       id: row.assets!.id,
-      label:
-        [row.assets!.asset_tag, row.assets!.name ?? row.assets!.models?.name]
-          .filter(Boolean)
-          .join(" · ") || "Asset",
+      name: row.assets!.name,
+      asset_tag: row.assets!.asset_tag,
+      model: row.assets!.models?.name ?? null,
       status: row.assets!.status,
     }));
   return {

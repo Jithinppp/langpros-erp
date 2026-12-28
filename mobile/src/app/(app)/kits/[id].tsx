@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Text from "@/components/text";
 import { KitDetailSkeleton } from "@/components/skeletons";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -8,9 +8,11 @@ import {
   EmptyState,
   ErrorBanner,
   PageHeader,
-  Pill,
   Screen,
-  textStyles,
+  StatusPill,
+  TableDataRow,
+  TableHeadRow,
+  tableStyles,
 } from "@/components/ui";
 import { fetchKit, type KitDetail } from "@/lib/data";
 import { useOnline } from "@/lib/network";
@@ -89,54 +91,89 @@ export default function KitDetailScreen() {
         back
       />
       {error && <ErrorBanner message={error} />}
-      <Card>
-        <Text style={styles.sectionTitle}>Assets in this kit</Text>
-        {kit.items.length === 0 ? (
-          <Text style={textStyles.muted}>This kit is empty.</Text>
-        ) : (
-          <View style={{ gap: spacing.sm }}>
-            {kit.items.map((item) => (
-              <View key={item.id} style={styles.itemRow}>
-                <Text style={styles.itemLabel}>{item.label}</Text>
-                <Pill label={item.status.replace(/_/g, " ")} tone={item.status === "available" ? "positive" : "warning"} />
-                <Pressable
-                  onPress={() => router.push(`/(app)/assets/${item.id}` as never)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Open ${item.label}`}
-                  hitSlop={8}
-                  style={styles.openButton}
-                >
-                  <Text style={styles.open}>Open</Text>
-                </Pressable>
-              </View>
-            ))}
-          </View>
-        )}
-      </Card>
+      {kit.items.length === 0 ? (
+        <Card>
+          <Text style={tableStyles.tdMuted}>This kit is empty.</Text>
+        </Card>
+      ) : (
+        <View style={styles.tableCard}>
+          <TableHeadRow style={styles.tableRow}>
+            <Text style={[tableStyles.th, styles.assetCol]}>Asset</Text>
+            <Text style={[tableStyles.th, styles.statusHeader]}>Status</Text>
+          </TableHeadRow>
+          {kit.items.map((item) => {
+            const title =
+              item.name || item.asset_tag || item.model || "Asset";
+            const subtitle = [
+              item.asset_tag && item.asset_tag !== title
+                ? item.asset_tag
+                : null,
+              item.model && item.model !== title ? item.model : null,
+            ]
+              .filter(Boolean)
+              .join(" · ");
+            return (
+              <TableDataRow
+                key={item.id}
+                onPress={() =>
+                  router.push(`/(app)/assets/${item.id}` as never)
+                }
+                style={styles.tableRow}
+              >
+                <View style={styles.assetCol}>
+                  <Text style={styles.assetName}>{title}</Text>
+                  {subtitle ? (
+                    <Text style={styles.assetMeta}>{subtitle}</Text>
+                  ) : null}
+                </View>
+                <View style={styles.statusCol}>
+                  <StatusPill status={item.status} />
+                </View>
+              </TableDataRow>
+            );
+          })}
+        </View>
+      )}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  sectionTitle: {
-    fontSize: 16,
-    lineHeight: 22,
+  tableCard: {
+    backgroundColor: colors.card,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: colors.line,
+    overflow: "hidden",
+    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.sm,
+  },
+  tableRow: {
+    paddingHorizontal: spacing.sm,
+  },
+  assetCol: {
+    flex: 1,
+    minWidth: 0,
+    paddingRight: spacing.sm,
+  },
+  statusHeader: {
+    width: 100,
+    textAlign: "center",
+  },
+  statusCol: {
+    width: 100,
+    alignItems: "center",
+  },
+  assetName: {
+    fontSize: 14,
+    lineHeight: 20,
     fontWeight: "500",
     color: colors.ink,
-    marginBottom: spacing.md,
   },
-  itemRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    paddingVertical: spacing.sm,
-  },
-  itemLabel: { flex: 1, fontSize: 14, lineHeight: 20, color: colors.ink },
-  openButton: { minHeight: 44, justifyContent: "center", paddingLeft: spacing.sm },
-  open: {
-    fontSize: 13,
-    lineHeight: 17,
-    fontWeight: "500",
-    color: colors.link,
+  assetMeta: {
+    marginTop: 2,
+    fontSize: 12,
+    lineHeight: 16,
+    color: colors.muted,
   },
 });

@@ -386,13 +386,20 @@ export function KitDetailSkeleton({ onBack }: { onBack: () => void }) {
         <Bone width="64%" height={28} radius={8} />
         <Bone width="42%" height={10} />
       </View>
-      <View style={styles.card}>
-        <Bone width={128} height={14} />
+      <View style={styles.tableCard}>
+        <TableHeadRow style={styles.tableRowPad}>
+          <Text style={[tableStyles.th, styles.kitCol]}>Asset</Text>
+          <Text style={[tableStyles.th, styles.statusHeaderCol]}>Status</Text>
+        </TableHeadRow>
         {Array.from({ length: 4 }).map((_, index) => (
-          <View key={index} style={styles.kitItemRow}>
-            <Bone width="58%" height={12} />
-            <Bone width={58} height={18} radius={999} />
-            <Bone width={32} height={10} />
+          <View key={index} style={styles.tableRow}>
+            <View style={styles.kitCol}>
+              <Bone width="66%" height={12} />
+              <Bone width="44%" height={8} style={{ marginTop: 5 }} />
+            </View>
+            <View style={styles.statusCellCol}>
+              <Bone width={58} height={20} radius={999} />
+            </View>
           </View>
         ))}
       </View>
@@ -662,11 +669,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: spacing.sm,
   },
-  kitItemRow: {
-    flexDirection: "row",
+  statusHeaderCol: {
+    width: 100,
+    textAlign: "center",
+  },
+  statusCellCol: {
+    width: 100,
     alignItems: "center",
-    gap: spacing.sm,
-    paddingVertical: spacing.xs,
   },
   scanManualCard: {
     backgroundColor: colors.card,
