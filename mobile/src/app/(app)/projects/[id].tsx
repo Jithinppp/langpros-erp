@@ -454,7 +454,9 @@ export default function ProjectDetailScreen() {
           <Text style={styles.hint}>
             {frozen
               ? "Completed or cancelled — scanning is closed."
-              : `Signed in as ${roleLabel(role)}. Use the Scan tab for gear lookup.`}
+              : isTech(role)
+                ? "Assigned crew can scan gear on this project."
+                : `Signed in as ${roleLabel(role)}. Use the Scan tab for gear lookup.`}
           </Text>
         )}
       </View>

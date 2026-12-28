@@ -3,7 +3,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Card, GhostButton, PageHeader, Screen, textStyles } from "@/components/ui";
 import Text from "@/components/text";
 import { useAuth } from "@/lib/auth";
-import { capabilities, roleLabel, roleSummary } from "@/lib/roles";
+import { capabilities, isTech, roleLabel, roleSummary } from "@/lib/roles";
 import { colors, spacing } from "@/lib/theme";
 
 export default function ProfileScreen() {
@@ -14,12 +14,16 @@ export default function ProfileScreen() {
   const initial = displayName.slice(0, 1).toUpperCase();
 
   const accessItems = [
-    { enabled: caps.scanProject, label: "Project scanning", icon: "scan-outline" as const },
+    { enabled: true, label: isTech(profile.role) ? "Dashboard & assigned projects" : "Dashboard & projects", icon: "grid-outline" as const },
+    { enabled: caps.scanProject, label: "Project gear scanning", icon: "scan-outline" as const },
     { enabled: caps.lookup, label: "Global code lookup", icon: "search-outline" as const },
-    { enabled: caps.projectPlanning, label: "Project planning", icon: "briefcase-outline" as const },
-    { enabled: caps.inventoryManage, label: "Inventory management", icon: "cube-outline" as const },
-    { enabled: caps.users, label: "User management", icon: "people-outline" as const },
+    { enabled: true, label: "Read-only inventory", icon: "cube-outline" as const },
   ].filter((item) => item.enabled);
+  const webOnly = [
+    caps.projectPlanning ? "project planning & editing" : null,
+    caps.inventoryManage ? "inventory management" : null,
+    caps.users ? "user access management (planned)" : null,
+  ].filter(Boolean);
 
   return (
     <Screen contentStyle={{ gap: spacing.lg }}>
@@ -64,6 +68,11 @@ export default function ProfileScreen() {
           </View>
         ))}
         <Text style={styles.roleSummary}>{roleSummary(profile.role)}</Text>
+        {webOnly.length > 0 ? (
+          <Text style={styles.roleSummary}>
+            In the web app: {webOnly.join(" · ")}.
+          </Text>
+        ) : null}
       </Card>
 
       <View style={styles.noteRow}>

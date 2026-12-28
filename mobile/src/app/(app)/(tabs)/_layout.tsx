@@ -4,6 +4,7 @@ import { Tabs } from "expo-router";
 import { StyleSheet, type ColorValue } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Text from "@/components/text";
+import { useAuth } from "@/lib/auth";
 import { colors } from "@/lib/theme";
 
 function TabLabel({
@@ -59,8 +60,10 @@ function tabLabel(label: string) {
 }
 
 export default function TabsLayout() {
+  const { profile } = useAuth();
   const insets = useSafeAreaInsets();
   const bottomInset = Math.max(insets.bottom, 8);
+  const isPmOnly = profile?.role === "PM";
 
   return (
     <Tabs
@@ -111,9 +114,11 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="scan"
         options={{
-          title: "Scan",
-          tabBarIcon: tabIcon("scan-outline", "scan"),
-          tabBarLabel: tabLabel("Scan"),
+          title: isPmOnly ? "Lookup" : "Scan",
+          tabBarIcon: isPmOnly
+            ? tabIcon("search-outline", "search")
+            : tabIcon("scan-outline", "scan"),
+          tabBarLabel: tabLabel(isPmOnly ? "Lookup" : "Scan"),
         }}
       />
       <Tabs.Screen

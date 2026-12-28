@@ -14,18 +14,26 @@ import * as Haptics from "expo-haptics";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
+  Card,
+  EmptyState,
   Field,
   GhostButton,
   PageHeader,
   PrimaryButton,
   Screen,
   Sheet,
+  SkeletonRows,
   textStyles,
 } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { useOnline } from "@/lib/network";
 import { rememberProject } from "@/lib/project-cache";
-import { fetchProject, type ProjectDetail } from "@/lib/data";
+import {
+  fetchAssignedProjectIds,
+  fetchProject,
+  type ProjectDetail,
+} from "@/lib/data";
+import { isInvLike, isTech } from "@/lib/roles";
 import {
   commitProjectScan,
   lookupCode,
@@ -109,7 +117,7 @@ export default function ScanScreen() {
     typeof params.expectedLabel === "string" && params.expectedLabel.trim()
       ? params.expectedLabel.trim()
       : null;
-  const { profile } = useAuth();
+  const { profile, user } = useAuth();
   const online = useOnline();
   const router = useRouter();
   const [permission, requestPermission] = useCameraPermissions();
@@ -119,6 +127,10 @@ export default function ScanScreen() {
   const [pending, setPending] = useState<PendingScan | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [assignment, setAssignment] = useState<{
+    projectId: string;
+    assigned: boolean;
+  } | null>(null);
   const busyRef = useRef(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const resultAnim = useRef(new Animated.Value(0)).current;
@@ -168,6 +180,51 @@ export default function ScanScreen() {
       active = false;
     };
   }, [projectId]);
+
+  useEffect(() => {
+    if (!projectId || !profile || !user || !isTech(profile.role)) {
+      setAssignment(null);
+      return;
+    }
+    let active = true;
+    fetchAssignedProjectIds(user.id)
+      .then((ids) => {
+        if (active) {
+          setAssignment({ projectId, assigned: ids.has(projectId) });
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setAssignment({ projectId, assigned: false });
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [projectId, profile, user]);
+
+  const role = profile?.role ?? null;
+  const frozenProject = Boolean(
+    project && ["completed", "cancelled"].includes(project.status),
+  );
+  const techAssigned =
+    projectId && assignment?.projectId === projectId
+      ? assignment.assigned
+      : null;
+  const checkingProjectAccess = Boolean(
+    projectId && role && isTech(role) && techAssigned === null,
+  );
+  const canProjectScan = Boolean(
+    projectId &&
+      role &&
+      !frozenProject &&
+      (isInvLike(role) || (isTech(role) && techAssigned === true)),
+  );
+  const projectBlockedMessage = frozenProject
+    ? "This project is completed or cancelled — scanning is closed."
+    : isTech(role)
+      ? "Only assigned technicians can scan gear on this project."
+      : "Your role can look up gear but cannot move project gear.";
 
   const resetScan = useCallback(() => {
     if (timerRef.current) clearTimeout(timerRef.current);
@@ -237,6 +294,17 @@ export default function ScanScreen() {
         return;
       }
       if (!code || busyRef.current) return;
+      if (projectId && !canProjectScan) {
+        setResult({
+          ok: false,
+          action: "error",
+          kind: "unknown",
+          code,
+          title: "Scanning not allowed",
+          message: projectBlockedMessage,
+        });
+        return;
+      }
       Keyboard.dismiss();
       busyRef.current = true;
       setBusy(true);
@@ -305,7 +373,14 @@ export default function ScanScreen() {
         }
       }
     },
-    [projectId, online, expectedCode, expectedLabel],
+    [
+      projectId,
+      online,
+      expectedCode,
+      expectedLabel,
+      canProjectScan,
+      projectBlockedMessage,
+    ],
   );
 
   const tone = result ? outcomeTone(result) : null;
@@ -325,6 +400,19 @@ export default function ScanScreen() {
         }
       />
 
+      {projectId && checkingProjectAccess ? (
+        <SkeletonRows count={2} />
+      ) : projectId && !canProjectScan ? (
+        <Card>
+          <EmptyState
+            title="Project scanning unavailable"
+            hint={projectBlockedMessage}
+            actionLabel="Switch to gear lookup"
+            onAction={() => router.replace("/(app)/(tabs)/scan" as never)}
+          />
+        </Card>
+      ) : (
+        <>
       <Sheet style={styles.manualCard}>
         <Text style={styles.manualTitle}>Or enter code manually</Text>
         <View style={styles.manualRow}>
@@ -524,6 +612,8 @@ export default function ScanScreen() {
           </View>
         )}
       </View>
+        </>
+      )}
 
       {profile && !projectId && (
         <Text style={[textStyles.small, { textAlign: "center" }]}>

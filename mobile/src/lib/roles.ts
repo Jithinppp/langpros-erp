@@ -34,15 +34,15 @@ export function roleLabel(role: string | null | undefined): string {
 export function roleSummary(role: string | null | undefined): string {
   switch (role) {
     case "TECH":
-      return "Assigned jobs, scan gear and confirm counts.";
+      return "Scan gear on assigned projects and look up gear codes.";
     case "INV":
-      return "Inventory overview, gear lookup and warehouse scans.";
+      return "Inventory overview, project scanning and gear lookups.";
     case "PM":
-      return "Projects, gear planning and availability.";
+      return "Browse projects and gear, and look up gear codes.";
     case "PM-INV":
-      return "Projects plus inventory in one combined view.";
+      return "Projects plus inventory, with project scanning and lookups.";
     case "ADMIN":
-      return "All areas plus user and access management.";
+      return "Planned: all areas plus user and access management.";
     default:
       return "View projects and scan gear.";
   }
@@ -58,7 +58,7 @@ export type RoleCapabilities = {
 
 export function capabilities(role: string | null | undefined): RoleCapabilities {
   return {
-    scanProject: isTech(role) || isInvLike(role) || isPmLike(role),
+    scanProject: isTech(role) || isInvLike(role),
     lookup: true,
     projectPlanning: isPmLike(role),
     inventoryManage: isInvLike(role),
