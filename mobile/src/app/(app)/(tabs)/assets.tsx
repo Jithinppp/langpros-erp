@@ -13,10 +13,10 @@ import {
   Screen,
   SearchField,
   SegmentedPills,
+  Sheet,
   SkeletonRows,
   TableDataRow,
   TableHeadRow,
-  TableShell,
   tableStyles,
   textStyles,
 } from "@/components/ui";
@@ -39,17 +39,6 @@ const KINDS = [
   { value: "serialized", label: "Serialized" },
   { value: "bulk", label: "Bulk" },
 ];
-
-function uniqueLocations(rows: AssetListRow[]): string | null {
-  const names = new Set(
-    rows
-      .map((row) => row.locations?.name)
-      .filter((name): name is string => Boolean(name)),
-  );
-  if (names.size === 0) return null;
-  if (names.size === 1) return [...names][0];
-  return `${names.size} locations`;
-}
 
 export default function AssetsScreen() {
   const router = useRouter();
@@ -160,9 +149,6 @@ export default function AssetsScreen() {
           {tag ? <Text style={styles.assetTag}>{tag}</Text> : null}
         </View>
         <Text style={styles.colQty}>{asset.quantity ?? "—"}</Text>
-        <Text style={styles.colLocation}>
-          {asset.locations?.name ?? "—"}
-        </Text>
       </TableDataRow>
     );
   };
@@ -267,13 +253,10 @@ export default function AssetsScreen() {
           </Card>
         ) : (
           <>
-            <TableShell minWidth={560} fixedWidth>
+            <Sheet>
               <TableHeadRow>
                 <Text style={[tableStyles.th, styles.colAsset]}>Asset</Text>
                 <Text style={[tableStyles.th, styles.colQty]}>Qty</Text>
-                <Text style={[tableStyles.th, styles.colLocation]}>
-                  Location
-                </Text>
               </TableHeadRow>
 
               {visibleItems.map((item) => {
@@ -306,16 +289,13 @@ export default function AssetsScreen() {
                         </View>
                       </View>
                       <Text style={styles.colQty}>{qty}</Text>
-                      <Text style={styles.colLocation}>
-                        {uniqueLocations(group.rows) ?? "—"}
-                      </Text>
                     </TableDataRow>
                     {expanded &&
                       group.rows.map((row) => renderAssetRow(row, true))}
                   </Fragment>
                 );
               })}
-            </TableShell>
+            </Sheet>
 
             {pages > 1 && (
               <View style={styles.pager}>
@@ -435,12 +415,6 @@ const styles = StyleSheet.create({
   },
   nestedAssetCol: {
     paddingLeft: spacing.md,
-  },
-  colLocation: {
-    width: 150,
-    fontSize: 12,
-    lineHeight: 17,
-    color: colors.muted,
   },
   colQty: {
     width: 56,
