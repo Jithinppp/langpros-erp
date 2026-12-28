@@ -55,17 +55,6 @@ const STATUS_ORDER = [
   "missing",
 ];
 
-function uniqueLocations(rows: AssetListRow[]): string | null {
-  const names = new Set(
-    rows
-      .map((row) => row.locations?.name)
-      .filter((name): name is string => Boolean(name)),
-  );
-  if (names.size === 0) return null;
-  if (names.size === 1) return [...names][0];
-  return `${names.size} locations`;
-}
-
 function statusCounts(rows: AssetListRow[]): [string, number][] {
   const counts = new Map<string, number>();
   for (const row of rows) {
@@ -195,12 +184,6 @@ export default function AssetsScreen() {
             </Text>
           ) : null}
         </View>
-        <Text
-          style={[styles.colLocation, styles.locationText]}
-          numberOfLines={2}
-        >
-          {asset.locations?.name ?? "—"}
-        </Text>
         <View style={styles.colStatus}>
           <StatusPill status={asset.status} />
         </View>
@@ -267,6 +250,7 @@ export default function AssetsScreen() {
                 hitSlop={8}
                 accessibilityRole="button"
                 accessibilityLabel="Clear filters"
+                style={styles.clearButton}
               >
                 <Text style={styles.clearText}>Clear</Text>
               </Pressable>
@@ -310,9 +294,6 @@ export default function AssetsScreen() {
             <Sheet>
               <TableHeadRow>
                 <Text style={[tableStyles.th, styles.colAsset]}>Asset</Text>
-                <Text style={[tableStyles.th, styles.colLocation]}>
-                  Location
-                </Text>
                 <Text style={[tableStyles.th, styles.colStatus]}>Status</Text>
               </TableHeadRow>
 
@@ -341,12 +322,6 @@ export default function AssetsScreen() {
                             .join(" · ")}
                         </Text>
                       </View>
-                      <Text
-                        style={[styles.colLocation, styles.locationText]}
-                        numberOfLines={2}
-                      >
-                        {uniqueLocations(group.rows) ?? "—"}
-                      </Text>
                       <View style={[styles.colStatus, styles.statusSummary]}>
                         {counts.map(([status, count]) => {
                           const pair = toneColors[statusTone(status)];
@@ -452,9 +427,12 @@ const styles = StyleSheet.create({
     color: colors.onPrimary,
   },
   exactRow: {
+    minHeight: 40,
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
+  },
+  clearButton: {
     marginLeft: "auto",
   },
   toggle: {
@@ -488,23 +466,14 @@ const styles = StyleSheet.create({
     color: colors.link,
   },
   colAsset: {
-    flex: 1.4,
+    flex: 1,
     minWidth: 0,
   },
   nestedAssetCol: {
     paddingLeft: spacing.md,
   },
-  colLocation: {
-    flex: 0.8,
-    minWidth: 0,
-  },
   colStatus: {
     width: 88,
-  },
-  locationText: {
-    fontSize: 12,
-    lineHeight: 16,
-    color: colors.muted,
   },
   assetName: {
     fontSize: 14,

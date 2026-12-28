@@ -172,7 +172,11 @@ export function Sheet({
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
 }) {
-  return <View style={[styles.sheet, style]}>{children}</View>;
+  return (
+    <View style={styles.sheetShadow}>
+      <View style={[styles.sheet, style]}>{children}</View>
+    </View>
+  );
 }
 
 export function SegmentedPills<T extends string>({
@@ -473,14 +477,16 @@ export function TableShell({
   minWidth?: number;
 }) {
   return (
-    <View style={styles.tableShell}>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ minWidth, flexGrow: 1 }}
-      >
-        <View style={{ minWidth, flex: 1 }}>{children}</View>
-      </ScrollView>
+    <View style={styles.tableShellShadow}>
+      <View style={styles.tableShell}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ minWidth, flexGrow: 1 }}
+        >
+          <View style={{ minWidth, flex: 1 }}>{children}</View>
+        </ScrollView>
+      </View>
     </View>
   );
 }
@@ -643,17 +649,25 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     ...shadow,
   },
+  sheetShadow: {
+    backgroundColor: colors.card,
+    borderRadius: radius.sheet,
+    ...shadow,
+  },
   sheet: {
     backgroundColor: colors.card,
     borderRadius: radius.sheet,
     overflow: "hidden",
+  },
+  tableShellShadow: {
+    backgroundColor: colors.card,
+    borderRadius: radius.sheet,
     ...shadow,
   },
   tableShell: {
     backgroundColor: colors.card,
     borderRadius: radius.sheet,
     overflow: "hidden",
-    ...shadow,
   },
   segmentRow: {
     flexDirection: "row",
