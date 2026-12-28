@@ -78,7 +78,7 @@ export default function AssetDetailScreen() {
             title="Asset not found"
             hint="It may have been archived or deleted."
             actionLabel="Back to assets"
-            onAction={() => router.replace("/(app)/assets" as never)}
+            onAction={() => router.replace("/(app)/(tabs)/assets" as never)}
           />
         )}
       </Screen>

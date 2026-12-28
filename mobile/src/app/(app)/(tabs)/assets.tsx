@@ -68,7 +68,6 @@ export default function AssetsScreen() {
       <PageHeader
         title="Assets"
         subtitle={`${total.toLocaleString()} ${total === 1 ? "item" : "items"}${query ? ` matching “${query}”` : ""} · read-only`}
-        back
       />
 
       <View style={styles.toolbar}>

@@ -28,7 +28,7 @@ import { chartColors, colors, radius, shadow, spacing } from "@/lib/theme";
 const ACTIVE_STATUSES = ["draft", "confirmed", "prep", "on_site"];
 
 const STAT_LINKS: Record<string, string> = {
-  Assets: "/(app)/assets",
+  Assets: "/(app)/(tabs)/assets",
   Kits: "/(app)/kits",
   "Numbered units": "/(app)/units",
   "Flight cases": "/(app)/cases",
