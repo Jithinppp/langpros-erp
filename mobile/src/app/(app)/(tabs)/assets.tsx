@@ -189,12 +189,12 @@ export default function AssetsScreen() {
           <Text style={styles.assetName}>{title}</Text>
           {tag ? <Text style={styles.assetTag}>{tag}</Text> : null}
         </View>
-        <Text style={styles.colLocation}>
-          {asset.locations?.name ?? "—"}
-        </Text>
         <View style={styles.colStatus}>
           <StatusPill status={asset.status} />
         </View>
+        <Text style={styles.colLocation}>
+          {asset.locations?.name ?? "—"}
+        </Text>
       </TableDataRow>
     );
   };
@@ -302,10 +302,10 @@ export default function AssetsScreen() {
             <TableShell minWidth={560} fixedWidth>
               <TableHeadRow>
                 <Text style={[tableStyles.th, styles.colAsset]}>Asset</Text>
+                <Text style={[tableStyles.th, styles.colStatus]}>Status</Text>
                 <Text style={[tableStyles.th, styles.colLocation]}>
                   Location
                 </Text>
-                <Text style={[tableStyles.th, styles.colStatus]}>Status</Text>
               </TableHeadRow>
 
               {visibleItems.map((item) => {
@@ -328,18 +328,17 @@ export default function AssetsScreen() {
                           </Text>
                         </View>
                         <View style={styles.groupMetaRow}>
+                          {group.make ? (
+                            <Text style={styles.groupMeta}>
+                              {group.make} ·{" "}
+                            </Text>
+                          ) : null}
                           <Text style={styles.groupCount}>
                             {group.rows.length}
                           </Text>
-                          <Text style={styles.groupMeta}>
-                            {" "}serialized
-                            {group.make ? ` · ${group.make}` : ""}
-                          </Text>
+                          <Text style={styles.groupMeta}> serialized</Text>
                         </View>
                       </View>
-                      <Text style={styles.colLocation}>
-                        {uniqueLocations(group.rows) ?? "—"}
-                      </Text>
                       <View style={[styles.colStatus, styles.statusSummary]}>
                         {counts.map(([status, count]) => (
                           <Pill
@@ -349,6 +348,9 @@ export default function AssetsScreen() {
                           />
                         ))}
                       </View>
+                      <Text style={styles.colLocation}>
+                        {uniqueLocations(group.rows) ?? "—"}
+                      </Text>
                     </TableDataRow>
                     {expanded &&
                       group.rows.map((row) => renderAssetRow(row, true))}
