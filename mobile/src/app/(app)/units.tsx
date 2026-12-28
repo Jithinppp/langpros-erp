@@ -190,8 +190,8 @@ export default function UnitsScreen() {
           </Card>
         ) : (
           <>
-            <TableShell minWidth={800}>
-              <TableHeadRow>
+            <TableShell minWidth={800} padded>
+              <TableHeadRow style={styles.tableRow}>
                 <Text style={[tableStyles.th, { width: 105 }]}>Code</Text>
                 <Text style={[tableStyles.th, { width: 160 }]}>Model</Text>
                 <Text style={[tableStyles.th, { width: 115 }]}>Serial</Text>
@@ -204,7 +204,7 @@ export default function UnitsScreen() {
                   item.locations?.name ??
                   "—";
                 return (
-                  <TableDataRow key={item.id}>
+                  <TableDataRow key={item.id} style={styles.tableRow}>
                     <Text
                       style={[tableStyles.tdMono, { width: 105 }]}
                       numberOfLines={1}

@@ -481,14 +481,16 @@ export function TableShell({
   children,
   minWidth = 720,
   fixedWidth = false,
+  padded = false,
 }: {
   children: ReactNode;
   minWidth?: number;
   fixedWidth?: boolean;
+  padded?: boolean;
 }) {
   return (
     <View style={styles.tableShellShadow}>
-      <View style={styles.tableShell}>
+      <View style={[styles.tableShell, padded && styles.tableShellPadded]}>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -691,6 +693,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
     borderRadius: radius.sheet,
     overflow: "hidden",
+  },
+  tableShellPadded: {
+    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.sm,
   },
   segmentRow: {
     flexDirection: "row",
