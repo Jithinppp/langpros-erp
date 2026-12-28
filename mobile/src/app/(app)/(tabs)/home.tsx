@@ -427,7 +427,8 @@ const styles = StyleSheet.create({
   tasksSection: {
     backgroundColor: colors.panel,
     borderRadius: radius.card,
-    padding: spacing.lg,
+    paddingVertical: spacing.lg,
+    paddingHorizontal: spacing.sm,
     gap: spacing.md,
   },
   sectionHeader: {
