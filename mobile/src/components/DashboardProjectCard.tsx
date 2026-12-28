@@ -114,8 +114,8 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   day: {
-    fontSize: 32,
-    lineHeight: 36,
+    fontSize: 26,
+    lineHeight: 30,
     fontWeight: "300",
     color: colors.ink,
     fontVariant: ["tabular-nums"],
