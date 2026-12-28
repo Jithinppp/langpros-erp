@@ -168,15 +168,15 @@ export function Card({
 export function Sheet({
   children,
   style,
+  flat = false,
 }: {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
+  flat?: boolean;
 }) {
-  return (
-    <View style={styles.sheetShadow}>
-      <View style={[styles.sheet, style]}>{children}</View>
-    </View>
-  );
+  const inner = <View style={[styles.sheet, style]}>{children}</View>;
+  if (flat) return inner;
+  return <View style={styles.sheetShadow}>{inner}</View>;
 }
 
 export function SegmentedPills<T extends string>({

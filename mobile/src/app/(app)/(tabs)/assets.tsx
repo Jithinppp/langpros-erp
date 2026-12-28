@@ -259,7 +259,7 @@ export default function AssetsScreen() {
           </Card>
         ) : (
           <>
-            <Sheet style={styles.tableCard}>
+            <Sheet flat style={styles.tableCard}>
               <TableHeadRow style={styles.tableRow}>
                 <Text style={[tableStyles.th, styles.colAsset]}>Asset</Text>
                 <Text style={[tableStyles.th, styles.colQty]}>Qty</Text>
