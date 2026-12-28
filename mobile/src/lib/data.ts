@@ -698,9 +698,62 @@ export type UnitRow = {
   } | null;
 };
 
+export type UnitModelSummary = {
+  modelId: string;
+  label: string;
+  categoryName: string | null;
+  categoryCode: string | null;
+  count: number;
+};
+
+export async function fetchUnitModels(): Promise<UnitModelSummary[]> {
+  const { data: modelRows, error: modelError } = await supabase
+    .from("models")
+    .select("id, name, make, categories(name, code)")
+    .order("name");
+  if (modelError) throw new Error(modelError.message);
+
+  const counts = new Map<string, number>();
+  const BATCH = 1000;
+  for (let from = 0; ; from += BATCH) {
+    const { data, error } = await supabase
+      .from("numbered_units")
+      .select("model_id")
+      .is("deleted_at", null)
+      .order("id")
+      .range(from, from + BATCH - 1);
+    if (error) throw new Error(error.message);
+    const batch = (data ?? []) as { model_id: string | null }[];
+    for (const row of batch) {
+      if (!row.model_id) continue;
+      counts.set(row.model_id, (counts.get(row.model_id) ?? 0) + 1);
+    }
+    if (batch.length < BATCH) break;
+  }
+
+  return (
+    (modelRows ?? []) as unknown as {
+      id: string;
+      name: string | null;
+      make: string | null;
+      categories: { name: string | null; code: string | null } | null;
+    }[]
+  )
+    .map((model) => ({
+      modelId: model.id,
+      label: [model.make, model.name].filter(Boolean).join(" ") || "—",
+      categoryName: model.categories?.name ?? null,
+      categoryCode: model.categories?.code ?? null,
+      count: counts.get(model.id) ?? 0,
+    }))
+    .filter((model) => model.count > 0)
+    .sort((a, b) => a.label.localeCompare(b.label));
+}
+
 export async function fetchUnits(
   page: number,
   query = "",
+  modelId?: string,
 ): Promise<{ rows: UnitRow[]; total: number }> {
   const PAGE = 100;
   const from = (Math.max(1, page) - 1) * PAGE;
@@ -713,6 +766,7 @@ export async function fetchUnits(
     .is("deleted_at", null)
     .order("code")
     .order("id");
+  if (modelId) request = request.eq("model_id", modelId);
   const clean = query.trim().replace(/[,%()]/g, " ");
   if (clean) {
     request = request.or(

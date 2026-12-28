@@ -7,6 +7,7 @@ import {
   View,
 } from "react-native";
 import { useRouter } from "expo-router";
+import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   ErrorBanner,
@@ -58,6 +59,12 @@ export default function ResetPasswordScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
+      <LinearGradient
+        pointerEvents="none"
+        colors={["rgba(123, 80, 255, 0.04)", "rgba(123, 80, 255, 0.22)", "rgba(245, 245, 245, 0)"]}
+        locations={[0, 0.32, 0.78]}
+        style={styles.glow}
+      />
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -122,6 +129,13 @@ export default function ResetPasswordScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.page },
   flex: { flex: 1 },
+  glow: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 560,
+  },
   content: {
     flexGrow: 1,
     justifyContent: "center",
