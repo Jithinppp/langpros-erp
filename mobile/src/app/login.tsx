@@ -8,6 +8,7 @@ import {
   View,
   type ScrollViewInstance,
 } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { Redirect, useRouter } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -31,6 +32,7 @@ export default function LoginScreen() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const scrollRef = useRef<ScrollViewInstance>(null);
@@ -123,18 +125,36 @@ export default function LoginScreen() {
               />
 
               <View>
-                <Field
-                  label="Password"
-                  value={password}
-                  onChangeText={setPassword}
-                  placeholder="••••••••"
-                  secureTextEntry
-                  autoCapitalize="none"
-                  textContentType="password"
-                  accessibilityLabel="Password"
-                  onSubmitEditing={submit}
-                  onFocus={() => ensureVisible(true)}
-                />
+                <View style={styles.passwordWrap}>
+                  <Field
+                    label="Password"
+                    value={password}
+                    onChangeText={setPassword}
+                    placeholder="••••••••"
+                    secureTextEntry={!showPassword}
+                    autoCapitalize="none"
+                    textContentType="password"
+                    accessibilityLabel="Password"
+                    onSubmitEditing={submit}
+                    onFocus={() => ensureVisible(true)}
+                    inputStyle={styles.passwordInput}
+                  />
+                  <Pressable
+                    onPress={() => setShowPassword((visible) => !visible)}
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      showPassword ? "Hide password" : "Show password"
+                    }
+                    hitSlop={8}
+                    style={styles.eyeButton}
+                  >
+                    <Ionicons
+                      name={showPassword ? "eye-off-outline" : "eye-outline"}
+                      size={20}
+                      color={colors.muted}
+                    />
+                  </Pressable>
+                </View>
                 <Pressable
                   onPress={() => router.push("/reset-password" as never)}
                   accessibilityRole="button"
@@ -210,6 +230,21 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 24,
     color: colors.muted,
+  },
+  passwordWrap: {
+    position: "relative",
+  },
+  passwordInput: {
+    paddingRight: 44,
+  },
+  eyeButton: {
+    position: "absolute",
+    right: 12,
+    bottom: 10,
+    width: 32,
+    height: 24,
+    alignItems: "center",
+    justifyContent: "center",
   },
   forgotButton: {
     alignSelf: "flex-end",
