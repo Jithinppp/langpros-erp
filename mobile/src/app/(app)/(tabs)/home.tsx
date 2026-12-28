@@ -291,10 +291,10 @@ const styles = StyleSheet.create({
     color: colors.ink,
   },
   statsScroll: {
-    marginHorizontal: -spacing.lg,
+    marginHorizontal: -spacing.md,
   },
   statsContent: {
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.md,
     paddingVertical: 2,
     gap: spacing.md,
   },

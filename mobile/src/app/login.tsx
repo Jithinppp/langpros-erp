@@ -180,7 +180,7 @@ const styles = StyleSheet.create({
   content: {
     flexGrow: 1,
     justifyContent: "center",
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.md,
     paddingVertical: 40,
   },
   inner: {
@@ -195,7 +195,7 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.card,
     borderRadius: radius.card,
-    padding: spacing.xxl,
+    padding: spacing.xl,
     gap: spacing.lg,
     ...shadow,
   },

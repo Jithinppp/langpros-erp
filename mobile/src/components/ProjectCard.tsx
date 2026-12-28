@@ -107,7 +107,7 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.card,
     borderRadius: 24,
-    padding: spacing.xl,
+    padding: spacing.lg,
     shadowColor: "#000000",
     shadowOpacity: 0.04,
     shadowRadius: 20,

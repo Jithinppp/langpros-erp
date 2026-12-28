@@ -583,7 +583,7 @@ const styles = StyleSheet.create({
   },
   flex: { flex: 1 },
   content: {
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.md,
     paddingTop: spacing.lg,
     paddingBottom: spacing.xxl,
     gap: spacing.lg,
@@ -640,7 +640,7 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.card,
     borderRadius: radius.card,
-    padding: spacing.xl,
+    padding: spacing.lg,
     ...shadow,
   },
   sheet: {
@@ -805,8 +805,8 @@ const styles = StyleSheet.create({
   empty: {
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: 32,
-    paddingHorizontal: spacing.xxl,
+    paddingVertical: 28,
+    paddingHorizontal: spacing.lg,
   },
   emptyTitle: {
     fontSize: 14,
