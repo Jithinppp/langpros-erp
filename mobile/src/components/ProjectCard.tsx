@@ -19,6 +19,7 @@ export default function ProjectCard({
 }) {
   const eventLabel = project.event_name ?? project.clients?.name ?? "Project";
   const client = project.clients?.name;
+  const type = project.project_types?.name;
   const venue = [
     project.venues?.name ?? project.venue,
     project.hall_name,
@@ -40,64 +41,44 @@ export default function ProjectCard({
         pressed && { opacity: 0.88 },
       ]}
     >
-      <View style={styles.titleBlock}>
-        <View style={styles.jobRow}>
-          <Text style={styles.jobId} numberOfLines={1}>
-            {project.job_id}
+      <View style={styles.topRow}>
+        <Text style={styles.jobId} numberOfLines={1}>
+          {project.job_id}
+        </Text>
+        {assigned && <Pill label="You're on it" tone="info" />}
+        {type ? (
+          <Text style={styles.type} numberOfLines={1}>
+            {type}
           </Text>
-          {assigned && <Pill label="You're on it" tone="info" />}
-        </View>
+        ) : null}
+      </View>
+
+      <View style={styles.titleBlock}>
         <Text style={styles.title} numberOfLines={2}>
           {eventLabel}
         </Text>
-        {client && client !== eventLabel && (
+        {client && client !== eventLabel ? (
           <Text style={styles.client} numberOfLines={1}>
             {client}
           </Text>
-        )}
+        ) : null}
       </View>
 
-      <View style={styles.divider} />
-
-      <View style={styles.detailsRow}>
-        <View style={styles.details}>
-          {project.project_types?.name ? (
-            <View style={styles.detailRow}>
-              <Ionicons
-                name="briefcase-outline"
-                size={14}
-                color={colors.muted}
-              />
-              <Text style={styles.detailStrong} numberOfLines={1}>
-                {project.project_types.name}
-              </Text>
-            </View>
-          ) : null}
-          <View style={styles.detailRow}>
-            <Ionicons name="time-outline" size={14} color={colors.muted} />
-            <Text style={styles.detail} numberOfLines={1}>
-              {dateRange}
+      <View style={styles.metaBlock}>
+        <View style={styles.metaRow}>
+          <Ionicons name="time-outline" size={14} color={colors.muted} />
+          <Text style={styles.metaText} numberOfLines={1}>
+            {dateRange}
+          </Text>
+        </View>
+        {venue ? (
+          <View style={styles.metaRow}>
+            <Ionicons name="location-outline" size={14} color={colors.muted} />
+            <Text style={styles.metaText} numberOfLines={1}>
+              {venue}
             </Text>
           </View>
-          {venue ? (
-            <View style={[styles.detailRow, styles.detailRowTop]}>
-              <Ionicons
-                name="location-outline"
-                size={14}
-                color={colors.muted}
-              />
-              <Text style={styles.detailMuted} numberOfLines={2}>
-                {venue}
-              </Text>
-            </View>
-          ) : null}
-        </View>
-        <Ionicons
-          name="arrow-forward"
-          size={18}
-          color={colors.ink}
-          style={styles.arrow}
-        />
+        ) : null}
       </View>
     </Pressable>
   );
@@ -108,21 +89,17 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
     borderRadius: 24,
     padding: spacing.lg,
+    gap: 10,
     shadowColor: "#000000",
     shadowOpacity: 0.04,
     shadowRadius: 20,
     shadowOffset: { width: 0, height: 0 },
     elevation: 1,
   },
-  titleBlock: {
-    gap: 4,
-  },
-  jobRow: {
+  topRow: {
     flexDirection: "row",
     alignItems: "center",
-    flexWrap: "wrap",
-    gap: 6,
-    marginBottom: 2,
+    gap: spacing.sm,
   },
   jobId: {
     flexShrink: 1,
@@ -131,6 +108,17 @@ const styles = StyleSheet.create({
     lineHeight: 16,
     fontWeight: "500",
     color: colors.brand,
+  },
+  type: {
+    marginLeft: "auto",
+    maxWidth: "40%",
+    fontSize: 12,
+    lineHeight: 16,
+    color: colors.muted,
+    textAlign: "right",
+  },
+  titleBlock: {
+    gap: 2,
   },
   title: {
     fontSize: 17,
@@ -142,55 +130,22 @@ const styles = StyleSheet.create({
   client: {
     fontSize: 14,
     lineHeight: 20,
-    fontWeight: "500",
-    letterSpacing: -0.1,
-    color: colors.ink,
+    color: colors.muted,
   },
-  divider: {
-    height: 1,
-    backgroundColor: colors.softHover,
-    marginVertical: spacing.lg,
+  metaBlock: {
+    gap: 6,
+    marginTop: 2,
   },
-  detailsRow: {
-    flexDirection: "row",
-    alignItems: "flex-end",
-    gap: spacing.md,
-  },
-  details: {
-    flex: 1,
-    minWidth: 0,
-    gap: 4,
-  },
-  detailRow: {
+  metaRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
   },
-  detailRowTop: {
-    alignItems: "flex-start",
-  },
-  detailStrong: {
+  metaText: {
     flex: 1,
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: "500",
-    color: colors.ink,
-  },
-  detail: {
-    flex: 1,
-    fontSize: 13,
-    lineHeight: 18,
-    color: colors.ink,
-    fontVariant: ["tabular-nums"],
-  },
-  detailMuted: {
-    flex: 1,
-    marginTop: 2,
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 12,
+    lineHeight: 16,
     color: colors.muted,
-  },
-  arrow: {
-    marginBottom: 2,
+    fontVariant: ["tabular-nums"],
   },
 });
