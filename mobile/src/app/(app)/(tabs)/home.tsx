@@ -127,6 +127,7 @@ export default function HomeScreen() {
           displayName={displayName}
           initial={initial}
           onSearch={() => router.push("/(app)/(tabs)/projects" as never)}
+          onCalendar={() => router.push("/(app)/calendar" as never)}
         />
         <Text style={styles.pageTitle}>Your{"\n"}Dashboard</Text>
       </View>

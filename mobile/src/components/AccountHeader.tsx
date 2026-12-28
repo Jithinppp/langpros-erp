@@ -7,10 +7,12 @@ export default function AccountHeader({
   displayName,
   initial,
   onSearch,
+  onCalendar,
 }: {
   displayName: string;
   initial: string;
   onSearch?: () => void;
+  onCalendar?: () => void;
 }) {
   return (
     <View style={styles.topBar}>
@@ -20,15 +22,29 @@ export default function AccountHeader({
       <Text style={styles.hi} numberOfLines={1}>
         Hi {displayName}
       </Text>
-      {onSearch ? (
-        <Pressable
-          onPress={onSearch}
-          accessibilityRole="button"
-          accessibilityLabel="Search"
-          style={({ pressed }) => [styles.iconButton, pressed && { opacity: 0.7 }]}
-        >
-          <Ionicons name="search-outline" size={21} color={colors.ink} />
-        </Pressable>
+      {onSearch || onCalendar ? (
+        <View style={styles.actions}>
+          {onSearch ? (
+            <Pressable
+              onPress={onSearch}
+              accessibilityRole="button"
+              accessibilityLabel="Search"
+              style={({ pressed }) => [styles.iconButton, pressed && { opacity: 0.7 }]}
+            >
+              <Ionicons name="search-outline" size={21} color={colors.ink} />
+            </Pressable>
+          ) : null}
+          {onCalendar ? (
+            <Pressable
+              onPress={onCalendar}
+              accessibilityRole="button"
+              accessibilityLabel="Open calendar"
+              style={({ pressed }) => [styles.iconButton, pressed && { opacity: 0.7 }]}
+            >
+              <Ionicons name="calendar-outline" size={21} color={colors.ink} />
+            </Pressable>
+          ) : null}
+        </View>
       ) : null}
     </View>
   );
@@ -59,6 +75,11 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
     color: colors.muted,
+  },
+  actions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
   },
   iconButton: {
     width: 48,

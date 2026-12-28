@@ -79,6 +79,90 @@ export async function fetchProject(id: string): Promise<ProjectDetail | null> {
   return (data as unknown as ProjectDetail | null) ?? null;
 }
 
+export type CalendarProject = {
+  id: string;
+  job_id: string;
+  status: string;
+  color: string | null;
+  event_name: string | null;
+  event_start_date: string | null;
+  event_end_date: string | null;
+  load_in_date: string | null;
+  load_out_date: string | null;
+  hall_name: string | null;
+  created_by: string | null;
+  clients: { name: string | null } | null;
+  venues: { name: string | null } | null;
+  pm_name: string | null;
+  crew_names: string[];
+};
+
+export async function fetchCalendarProjects(): Promise<CalendarProject[]> {
+  const BATCH = 1000;
+  const projects: Omit<CalendarProject, "pm_name" | "crew_names">[] = [];
+  for (let from = 0; ; from += BATCH) {
+    const { data, error } = await supabase
+      .from("projects")
+      .select(
+        "id, job_id, status, color, event_name, event_start_date, event_end_date, load_in_date, load_out_date, hall_name, created_by, clients(name), venues(name)",
+      )
+      .neq("status", "cancelled")
+      .is("deleted_at", null)
+      .order("load_in_date", { ascending: true })
+      .order("id")
+      .range(from, from + BATCH - 1);
+    if (error) throw new Error(error.message);
+    const batch = (data ?? []) as unknown as Omit<
+      CalendarProject,
+      "pm_name" | "crew_names"
+    >[];
+    projects.push(...batch);
+    if (batch.length < BATCH) break;
+  }
+
+  const { data: assignments } = await supabase
+    .from("project_assignments")
+    .select("project_id, user_id");
+  const crewByProject = new Map<string, string[]>();
+  const userIds = new Set<string>();
+  for (const row of (assignments ?? []) as {
+    project_id: string;
+    user_id: string;
+  }[]) {
+    const list = crewByProject.get(row.project_id) ?? [];
+    list.push(row.user_id);
+    crewByProject.set(row.project_id, list);
+    userIds.add(row.user_id);
+  }
+  for (const project of projects) {
+    if (project.created_by) userIds.add(project.created_by);
+  }
+
+  const names = new Map<string, string | null>();
+  if (userIds.size > 0) {
+    const { data: profiles } = await supabase
+      .from("profiles")
+      .select("id, full_name")
+      .in("id", [...userIds]);
+    for (const profile of (profiles ?? []) as {
+      id: string;
+      full_name: string | null;
+    }[]) {
+      names.set(profile.id, profile.full_name);
+    }
+  }
+
+  return projects.map((project) => ({
+    ...project,
+    pm_name: project.created_by
+      ? (names.get(project.created_by) ?? null)
+      : null,
+    crew_names: (crewByProject.get(project.id) ?? []).map(
+      (id) => names.get(id) ?? "tech",
+    ),
+  }));
+}
+
 export type ProjectGearItem = {
   id: string;
   quantity: number;

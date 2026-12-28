@@ -145,6 +145,7 @@ export default function ProjectsScreen() {
         displayName={displayName}
         initial={initial}
         onSearch={() => searchRef.current?.focus()}
+        onCalendar={() => router.push("/(app)/calendar" as never)}
       />
       <Text style={styles.pageTitle}>Your{"\n"}Projects</Text>
 
