@@ -336,10 +336,10 @@ const styles = StyleSheet.create({
   },
   unitsCol: {
     width: 56,
-    textAlign: "center",
+    textAlign: "left",
   },
   unitsCell: {
-    alignItems: "center",
+    alignItems: "flex-start",
   },
   modelName: {
     fontSize: 14,
