@@ -45,7 +45,7 @@ export default function ProjectCard({
         <Text style={styles.jobId} numberOfLines={1}>
           {project.job_id}
         </Text>
-        {assigned && <Pill label="You're on it" tone="info" />}
+        {assigned && <Pill label="You're on it" tone="positive" />}
         {type ? (
           <View style={styles.typeWrap}>
             <Pill label={type} tone="muted" />
