@@ -68,28 +68,21 @@ function scanCodeFor(item: ProjectGearItem): string | null {
 }
 
 function DetailRow({
-  icon,
   label,
   value,
   secondary,
 }: {
-  icon: keyof typeof Ionicons.glyphMap;
   label: string;
   value: string;
   secondary?: string;
 }) {
   return (
-    <View style={styles.detailRow}>
-      <View style={styles.detailIcon}>
-        <Ionicons name={icon} size={17} color={colors.muted} />
-      </View>
-      <View style={styles.detailContent}>
-        <Text style={styles.detailLabel}>{label}</Text>
-        <Text style={styles.detailValue}>{value}</Text>
-        {secondary ? (
-          <Text style={styles.detailSecondary}>{secondary}</Text>
-        ) : null}
-      </View>
+    <View style={styles.infoBlock}>
+      <Text style={styles.detailLabel}>{label}</Text>
+      <Text style={styles.detailValue}>{value}</Text>
+      {secondary ? (
+        <Text style={styles.detailSecondary}>{secondary}</Text>
+      ) : null}
     </View>
   );
 }
@@ -175,12 +168,10 @@ function DateTimeBar({ part }: { part: DatePart }) {
 }
 
 function DateRangeRow({
-  icon,
   label,
   start,
   end,
 }: {
-  icon: keyof typeof Ionicons.glyphMap;
   label: string;
   start: DatePart | null;
   end: DatePart | null;
@@ -194,16 +185,11 @@ function DateRangeRow({
     start.minute === end.minute &&
     start.period === end.period;
   return (
-    <View style={styles.detailRow}>
-      <View style={styles.detailIcon}>
-        <Ionicons name={icon} size={17} color={colors.muted} />
-      </View>
-      <View style={styles.detailContent}>
-        <Text style={styles.detailLabel}>{label}</Text>
-        <View style={styles.timeBars}>
-          {start ? <DateTimeBar part={start} /> : null}
-          {end && !same ? <DateTimeBar part={end} /> : null}
-        </View>
+    <View style={styles.infoBlock}>
+      <Text style={styles.detailLabel}>{label}</Text>
+      <View style={styles.timeBars}>
+        {start ? <DateTimeBar part={start} /> : null}
+        {end && !same ? <DateTimeBar part={end} /> : null}
       </View>
     </View>
   );
@@ -375,23 +361,14 @@ export default function ProjectDetailScreen() {
           {(project.clients?.name || projectType) && (
             <View style={styles.topMetaRow}>
               {project.clients?.name ? (
-                <View style={styles.clientBlock}>
-                  <View style={styles.detailIcon}>
-                    <Ionicons
-                      name="person-outline"
-                      size={17}
-                      color={colors.muted}
-                    />
-                  </View>
-                  <View style={styles.clientText}>
-                    <Text style={styles.detailLabel}>Client</Text>
-                    <Text style={styles.detailValue}>
-                      {project.clients.name}
-                    </Text>
-                  </View>
+                <View style={styles.clientText}>
+                  <Text style={styles.detailLabel}>Client</Text>
+                  <Text style={styles.detailValue}>
+                    {project.clients.name}
+                  </Text>
                 </View>
               ) : (
-                <View style={styles.clientBlock} />
+                <View style={styles.clientText} />
               )}
               {projectType ? <Pill label={projectType} tone="muted" /> : null}
             </View>
@@ -400,13 +377,11 @@ export default function ProjectDetailScreen() {
           {hasSchedule && (
             <View style={styles.infoGroup}>
               <DateRangeRow
-                icon="time-outline"
                 label="Load window"
                 start={loadStart}
                 end={loadEnd}
               />
               <DateRangeRow
-                icon="calendar-outline"
                 label="Event"
                 start={eventStart}
                 end={eventEnd}
@@ -416,7 +391,6 @@ export default function ProjectDetailScreen() {
 
           {hasLocation ? (
             <DetailRow
-              icon="location-outline"
               label="Location"
               value={venueLine || addressLine}
               secondary={venueLine ? addressLine || undefined : undefined}
@@ -425,14 +399,7 @@ export default function ProjectDetailScreen() {
 
           {project.notes ? (
             <View style={styles.notesBox}>
-              <View style={styles.detailLabelRow}>
-                <Ionicons
-                  name="document-text-outline"
-                  size={14}
-                  color={colors.muted}
-                />
-                <Text style={styles.detailLabel}>Notes</Text>
-              </View>
+              <Text style={styles.detailLabel}>Notes</Text>
               <Text style={styles.notesText}>{project.notes}</Text>
             </View>
           ) : null}
@@ -637,44 +604,16 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: spacing.md,
   },
-  clientBlock: {
-    flex: 1,
-    minWidth: 0,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-  },
   clientText: {
     flex: 1,
     minWidth: 0,
     gap: 2,
   },
   infoGroup: {
-    gap: 14,
+    gap: spacing.lg,
   },
-  detailRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: spacing.md,
-  },
-  detailIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 12,
-    backgroundColor: colors.soft,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  detailContent: {
-    flex: 1,
-    minWidth: 0,
+  infoBlock: {
     gap: 2,
-    paddingTop: 1,
-  },
-  detailLabelRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
   },
   detailLabel: {
     fontSize: 12,
