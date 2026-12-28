@@ -688,6 +688,8 @@ const styles = StyleSheet.create({
   tableShellShadow: {
     backgroundColor: colors.card,
     borderRadius: radius.sheet,
+    borderWidth: 1,
+    borderColor: colors.line,
   },
   tableShell: {
     backgroundColor: colors.card,
