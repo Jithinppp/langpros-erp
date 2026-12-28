@@ -67,18 +67,35 @@ function scanCodeFor(item: ProjectGearItem): string | null {
   return null;
 }
 
+function DetailLabel({
+  icon,
+  label,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+}) {
+  return (
+    <View style={styles.detailLabelRow}>
+      <Ionicons name={icon} size={12} color={colors.muted} />
+      <Text style={styles.detailLabel}>{label}</Text>
+    </View>
+  );
+}
+
 function DetailRow({
+  icon,
   label,
   value,
   secondary,
 }: {
+  icon: keyof typeof Ionicons.glyphMap;
   label: string;
   value: string;
   secondary?: string;
 }) {
   return (
     <View style={styles.infoBlock}>
-      <Text style={styles.detailLabel}>{label}</Text>
+      <DetailLabel icon={icon} label={label} />
       <Text style={styles.detailValue}>{value}</Text>
       {secondary ? (
         <Text style={styles.detailSecondary}>{secondary}</Text>
@@ -168,10 +185,12 @@ function DateTimeBar({ part }: { part: DatePart }) {
 }
 
 function DateRangeRow({
+  icon,
   label,
   start,
   end,
 }: {
+  icon: keyof typeof Ionicons.glyphMap;
   label: string;
   start: DatePart | null;
   end: DatePart | null;
@@ -186,7 +205,7 @@ function DateRangeRow({
     start.period === end.period;
   return (
     <View style={styles.infoBlock}>
-      <Text style={styles.detailLabel}>{label}</Text>
+      <DetailLabel icon={icon} label={label} />
       <View style={styles.timeBars}>
         {start ? <DateTimeBar part={start} /> : null}
         {end && !same ? <DateTimeBar part={end} /> : null}
@@ -362,7 +381,7 @@ export default function ProjectDetailScreen() {
             <View style={styles.topMetaRow}>
               {project.clients?.name ? (
                 <View style={styles.clientText}>
-                  <Text style={styles.detailLabel}>Client</Text>
+                  <DetailLabel icon="person-outline" label="Client" />
                   <Text style={styles.detailValue}>
                     {project.clients.name}
                   </Text>
@@ -377,11 +396,13 @@ export default function ProjectDetailScreen() {
           {hasSchedule && (
             <View style={styles.infoGroup}>
               <DateRangeRow
+                icon="time-outline"
                 label="Load window"
                 start={loadStart}
                 end={loadEnd}
               />
               <DateRangeRow
+                icon="calendar-outline"
                 label="Event"
                 start={eventStart}
                 end={eventEnd}
@@ -391,6 +412,7 @@ export default function ProjectDetailScreen() {
 
           {hasLocation ? (
             <DetailRow
+              icon="location-outline"
               label="Location"
               value={venueLine || addressLine}
               secondary={venueLine ? addressLine || undefined : undefined}
@@ -399,7 +421,7 @@ export default function ProjectDetailScreen() {
 
           {project.notes ? (
             <View style={styles.notesBox}>
-              <Text style={styles.detailLabel}>Notes</Text>
+              <DetailLabel icon="document-text-outline" label="Notes" />
               <Text style={styles.notesText}>{project.notes}</Text>
             </View>
           ) : null}
@@ -614,6 +636,11 @@ const styles = StyleSheet.create({
   },
   infoBlock: {
     gap: 2,
+  },
+  detailLabelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
   },
   detailLabel: {
     fontSize: 12,
