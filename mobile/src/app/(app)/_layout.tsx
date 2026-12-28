@@ -1,6 +1,7 @@
 import { Redirect, Stack } from "expo-router";
 import { ErrorBanner, GhostButton, LoadingView, Screen } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
+import { colors } from "@/lib/theme";
 
 export default function AppLayout() {
   const { loading, session, profile, signOut } = useAuth();
@@ -20,5 +21,5 @@ export default function AppLayout() {
       </Screen>
     );
   }
-  return <Stack screenOptions={{ headerShown: false }} />;
+  return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.page } }} />;
 }

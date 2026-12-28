@@ -9,6 +9,7 @@ import {
   useFonts,
 } from "@expo-google-fonts/google-sans-flex";
 import { AuthProvider } from "@/lib/auth";
+import { colors } from "@/lib/theme";
 import { NetworkProvider } from "@/lib/network";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -32,7 +33,7 @@ export default function RootLayout() {
     <NetworkProvider>
       <AuthProvider>
         <StatusBar style="dark" />
-        <Stack screenOptions={{ headerShown: false }} />
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.page } }} />
       </AuthProvider>
     </NetworkProvider>
   );
