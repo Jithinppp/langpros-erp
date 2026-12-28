@@ -106,7 +106,7 @@ export default function ProjectCard({
 const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.card,
-    borderRadius: 28,
+    borderRadius: 24,
     padding: spacing.xl,
     shadowColor: "#000000",
     shadowOpacity: 0.04,

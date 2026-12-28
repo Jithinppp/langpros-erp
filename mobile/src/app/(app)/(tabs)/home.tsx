@@ -425,7 +425,7 @@ const styles = StyleSheet.create({
     fontVariant: ["tabular-nums"],
   },
   tasksSection: {
-    backgroundColor: colors.soft,
+    backgroundColor: colors.panel,
     borderRadius: radius.card,
     padding: spacing.lg,
     gap: spacing.md,

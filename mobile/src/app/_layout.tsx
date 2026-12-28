@@ -3,11 +3,11 @@ import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
 import {
-  GoogleSansFlex_300Light,
-  GoogleSansFlex_400Regular,
-  GoogleSansFlex_500Medium,
+  Montserrat_300Light,
+  Montserrat_400Regular,
+  Montserrat_500Medium,
   useFonts,
-} from "@expo-google-fonts/google-sans-flex";
+} from "@expo-google-fonts/montserrat";
 import { AuthProvider } from "@/lib/auth";
 import { NetworkProvider } from "@/lib/network";
 
@@ -15,9 +15,9 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
-    GoogleSansFlex_300Light,
-    GoogleSansFlex_400Regular,
-    GoogleSansFlex_500Medium,
+    Montserrat_300Light,
+    Montserrat_400Regular,
+    Montserrat_500Medium,
   });
 
   useEffect(() => {

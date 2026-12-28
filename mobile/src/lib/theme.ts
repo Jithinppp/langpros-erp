@@ -1,47 +1,53 @@
 import { Platform } from "react-native";
 
-// Mirrors the web app's Gemini design tokens in app/globals.css.
+// Brand palette: black, gray, light, white, green and purple.
 export const colors = {
-  page: "#FAF9F9",
+  black: "#000000",
+  gray: "#7E7E7E",
+  light: "#F5F5F5",
+  green: "#2ABD13",
+  purple: "#7B50FF",
+  page: "#F5F5F5",
   card: "#FFFFFF",
-  ink: "#1F1F1F",
-  inkBlack: "#0F1113",
-  muted: "#444746",
-  quiet: "#737373",
-  icon: "#727676",
-  soft: "#F2F0F0",
-  softHover: "#E8E6E6",
-  line: "transparent",
-  border: "transparent",
-  primary: "#9DD2FF",
-  primaryHover: "#8AC5F5",
-  onPrimary: "#0F1113",
+  ink: "#000000",
+  inkBlack: "#000000",
+  muted: "#7E7E7E",
+  quiet: "#9A9A9A",
+  icon: "#7E7E7E",
+  soft: "#F5F5F5",
+  softHover: "#EBEBEB",
+  panel: "#EDEDED",
+  line: "#E5E5E5",
+  border: "#E5E5E5",
+  primary: "#7B50FF",
+  primaryHover: "#6A42E6",
+  onPrimary: "#FFFFFF",
   primaryBorder: "transparent",
-  brand: "#0B57D0",
-  brandDark: "#0842A0",
-  brandSoft: "#E8F0FE",
-  link: "#0B57D0",
-  linkHover: "#0842A0",
-  glow: "#C2E2FD",
-  glowSoft: "rgba(194, 226, 253, 0.42)",
-  info: "#2F5FE0",
-  infoSoft: "#E4EAFF",
-  positive: "#146C2E",
-  positiveSoft: "#D7F5DA",
-  warning: "#9A4300",
-  warningSoft: "#FFE8D6",
-  negative: "#B3261E",
-  negativeDark: "#8F1B13",
-  negativeSoft: "#FCE7E7",
-  negativeSoftHover: "#F8D7D7",
+  brand: "#7B50FF",
+  brandDark: "#6A42E6",
+  brandSoft: "#EFEAFF",
+  link: "#7B50FF",
+  linkHover: "#6A42E6",
+  glow: "#7B50FF",
+  glowSoft: "rgba(123, 80, 255, 0.18)",
+  info: "#7B50FF",
+  infoSoft: "#EFEAFF",
+  positive: "#1F8F10",
+  positiveSoft: "#E9F8E6",
+  warning: "#B7791F",
+  warningSoft: "#FEF3C7",
+  negative: "#D92D20",
+  negativeDark: "#B42318",
+  negativeSoft: "#FDECEC",
+  negativeSoftHover: "#FAD7D7",
   white: "#FFFFFF",
 };
 
-// Google Sans Flex, loaded in app/_layout.tsx to match the web app.
+// Montserrat, loaded in app/_layout.tsx.
 export const fonts = {
-  light: "GoogleSansFlex_300Light",
-  regular: "GoogleSansFlex_400Regular",
-  medium: "GoogleSansFlex_500Medium",
+  light: "Montserrat_300Light",
+  regular: "Montserrat_400Regular",
+  medium: "Montserrat_500Medium",
 };
 
 export const monoFont = Platform.select({
@@ -50,14 +56,14 @@ export const monoFont = Platform.select({
   default: "monospace",
 }) as string;
 
-// Web chart palette from app/globals.css (--chart-1 … --chart-5 + brand blue).
+// Palette-led chart colors: purple, green, black, gray and soft tints.
 export const chartColors = [
-  "#7055F6",
-  "#61D1AB",
-  "#FFA900",
-  "#D94326",
-  "#5A8CF2",
-  "#0B57D0",
+  "#7B50FF",
+  "#2ABD13",
+  "#000000",
+  "#7E7E7E",
+  "#B79BFF",
+  "#8CE07F",
 ];
 
 export const type = {
@@ -67,15 +73,15 @@ export const type = {
   caption: 12,
 };
 
-export const surfaceRadius = 28;
+export const surfaceRadius = 24;
 
 export const radius = {
-  card: 28,
+  card: 24,
   popover: 24,
-  sheet: 28,
+  sheet: 24,
   control: 999,
   field: 999,
-  tile: 28,
+  tile: 24,
 };
 
 export const spacing = {
@@ -87,10 +93,9 @@ export const spacing = {
   xxl: 24,
 };
 
-// Web-matched elevation: white cards float on the warm off-white canvas.
 export const shadow = {
   shadowColor: "#000000",
-  shadowOpacity: 0.04,
+  shadowOpacity: 0.05,
   shadowRadius: 20,
   shadowOffset: { width: 0, height: 0 },
   elevation: 1,
@@ -98,18 +103,18 @@ export const shadow = {
 
 export const controlShadow = {
   shadowColor: "#000000",
-  shadowOpacity: 0.14,
+  shadowOpacity: 0.05,
   shadowRadius: 8,
   shadowOffset: { width: 0, height: 2 },
-  elevation: 2,
+  elevation: 1,
 };
 
 export const primaryShadow = {
-  shadowColor: "#000000",
-  shadowOpacity: 0.16,
-  shadowRadius: 8,
-  shadowOffset: { width: 0, height: 2 },
-  elevation: 2,
+  shadowColor: "#7B50FF",
+  shadowOpacity: 0.28,
+  shadowRadius: 12,
+  shadowOffset: { width: 0, height: 4 },
+  elevation: 4,
 };
 
 export const toneColors = {

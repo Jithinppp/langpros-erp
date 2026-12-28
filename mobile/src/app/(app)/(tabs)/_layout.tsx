@@ -10,7 +10,7 @@ function tabIcon(name: keyof typeof Ionicons.glyphMap) {
         <Ionicons
           name={name}
           size={21}
-          color={focused ? colors.inkBlack : colors.muted}
+          color={focused ? colors.white : colors.muted}
         />
       </View>
     );
@@ -72,6 +72,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   iconWrapActive: {
-    backgroundColor: colors.soft,
+    backgroundColor: colors.ink,
   },
 });

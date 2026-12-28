@@ -21,7 +21,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useOnline } from "@/lib/network";
 import {
   colors,
-  controlShadow,
   fonts,
   monoFont,
   primaryShadow,
@@ -70,7 +69,7 @@ export function Screen({
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
       <LinearGradient
         pointerEvents="none"
-        colors={["rgba(194, 226, 253, 0.42)", "rgba(194, 226, 253, 0.14)", "rgba(250, 249, 249, 0)"]}
+        colors={["rgba(123, 80, 255, 0.20)", "rgba(123, 80, 255, 0.06)", "rgba(245, 245, 245, 0)"]}
         locations={[0, 0.45, 1]}
         style={styles.glowBackdrop}
       />
@@ -667,17 +666,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: 6,
     borderRadius: radius.control,
-    backgroundColor: colors.soft,
+    backgroundColor: colors.card,
+    borderWidth: 1.5,
+    borderColor: colors.line,
     alignItems: "center",
     justifyContent: "center",
   },
   segmentActive: {
     backgroundColor: colors.primary,
-    shadowColor: "#000000",
-    shadowOpacity: 0.06,
-    shadowRadius: 2,
-    shadowOffset: { width: 0, height: 1 },
-    elevation: 1,
+    borderColor: colors.primary,
   },
   segmentText: {
     fontSize: 13,
@@ -735,7 +732,9 @@ const styles = StyleSheet.create({
   ghostButton: {
     minHeight: 44,
     borderRadius: radius.control,
-    backgroundColor: colors.soft,
+    backgroundColor: colors.card,
+    borderWidth: 1.5,
+    borderColor: colors.line,
     paddingHorizontal: spacing.lg,
     flexDirection: "row",
     alignItems: "center",
@@ -759,15 +758,14 @@ const styles = StyleSheet.create({
     minHeight: 44,
     borderRadius: radius.field,
     backgroundColor: colors.card,
-    borderWidth: 2,
-    borderColor: "transparent",
+    borderWidth: 1.5,
+    borderColor: colors.line,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
     fontSize: 14,
     lineHeight: 20,
     color: colors.ink,
     fontFamily: fonts.regular,
-    ...controlShadow,
   },
   searchField: {
     flexDirection: "row",
@@ -776,11 +774,10 @@ const styles = StyleSheet.create({
     minHeight: 44,
     borderRadius: radius.field,
     backgroundColor: colors.card,
-    borderWidth: 2,
-    borderColor: "transparent",
+    borderWidth: 1.5,
+    borderColor: colors.line,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-    ...controlShadow,
   },
   searchInput: {
     flex: 1,

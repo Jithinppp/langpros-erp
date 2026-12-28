@@ -699,7 +699,7 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 360,
     backgroundColor: colors.card,
-    borderRadius: 28,
+    borderRadius: 24,
     padding: spacing.xxl,
     gap: spacing.md,
     shadowColor: "#000000",
