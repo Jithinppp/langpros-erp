@@ -10,6 +10,7 @@ import {
   ErrorBanner,
   GhostButton,
   PageHeader,
+  Pill,
   Screen,
   SearchField,
   SegmentedPills,
@@ -148,7 +149,9 @@ export default function AssetsScreen() {
           <Text style={styles.assetName}>{title}</Text>
           {tag ? <Text style={styles.assetTag}>{tag}</Text> : null}
         </View>
-        <Text style={[styles.colQty, styles.qtyText]}>{asset.quantity ?? "—"}</Text>
+        <View style={styles.colQty}>
+          <Pill label={String(asset.quantity ?? "—")} tone="muted" />
+        </View>
       </TableDataRow>
     );
   };
@@ -282,7 +285,9 @@ export default function AssetsScreen() {
                           </Text>
                         </View>
                       </View>
-                      <Text style={[styles.colQty, styles.qtyText]}>{qty}</Text>
+                      <View style={styles.colQty}>
+                        <Pill label={String(qty)} tone="muted" />
+                      </View>
                     </TableDataRow>
                     {expanded &&
                       group.rows.map((row) => renderAssetRow(row, true))}
@@ -415,14 +420,7 @@ const styles = StyleSheet.create({
     paddingLeft: spacing.md,
   },
   colQty: {
-    width: 48,
-  },
-  qtyText: {
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: "500",
-    color: colors.ink,
-    fontVariant: ["tabular-nums"],
+    width: 56,
   },
   assetName: {
     fontSize: 14,
