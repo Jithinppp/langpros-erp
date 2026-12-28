@@ -14,7 +14,6 @@ import {
   Screen,
   SearchField,
   SegmentedPills,
-  Sheet,
   SkeletonRows,
   TableDataRow,
   TableHeadRow,
@@ -259,7 +258,7 @@ export default function AssetsScreen() {
           </Card>
         ) : (
           <>
-            <Sheet style={styles.tableCard}>
+            <View style={styles.tableCard}>
               <TableHeadRow style={styles.tableRow}>
                 <Text style={[tableStyles.th, styles.colAsset]}>Asset</Text>
                 <Text style={[tableStyles.th, styles.colQty]}>Qty</Text>
@@ -302,7 +301,7 @@ export default function AssetsScreen() {
                   </Fragment>
                 );
               })}
-            </Sheet>
+            </View>
 
             {pages > 1 && (
               <View style={styles.pager}>
@@ -340,6 +339,11 @@ export default function AssetsScreen() {
 const styles = StyleSheet.create({
   toolbar: { gap: spacing.md },
   tableCard: {
+    backgroundColor: colors.card,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: colors.line,
+    overflow: "hidden",
     padding: spacing.xs,
   },
   tableRow: {
