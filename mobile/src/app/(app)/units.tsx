@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
 import { BackHandler, Pressable, StyleSheet, View } from "react-native";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { useFocusEffect } from "expo-router";
 import Text from "@/components/text";
 import {
@@ -142,19 +141,6 @@ export default function UnitsScreen() {
         back
         onBack={listing ? showModels : undefined}
       />
-
-      {modelId ? (
-        <Pressable
-          onPress={showModels}
-          accessibilityRole="button"
-          accessibilityLabel="Back to all models"
-          hitSlop={8}
-          style={styles.allModels}
-        >
-          <Ionicons name="chevron-back" size={16} color={colors.link} />
-          <Text style={styles.allModelsText}>All models</Text>
-        </Pressable>
-      ) : null}
 
       <SearchField
         value={query}
@@ -321,19 +307,6 @@ export default function UnitsScreen() {
 }
 
 const styles = StyleSheet.create({
-  allModels: {
-    flexDirection: "row",
-    alignItems: "center",
-    alignSelf: "flex-start",
-    gap: 2,
-    minHeight: 28,
-  },
-  allModelsText: {
-    fontSize: 13,
-    lineHeight: 17,
-    fontWeight: "500",
-    color: colors.link,
-  },
   tableCard: {
     backgroundColor: colors.card,
     borderRadius: 24,
