@@ -280,7 +280,6 @@ export default function UnitsScreen() {
         <View style={styles.tableCard}>
           <TableHeadRow style={styles.tableRow}>
             <Text style={[tableStyles.th, styles.modelCol]}>Model</Text>
-            <Text style={[tableStyles.th, styles.categoryCol]}>Category</Text>
             <Text style={[tableStyles.th, styles.unitsCol]}>Units</Text>
           </TableHeadRow>
           {models.map((model) => (
@@ -291,10 +290,6 @@ export default function UnitsScreen() {
             >
               <Text style={[styles.modelName, styles.modelCol]}>
                 {model.label}
-              </Text>
-              <Text style={[styles.categoryText, styles.categoryCol]}>
-                {model.categoryName ?? "No category"}
-                {model.categoryCode ? ` · ${model.categoryCode}` : ""}
               </Text>
               <Text style={[styles.unitCount, styles.unitsCol]}>
                 {model.count.toLocaleString()}
@@ -333,11 +328,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
   },
   modelCol: {
-    flex: 1.15,
-    minWidth: 0,
-    paddingRight: spacing.sm,
-  },
-  categoryCol: {
     flex: 1,
     minWidth: 0,
     paddingRight: spacing.sm,
@@ -351,11 +341,6 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     fontWeight: "500",
     color: colors.ink,
-  },
-  categoryText: {
-    fontSize: 12,
-    lineHeight: 16,
-    color: colors.muted,
   },
   unitCount: {
     fontSize: 14,
