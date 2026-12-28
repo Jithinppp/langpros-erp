@@ -10,6 +10,7 @@ import {
   ErrorBanner,
   GhostButton,
   PageHeader,
+  Pill,
   Screen,
   SearchField,
   SegmentedPills,
@@ -38,7 +39,6 @@ import {
   monoFont,
   spacing,
   statusTone,
-  toneColors,
 } from "@/lib/theme";
 
 const KINDS = [
@@ -337,27 +337,13 @@ export default function AssetsScreen() {
                         {uniqueLocations(group.rows) ?? "—"}
                       </Text>
                       <View style={[styles.colStatus, styles.statusSummary]}>
-                        {counts.map(([status, count]) => {
-                          const pair = toneColors[statusTone(status)];
-                          return (
-                            <View
-                              key={status}
-                              style={[
-                                styles.summaryPill,
-                                { backgroundColor: pair.bg },
-                              ]}
-                            >
-                              <Text
-                                style={[
-                                  styles.summaryText,
-                                  { color: pair.fg },
-                                ]}
-                              >
-                                {count} {status.replace(/_/g, " ")}
-                              </Text>
-                            </View>
-                          );
-                        })}
+                        {counts.map(([status, count]) => (
+                          <Pill
+                            key={status}
+                            label={`${count} ${status.replace(/_/g, " ")}`}
+                            tone={statusTone(status)}
+                          />
+                        ))}
                       </View>
                     </TableDataRow>
                     {expanded &&
@@ -493,7 +479,7 @@ const styles = StyleSheet.create({
     color: colors.muted,
   },
   colStatus: {
-    width: 96,
+    width: 104,
   },
   assetName: {
     fontSize: 14,
@@ -527,17 +513,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 4,
-  },
-  summaryPill: {
-    borderRadius: 999,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    alignSelf: "flex-start",
-  },
-  summaryText: {
-    fontSize: 10,
-    lineHeight: 14,
-    fontWeight: "500",
   },
   pager: {
     flexDirection: "row",
