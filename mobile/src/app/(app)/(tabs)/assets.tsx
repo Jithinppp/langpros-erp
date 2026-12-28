@@ -414,7 +414,7 @@ const styles = StyleSheet.create({
   colAsset: {
     flex: 1,
     minWidth: 0,
-    paddingRight: spacing.xxl,
+    paddingRight: 32,
   },
   nestedAssetCol: {
     paddingLeft: spacing.md,
