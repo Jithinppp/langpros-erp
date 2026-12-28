@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { StatusPill } from "@/components/ui";
 import Text from "@/components/text";
 import type { ProjectSummary } from "@/lib/data";
-import { formatWhen } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 import { colors, monoFont, spacing } from "@/lib/theme";
 
 const MONTHS = [
@@ -74,8 +74,8 @@ export default function DashboardProjectCard({
           {eventLabel}
         </Text>
         <Text style={styles.meta} numberOfLines={2}>
-          {formatWhen(project.load_in_date ?? project.event_start_date)} →{" "}
-          {formatWhen(project.load_out_date ?? project.event_end_date)}
+          {formatDate(project.load_in_date ?? project.event_start_date)} →{" "}
+          {formatDate(project.load_out_date ?? project.event_end_date)}
         </Text>
         {chips.length > 0 && (
           <View style={styles.chipsRow}>
