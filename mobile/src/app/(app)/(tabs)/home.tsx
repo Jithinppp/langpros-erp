@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useRouter } from "expo-router";
 import AccountHeader from "@/components/AccountHeader";
-import DashboardProjectCard from "@/components/DashboardProjectCard";
+import ProjectCard from "@/components/ProjectCard";
 import {
   Card,
   EmptyState,
@@ -263,9 +263,10 @@ export default function HomeScreen() {
               </View>
             ) : (
               projects.map((project) => (
-                <DashboardProjectCard
+                <ProjectCard
                   key={project.id}
                   project={project}
+                  past={!ACTIVE_STATUSES.includes(project.status)}
                   onPress={() => {
                     rememberProject(project, tech ? true : undefined);
                     router.push(`/(app)/projects/${project.id}` as never);

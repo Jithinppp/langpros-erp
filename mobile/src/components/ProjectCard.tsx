@@ -1,34 +1,62 @@
 import { Pressable, StyleSheet, View } from "react-native";
-import Ionicons from "@expo/vector-icons/Ionicons";
-import { Pill } from "@/components/ui";
+import { Pill, StatusPill } from "@/components/ui";
 import Text from "@/components/text";
 import type { ProjectSummary } from "@/lib/data";
-import { formatWhen } from "@/lib/format";
 import { colors, monoFont, spacing } from "@/lib/theme";
+
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
+function dateParts(value: string | null | undefined): {
+  day: string;
+  month: string;
+} {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value ?? "");
+  if (!match) return { day: "—", month: "" };
+  const month = Number(match[2]) - 1;
+  const day = Number(match[3]);
+  if (month < 0 || month > 11 || !day) return { day: "—", month: "" };
+  return { day: String(day), month: MONTHS[month] };
+}
 
 export default function ProjectCard({
   project,
   assigned = false,
   past = false,
+  showType = false,
   onPress,
 }: {
   project: ProjectSummary;
   assigned?: boolean;
   past?: boolean;
+  showType?: boolean;
+  last?: boolean;
   onPress: () => void;
 }) {
   const eventLabel = project.event_name ?? project.clients?.name ?? "Project";
-  const client = project.clients?.name;
   const type = project.project_types?.code ?? project.project_types?.name;
-  const venue = [
+  const chips = [
+    project.clients?.name,
     project.venues?.name ?? project.venue,
-    project.hall_name,
-    project.address,
-    project.city,
-  ]
-    .filter(Boolean)
-    .join(", ");
-  const dateRange = `${formatWhen(project.load_in_date ?? project.event_start_date)} → ${formatWhen(project.load_out_date ?? project.event_end_date)}`;
+  ].filter((value): value is string => Boolean(value) && value !== eventLabel);
+  const { day, month } = dateParts(
+    project.load_in_date ?? project.event_start_date,
+  );
+  const hasExtras = Boolean(
+    (showType && type) || assigned || chips.length > 0,
+  );
 
   return (
     <Pressable
@@ -38,45 +66,41 @@ export default function ProjectCard({
       style={({ pressed }) => [
         styles.card,
         past && { opacity: 0.75 },
-        pressed && { opacity: 0.88 },
+        pressed && { opacity: 0.85 },
       ]}
     >
-      <View style={styles.topRow}>
-        <Text style={styles.jobId} numberOfLines={1}>
-          {project.job_id}
-        </Text>
-        {assigned && <Pill label="You're on it" tone="positive" />}
-        {type ? (
-          <View style={styles.typeWrap}>
-            <Pill label={type} tone="muted" />
-          </View>
-        ) : null}
+      <View style={styles.dateCol}>
+        <Text style={styles.day}>{day}</Text>
+        {month ? <Text style={styles.month}>{month}</Text> : null}
       </View>
 
-      <View style={styles.titleBlock}>
+      <View style={styles.divider} />
+
+      <View style={styles.details}>
+        <View style={styles.topRow}>
+          <Text style={styles.jobId} numberOfLines={1}>
+            {project.job_id}
+          </Text>
+          <StatusPill status={project.status} />
+        </View>
         <Text style={styles.title} numberOfLines={2}>
           {eventLabel}
         </Text>
-        {client && client !== eventLabel ? (
-          <Text style={styles.client} numberOfLines={1}>
-            {client}
-          </Text>
-        ) : null}
-      </View>
-
-      <View style={styles.metaBlock}>
-        <View style={styles.metaRow}>
-          <Ionicons name="time-outline" size={14} color={colors.muted} />
-          <Text style={[styles.metaText, styles.dateText]} numberOfLines={1}>
-            {dateRange}
-          </Text>
-        </View>
-        {venue ? (
-          <View style={styles.metaRow}>
-            <Ionicons name="location-outline" size={14} color={colors.muted} />
-            <Text style={styles.metaText} numberOfLines={1}>
-              {venue}
-            </Text>
+        {hasExtras ? (
+          <View style={styles.chipsRow}>
+            {showType && type ? (
+              <Pill label={type} tone="muted" />
+            ) : null}
+            {assigned ? (
+              <Pill label="You're on it" tone="positive" />
+            ) : null}
+            {chips.slice(0, 2).map((chip) => (
+              <View key={chip} style={styles.chip}>
+                <Text style={styles.chipText} numberOfLines={1}>
+                  {chip}
+                </Text>
+              </View>
+            ))}
           </View>
         ) : null}
       </View>
@@ -86,19 +110,53 @@ export default function ProjectCard({
 
 const styles = StyleSheet.create({
   card: {
+    flexDirection: "row",
+    alignItems: "stretch",
+    gap: spacing.md,
     backgroundColor: colors.card,
     borderRadius: 24,
     padding: spacing.lg,
-    gap: 10,
     shadowColor: "#000000",
     shadowOpacity: 0.04,
-    shadowRadius: 20,
+    shadowRadius: 16,
     shadowOffset: { width: 0, height: 0 },
     elevation: 1,
+  },
+  dateCol: {
+    width: 48,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 2,
+  },
+  day: {
+    fontSize: 26,
+    lineHeight: 30,
+    fontWeight: "300",
+    color: colors.ink,
+    fontVariant: ["tabular-nums"],
+  },
+  month: {
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: "500",
+    letterSpacing: 0.4,
+    textTransform: "uppercase",
+    color: colors.muted,
+  },
+  divider: {
+    width: 1,
+    backgroundColor: colors.line,
+    marginVertical: 2,
+  },
+  details: {
+    flex: 1,
+    minWidth: 0,
+    gap: 4,
   },
   topRow: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "space-between",
     gap: spacing.sm,
   },
   jobId: {
@@ -109,41 +167,29 @@ const styles = StyleSheet.create({
     fontWeight: "500",
     color: colors.brand,
   },
-  typeWrap: {
-    maxWidth: "42%",
-  },
-  titleBlock: {
-    gap: 2,
-  },
   title: {
-    fontSize: 17,
-    lineHeight: 24,
-    fontWeight: "500",
-    letterSpacing: -0.2,
-    color: colors.ink,
-  },
-  client: {
     fontSize: 14,
     lineHeight: 20,
-    color: colors.muted,
+    fontWeight: "500",
+    color: colors.ink,
   },
-  metaBlock: {
-    gap: 6,
-    marginTop: 2,
-  },
-  metaRow: {
+  chipsRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
-    gap: spacing.sm,
+    gap: 6,
+    marginTop: 4,
   },
-  metaText: {
-    flex: 1,
+  chip: {
+    maxWidth: "100%",
+    backgroundColor: colors.soft,
+    borderRadius: 8,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 3,
+  },
+  chipText: {
     fontSize: 12,
     lineHeight: 16,
     color: colors.muted,
-    fontVariant: ["tabular-nums"],
-  },
-  dateText: {
-    letterSpacing: -0.25,
   },
 });

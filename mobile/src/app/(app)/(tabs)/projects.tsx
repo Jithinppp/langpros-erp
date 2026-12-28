@@ -189,6 +189,7 @@ export default function ProjectsScreen() {
               assigned={
                 assignedIds.has(project.id) && profile?.role === "TECH"
               }
+              showType
               past={!isActive(project.status)}
               onPress={() => {
                 rememberProject(
