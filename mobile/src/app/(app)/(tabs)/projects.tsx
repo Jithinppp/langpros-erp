@@ -3,6 +3,7 @@ import { StyleSheet, View, type TextInputInstance } from "react-native";
 import Text from "@/components/text";
 import { useRouter } from "expo-router";
 import AccountHeader from "@/components/AccountHeader";
+import { ProjectsListSkeleton } from "@/components/skeletons";
 import ProjectCard from "@/components/ProjectCard";
 import {
   Card,
@@ -11,7 +12,6 @@ import {
   Screen,
   SearchField,
   SegmentedPills,
-  SkeletonRows,
 } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import {
@@ -169,7 +169,7 @@ export default function ProjectsScreen() {
       {error && <ErrorBanner message={error} />}
 
       {loading ? (
-        <SkeletonRows count={4} />
+        <ProjectsListSkeleton count={4} />
       ) : !online && projects.length === 0 ? (
         <Card>
           <EmptyState

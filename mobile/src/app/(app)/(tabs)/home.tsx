@@ -3,13 +3,13 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useRouter } from "expo-router";
 import AccountHeader from "@/components/AccountHeader";
+import { HomeSkeleton } from "@/components/skeletons";
 import ProjectCard from "@/components/ProjectCard";
 import {
   Card,
   EmptyState,
   ErrorBanner,
   Screen,
-  SkeletonRows,
 } from "@/components/ui";
 import Text from "@/components/text";
 import { useAuth } from "@/lib/auth";
@@ -135,7 +135,7 @@ export default function HomeScreen() {
       {error && <ErrorBanner message={error} />}
 
       {loading ? (
-        <SkeletonRows count={4} />
+        <HomeSkeleton />
       ) : !online && !stats ? (
         <Card>
           <EmptyState

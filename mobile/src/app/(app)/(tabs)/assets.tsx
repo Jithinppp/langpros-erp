@@ -4,6 +4,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import Text from "@/components/text";
 import { useRouter } from "expo-router";
 import AssetFilterSheet from "@/components/AssetFilterSheet";
+import { AssetsTableSkeleton } from "@/components/skeletons";
 import {
   Card,
   EmptyState,
@@ -14,7 +15,6 @@ import {
   Screen,
   SearchField,
   SegmentedPills,
-  SkeletonRows,
   TableDataRow,
   TableHeadRow,
   tableStyles,
@@ -228,7 +228,7 @@ export default function AssetsScreen() {
         {error && <ErrorBanner message={error} />}
 
         {loading ? (
-          <SkeletonRows count={6} />
+          <AssetsTableSkeleton count={6} />
         ) : !online && rows.length === 0 ? (
           <Card>
             <EmptyState

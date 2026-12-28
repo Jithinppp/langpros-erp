@@ -450,23 +450,6 @@ export function EmptyState({
   );
 }
 
-export function SkeletonRows({ count = 4 }: { count?: number }) {
-  return (
-    <View style={styles.skeletonList} accessibilityLabel="Loading list">
-      {Array.from({ length: count }).map((_, index) => (
-        <View key={index} style={styles.skeletonRow}>
-          <View style={styles.skeletonBubble} />
-          <View style={{ flex: 1, gap: spacing.sm }}>
-            <View style={[styles.skeletonBar, { width: "38%" }]} />
-            <View style={[styles.skeletonBar, { width: "78%", height: 14 }]} />
-            <View style={[styles.skeletonBar, { width: "55%" }]} />
-          </View>
-        </View>
-      ))}
-    </View>
-  );
-}
-
 export function InfoRow({ label, value }: { label: string; value: string | null | undefined }) {
   if (!value) return null;
   return (
@@ -866,28 +849,6 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     color: colors.muted,
     textAlign: "center",
-  },
-  skeletonList: {
-    gap: spacing.md,
-  },
-  skeletonRow: {
-    flexDirection: "row",
-    gap: spacing.md,
-    padding: spacing.lg,
-    backgroundColor: colors.card,
-    borderRadius: radius.card,
-    ...shadow,
-  },
-  skeletonBubble: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: colors.soft,
-  },
-  skeletonBar: {
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: colors.soft,
   },
   infoRow: {
     paddingVertical: spacing.sm,

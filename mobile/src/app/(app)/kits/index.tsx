@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import {  } from "react-native";
 import Text from "@/components/text";
+import { KitsTableSkeleton } from "@/components/skeletons";
 import { useRouter } from "expo-router";
 import {
   Card,
   EmptyState,
   ErrorBanner,
-  SkeletonRows,
   PageHeader,
   Screen,
   TableDataRow,
@@ -53,7 +53,7 @@ export default function KitsScreen() {
       {error && <ErrorBanner message={error} />}
 
       {loading ? (
-        <SkeletonRows count={6} />
+        <KitsTableSkeleton count={6} />
       ) : !online && kits.length === 0 ? (
         <Card>
           <EmptyState

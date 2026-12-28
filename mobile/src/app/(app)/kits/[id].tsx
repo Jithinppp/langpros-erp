@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Text from "@/components/text";
+import { KitDetailSkeleton } from "@/components/skeletons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
   Card,
   EmptyState,
   ErrorBanner,
-  LoadingView,
   PageHeader,
   Pill,
   Screen,
@@ -47,8 +47,13 @@ export default function KitDetailScreen() {
   if (loading) {
     return (
       <Screen>
-        <PageHeader title="Kit" back />
-        <LoadingView label="Loading kit…" />
+        <KitDetailSkeleton
+          onBack={() =>
+            router.canGoBack()
+              ? router.back()
+              : router.replace("/(app)/kits" as never)
+          }
+        />
       </Screen>
     );
   }

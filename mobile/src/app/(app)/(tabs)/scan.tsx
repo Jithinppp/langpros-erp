@@ -9,6 +9,7 @@ import {
   View,
 } from "react-native";
 import Text from "@/components/text";
+import { ScanProjectSkeleton } from "@/components/skeletons";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import * as Haptics from "expo-haptics";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -22,7 +23,6 @@ import {
   PrimaryButton,
   Screen,
   Sheet,
-  SkeletonRows,
   textStyles,
 } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
@@ -401,7 +401,7 @@ export default function ScanScreen() {
       />
 
       {projectId && checkingProjectAccess ? (
-        <SkeletonRows count={2} />
+        <ScanProjectSkeleton />
       ) : projectId && !canProjectScan ? (
         <Card>
           <EmptyState

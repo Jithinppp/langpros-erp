@@ -3,6 +3,10 @@ import { BackHandler, Pressable, StyleSheet, View } from "react-native";
 import { useFocusEffect } from "expo-router";
 import Text from "@/components/text";
 import {
+  UnitsListSkeleton,
+  UnitsModelsSkeleton,
+} from "@/components/skeletons";
+import {
   Card,
   EmptyState,
   ErrorBanner,
@@ -11,7 +15,6 @@ import {
   Pill,
   Screen,
   SearchField,
-  SkeletonRows,
   TableDataRow,
   TableHeadRow,
   tableStyles,
@@ -154,7 +157,7 @@ export default function UnitsScreen() {
 
       {listing ? (
         loadingUnits ? (
-          <SkeletonRows count={6} />
+          <UnitsListSkeleton count={6} />
         ) : !online && rows.length === 0 ? (
           <Card>
             <EmptyState
@@ -247,7 +250,7 @@ export default function UnitsScreen() {
           </>
         )
       ) : loadingModels ? (
-        <SkeletonRows count={6} />
+        <UnitsModelsSkeleton count={6} />
       ) : !online && models.length === 0 ? (
         <Card>
           <EmptyState

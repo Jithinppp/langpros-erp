@@ -4,6 +4,7 @@ import { Image } from "expo-image";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import QRCode from "react-native-qrcode-svg";
 import Text from "@/components/text";
+import { AssetDetailSkeleton } from "@/components/skeletons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
   Card,
@@ -13,7 +14,6 @@ import {
   PageHeader,
   Pill,
   Screen,
-  SkeletonRows,
   StatusPill,
 } from "@/components/ui";
 import { fetchAsset, type AssetDetail } from "@/lib/data";
@@ -66,8 +66,13 @@ export default function AssetDetailScreen() {
   if (loading) {
     return (
       <Screen>
-        <PageHeader title="Asset" back />
-        <SkeletonRows count={3} />
+        <AssetDetailSkeleton
+          onBack={() =>
+            router.canGoBack()
+              ? router.back()
+              : router.replace("/(app)/(tabs)/assets" as never)
+          }
+        />
       </Screen>
     );
   }

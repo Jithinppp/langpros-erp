@@ -2,6 +2,10 @@ import { useCallback, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import Text from "@/components/text";
+import {
+  GearRowsSkeleton,
+  ProjectDetailSkeleton,
+} from "@/components/skeletons";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import {
   Card,
@@ -13,7 +17,6 @@ import {
   PrimaryButton,
   Screen,
   Sheet,
-  SkeletonRows,
   StatusPill,
 } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
@@ -285,8 +288,13 @@ export default function ProjectDetailScreen() {
   if (loading && !project) {
     return (
       <Screen>
-        <PageHeader title="Project" back compact />
-        <SkeletonRows count={3} />
+        <ProjectDetailSkeleton
+          onBack={() =>
+            router.canGoBack()
+              ? router.back()
+              : router.replace("/(app)/(tabs)/projects" as never)
+          }
+        />
       </Screen>
     );
   }
@@ -473,7 +481,7 @@ export default function ProjectDetailScreen() {
           </Text>
         </View>
         {gearLoading && items.length === 0 ? (
-          <SkeletonRows count={2} />
+          <GearRowsSkeleton count={2} />
         ) : !online && items.length === 0 ? (
           <Card>
             <EmptyState

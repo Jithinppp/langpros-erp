@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
 import Text from "@/components/text";
+import { CasesTableSkeleton } from "@/components/skeletons";
 import {
   Card,
   EmptyState,
   ErrorBanner,
-  SkeletonRows,
   PageHeader,
   Screen,
   TableDataRow,
@@ -51,7 +51,7 @@ export default function CasesScreen() {
       {error && <ErrorBanner message={error} />}
 
       {loading ? (
-        <SkeletonRows count={6} />
+        <CasesTableSkeleton count={6} />
       ) : !online && rows.length === 0 ? (
         <Card>
           <EmptyState
