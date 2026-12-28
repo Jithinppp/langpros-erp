@@ -453,10 +453,6 @@ const styles = StyleSheet.create({
   emptyCard: {
     backgroundColor: colors.card,
     borderRadius: 24,
-    shadowColor: "#000000",
-    shadowOpacity: 0.04,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 1,
+    ...shadow,
   },
 });

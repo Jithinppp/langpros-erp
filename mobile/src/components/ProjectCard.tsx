@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Pill, StatusPill } from "@/components/ui";
 import Text from "@/components/text";
 import type { ProjectSummary } from "@/lib/data";
-import { colors, monoFont, spacing } from "@/lib/theme";
+import { colors, monoFont, shadow, spacing } from "@/lib/theme";
 
 const MONTHS = [
   "Jan",
@@ -116,11 +116,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
     borderRadius: 24,
     padding: spacing.lg,
-    shadowColor: "#000000",
-    shadowOpacity: 0.04,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 1,
+    ...shadow,
   },
   dateCol: {
     width: 48,

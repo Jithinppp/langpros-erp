@@ -344,7 +344,7 @@ export default function ProjectDetailScreen() {
   return (
     <Screen>
       <View style={styles.headerBlock}>
-        <View style={styles.titleRow}>
+        <View style={styles.topRow}>
           <Pressable
             onPress={() =>
               router.canGoBack()
@@ -358,15 +358,13 @@ export default function ProjectDetailScreen() {
           >
             <Ionicons name="chevron-back" size={24} color={colors.ink} />
           </Pressable>
-          <View style={styles.titleBlock}>
-            <Text style={styles.pageTitle} numberOfLines={2}>
-              {project.event_name ?? project.clients?.name ?? "Project"}
-            </Text>
-            <Text style={styles.jobId} numberOfLines={1}>
-              {project.job_id}
-            </Text>
-          </View>
+          <Text style={styles.jobId} numberOfLines={1}>
+            {project.job_id}
+          </Text>
         </View>
+        <Text style={styles.pageTitle}>
+          {project.event_name ?? project.clients?.name ?? "Project"}
+        </Text>
         <View style={styles.statusRow}>
           <StatusPill status={project.status} />
           {assigned && role === "TECH" ? (
@@ -586,15 +584,11 @@ const styles = StyleSheet.create({
   headerBlock: {
     gap: spacing.sm,
   },
-  titleRow: {
+  topRow: {
+    minHeight: 44,
     flexDirection: "row",
-    alignItems: "flex-start",
+    alignItems: "center",
     gap: spacing.xs,
-  },
-  titleBlock: {
-    flex: 1,
-    minWidth: 0,
-    gap: 2,
   },
   backButton: {
     width: 44,
@@ -611,7 +605,6 @@ const styles = StyleSheet.create({
     color: colors.brand,
   },
   pageTitle: {
-    flex: 1,
     fontSize: 32,
     lineHeight: 36,
     fontWeight: "300",
