@@ -207,9 +207,11 @@ export default function ProjectDetailScreen() {
     .filter(Boolean)
     .join(", ");
   const locationValue = [venueLine, addressLine].filter(Boolean).join("\n");
+  const projectType =
+    project.project_types?.code ?? project.project_types?.name ?? null;
   const hasOverview = Boolean(
     project.clients?.name ||
-      project.project_types?.name ||
+      projectType ||
       loadRange ||
       eventRange ||
       locationValue ||
@@ -252,7 +254,7 @@ export default function ProjectDetailScreen() {
 
       {hasOverview && (
         <Card style={styles.overviewCard}>
-          {(project.clients?.name || project.project_types?.name) && (
+          {(project.clients?.name || projectType) && (
             <View style={styles.gridRow}>
               {project.clients?.name ? (
                 <DetailBlock
@@ -261,11 +263,11 @@ export default function ProjectDetailScreen() {
                   value={project.clients.name}
                 />
               ) : null}
-              {project.project_types?.name ? (
+              {projectType ? (
                 <DetailBlock
                   icon="briefcase-outline"
                   label="Type"
-                  value={project.project_types.name}
+                  value={projectType}
                 />
               ) : null}
             </View>

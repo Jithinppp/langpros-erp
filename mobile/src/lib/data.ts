@@ -15,12 +15,12 @@ export type ProjectSummary = {
   address: string | null;
   city: string | null;
   clients: { name: string | null } | null;
-  project_types: { name: string | null } | null;
+  project_types: { code: string | null; name: string | null } | null;
   venues: { name: string | null } | null;
 };
 
 const PROJECT_FIELDS =
-  "id, job_id, status, event_name, event_start_date, event_end_date, load_in_date, load_out_date, venue, hall_name, address, city, clients(name), project_types(name), venues(name)";
+  "id, job_id, status, event_name, event_start_date, event_end_date, load_in_date, load_out_date, venue, hall_name, address, city, clients(name), project_types(code, name), venues(name)";
 
 export async function fetchProjects(): Promise<ProjectSummary[]> {
   const { data, error } = await supabase

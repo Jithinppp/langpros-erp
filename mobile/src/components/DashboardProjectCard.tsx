@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
   meta: {
     fontSize: 11,
     lineHeight: 15,
-    letterSpacing: -0.2,
+    letterSpacing: -0.3,
     color: colors.muted,
     fontVariant: ["tabular-nums"],
   },

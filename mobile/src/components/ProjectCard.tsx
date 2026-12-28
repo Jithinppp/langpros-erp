@@ -19,7 +19,7 @@ export default function ProjectCard({
 }) {
   const eventLabel = project.event_name ?? project.clients?.name ?? "Project";
   const client = project.clients?.name;
-  const type = project.project_types?.name;
+  const type = project.project_types?.code ?? project.project_types?.name;
   const venue = [
     project.venues?.name ?? project.venue,
     project.hall_name,
@@ -67,7 +67,7 @@ export default function ProjectCard({
       <View style={styles.metaBlock}>
         <View style={styles.metaRow}>
           <Ionicons name="time-outline" size={14} color={colors.muted} />
-          <Text style={styles.metaText} numberOfLines={1}>
+          <Text style={[styles.metaText, styles.dateText]} numberOfLines={1}>
             {dateRange}
           </Text>
         </View>
@@ -147,5 +147,8 @@ const styles = StyleSheet.create({
     lineHeight: 16,
     color: colors.muted,
     fontVariant: ["tabular-nums"],
+  },
+  dateText: {
+    letterSpacing: -0.25,
   },
 });
