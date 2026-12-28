@@ -147,7 +147,9 @@ export default function AssetsScreen() {
         style={styles.tableRow}
       >
         <View style={[styles.colAsset, nested && styles.nestedAssetCol]}>
-          <Text style={styles.assetName}>{title}</Text>
+          <Text style={[styles.assetName, nested && styles.nestedAssetName]}>
+            {title}
+          </Text>
           {tag ? <Text style={styles.assetTag}>{tag}</Text> : null}
         </View>
         <View style={styles.colQty}>
@@ -457,9 +459,9 @@ const styles = StyleSheet.create({
   },
   groupLabel: {
     flex: 1,
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: "400",
+  },
+  nestedAssetName: {
+    fontWeight: "300",
   },
   pager: {
     flexDirection: "row",
