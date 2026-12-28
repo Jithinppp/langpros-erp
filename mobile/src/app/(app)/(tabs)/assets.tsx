@@ -148,7 +148,7 @@ export default function AssetsScreen() {
           <Text style={styles.assetName}>{title}</Text>
           {tag ? <Text style={styles.assetTag}>{tag}</Text> : null}
         </View>
-        <Text style={styles.colQty}>{asset.quantity ?? "—"}</Text>
+        <Text style={[styles.colQty, styles.qtyText]}>{asset.quantity ?? "—"}</Text>
       </TableDataRow>
     );
   };
@@ -282,7 +282,7 @@ export default function AssetsScreen() {
                           </Text>
                         </View>
                       </View>
-                      <Text style={styles.colQty}>{qty}</Text>
+                      <Text style={[styles.colQty, styles.qtyText]}>{qty}</Text>
                     </TableDataRow>
                     {expanded &&
                       group.rows.map((row) => renderAssetRow(row, true))}
@@ -409,15 +409,17 @@ const styles = StyleSheet.create({
   colAsset: {
     flex: 1,
     minWidth: 0,
-    paddingRight: spacing.md,
+    paddingRight: spacing.lg,
   },
   nestedAssetCol: {
     paddingLeft: spacing.md,
   },
   colQty: {
-    width: 56,
-    fontSize: 13,
-    lineHeight: 18,
+    width: 48,
+  },
+  qtyText: {
+    fontSize: 14,
+    lineHeight: 20,
     fontWeight: "500",
     color: colors.ink,
     fontVariant: ["tabular-nums"],
