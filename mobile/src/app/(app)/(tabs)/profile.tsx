@@ -17,7 +17,7 @@ export default function ProfileScreen() {
     { enabled: true, label: isTech(profile.role) ? "Dashboard & assigned projects" : "Dashboard & projects", icon: "grid-outline" as const },
     { enabled: caps.scanProject, label: "Project gear scanning", icon: "scan-outline" as const },
     { enabled: caps.lookup, label: "Global code lookup", icon: "search-outline" as const },
-    { enabled: true, label: "Read-only inventory", icon: "cube-outline" as const },
+    { enabled: true, label: "Inventory", icon: "cube-outline" as const },
   ].filter((item) => item.enabled);
   const webOnly = [
     caps.projectPlanning ? "project planning & editing" : null,

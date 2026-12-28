@@ -57,7 +57,7 @@ export default function UnitsScreen() {
     <Screen>
       <PageHeader
         title="Numbered units"
-        subtitle={`${total.toLocaleString()} ${total === 1 ? "unit" : "units"} · page ${page} of ${pages} · read-only`}
+        subtitle={`${total.toLocaleString()} ${total === 1 ? "unit" : "units"} · page ${page} of ${pages}`}
         back
       />
       <SearchField

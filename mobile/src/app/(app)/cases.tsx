@@ -45,7 +45,7 @@ export default function CasesScreen() {
     <Screen>
       <PageHeader
         title="Flight cases"
-        subtitle={`${rows.length} ${rows.length === 1 ? "case" : "cases"} · a case QR checks its whole contents in and out · read-only`}
+        subtitle={`${rows.length} ${rows.length === 1 ? "case" : "cases"} · a case QR checks its whole contents in and out`}
         back
       />
       {error && <ErrorBanner message={error} />}

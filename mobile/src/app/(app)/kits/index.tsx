@@ -47,7 +47,7 @@ export default function KitsScreen() {
     <Screen>
       <PageHeader
         title="Kits"
-        subtitle={`${kits.length} ${kits.length === 1 ? "kit" : "kits"} · reusable containers of serialized assets · read-only`}
+        subtitle={`${kits.length} ${kits.length === 1 ? "kit" : "kits"} · reusable containers of serialized assets`}
         back
       />
       {error && <ErrorBanner message={error} />}

@@ -164,7 +164,7 @@ export default function AssetsScreen() {
       <Screen>
         <PageHeader
           title="Assets"
-          subtitle={`${rows.length.toLocaleString()} ${rows.length === 1 ? "item" : "items"}${filters.q.trim() ? ` matching “${filters.q.trim()}”` : ""} · read-only`}
+          subtitle={`${rows.length.toLocaleString()} ${rows.length === 1 ? "item" : "items"}${filters.q.trim() ? ` matching “${filters.q.trim()}”` : ""}`}
         />
 
         <View style={styles.toolbar}>

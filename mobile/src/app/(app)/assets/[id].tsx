@@ -15,7 +15,6 @@ import {
   Screen,
   SkeletonRows,
   StatusPill,
-  textStyles,
 } from "@/components/ui";
 import { fetchAsset, type AssetDetail } from "@/lib/data";
 import { useOnline } from "@/lib/network";
@@ -406,9 +405,6 @@ export default function AssetDetailScreen() {
           </Card>
         )}
 
-        <Text style={[textStyles.small, { textAlign: "center" }]}>
-          Read-only on mobile · edit inventory details in the web app.
-        </Text>
       </Screen>
 
       <Modal
