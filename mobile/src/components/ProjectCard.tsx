@@ -110,7 +110,6 @@ const styles = StyleSheet.create({
     color: colors.brand,
   },
   typeWrap: {
-    marginLeft: "auto",
     maxWidth: "42%",
   },
   titleBlock: {
