@@ -279,11 +279,13 @@ export default function AssetsScreen() {
                     >
                       <View style={styles.colAsset}>
                         <View style={styles.groupHeader}>
-                          <Ionicons
-                            name={expanded ? "chevron-down" : "chevron-forward"}
-                            size={14}
-                            color={colors.muted}
-                          />
+                          <View style={styles.chevronWrap}>
+                            <Ionicons
+                              name={expanded ? "chevron-down" : "chevron-forward"}
+                              size={14}
+                              color={colors.muted}
+                            />
+                          </View>
                           <Text style={[styles.assetName, styles.groupLabel]}>
                             {group.label}
                           </Text>
@@ -445,11 +447,19 @@ const styles = StyleSheet.create({
   },
   groupHeader: {
     flexDirection: "row",
-    alignItems: "flex-start",
+    alignItems: "center",
     gap: 4,
+  },
+  chevronWrap: {
+    width: 16,
+    alignItems: "center",
+    justifyContent: "center",
   },
   groupLabel: {
     flex: 1,
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: "400",
   },
   pager: {
     flexDirection: "row",
