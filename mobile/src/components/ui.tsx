@@ -69,8 +69,16 @@ export function Screen({
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
       <LinearGradient
         pointerEvents="none"
-        colors={["rgba(123, 80, 255, 0.20)", "rgba(123, 80, 255, 0.06)", "rgba(245, 245, 245, 0)"]}
-        locations={[0, 0.45, 1]}
+        colors={[
+          "rgba(123, 80, 255, 0)",
+          "rgba(123, 80, 255, 0.06)",
+          "rgba(123, 80, 255, 0.20)",
+          "rgba(123, 80, 255, 0.06)",
+          "rgba(123, 80, 255, 0)",
+        ]}
+        locations={[0, 0.25, 0.5, 0.75, 1]}
+        start={{ x: 0, y: 0.5 }}
+        end={{ x: 1, y: 0.5 }}
         style={styles.glowBackdrop}
       />
       <KeyboardAvoidingView

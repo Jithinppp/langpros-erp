@@ -61,8 +61,16 @@ export default function ResetPasswordScreen() {
     <SafeAreaView style={styles.safe}>
       <LinearGradient
         pointerEvents="none"
-        colors={["rgba(123, 80, 255, 0.04)", "rgba(123, 80, 255, 0.22)", "rgba(245, 245, 245, 0)"]}
-        locations={[0, 0.32, 0.78]}
+        colors={[
+          "rgba(123, 80, 255, 0)",
+          "rgba(123, 80, 255, 0.10)",
+          "rgba(123, 80, 255, 0.22)",
+          "rgba(123, 80, 255, 0.10)",
+          "rgba(123, 80, 255, 0)",
+        ]}
+        locations={[0, 0.25, 0.5, 0.75, 1]}
+        start={{ x: 0, y: 0.5 }}
+        end={{ x: 1, y: 0.5 }}
         style={styles.glow}
       />
       <KeyboardAvoidingView
