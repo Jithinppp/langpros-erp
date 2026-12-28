@@ -78,13 +78,11 @@ export default function LoginScreen() {
       <LinearGradient
         pointerEvents="none"
         colors={[
-          "rgba(123, 80, 255, 0)",
           "rgba(123, 80, 255, 0.10)",
-          "rgba(123, 80, 255, 0.22)",
-          "rgba(123, 80, 255, 0.10)",
+          "rgba(123, 80, 255, 0.04)",
           "rgba(123, 80, 255, 0)",
         ]}
-        locations={[0, 0.25, 0.5, 0.75, 1]}
+        locations={[0, 0.45, 1]}
         start={{ x: 0, y: 0.5 }}
         end={{ x: 1, y: 0.5 }}
         style={styles.glow}

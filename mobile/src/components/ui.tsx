@@ -70,13 +70,11 @@ export function Screen({
       <LinearGradient
         pointerEvents="none"
         colors={[
-          "rgba(123, 80, 255, 0)",
-          "rgba(123, 80, 255, 0.06)",
-          "rgba(123, 80, 255, 0.20)",
-          "rgba(123, 80, 255, 0.06)",
+          "rgba(123, 80, 255, 0.12)",
+          "rgba(123, 80, 255, 0.04)",
           "rgba(123, 80, 255, 0)",
         ]}
-        locations={[0, 0.25, 0.5, 0.75, 1]}
+        locations={[0, 0.4, 1]}
         start={{ x: 0, y: 0.5 }}
         end={{ x: 1, y: 0.5 }}
         style={styles.glowBackdrop}
