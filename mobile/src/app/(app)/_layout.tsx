@@ -21,5 +21,12 @@ export default function AppLayout() {
       </Screen>
     );
   }
-  return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.page } }} />;
+  return (
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: colors.page },
+      }}
+    />
+  );
 }

@@ -125,7 +125,7 @@ const styles = StyleSheet.create({
   wrap: {
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.lg,
-    backgroundColor: colors.page,
+    backgroundColor: "transparent",
   },
   barWrap: {
     height: 64,

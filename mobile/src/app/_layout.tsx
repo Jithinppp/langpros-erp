@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import * as SystemUI from "expo-system-ui";
 import * as SplashScreen from "expo-splash-screen";
 import {
   GoogleSansFlex_300Light,
@@ -9,8 +10,8 @@ import {
   useFonts,
 } from "@expo-google-fonts/google-sans-flex";
 import { AuthProvider } from "@/lib/auth";
-import { colors } from "@/lib/theme";
 import { NetworkProvider } from "@/lib/network";
+import { colors } from "@/lib/theme";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -20,6 +21,10 @@ export default function RootLayout() {
     GoogleSansFlex_400Regular,
     GoogleSansFlex_500Medium,
   });
+
+  useEffect(() => {
+    void SystemUI.setBackgroundColorAsync(colors.page).catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (fontsLoaded || fontError) {
@@ -33,7 +38,12 @@ export default function RootLayout() {
     <NetworkProvider>
       <AuthProvider>
         <StatusBar style="dark" />
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.page } }} />
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: colors.page },
+          }}
+        />
       </AuthProvider>
     </NetworkProvider>
   );
