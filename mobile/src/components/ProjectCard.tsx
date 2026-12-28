@@ -47,9 +47,9 @@ export default function ProjectCard({
         </Text>
         {assigned && <Pill label="You're on it" tone="info" />}
         {type ? (
-          <Text style={styles.type} numberOfLines={1}>
-            {type}
-          </Text>
+          <View style={styles.typeWrap}>
+            <Pill label={type} tone="muted" />
+          </View>
         ) : null}
       </View>
 
@@ -109,13 +109,9 @@ const styles = StyleSheet.create({
     fontWeight: "500",
     color: colors.brand,
   },
-  type: {
+  typeWrap: {
     marginLeft: "auto",
-    maxWidth: "40%",
-    fontSize: 12,
-    lineHeight: 16,
-    color: colors.muted,
-    textAlign: "right",
+    maxWidth: "42%",
   },
   titleBlock: {
     gap: 2,
