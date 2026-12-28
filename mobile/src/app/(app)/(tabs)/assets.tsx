@@ -10,12 +10,10 @@ import {
   ErrorBanner,
   GhostButton,
   PageHeader,
-  Pill,
   Screen,
   SearchField,
   SegmentedPills,
   SkeletonRows,
-  StatusPill,
   TableDataRow,
   TableHeadRow,
   TableShell,
@@ -34,25 +32,12 @@ import {
   type AssetListRow,
 } from "@/lib/data";
 import { useOnline } from "@/lib/network";
-import {
-  colors,
-  monoFont,
-  spacing,
-  statusTone,
-} from "@/lib/theme";
+import { colors, monoFont, spacing } from "@/lib/theme";
 
 const KINDS = [
   { value: "", label: "All" },
   { value: "serialized", label: "Serialized" },
   { value: "bulk", label: "Bulk" },
-];
-
-const STATUS_ORDER = [
-  "available",
-  "checked_out",
-  "in_repair",
-  "retired",
-  "missing",
 ];
 
 function uniqueLocations(rows: AssetListRow[]): string | null {
@@ -64,17 +49,6 @@ function uniqueLocations(rows: AssetListRow[]): string | null {
   if (names.size === 0) return null;
   if (names.size === 1) return [...names][0];
   return `${names.size} locations`;
-}
-
-function statusCounts(rows: AssetListRow[]): [string, number][] {
-  const counts = new Map<string, number>();
-  for (const row of rows) {
-    counts.set(row.status, (counts.get(row.status) ?? 0) + 1);
-  }
-  return STATUS_ORDER.flatMap((status) => {
-    const count = counts.get(status);
-    return count ? [[status, count] as [string, number]] : [];
-  });
 }
 
 export default function AssetsScreen() {
@@ -173,11 +147,7 @@ export default function AssetsScreen() {
   );
 
   const renderAssetRow = (asset: AssetListRow, nested = false) => {
-    const modelName = [asset.models?.make, asset.models?.name]
-      .filter(Boolean)
-      .join(" ");
-    const title =
-      asset.name || modelName || asset.asset_tag || "Unnamed asset";
+    const title = asset.name || asset.asset_tag || "Unnamed asset";
     const tag =
       asset.asset_tag && asset.asset_tag !== title ? asset.asset_tag : null;
     return (
@@ -189,9 +159,7 @@ export default function AssetsScreen() {
           <Text style={styles.assetName}>{title}</Text>
           {tag ? <Text style={styles.assetTag}>{tag}</Text> : null}
         </View>
-        <View style={styles.colStatus}>
-          <StatusPill status={asset.status} />
-        </View>
+        <Text style={styles.colQty}>{asset.quantity ?? "—"}</Text>
         <Text style={styles.colLocation}>
           {asset.locations?.name ?? "—"}
         </Text>
@@ -302,7 +270,7 @@ export default function AssetsScreen() {
             <TableShell minWidth={560} fixedWidth>
               <TableHeadRow>
                 <Text style={[tableStyles.th, styles.colAsset]}>Asset</Text>
-                <Text style={[tableStyles.th, styles.colStatus]}>Status</Text>
+                <Text style={[tableStyles.th, styles.colQty]}>Qty</Text>
                 <Text style={[tableStyles.th, styles.colLocation]}>
                   Location
                 </Text>
@@ -312,7 +280,10 @@ export default function AssetsScreen() {
                 if (item.kind === "single") return renderAssetRow(item.asset);
                 const { group } = item;
                 const expanded = openGroups.has(group.modelId);
-                const counts = statusCounts(group.rows);
+                const qty = group.rows.reduce(
+                  (sum, row) => sum + (row.quantity ?? 1),
+                  0,
+                );
                 return (
                   <Fragment key={`group:${group.modelId}`}>
                     <TableDataRow onPress={() => toggleGroup(group.modelId)}>
@@ -328,26 +299,13 @@ export default function AssetsScreen() {
                           </Text>
                         </View>
                         <View style={styles.groupMetaRow}>
-                          {group.make ? (
-                            <Text style={styles.groupMeta}>
-                              {group.make} ·{" "}
-                            </Text>
-                          ) : null}
                           <Text style={styles.groupCount}>
                             {group.rows.length}
                           </Text>
                           <Text style={styles.groupMeta}> serialized</Text>
                         </View>
                       </View>
-                      <View style={[styles.colStatus, styles.statusSummary]}>
-                        {counts.map(([status, count]) => (
-                          <Pill
-                            key={status}
-                            label={`${count} ${status.replace(/_/g, " ")}`}
-                            tone={statusTone(status)}
-                          />
-                        ))}
-                      </View>
+                      <Text style={styles.colQty}>{qty}</Text>
                       <Text style={styles.colLocation}>
                         {uniqueLocations(group.rows) ?? "—"}
                       </Text>
@@ -484,8 +442,13 @@ const styles = StyleSheet.create({
     lineHeight: 17,
     color: colors.muted,
   },
-  colStatus: {
-    width: 104,
+  colQty: {
+    width: 56,
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: "500",
+    color: colors.ink,
+    fontVariant: ["tabular-nums"],
   },
   assetName: {
     fontSize: 14,
@@ -525,11 +488,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     lineHeight: 15,
     color: colors.muted,
-  },
-  statusSummary: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 4,
   },
   pager: {
     flexDirection: "row",
