@@ -332,7 +332,7 @@ export default function AssetsScreen() {
 const styles = StyleSheet.create({
   toolbar: { gap: spacing.md },
   tableCard: {
-    padding: spacing.sm,
+    padding: spacing.xs,
   },
   filterRow: {
     flexDirection: "row",
