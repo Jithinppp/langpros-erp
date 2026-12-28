@@ -1,4 +1,10 @@
 import { isPmLike, isTech } from "./roles";
+import {
+  isLowStock,
+  matchesExact,
+  subtreeIds,
+  type AssetFilters,
+} from "./asset-filters";
 import { supabase } from "./supabase";
 
 export type ProjectSummary = {
@@ -132,57 +138,228 @@ export async function fetchProjectGear(projectId: string): Promise<{
 
 export type AssetListRow = {
   id: string;
+  model_id: string | null;
   asset_tag: string | null;
   name: string | null;
   kind: string;
   status: string;
   serial_number: string | null;
   quantity: number | null;
+  min_stock: number | null;
   models: { name: string | null; make: string | null } | null;
   locations: { name: string | null } | null;
 };
 
-export async function fetchAssets(
-  query = "",
-  kind = "",
-  page = 1,
-): Promise<{ rows: AssetListRow[]; total: number }> {
-  const PAGE = 50;
-  const from = (Math.max(1, page) - 1) * PAGE;
-  let request = supabase
-    .from("assets")
-    .select(
-      "id, asset_tag, name, kind, status, serial_number, quantity, models(name, make), locations(name)",
-      { count: "exact" },
-    )
-    .is("deleted_at", null)
-    .order("created_at", { ascending: false })
-    .order("id");
-  if (kind) request = request.eq("kind", kind);
-  const clean = query.trim().replace(/[,%()]/g, " ");
-  if (clean) {
-    const { data: modelHits } = await supabase
-      .from("models")
-      .select("id")
-      .ilike("name", `%${clean}%`);
-    const modelIds = (modelHits ?? []).map((model) => model.id as string);
-    request = request.or(
-      [
-        `name.ilike.%${clean}%`,
-        `asset_tag.ilike.%${clean}%`,
-        `serial_number.ilike.%${clean}%`,
-        ...(modelIds.length > 0
-          ? [`model_id.in.(${modelIds.join(",")})`]
-          : []),
-      ].join(","),
-    );
-  }
-  const { data, count, error } = await request.range(from, from + PAGE - 1);
-  if (error) throw new Error(error.message);
-  return {
-    rows: (data ?? []) as unknown as AssetListRow[],
-    total: count ?? 0,
+export type AssetLocationOption = {
+  id: string;
+  label: string;
+  parentId: string | null;
+};
+
+export type AssetCategoryOption = {
+  id: string;
+  label: string;
+  parentId: string | null;
+};
+
+export type AssetModelOption = {
+  id: string;
+  label: string;
+  name: string;
+  make: string | null;
+  categoryId: string | null;
+};
+
+export type AssetFilterOptions = {
+  locations: AssetLocationOption[];
+  categories: AssetCategoryOption[];
+  models: AssetModelOption[];
+};
+
+function withPaths(
+  rows: { id: string; name: string; parent_id: string | null }[],
+  separator: string,
+) {
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  const path = (
+    row: { id: string; name: string; parent_id: string | null },
+    seen = new Set<string>(),
+  ): string => {
+    if (!row.parent_id || seen.has(row.id)) return row.name;
+    const parent = byId.get(row.parent_id);
+    if (!parent) return row.name;
+    seen.add(row.id);
+    return `${path(parent, seen)}${separator}${row.name}`;
   };
+  return rows
+    .map((row) => ({ id: row.id, label: path(row), parentId: row.parent_id }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+}
+
+let assetFilterOptionsPromise: Promise<AssetFilterOptions> | null = null;
+
+async function loadAssetFilterOptions(): Promise<AssetFilterOptions> {
+  const [locationRes, categoryRes, modelRes] = await Promise.all([
+    supabase.from("locations").select("id, name, parent_id"),
+    supabase.from("categories").select("id, parent_id, name"),
+    supabase.from("models").select("id, name, make, category_id"),
+  ]);
+  if (locationRes.error) throw new Error(locationRes.error.message);
+  if (categoryRes.error) throw new Error(categoryRes.error.message);
+  if (modelRes.error) throw new Error(modelRes.error.message);
+
+  const locations = withPaths(
+    (locationRes.data ?? []) as unknown as {
+      id: string;
+      name: string;
+      parent_id: string | null;
+    }[],
+    " › ",
+  );
+  const categories = withPaths(
+    (categoryRes.data ?? []) as unknown as {
+      id: string;
+      name: string;
+      parent_id: string | null;
+    }[],
+    " / ",
+  );
+  const models = (
+    (modelRes.data ?? []) as unknown as {
+      id: string;
+      name: string | null;
+      make: string | null;
+      category_id: string | null;
+    }[]
+  )
+    .map((model) => ({
+      id: model.id,
+      label:
+        [model.make, model.name].filter(Boolean).join(" ") ||
+        model.name ||
+        "Model",
+      name: model.name ?? "",
+      make: model.make,
+      categoryId: model.category_id,
+    }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+
+  return { locations, categories, models };
+}
+
+export function fetchAssetFilterOptions(): Promise<AssetFilterOptions> {
+  if (!assetFilterOptionsPromise) {
+    assetFilterOptionsPromise = loadAssetFilterOptions().catch((err) => {
+      assetFilterOptionsPromise = null;
+      throw err;
+    });
+  }
+  return assetFilterOptionsPromise;
+}
+
+const ASSET_LIST_SELECT =
+  "id, model_id, asset_tag, name, kind, status, serial_number, quantity, min_stock, models(name, make), locations(name)";
+
+const ASSET_BATCH = 1000;
+const NO_MATCH_ID = "00000000-0000-0000-0000-000000000000";
+
+export async function fetchAssets(
+  filters: AssetFilters,
+): Promise<{ rows: AssetListRow[]; total: number }> {
+  const options = await fetchAssetFilterOptions();
+  const cleanQ = filters.q.trim().replace(/[,%()]/g, " ");
+  const low = filters.low;
+
+  let categoryModelIds: string[] | null = null;
+  if (filters.category) {
+    const scope = subtreeIds(options.categories, filters.category);
+    categoryModelIds = options.models
+      .filter((model) => model.categoryId && scope.includes(model.categoryId))
+      .map((model) => model.id);
+  }
+
+  const baseQuery = () => {
+    let request = supabase
+      .from("assets")
+      .select(ASSET_LIST_SELECT)
+      .is("deleted_at", null)
+      .order("created_at", { ascending: false })
+      .order("id");
+    if (low) request = request.eq("kind", "bulk");
+    else if (filters.kind) request = request.eq("kind", filters.kind);
+    if (filters.status) request = request.eq("status", filters.status);
+    if (filters.location === "none") {
+      request = request.is("location_id", null);
+    } else if (filters.location) {
+      const ids = subtreeIds(options.locations, filters.location);
+      request = request.in("location_id", ids.length > 0 ? ids : [NO_MATCH_ID]);
+    }
+    if (categoryModelIds) {
+      request = request.in(
+        "model_id",
+        categoryModelIds.length > 0 ? categoryModelIds : [NO_MATCH_ID],
+      );
+    }
+    if (filters.model) request = request.eq("model_id", filters.model);
+    return request;
+  };
+
+  const fetchAll = async (modelIdsForSearch: string[] | null) => {
+    const all: AssetListRow[] = [];
+    for (let from = 0; ; from += ASSET_BATCH) {
+      let request = baseQuery();
+      if (cleanQ && modelIdsForSearch) {
+        request = request.or(
+          [
+            `name.ilike.%${cleanQ}%`,
+            `asset_tag.ilike.%${cleanQ}%`,
+            `serial_number.ilike.%${cleanQ}%`,
+            ...(modelIdsForSearch.length > 0
+              ? [`model_id.in.(${modelIdsForSearch.join(",")})`]
+              : []),
+          ].join(","),
+        );
+      }
+      const { data, error } = await request.range(
+        from,
+        from + ASSET_BATCH - 1,
+      );
+      if (error) throw new Error(error.message);
+      const batch = (data ?? []) as unknown as AssetListRow[];
+      all.push(...batch);
+      if (batch.length < ASSET_BATCH) break;
+    }
+    return all;
+  };
+
+  let rows: AssetListRow[];
+  if (cleanQ && filters.exact) {
+    rows = await fetchAll(null);
+    const exactModelIds = new Set(
+      options.models
+        .filter((model) => matchesExact(model.name, cleanQ))
+        .map((model) => model.id),
+    );
+    rows = rows.filter(
+      (asset) =>
+        matchesExact(asset.name ?? "", cleanQ) ||
+        matchesExact(asset.asset_tag ?? "", cleanQ) ||
+        matchesExact(asset.serial_number ?? "", cleanQ) ||
+        (asset.model_id != null && exactModelIds.has(asset.model_id)),
+    );
+  } else if (cleanQ) {
+    const searchModelIds = options.models
+      .filter((model) =>
+        model.name.toLowerCase().includes(cleanQ.toLowerCase()),
+      )
+      .map((model) => model.id);
+    rows = await fetchAll(searchModelIds);
+  } else {
+    rows = await fetchAll(null);
+  }
+
+  if (low) rows = rows.filter(isLowStock);
+  return { rows, total: rows.length };
 }
 
 export type AssetDetail = {
