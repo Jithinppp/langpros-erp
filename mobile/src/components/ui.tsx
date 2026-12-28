@@ -472,9 +472,11 @@ export function InfoRow({ label, value }: { label: string; value: string | null 
 export function TableShell({
   children,
   minWidth = 720,
+  fixedWidth = false,
 }: {
   children: ReactNode;
   minWidth?: number;
+  fixedWidth?: boolean;
 }) {
   return (
     <View style={styles.tableShellShadow}>
@@ -484,7 +486,9 @@ export function TableShell({
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={{ minWidth, flexGrow: 1 }}
         >
-          <View style={{ minWidth, flex: 1 }}>{children}</View>
+          <View style={fixedWidth ? { width: minWidth } : { minWidth, flex: 1 }}>
+            {children}
+          </View>
         </ScrollView>
       </View>
     </View>

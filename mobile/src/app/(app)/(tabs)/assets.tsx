@@ -299,7 +299,7 @@ export default function AssetsScreen() {
           </Card>
         ) : (
           <>
-            <TableShell minWidth={560}>
+            <TableShell minWidth={560} fixedWidth>
               <TableHeadRow>
                 <Text style={[tableStyles.th, styles.colAsset]}>Asset</Text>
                 <Text style={[tableStyles.th, styles.colLocation]}>
@@ -327,11 +327,15 @@ export default function AssetsScreen() {
                             {group.label}
                           </Text>
                         </View>
-                        <Text style={styles.groupMeta}>
-                          {[group.make, `${group.rows.length} serialized`]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </Text>
+                        <View style={styles.groupMetaRow}>
+                          <Text style={styles.groupCount}>
+                            {group.rows.length}
+                          </Text>
+                          <Text style={styles.groupMeta}>
+                            {" "}serialized
+                            {group.make ? ` · ${group.make}` : ""}
+                          </Text>
+                        </View>
                       </View>
                       <Text style={styles.colLocation}>
                         {uniqueLocations(group.rows) ?? "—"}
@@ -503,8 +507,19 @@ const styles = StyleSheet.create({
   groupLabel: {
     flex: 1,
   },
-  groupMeta: {
+  groupMetaRow: {
     marginTop: 2,
+    flexDirection: "row",
+    alignItems: "baseline",
+    flexWrap: "wrap",
+  },
+  groupCount: {
+    fontSize: 11,
+    lineHeight: 15,
+    fontWeight: "700",
+    color: colors.ink,
+  },
+  groupMeta: {
     fontSize: 11,
     lineHeight: 15,
     color: colors.muted,
