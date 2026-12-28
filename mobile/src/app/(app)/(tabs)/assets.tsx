@@ -13,11 +13,11 @@ import {
   Screen,
   SearchField,
   SegmentedPills,
-  Sheet,
   SkeletonRows,
   StatusPill,
   TableDataRow,
   TableHeadRow,
+  TableShell,
   tableStyles,
   textStyles,
 } from "@/components/ui";
@@ -54,6 +54,17 @@ const STATUS_ORDER = [
   "retired",
   "missing",
 ];
+
+function uniqueLocations(rows: AssetListRow[]): string | null {
+  const names = new Set(
+    rows
+      .map((row) => row.locations?.name)
+      .filter((name): name is string => Boolean(name)),
+  );
+  if (names.size === 0) return null;
+  if (names.size === 1) return [...names][0];
+  return `${names.size} locations`;
+}
 
 function statusCounts(rows: AssetListRow[]): [string, number][] {
   const counts = new Map<string, number>();
@@ -175,15 +186,12 @@ export default function AssetsScreen() {
         onPress={() => router.push(`/(app)/assets/${asset.id}` as never)}
       >
         <View style={[styles.colAsset, nested && styles.nestedAssetCol]}>
-          <Text style={styles.assetName} numberOfLines={1}>
-            {title}
-          </Text>
-          {tag ? (
-            <Text style={styles.assetTag} numberOfLines={1}>
-              {tag}
-            </Text>
-          ) : null}
+          <Text style={styles.assetName}>{title}</Text>
+          {tag ? <Text style={styles.assetTag}>{tag}</Text> : null}
         </View>
+        <Text style={styles.colLocation}>
+          {asset.locations?.name ?? "—"}
+        </Text>
         <View style={styles.colStatus}>
           <StatusPill status={asset.status} />
         </View>
@@ -291,9 +299,12 @@ export default function AssetsScreen() {
           </Card>
         ) : (
           <>
-            <Sheet>
+            <TableShell minWidth={560}>
               <TableHeadRow>
                 <Text style={[tableStyles.th, styles.colAsset]}>Asset</Text>
+                <Text style={[tableStyles.th, styles.colLocation]}>
+                  Location
+                </Text>
                 <Text style={[tableStyles.th, styles.colStatus]}>Status</Text>
               </TableHeadRow>
 
@@ -312,16 +323,19 @@ export default function AssetsScreen() {
                             size={14}
                             color={colors.muted}
                           />
-                          <Text style={styles.assetName} numberOfLines={1}>
+                          <Text style={[styles.assetName, styles.groupLabel]}>
                             {group.label}
                           </Text>
                         </View>
-                        <Text style={styles.groupMeta} numberOfLines={1}>
+                        <Text style={styles.groupMeta}>
                           {[group.make, `${group.rows.length} serialized`]
                             .filter(Boolean)
                             .join(" · ")}
                         </Text>
                       </View>
+                      <Text style={styles.colLocation}>
+                        {uniqueLocations(group.rows) ?? "—"}
+                      </Text>
                       <View style={[styles.colStatus, styles.statusSummary]}>
                         {counts.map(([status, count]) => {
                           const pair = toneColors[statusTone(status)];
@@ -351,7 +365,7 @@ export default function AssetsScreen() {
                   </Fragment>
                 );
               })}
-            </Sheet>
+            </TableShell>
 
             {pages > 1 && (
               <View style={styles.pager}>
@@ -472,8 +486,14 @@ const styles = StyleSheet.create({
   nestedAssetCol: {
     paddingLeft: spacing.md,
   },
+  colLocation: {
+    width: 150,
+    fontSize: 12,
+    lineHeight: 17,
+    color: colors.muted,
+  },
   colStatus: {
-    width: 88,
+    width: 96,
   },
   assetName: {
     fontSize: 14,
@@ -491,8 +511,11 @@ const styles = StyleSheet.create({
   },
   groupHeader: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     gap: 4,
+  },
+  groupLabel: {
+    flex: 1,
   },
   groupMeta: {
     marginTop: 2,
