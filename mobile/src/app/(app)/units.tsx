@@ -14,7 +14,6 @@ import {
   SkeletonRows,
   TableDataRow,
   TableHeadRow,
-  TableShell,
   tableStyles,
   textStyles,
 } from "@/components/ui";
@@ -189,11 +188,13 @@ export default function UnitsScreen() {
           </Card>
         ) : (
           <>
-            <TableShell minWidth={560} padded>
+            <View style={styles.tableCard}>
               <TableHeadRow style={styles.tableRow}>
-                <Text style={[tableStyles.th, { width: 105 }]}>Code</Text>
-                <Text style={[tableStyles.th, { width: 205 }]}>Model</Text>
-                <Text style={[tableStyles.th, { width: 205 }]}>Location</Text>
+                <Text style={[tableStyles.th, styles.codeCol]}>Code</Text>
+                <Text style={[tableStyles.th, styles.modelCol]}>Model</Text>
+                <Text style={[tableStyles.th, styles.locationCol]}>
+                  Location
+                </Text>
               </TableHeadRow>
               {rows.map((item) => {
                 const location =
@@ -203,25 +204,20 @@ export default function UnitsScreen() {
                 return (
                   <TableDataRow key={item.id} style={styles.tableRow}>
                     <Text
-                      style={[tableStyles.tdMono, { width: 105 }]}
+                      style={[tableStyles.tdMono, styles.codeCol]}
                       numberOfLines={1}
                     >
                       {item.code}
                     </Text>
-                    <Text
-                      style={[tableStyles.td, { width: 205 }]}
-                      numberOfLines={2}
-                    >
+                    <Text style={[styles.modelText, styles.modelCol]}>
                       {[item.models?.make, item.models?.name]
                         .filter(Boolean)
                         .join(" ") || "—"}
                     </Text>
-                    <View style={{ width: 205 }}>
-                      <Text style={tableStyles.td} numberOfLines={2}>
-                        {location}
-                      </Text>
+                    <View style={styles.locationCol}>
+                      <Text style={tableStyles.td}>{location}</Text>
                       {item.unit_cases?.code ? (
-                        <Text style={tableStyles.tdSub} numberOfLines={1}>
+                        <Text style={tableStyles.tdSub}>
                           via {item.unit_cases.code}
                         </Text>
                       ) : null}
@@ -229,7 +225,7 @@ export default function UnitsScreen() {
                   </TableDataRow>
                 );
               })}
-            </TableShell>
+            </View>
 
             {pages > 1 && (
               <View style={styles.pager}>
@@ -307,10 +303,22 @@ const styles = StyleSheet.create({
   tableRow: {
     paddingHorizontal: spacing.sm,
   },
+  codeCol: {
+    width: 96,
+  },
   modelCol: {
     flex: 1,
     minWidth: 0,
     paddingRight: spacing.sm,
+  },
+  locationCol: {
+    flex: 1,
+    minWidth: 0,
+  },
+  modelText: {
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.ink,
   },
   unitsCol: {
     width: 56,
