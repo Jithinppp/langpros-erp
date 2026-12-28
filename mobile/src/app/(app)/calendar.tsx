@@ -9,7 +9,6 @@ import {
   ErrorBanner,
   PageHeader,
   Screen,
-  SkeletonRows,
   StatusPill,
 } from "@/components/ui";
 import { fetchCalendarProjects, type CalendarProject } from "@/lib/data";
@@ -39,6 +38,65 @@ function dayHeading(key: string): string {
   const date = dateFromKey(key);
   const weekday = WEEKDAY_LONG[(date.getDay() + 6) % 7];
   return `${weekday}, ${date.getDate()} ${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`;
+}
+
+function CalendarSkeleton() {
+  return (
+    <View style={styles.skeletonWrap} accessibilityLabel="Loading calendar">
+      <View style={styles.monthNav}>
+        <View style={styles.skeletonPill} />
+        <View style={styles.skeletonPill} />
+      </View>
+      <View style={styles.calendarCard}>
+        <View style={styles.weekdayRow}>
+          {WEEKDAY_SHORT.map((label) => (
+            <View key={label} style={styles.weekdayCell}>
+              <View style={styles.skeletonWeekday} />
+            </View>
+          ))}
+        </View>
+        {Array.from({ length: 5 }).map((_, weekIndex) => (
+          <View key={weekIndex} style={styles.weekRow}>
+            {Array.from({ length: 7 }).map((_, dayIndex) => (
+              <View
+                key={dayIndex}
+                style={[
+                  styles.dayCell,
+                  dayIndex > 0 && styles.dayCellBorderLeft,
+                ]}
+              >
+                <View style={styles.skeletonDayNumber} />
+                <View style={styles.skeletonBar} />
+                <View style={[styles.skeletonBar, { width: "70%" }]} />
+              </View>
+            ))}
+          </View>
+        ))}
+      </View>
+      <View style={styles.dayHeader}>
+        <View style={styles.skeletonTitle} />
+        <View style={styles.skeletonCount} />
+      </View>
+      <View style={styles.projectsCard}>
+        {Array.from({ length: 2 }).map((_, index) => (
+          <View
+            key={index}
+            style={[
+              styles.skeletonProjectRow,
+              index > 0 && styles.projectRowBorder,
+            ]}
+          >
+            <View style={styles.skeletonDot} />
+            <View style={styles.skeletonProjectLines}>
+              <View style={[styles.skeletonLine, { width: "35%" }]} />
+              <View style={styles.skeletonLine} />
+              <View style={[styles.skeletonLine, { width: "65%" }]} />
+            </View>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
 }
 
 export default function CalendarScreen() {
@@ -106,7 +164,7 @@ export default function CalendarScreen() {
       {error && <ErrorBanner message={error} />}
 
       {loading ? (
-        <SkeletonRows count={4} />
+        <CalendarSkeleton />
       ) : !online && projects.length === 0 ? (
         <Card>
           <EmptyState
@@ -486,5 +544,68 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 17,
     color: colors.muted,
+  },
+  skeletonWrap: {
+    gap: spacing.lg,
+  },
+  skeletonPill: {
+    width: 92,
+    height: 40,
+    borderRadius: 999,
+    backgroundColor: colors.softHover,
+  },
+  skeletonWeekday: {
+    width: 22,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: colors.softHover,
+  },
+  skeletonDayNumber: {
+    alignSelf: "flex-end",
+    width: 16,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.softHover,
+  },
+  skeletonBar: {
+    marginTop: 5,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: colors.soft,
+  },
+  skeletonTitle: {
+    width: "55%",
+    height: 14,
+    borderRadius: 7,
+    backgroundColor: colors.softHover,
+  },
+  skeletonCount: {
+    width: 60,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: colors.softHover,
+  },
+  skeletonProjectRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+  },
+  skeletonDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    marginTop: 4,
+    backgroundColor: colors.softHover,
+  },
+  skeletonProjectLines: {
+    flex: 1,
+    gap: 6,
+  },
+  skeletonLine: {
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: colors.softHover,
   },
 });
