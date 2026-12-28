@@ -629,15 +629,12 @@ const styles = StyleSheet.create({
   },
   pillHeaderCol: {
     width: 64,
-    textAlign: "center",
   },
   pillCellCol: {
     width: 64,
-    alignItems: "center",
   },
   unitsPillCol: {
     width: 56,
-    alignItems: "center",
   },
   unitCodeCol: {
     width: 96,
@@ -672,11 +669,9 @@ const styles = StyleSheet.create({
   },
   statusHeaderCol: {
     width: 100,
-    textAlign: "center",
   },
   statusCellCol: {
     width: 100,
-    alignItems: "center",
   },
   scanManualCard: {
     backgroundColor: colors.card,

@@ -158,11 +158,9 @@ const styles = StyleSheet.create({
   },
   statusHeader: {
     width: 100,
-    textAlign: "center",
   },
   statusCol: {
     width: 100,
-    alignItems: "center",
   },
   assetName: {
     fontSize: 14,

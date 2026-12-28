@@ -117,11 +117,9 @@ const styles = StyleSheet.create({
   },
   pillHeader: {
     width: 64,
-    textAlign: "center",
   },
   pillCol: {
     width: 64,
-    alignItems: "center",
   },
   caseCode: {
     fontFamily: monoFont,

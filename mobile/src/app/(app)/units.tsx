@@ -282,7 +282,7 @@ export default function UnitsScreen() {
               <Text style={[styles.modelName, styles.modelCol]}>
                 {model.label}
               </Text>
-              <View style={[styles.unitsCol, styles.unitsCell]}>
+              <View style={styles.unitsCol}>
                 <Pill label={model.count.toLocaleString()} tone="muted" />
               </View>
             </TableDataRow>
@@ -325,10 +325,6 @@ const styles = StyleSheet.create({
   },
   unitsCol: {
     width: 56,
-    textAlign: "center",
-  },
-  unitsCell: {
-    alignItems: "center",
   },
   modelName: {
     fontSize: 14,
