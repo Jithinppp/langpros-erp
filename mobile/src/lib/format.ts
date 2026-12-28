@@ -54,3 +54,21 @@ export function formatWhen(value: string | null | undefined): string {
     ? formatDateTime(value)
     : formatDate(value);
 }
+
+export function companyDay(): string {
+  const timeZone = process.env.EXPO_PUBLIC_TIMEZONE || "Asia/Dubai";
+  try {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(new Date());
+    const get = (type: string) =>
+      parts.find((part) => part.type === type)?.value ?? "";
+    return `${get("year")}-${get("month")}-${get("day")}`;
+  } catch {
+    const now = new Date();
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  }
+}

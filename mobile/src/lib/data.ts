@@ -1,4 +1,5 @@
 import { isPmLike, isTech } from "./roles";
+import { companyDay } from "./format";
 import {
   isLowStock,
   matchesExact,
@@ -362,8 +363,47 @@ export async function fetchAssets(
   return { rows, total: rows.length };
 }
 
+export type AssetPhoto = {
+  id: string;
+  url: string;
+  is_primary: boolean;
+};
+
+export type AssetMaintenanceSchedule = {
+  id: string;
+  name: string;
+  type: string;
+  frequency: string;
+  interval: number;
+  last_done_date: string | null;
+  next_due_date: string | null;
+  notes: string | null;
+};
+
+export type AssetMaintenanceRecord = {
+  id: string;
+  type: string;
+  date: string;
+  cost: number | null;
+  performed_by: string | null;
+  description: string | null;
+};
+
+export type AssetBooking = {
+  id: string;
+  quantity: number;
+  project_id: string;
+  job_id: string;
+  event_name: string | null;
+  client_name: string | null;
+  load_in_date: string | null;
+  load_out_date: string | null;
+  status: string;
+};
+
 export type AssetDetail = {
   id: string;
+  model_id: string | null;
   asset_tag: string | null;
   name: string | null;
   kind: string;
@@ -379,7 +419,16 @@ export type AssetDetail = {
   warranty_until: string | null;
   case_number: string | null;
   purchase_cost: number | null;
-  models: { name: string | null; make: string | null } | null;
+  custom_fields: Record<string, unknown> | null;
+  created_at: string | null;
+  models: {
+    name: string | null;
+    make: string | null;
+    category_id: string | null;
+    day_rate: number | null;
+    week_rate: number | null;
+  } | null;
+  category_name: string | null;
   locations: { name: string | null } | null;
   purchases: {
     invoice_no: string | null;
@@ -387,18 +436,163 @@ export type AssetDetail = {
     total_cost: number | null;
     suppliers: { name: string | null } | null;
   } | null;
+  kit: { id: string; name: string } | null;
+  images: AssetPhoto[];
+  schedules: AssetMaintenanceSchedule[];
+  maintenance_records: AssetMaintenanceRecord[];
+  bookings: AssetBooking[];
 };
 
+function assetPhotoUrl(path: string): string {
+  const base = (process.env.EXPO_PUBLIC_SUPABASE_URL ?? "").replace(/\/$/, "");
+  return `${base}/storage/v1/object/public/asset-images/${path}`;
+}
+
 export async function fetchAsset(id: string): Promise<AssetDetail | null> {
-  const { data, error } = await supabase
-    .from("assets")
+  const [assetRes, imagesRes, schedulesRes, recordsRes, kitRes] =
+    await Promise.all([
+      supabase
+        .from("assets")
+        .select(
+          "id, model_id, asset_tag, name, kind, status, condition, ownership, serial_number, barcode, supplier_serial, quantity, min_stock, notes, warranty_until, case_number, purchase_cost, custom_fields, created_at, models(name, make, category_id, day_rate, week_rate), locations(name), purchases(invoice_no, purchase_date, total_cost, suppliers(name))",
+        )
+        .eq("id", id)
+        .maybeSingle(),
+      supabase
+        .from("asset_images")
+        .select("id, storage_path, is_primary")
+        .eq("asset_id", id)
+        .order("created_at"),
+      supabase
+        .from("maintenance_schedules")
+        .select(
+          "id, name, type, frequency, interval, last_done_date, next_due_date, notes",
+        )
+        .eq("asset_id", id)
+        .order("next_due_date"),
+      supabase
+        .from("maintenance_records")
+        .select("id, type, date, cost, performed_by, description")
+        .eq("asset_id", id)
+        .order("date", { ascending: false })
+        .limit(25),
+      supabase
+        .from("kit_items")
+        .select("kits(id, name)")
+        .eq("asset_id", id)
+        .maybeSingle(),
+    ]);
+
+  if (assetRes.error) throw new Error(assetRes.error.message);
+  if (!assetRes.data) return null;
+  const asset = assetRes.data as unknown as Omit<
+    AssetDetail,
+    | "category_name"
+    | "kit"
+    | "images"
+    | "schedules"
+    | "maintenance_records"
+    | "bookings"
+  >;
+
+  let bookingQuery = supabase
+    .from("project_items")
     .select(
-      "id, asset_tag, name, kind, status, condition, ownership, serial_number, barcode, supplier_serial, quantity, min_stock, notes, warranty_until, case_number, purchase_cost, models(name, make), locations(name), purchases(invoice_no, purchase_date, total_cost, suppliers(name))",
+      "id, quantity, projects!inner(id, job_id, event_name, load_in_date, load_out_date, status, deleted_at, clients(name))",
     )
-    .eq("id", id)
-    .maybeSingle();
-  if (error) throw new Error(error.message);
-  return (data as unknown as AssetDetail | null) ?? null;
+    .in("projects.status", ["draft", "confirmed", "prep", "on_site"])
+    .is("projects.deleted_at", null);
+  if (asset.model_id) {
+    bookingQuery = bookingQuery.or(
+      `asset_id.eq.${asset.id},and(model_id.eq.${asset.model_id},asset_id.is.null)`,
+    );
+  } else {
+    bookingQuery = bookingQuery.eq("asset_id", asset.id);
+  }
+
+  const [categoryRes, bookingsRes] = await Promise.all([
+    asset.models?.category_id
+      ? supabase
+          .from("categories")
+          .select("name")
+          .eq("id", asset.models.category_id)
+          .maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
+    bookingQuery,
+  ]);
+
+  const kitRaw = kitRes.data?.kits as unknown as
+    | { id: string; name: string | null }
+    | null
+    | undefined;
+  const kit =
+    kitRaw && kitRaw.name ? { id: kitRaw.id, name: kitRaw.name } : null;
+
+  const today = companyDay();
+  const bookings = (
+    (bookingsRes.data ?? []) as unknown as {
+      id: string;
+      quantity: number;
+      projects: {
+        id: string;
+        job_id: string;
+        event_name: string | null;
+        load_in_date: string | null;
+        load_out_date: string | null;
+        status: string;
+        clients: { name: string | null } | null;
+      } | null;
+    }[]
+  )
+    .flatMap((row): AssetBooking[] => {
+      const project = row.projects;
+      if (!project) return [];
+      if (
+        project.load_out_date &&
+        project.load_out_date.slice(0, 10) < today
+      ) {
+        return [];
+      }
+      return [
+        {
+          id: row.id,
+          quantity: row.quantity ?? 1,
+          project_id: project.id,
+          job_id: project.job_id,
+          event_name: project.event_name,
+          client_name: project.clients?.name ?? null,
+          load_in_date: project.load_in_date,
+          load_out_date: project.load_out_date,
+          status: project.status,
+        },
+      ];
+    })
+    .sort((a, b) =>
+      (a.load_in_date ?? "").localeCompare(b.load_in_date ?? ""),
+    );
+
+  return {
+    ...asset,
+    category_name:
+      (categoryRes.data as unknown as { name: string | null } | null)?.name ??
+      null,
+    kit,
+    images: (
+      (imagesRes.data ?? []) as unknown as {
+        id: string;
+        storage_path: string;
+        is_primary: boolean;
+      }[]
+    ).map((image) => ({
+      id: image.id,
+      url: assetPhotoUrl(image.storage_path),
+      is_primary: image.is_primary,
+    })),
+    schedules: (schedulesRes.data ?? []) as unknown as AssetMaintenanceSchedule[],
+    maintenance_records: (recordsRes.data ??
+      []) as unknown as AssetMaintenanceRecord[],
+    bookings,
+  };
 }
 
 export type KitListRow = {
