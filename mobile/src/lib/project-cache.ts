@@ -21,6 +21,8 @@ export function rememberProject(
       notes: detail.notes ?? null,
       gmap_url: detail.gmap_url ?? null,
       created_by: detail.created_by ?? null,
+      pm_name: detail.pm_name ?? null,
+      crew_names: detail.crew_names ?? [],
     },
     assigned: assigned ?? previous?.assigned,
   });

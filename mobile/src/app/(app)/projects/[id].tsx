@@ -170,7 +170,7 @@ function DateRangeCard({
   return (
     <View style={styles.scheduleSection}>
       <View style={styles.scheduleLabelRow}>
-        <Ionicons name={icon} size={17} color={colors.muted} />
+        <Ionicons name={icon} size={15} color={colors.muted} />
         <Text style={styles.scheduleLabel}>{label}</Text>
       </View>
       <View style={styles.dateRangeCard}>
@@ -192,7 +192,7 @@ function DateRangeCard({
               </View>
               <Ionicons
                 name="arrow-forward"
-                size={18}
+                size={15}
                 color={colors.muted}
               />
               <View style={[styles.dateSide, styles.dateSideRight]}>
@@ -394,6 +394,8 @@ function ProjectDetailScreenContent() {
     project.clients?.name ||
       projectType ||
       hasSchedule ||
+      project.pm_name ||
+      project.crew_names.length > 0 ||
       hasLocation ||
       mapUrl ||
       project.notes,
@@ -489,6 +491,21 @@ function ProjectDetailScreenContent() {
               />
             </View>
           )}
+
+          <DetailRow
+            icon="person-circle-outline"
+            label="PM in charge"
+            value={project.pm_name || "—"}
+          />
+          <DetailRow
+            icon="people-outline"
+            label="Crew"
+            value={
+              project.crew_names.length > 0
+                ? project.crew_names.join(", ")
+                : "No crew assigned"
+            }
+          />
 
           {hasLocation ? (
             <DetailRow
@@ -937,28 +954,28 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   infoGroup: {
-    gap: spacing.xl,
+    gap: spacing.lg,
   },
   scheduleSection: {
-    gap: spacing.sm,
+    gap: 6,
   },
   scheduleLabelRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: 5,
   },
   scheduleLabel: {
-    fontSize: 15,
-    lineHeight: 20,
-    fontWeight: "400",
+    fontSize: 13,
+    lineHeight: 17,
+    fontWeight: "500",
     color: colors.muted,
   },
   dateRangeCard: {
     backgroundColor: colors.soft,
-    borderRadius: 24,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: 14,
-    gap: 6,
+    borderRadius: 18,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+    gap: 3,
   },
   dateCaptionRow: {
     flexDirection: "row",
@@ -973,8 +990,8 @@ const styles = StyleSheet.create({
     alignItems: "flex-end",
   },
   dateCaption: {
-    fontSize: 13,
-    lineHeight: 17,
+    fontSize: 12,
+    lineHeight: 16,
     fontWeight: "400",
     color: colors.muted,
   },
@@ -984,15 +1001,14 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   dateText: {
-    fontSize: 18,
-    lineHeight: 24,
+    fontSize: 14,
+    lineHeight: 20,
     fontWeight: "500",
-    letterSpacing: -0.2,
     color: colors.ink,
   },
   timeText: {
-    fontSize: 16,
-    lineHeight: 22,
+    fontSize: 13,
+    lineHeight: 18,
     fontWeight: "400",
     color: colors.ink,
   },

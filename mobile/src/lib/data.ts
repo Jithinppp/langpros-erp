@@ -74,6 +74,8 @@ export type ProjectDetail = ProjectSummary & {
   notes: string | null;
   gmap_url: string | null;
   created_by: string | null;
+  pm_name: string | null;
+  crew_names: string[];
 };
 
 export async function fetchProject(id: string): Promise<ProjectDetail | null> {
@@ -83,7 +85,49 @@ export async function fetchProject(id: string): Promise<ProjectDetail | null> {
     .eq("id", id)
     .maybeSingle();
   if (error) throw new Error(error.message);
-  return (data as unknown as ProjectDetail | null) ?? null;
+  if (!data) return null;
+  const project = data as unknown as Omit<
+    ProjectDetail,
+    "pm_name" | "crew_names"
+  >;
+
+  const { data: assignmentRows } = await supabase
+    .from("project_assignments")
+    .select("user_id")
+    .eq("project_id", id);
+  const crewIds = ((assignmentRows ?? []) as { user_id: string }[]).map(
+    (row) => row.user_id,
+  );
+  const profileIds = [
+    ...new Set([
+      ...crewIds,
+      ...(project.created_by ? [project.created_by] : []),
+    ]),
+  ];
+  const names = new Map<string, string | null>();
+  if (profileIds.length > 0) {
+    const { data: profiles } = await supabase
+      .from("profiles")
+      .select("id, full_name")
+      .in("id", profileIds);
+    for (const row of (profiles ?? []) as {
+      id: string;
+      full_name: string | null;
+    }[]) {
+      names.set(row.id, row.full_name);
+    }
+  }
+  const crewNames = crewIds
+    .map((crewId) => names.get(crewId) ?? "")
+    .filter(Boolean)
+    .sort((a, b) => a.localeCompare(b));
+  return {
+    ...project,
+    pm_name: project.created_by
+      ? (names.get(project.created_by) ?? null)
+      : null,
+    crew_names: crewNames,
+  };
 }
 
 type ExportRawLine = ExportLine & {
