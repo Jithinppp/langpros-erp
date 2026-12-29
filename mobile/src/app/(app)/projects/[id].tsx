@@ -23,10 +23,12 @@ import { useAuth } from "@/lib/auth";
 import {
   fetchAssignedProjectIds,
   fetchProject,
+  fetchProjectExport,
   fetchProjectGear,
   type ProjectDetail,
   type ProjectGearItem,
 } from "@/lib/data";
+import { shareProjectPdf, shareProjectXls } from "@/lib/project-export-files";
 import { formatWhen } from "@/lib/format";
 import { isInvLike, isTech, roleLabel } from "@/lib/roles";
 import { useOnline } from "@/lib/network";
@@ -234,6 +236,8 @@ export default function ProjectDetailScreen() {
   const [loading, setLoading] = useState(!cached?.project);
   const [gearLoading, setGearLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [exporting, setExporting] = useState<"pdf" | "xls" | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!projectId) return;
@@ -276,6 +280,24 @@ export default function ProjectDetailScreen() {
       void load();
     }, [load]),
   );
+
+  const handleExport = async (format: "pdf" | "xls") => {
+    if (!project || exporting) return;
+    setExporting(format);
+    setExportError(null);
+    try {
+      const data = await fetchProjectExport(project.id);
+      if (!data) throw new Error("Project not found.");
+      if (format === "pdf") await shareProjectPdf(data);
+      else await shareProjectXls(data);
+    } catch (err) {
+      setExportError(
+        err instanceof Error ? err.message : "Could not export this project.",
+      );
+    } finally {
+      setExporting(null);
+    }
+  };
 
   const role = profile?.role ?? null;
   const frozen = project ? FROZEN.includes(project.status) : false;
@@ -458,6 +480,23 @@ export default function ProjectDetailScreen() {
             onPress={() => router.push("/(app)/(tabs)/scan" as never)}
           />
         </View>
+        <View style={styles.actionRow}>
+          <GhostButton
+            label={exporting === "pdf" ? "Preparing…" : "Print PDF"}
+            icon="print-outline"
+            style={styles.actionButton}
+            disabled={!online || exporting !== null}
+            onPress={() => void handleExport("pdf")}
+          />
+          <GhostButton
+            label={exporting === "xls" ? "Preparing…" : "Export XLS"}
+            icon="grid-outline"
+            style={styles.actionButton}
+            disabled={!online || exporting !== null}
+            onPress={() => void handleExport("xls")}
+          />
+        </View>
+        {exportError && <ErrorBanner message={exportError} />}
         {(frozen || !canProjectScan) && (
           <Text style={styles.hint}>
             {frozen

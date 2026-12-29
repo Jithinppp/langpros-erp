@@ -131,6 +131,7 @@ export async function prepareProjectScan(
     .from("unit_cases")
     .select("id, code, name")
     .ilike("code", exactLike(code))
+    .is("deleted_at", null)
     .maybeSingle();
 
   if (unitCase) {
@@ -351,6 +352,7 @@ export async function lookupCode(rawCode: string): Promise<ScanOutcome> {
       .from("unit_cases")
       .select("id, code, name, locations(name)")
       .ilike("code", exactLike(code))
+      .is("deleted_at", null)
       .maybeSingle(),
     supabase
       .from("numbered_units")

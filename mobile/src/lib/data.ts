@@ -1,5 +1,12 @@
 import { isPmLike, isTech } from "./roles";
-import { companyDay } from "./format";
+import { companyDay, formatDate } from "./format";
+import {
+  buildEquipmentRows,
+  buildProjectDetails,
+  type ExportLine,
+  type ExportProject,
+  type ProjectExportData,
+} from "./project-export";
 import {
   isLowStock,
   matchesExact,
@@ -77,6 +84,175 @@ export async function fetchProject(id: string): Promise<ProjectDetail | null> {
     .maybeSingle();
   if (error) throw new Error(error.message);
   return (data as unknown as ProjectDetail | null) ?? null;
+}
+
+type ExportRawLine = ExportLine & {
+  case_id: string | null;
+  unit_cases: { code: string | null; name: string | null } | null;
+};
+
+type ExportCaseUnit = {
+  id: string;
+  case_id: string | null;
+  model_id: string | null;
+  status: string;
+  models: { name: string | null; make: string | null } | null;
+};
+
+function summarizeCaseUnitsForExport(units: ExportCaseUnit[]) {
+  const byModel = new Map<
+    string,
+    { modelId: string; label: string; make: string | null; quantity: number }
+  >();
+  for (const unit of units) {
+    if (!unit.model_id) continue;
+    let row = byModel.get(unit.model_id);
+    if (!row) {
+      row = {
+        modelId: unit.model_id,
+        label: unit.models?.name ?? "Unnamed model",
+        make: unit.models?.make ?? null,
+        quantity: 0,
+      };
+      byModel.set(unit.model_id, row);
+    }
+    row.quantity += 1;
+  }
+  return [...byModel.values()].sort(
+    (a, b) => a.label.localeCompare(b.label) || a.modelId.localeCompare(b.modelId),
+  );
+}
+
+export async function fetchProjectExport(
+  id: string,
+): Promise<ProjectExportData | null> {
+  const { data: raw, error: projectError } = await supabase
+    .from("projects")
+    .select(
+      "id, job_id, status, event_name, event_start_date, event_end_date, load_in_date, load_out_date, hall_name, address, city, notes, created_by, clients(name), project_types(name), venues(name)",
+    )
+    .eq("id", id)
+    .is("deleted_at", null)
+    .maybeSingle();
+  if (projectError) throw new Error(projectError.message);
+  if (!raw) return null;
+  const project = raw as unknown as ExportProject & {
+    id: string;
+    created_by: string | null;
+  };
+
+  const { data: assignmentRows, error: assignmentError } = await supabase
+    .from("project_assignments")
+    .select("user_id")
+    .eq("project_id", id);
+  if (assignmentError) throw new Error(assignmentError.message);
+
+  const items: ExportRawLine[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await supabase
+      .from("project_items")
+      .select(
+        "quantity, subrent, asset_id, model_id, case_id, unit_cases(code, name), assets(asset_tag, name, kind, model_id, models(name, make)), models(name, make), suppliers(name)",
+      )
+      .eq("project_id", id)
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(from, from + 999);
+    if (error) throw new Error(error.message);
+    const batch = (data ?? []) as unknown as ExportRawLine[];
+    items.push(...batch);
+    if (batch.length < 1000) break;
+  }
+
+  const caseIds = [
+    ...new Set(
+      items
+        .map((item) => item.case_id)
+        .filter((caseId): caseId is string => Boolean(caseId)),
+    ),
+  ];
+  const caseUnits: ExportCaseUnit[] = [];
+  if (caseIds.length > 0) {
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await supabase
+        .from("numbered_units")
+        .select("id, case_id, model_id, status, models(name, make)")
+        .in("case_id", caseIds)
+        .is("deleted_at", null)
+        .order("id")
+        .range(from, from + 999);
+      if (error) throw new Error(error.message);
+      const batch = (data ?? []) as unknown as ExportCaseUnit[];
+      caseUnits.push(...batch);
+      if (batch.length < 1000) break;
+    }
+  }
+  const unitsByCase = new Map<string, ExportCaseUnit[]>();
+  for (const unit of caseUnits) {
+    if (!unit.case_id) continue;
+    const list = unitsByCase.get(unit.case_id) ?? [];
+    list.push(unit);
+    unitsByCase.set(unit.case_id, list);
+  }
+  const expandedItems: ExportLine[] = [];
+  for (const item of items) {
+    if (!item.case_id) {
+      expandedItems.push(item);
+      continue;
+    }
+    for (const row of summarizeCaseUnitsForExport(
+      unitsByCase.get(item.case_id) ?? [],
+    )) {
+      expandedItems.push({
+        quantity: row.quantity,
+        subrent: false,
+        asset_id: null,
+        model_id: row.modelId,
+        assets: null,
+        models: { name: row.label, make: row.make },
+        suppliers: null,
+      });
+    }
+  }
+
+  const crewIds = ((assignmentRows ?? []) as { user_id: string }[]).map(
+    (row) => row.user_id,
+  );
+  const profileIds = [
+    ...new Set([
+      ...crewIds,
+      ...(project.created_by ? [project.created_by] : []),
+    ]),
+  ];
+  const names = new Map<string, string | null>();
+  if (profileIds.length > 0) {
+    const { data: profiles } = await supabase
+      .from("profiles")
+      .select("id, full_name")
+      .in("id", profileIds);
+    for (const row of (profiles ?? []) as {
+      id: string;
+      full_name: string | null;
+    }[]) {
+      names.set(row.id, row.full_name);
+    }
+  }
+  const crew = crewIds
+    .map((crewId) => names.get(crewId) ?? "")
+    .filter(Boolean)
+    .sort((a, b) => a.localeCompare(b));
+  const pmName = project.created_by
+    ? (names.get(project.created_by) ?? null)
+    : null;
+
+  return {
+    jobId: project.job_id,
+    eventName: project.event_name,
+    status: project.status,
+    generatedOn: formatDate(new Date().toISOString()),
+    details: buildProjectDetails(project, pmName, crew),
+    equipment: buildEquipmentRows(expandedItems),
+  };
 }
 
 export type CalendarProject = {
@@ -285,9 +461,9 @@ let assetFilterOptionsPromise: Promise<AssetFilterOptions> | null = null;
 
 async function loadAssetFilterOptions(): Promise<AssetFilterOptions> {
   const [locationRes, categoryRes, modelRes] = await Promise.all([
-    supabase.from("locations").select("id, name, parent_id"),
-    supabase.from("categories").select("id, parent_id, name"),
-    supabase.from("models").select("id, name, make, category_id"),
+    supabase.from("locations").select("id, name, parent_id").is("deleted_at", null),
+    supabase.from("categories").select("id, parent_id, name").is("deleted_at", null),
+    supabase.from("models").select("id, name, make, category_id").is("deleted_at", null),
   ]);
   if (locationRes.error) throw new Error(locationRes.error.message);
   if (categoryRes.error) throw new Error(categoryRes.error.message);
@@ -691,6 +867,7 @@ export async function fetchKits(): Promise<KitListRow[]> {
     supabase
       .from("kits")
       .select("id, name, categories(name, parent_id)")
+      .is("deleted_at", null)
       .order("name")
       .limit(200),
     supabase
@@ -741,6 +918,7 @@ export async function fetchKit(id: string): Promise<KitDetail | null> {
     .from("kits")
     .select("id, name, notes, categories(name)")
     .eq("id", id)
+    .is("deleted_at", null)
     .maybeSingle();
   if (error) throw new Error(error.message);
   if (!kit) return null;
@@ -800,6 +978,7 @@ export async function fetchUnitModels(): Promise<UnitModelSummary[]> {
   const { data: modelRows, error: modelError } = await supabase
     .from("models")
     .select("id, name, make, categories(name, code)")
+    .is("deleted_at", null)
     .order("name");
   if (modelError) throw new Error(modelError.message);
 
@@ -885,6 +1064,7 @@ export async function fetchCases(): Promise<CaseRow[]> {
     supabase
       .from("unit_cases")
       .select("id, code, name, locations(name)")
+      .is("deleted_at", null)
       .order("code")
       .limit(500),
     supabase
@@ -948,7 +1128,10 @@ export async function fetchDashboardStats(
           .is("deleted_at", null),
       ),
       countQuery(() =>
-        supabase.from("kits").select("id", { count: "exact", head: true }),
+        supabase
+          .from("kits")
+          .select("id", { count: "exact", head: true })
+          .is("deleted_at", null),
       ),
       countQuery(() =>
         supabase
@@ -959,7 +1142,8 @@ export async function fetchDashboardStats(
       countQuery(() =>
         supabase
           .from("unit_cases")
-          .select("id", { count: "exact", head: true }),
+          .select("id", { count: "exact", head: true })
+          .is("deleted_at", null),
       ),
       pm
         ? countQuery(() =>

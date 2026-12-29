@@ -47,7 +47,8 @@
         {
           "cameraPermission": "Allow LangPros ERP to scan gear QR codes and barcodes."
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": false,
