@@ -112,20 +112,7 @@ export function HomeSkeleton() {
 }
 
 export function GearRowsSkeleton({ count = 3 }: { count?: number }) {
-  return (
-    <View style={styles.sheetCard}>
-      {Array.from({ length: count }).map((_, index) => (
-        <View key={index} style={styles.gearRow}>
-          <View style={styles.gearIcon} />
-          <View style={styles.gearInfo}>
-            <Bone width="72%" height={12} />
-            <Bone width="48%" height={8} />
-          </View>
-          <Bone width={58} height={18} radius={999} />
-        </View>
-      ))}
-    </View>
-  );
+  return <AssetsTableSkeleton count={count} title="Gear" />;
 }
 
 export function ProjectDetailSkeleton({ onBack }: { onBack: () => void }) {
@@ -190,11 +177,17 @@ export function ProjectDetailSkeleton({ onBack }: { onBack: () => void }) {
   );
 }
 
-export function AssetsTableSkeleton({ count = 6 }: { count?: number }) {
+export function AssetsTableSkeleton({
+  count = 6,
+  title = "Asset",
+}: {
+  count?: number;
+  title?: string;
+}) {
   return (
     <View style={styles.assetTableCard}>
       <TableHeadRow style={styles.assetTableHeader}>
-        <Text style={[tableStyles.th, styles.assetSkeletonCol]}>Asset</Text>
+        <Text style={[tableStyles.th, styles.assetSkeletonCol]}>{title}</Text>
         <View style={styles.assetSkeletonQty}>
           <Text style={[tableStyles.th, styles.assetSkeletonQtyText]}>Qty</Text>
         </View>
@@ -549,30 +542,6 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.lg,
     paddingHorizontal: spacing.sm,
     gap: spacing.md,
-  },
-  sheetCard: {
-    backgroundColor: colors.card,
-    borderRadius: 24,
-    overflow: "hidden",
-    ...shadow,
-  },
-  gearRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: 14,
-  },
-  gearIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 14,
-    backgroundColor: colors.softHover,
-  },
-  gearInfo: {
-    flex: 1,
-    minWidth: 0,
-    gap: 6,
   },
   detailHeader: {
     gap: spacing.sm,

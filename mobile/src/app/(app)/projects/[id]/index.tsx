@@ -1,6 +1,6 @@
 import { useRefreshHandler } from "@/lib/refresh";
 import FeatureGate from "@/components/FeatureGate";
-import { useCallback, useState } from "react";
+import { Fragment, useCallback, useMemo, useState } from "react";
 import { ActivityIndicator, Linking, Modal, Pressable, StyleSheet, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import Text from "@/components/text";
@@ -18,8 +18,10 @@ import {
   Pill,
   PrimaryButton,
   Screen,
-  Sheet,
   StatusPill,
+  TableDataRow,
+  TableHeadRow,
+  tableStyles,
 } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import {
@@ -35,36 +37,10 @@ import { formatWhen } from "@/lib/format";
 import { isInvLike, isTech, roleLabel } from "@/lib/roles";
 import { useOnline } from "@/lib/network";
 import { getCachedProject, rememberProject } from "@/lib/project-cache";
+import { groupProjectGear } from "@/lib/gear-grouping";
 import { colors, monoFont, spacing } from "@/lib/theme";
 
 const FROZEN = ["completed", "cancelled"];
-
-function gearLabel(item: ProjectGearItem): string {
-  if (item.assets) {
-    return (
-      [item.assets.asset_tag, item.assets.name].filter(Boolean).join(" · ") ||
-      "Asset"
-    );
-  }
-  if (item.unit_cases) {
-    return `${item.unit_cases.code} · ${item.unit_cases.name}`;
-  }
-  if (item.kits) return `Kit ${item.kits.name}`;
-  if (item.models) {
-    return (
-      [item.models.make, item.models.name].filter(Boolean).join(" ") ||
-      "Model count"
-    );
-  }
-  return "Gear item";
-}
-
-function gearIcon(item: ProjectGearItem): keyof typeof Ionicons.glyphMap {
-  if (item.unit_cases) return "briefcase-outline";
-  if (item.kits) return "albums-outline";
-  if (!item.assets && item.models) return "pricetags-outline";
-  return "cube-outline";
-}
 
 function scanTargetFor(
   item: ProjectGearItem,
@@ -263,6 +239,7 @@ function ProjectDetailScreenContent() {
   const [backAssetIds, setBackAssetIds] = useState<Set<string>>(new Set());
   const [outCaseIds, setOutCaseIds] = useState<Set<string>>(new Set());
   const [backCaseIds, setBackCaseIds] = useState<Set<string>>(new Set());
+  const [openGroups, setOpenGroups] = useState<Set<string>>(new Set());
   const [assigned, setAssigned] = useState(Boolean(cached?.assigned));
   const [loading, setLoading] = useState(!cached?.project);
   const [gearLoading, setGearLoading] = useState(true);
@@ -324,6 +301,16 @@ function ProjectDetailScreenContent() {
     }, [load]),
   );
   useRefreshHandler(load);
+
+  const groupedGear = useMemo(() => groupProjectGear(items), [items]);
+  const toggleGroup = useCallback((modelId: string) => {
+    setOpenGroups((prev) => {
+      const next = new Set(prev);
+      if (next.has(modelId)) next.delete(modelId);
+      else next.add(modelId);
+      return next;
+    });
+  }, []);
 
   const handleExport = async (format: "pdf" | "xls") => {
     if (!project || exporting) return;
@@ -433,6 +420,120 @@ function ProjectDetailScreenContent() {
     void Linking.openURL(mapUrl).catch(() => {
       setError("Could not open the map link.");
     });
+  };
+
+  const scanStateFor = (item: ProjectGearItem) => {
+    const out = Boolean(
+      (item.asset_id && outAssetIds.has(item.asset_id)) ||
+        (item.case_id && outCaseIds.has(item.case_id)),
+    );
+    const back =
+      !out &&
+      Boolean(
+        (item.asset_id && backAssetIds.has(item.asset_id)) ||
+          (item.case_id && backCaseIds.has(item.case_id)),
+      );
+    return { out, back };
+  };
+
+  const renderGearQty = (value: number) => (
+    <View style={styles.gearColQty}>
+      <View style={styles.gearQtyPill}>
+        <Text style={styles.gearQtyText}>{value}</Text>
+      </View>
+    </View>
+  );
+
+  const renderGearRow = (item: ProjectGearItem, nested = false) => {
+    const { out, back } = scanStateFor(item);
+    const asset = item.assets;
+    const unitCase = item.unit_cases;
+    const modelSource = item.models ?? asset?.models;
+    const model = modelSource
+      ? [modelSource.make, modelSource.name].filter(Boolean).join(" ") ||
+        null
+      : null;
+
+    let title = "Gear item";
+    let tag: string | null = null;
+    let note: string | null = null;
+
+    if (asset) {
+      const assetTag = asset.asset_tag?.trim() || null;
+      const assetName = asset.name?.trim() || null;
+      title = assetName || assetTag || model || "Asset";
+      tag = assetTag && assetTag !== title ? assetTag : null;
+      if (item.subrent) {
+        note = ["Sub-rent", item.suppliers?.name].filter(Boolean).join(" · ");
+      }
+    } else if (unitCase) {
+      const caseCode = unitCase.code?.trim() || null;
+      const caseName = unitCase.name?.trim() || null;
+      title = caseName || caseCode || "Flight case";
+      tag = caseCode && caseCode !== title ? caseCode : null;
+    } else if (item.kits) {
+      title = `Kit ${item.kits.name}`;
+    } else if (model) {
+      title = model;
+      if (item.subrent) {
+        note = ["Sub-rent", item.suppliers?.name].filter(Boolean).join(" · ");
+      }
+    }
+
+    const statusLabel = out ? "Out" : back ? "Returned" : null;
+    const hasSecondary = Boolean(tag || note || statusLabel);
+    const scanTarget = canProjectScan && !back ? scanTargetFor(item) : null;
+    const rowStyle = [styles.gearTableRow, nested && styles.gearNestedRow];
+    const content = (
+      <>
+        <View style={[styles.gearCol, styles.gearTextInset]}>
+          <Text
+            style={[styles.gearName, nested && styles.gearNestedName]}
+            numberOfLines={2}
+          >
+            {title}
+          </Text>
+          {hasSecondary ? (
+            <Text style={styles.gearSub} numberOfLines={1}>
+              {tag ? <Text style={styles.gearTag}>{tag}</Text> : null}
+              {tag && (note || statusLabel) ? " · " : null}
+              {note ? <Text style={styles.gearNote}>{note}</Text> : null}
+              {note && statusLabel ? " · " : null}
+              {statusLabel ? (
+                <Text
+                  style={out ? styles.gearStatusOut : styles.gearStatusReturned}
+                >
+                  {statusLabel}
+                </Text>
+              ) : null}
+            </Text>
+          ) : null}
+        </View>
+        {renderGearQty(item.quantity ?? 1)}
+      </>
+    );
+
+    if (!scanTarget) {
+      return (
+        <TableDataRow key={item.id} style={rowStyle}>
+          {content}
+        </TableDataRow>
+      );
+    }
+    const target = scanTarget;
+    return (
+      <TableDataRow
+        key={item.id}
+        onPress={() =>
+          router.push(
+            `/(app)/projects/${project.id}/scan?expectedCode=${encodeURIComponent(target.code)}&expectedName=${encodeURIComponent(target.name)}` as never,
+          )
+        }
+        style={rowStyle}
+      >
+        {content}
+      </TableDataRow>
+    );
   };
 
   return (
@@ -615,99 +716,83 @@ function ProjectDetailScreenContent() {
             />
           </Card>
         ) : (
-          <Sheet>
-            {items.map((item) => {
-              const out = Boolean(
-                (item.asset_id && outAssetIds.has(item.asset_id)) ||
-                  (item.case_id && outCaseIds.has(item.case_id)),
-              );
-              const back =
-                !out &&
-                Boolean(
-                  (item.asset_id && backAssetIds.has(item.asset_id)) ||
-                    (item.case_id && backCaseIds.has(item.case_id)),
-                );
-              const modelName = item.models
-                ? [item.models.make, item.models.name].filter(Boolean).join(" ")
-                : null;
-              const sub = [
-                item.assets && modelName ? modelName : null,
-                item.quantity > 1 ? `Qty ${item.quantity}` : null,
-              ]
-                .filter(Boolean)
-                .join(" · ");
-              const scanTarget = canProjectScan && !back ? scanTargetFor(item) : null;
-              const row = (
-                <>
-                  <View style={styles.gearIcon}>
-                    <Ionicons
-                      name={gearIcon(item)}
-                      size={18}
-                      color={colors.brand}
-                    />
-                  </View>
-                  <View style={styles.gearInfo}>
-                    <Text style={styles.gearLabel} numberOfLines={2}>
-                      {gearLabel(item)}
-                    </Text>
-                    {sub ? (
-                      <Text style={styles.gearSub} numberOfLines={1}>
-                        {sub}
-                      </Text>
-                    ) : null}
-                    {item.subrent ? (
-                      <Text style={styles.gearSubrent} numberOfLines={1}>
-                        Subrent
-                        {item.suppliers?.name ? ` · ${item.suppliers.name}` : ""}
-                      </Text>
-                    ) : null}
-                  </View>
-                  <View style={styles.gearTrailing}>
-                    {out ? (
-                      <Pill label="Out" tone="info" />
-                    ) : back ? (
-                      <Pill label="Returned" tone="positive" />
-                    ) : (
-                      <Pill label="Planned" tone="muted" />
-                    )}
-                    {scanTarget ? (
-                      <Ionicons
-                        name="scan-outline"
-                        size={16}
-                        color={colors.brand}
-                      />
-                    ) : null}
-                  </View>
-                </>
-              );
-              if (!scanTarget) {
+          <View style={styles.gearTableCard}>
+            <TableHeadRow style={[styles.gearTableRow, styles.gearHeaderRow]}>
+              <Text
+                style={[
+                  tableStyles.th,
+                  styles.gearCol,
+                  styles.gearHeaderInset,
+                ]}
+              >
+                Gear
+              </Text>
+              <Text
+                style={[
+                  tableStyles.th,
+                  styles.gearColQty,
+                  styles.gearQtyHeader,
+                ]}
+              >
+                Qty
+              </Text>
+            </TableHeadRow>
+            <View style={styles.gearRowDivider} />
+
+            {groupedGear.map((entry, index) => {
+              const divider =
+                index > 0 ? <View style={styles.gearRowDivider} /> : null;
+
+              if (entry.kind === "single") {
                 return (
-                  <View key={item.id} style={styles.gearRow}>
-                    {row}
-                  </View>
+                  <Fragment key={`item:${entry.item.id}`}>
+                    {divider}
+                    {renderGearRow(entry.item)}
+                  </Fragment>
                 );
               }
-              const label = gearLabel(item);
+
+              const { group } = entry;
+              const expanded = openGroups.has(group.modelId);
+              const qty = group.rows.reduce(
+                (sum, item) => sum + (item.quantity ?? 1),
+                0,
+              );
               return (
-                <Pressable
-                  key={item.id}
-                  onPress={() =>
-                    router.push(
-                      `/(app)/projects/${project.id}/scan?expectedCode=${encodeURIComponent(scanTarget.code)}&expectedName=${encodeURIComponent(scanTarget.name)}` as never,
-                    )
-                  }
-                  accessibilityRole="button"
-                  accessibilityLabel={`Scan ${label}`}
-                  style={({ pressed }) => [
-                    styles.gearRow,
-                    pressed && { backgroundColor: colors.soft },
-                  ]}
-                >
-                  {row}
-                </Pressable>
+                <Fragment key={`group:${group.modelId}`}>
+                  {divider}
+                  <TableDataRow
+                    onPress={() => toggleGroup(group.modelId)}
+                    style={styles.gearTableRow}
+                  >
+                    <View style={styles.gearCol}>
+                      <View style={styles.gearGroupHeader}>
+                        <View style={styles.gearChevronWrap}>
+                          <Ionicons
+                            name={
+                              expanded ? "chevron-down" : "chevron-forward"
+                            }
+                            size={15}
+                            color={colors.muted}
+                          />
+                        </View>
+                        <Text
+                          style={[styles.gearName, styles.gearGroupLabel]}
+                          numberOfLines={2}
+                        >
+                          {group.label}
+                        </Text>
+                      </View>
+                    </View>
+                    {renderGearQty(qty)}
+                  </TableDataRow>
+                  {expanded
+                    ? group.rows.map((item) => renderGearRow(item, true))
+                    : null}
+                </Fragment>
               );
             })}
-          </Sheet>
+          </View>
         )}
       </View>
     </Screen>
@@ -1093,47 +1178,107 @@ const styles = StyleSheet.create({
     lineHeight: 17,
     color: colors.muted,
   },
-  gearRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: 14,
+  gearTableCard: {
+    backgroundColor: colors.card,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: colors.line,
+    overflow: "hidden",
   },
-  gearIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 14,
-    backgroundColor: colors.soft,
-    alignItems: "center",
-    justifyContent: "center",
+  gearTableRow: {
+    minHeight: 64,
+    paddingHorizontal: 18,
+    paddingVertical: spacing.lg,
   },
-  gearInfo: {
+  gearHeaderRow: {
+    minHeight: 0,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.md,
+  },
+  gearRowDivider: {
+    height: 1,
+    backgroundColor: colors.line,
+    marginHorizontal: 18,
+  },
+  gearHeaderInset: {
+    paddingLeft: 20,
+  },
+  gearQtyHeader: {
+    textAlign: "right",
+  },
+  gearCol: {
     flex: 1,
     minWidth: 0,
-    gap: 2,
+    paddingRight: spacing.md,
   },
-  gearTrailing: {
-    flexDirection: "row",
+  gearTextInset: {
+    paddingLeft: 20,
+  },
+  gearColQty: {
+    width: 66,
+    alignItems: "flex-end",
+  },
+  gearQtyPill: {
+    minWidth: 50,
     alignItems: "center",
-    gap: spacing.xs,
+    justifyContent: "center",
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 999,
+    backgroundColor: colors.panel,
   },
-  gearLabel: {
+  gearQtyText: {
+    fontSize: 14,
+    lineHeight: 18,
+    fontWeight: "500",
+    color: colors.ink,
+  },
+  gearName: {
     fontSize: 14,
     lineHeight: 20,
     fontWeight: "500",
     color: colors.ink,
   },
+  gearNestedName: {
+    fontWeight: "400",
+  },
   gearSub: {
+    marginTop: 3,
     fontSize: 12,
     lineHeight: 16,
     color: colors.muted,
   },
-  gearSubrent: {
-    fontSize: 12,
-    lineHeight: 16,
-    fontWeight: "500",
+  gearTag: {
+    color: colors.brand,
+  },
+  gearNote: {
     color: colors.warning,
+    fontWeight: "500",
+  },
+  gearStatusOut: {
+    color: colors.info,
+    fontWeight: "500",
+  },
+  gearStatusReturned: {
+    color: colors.positive,
+    fontWeight: "500",
+  },
+  gearGroupHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  gearChevronWrap: {
+    width: 20,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  gearGroupLabel: {
+    flex: 1,
+  },
+  gearNestedRow: {
+    minHeight: 0,
+    paddingTop: 2,
+    paddingBottom: spacing.lg,
   },
 });
 

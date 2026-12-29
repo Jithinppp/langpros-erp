@@ -396,6 +396,8 @@ export type ProjectGearItem = {
     name: string | null;
     kind: string;
     status: string;
+    model_id: string | null;
+    models: { name: string | null; make: string | null } | null;
   } | null;
   models: { name: string | null; make: string | null } | null;
   unit_cases: { code: string; name: string } | null;
@@ -423,7 +425,7 @@ export async function fetchProjectGear(projectId: string): Promise<{
     supabase
       .from("project_items")
       .select(
-        "id, quantity, subrent, asset_id, model_id, case_id, kit_id, assets(asset_tag, name, kind, status), models(name, make), unit_cases(code, name), kits(name), suppliers(name)",
+        "id, quantity, subrent, asset_id, model_id, case_id, kit_id, assets(asset_tag, name, kind, status, model_id, models(name, make)), models(name, make), unit_cases(code, name), kits(name), suppliers(name)",
       )
       .eq("project_id", projectId)
       .order("created_at", { ascending: false }),
