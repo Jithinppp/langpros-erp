@@ -1,5 +1,5 @@
 import FeatureGate from "@/components/FeatureGate";
-import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import Text from "@/components/text";
@@ -52,8 +52,12 @@ function AssetsScreenContent() {
   const [filterOpen, setFilterOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Every filter/search change starts a new request. Ignore older responses so
+  // a slow previous query can never overwrite the results for what is typed.
+  const requestRef = useRef(0);
 
   const load = useCallback(async () => {
+    const requestId = ++requestRef.current;
     if (!online) {
       setLoading(false);
       return;
@@ -64,12 +68,14 @@ function AssetsScreenContent() {
         fetchAssets(filters),
         fetchAssetFilterOptions(),
       ]);
+      if (requestRef.current !== requestId) return;
       setRows(result.rows);
       setOptions(nextOptions);
     } catch (err) {
+      if (requestRef.current !== requestId) return;
       setError(err instanceof Error ? err.message : "Could not load assets.");
     } finally {
-      setLoading(false);
+      if (requestRef.current === requestId) setLoading(false);
     }
   }, [filters, online]);
 
@@ -80,6 +86,9 @@ function AssetsScreenContent() {
     }
     setLoading(true);
     void load();
+    return () => {
+      requestRef.current += 1;
+    };
   }, [load, online]);
 
   useEffect(() => {
