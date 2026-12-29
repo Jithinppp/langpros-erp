@@ -1,8 +1,10 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useRouter, useSegments } from "expo-router";
-import { useCallback, useContext, useState, type ReactNode, type Ref } from "react";
+import { useCallback, useContext, useEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import {
   ActivityIndicator,
+  Animated,
+  Easing,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -54,6 +56,107 @@ export function OfflineBanner() {
   );
 }
 
+function RefreshIndicator({ active }: { active: boolean }) {
+  const reveal = useRef(new Animated.Value(0)).current;
+  const dot1 = useRef(new Animated.Value(0)).current;
+  const dot2 = useRef(new Animated.Value(0)).current;
+  const dot3 = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (!active) {
+      Animated.timing(reveal, {
+        toValue: 0,
+        duration: 160,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: false,
+      }).start();
+      return;
+    }
+    Animated.spring(reveal, {
+      toValue: 1,
+      damping: 16,
+      stiffness: 180,
+      mass: 0.8,
+      useNativeDriver: false,
+    }).start();
+    const dots = [dot1, dot2, dot3];
+    const loops = dots.map((dot, index) =>
+      Animated.loop(
+        Animated.sequence([
+          Animated.delay(index * 110),
+          Animated.timing(dot, {
+            toValue: 1,
+            duration: 260,
+            easing: Easing.inOut(Easing.quad),
+            useNativeDriver: true,
+          }),
+          Animated.timing(dot, {
+            toValue: 0,
+            duration: 260,
+            easing: Easing.inOut(Easing.quad),
+            useNativeDriver: true,
+          }),
+          Animated.delay((dots.length - 1 - index) * 110),
+        ]),
+      ),
+    );
+    loops.forEach((loop) => loop.start());
+    return () => {
+      loops.forEach((loop) => loop.stop());
+      dots.forEach((dot) => dot.setValue(0));
+    };
+  }, [active, reveal, dot1, dot2, dot3]);
+
+  const height = reveal.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, 46],
+  });
+
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[styles.refreshIndicator, { height, opacity: reveal }]}
+      accessibilityElementsHidden={!active}
+      importantForAccessibility={active ? "yes" : "no-hide-descendants"}
+    >
+      <View style={styles.refreshRow}>
+        <View style={styles.refreshDots}>
+          {[
+            { value: dot1, color: colors.brand },
+            { value: dot2, color: colors.green },
+            { value: dot3, color: colors.ink },
+          ].map((dot, index) => (
+            <Animated.View
+              key={index}
+              style={[
+                styles.refreshDot,
+                {
+                  backgroundColor: dot.color,
+                  transform: [
+                    {
+                      translateY: dot.value.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [0, -5],
+                      }),
+                    },
+                    {
+                      scale: dot.value.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [1, 1.15],
+                      }),
+                    },
+                  ],
+                },
+              ]}
+            />
+          ))}
+        </View>
+        <Text style={styles.refreshText}>Refreshing…</Text>
+      </View>
+    </Animated.View>
+  );
+}
+
 export function Screen({
   children,
   scroll = true,
@@ -71,10 +174,16 @@ export function Screen({
   const [refreshing, setRefreshing] = useState(false);
   const onRefresh = useCallback(async () => {
     if (!refreshCtx?.handlerRef.current) return;
+    const started = Date.now();
     setRefreshing(true);
     try {
       await refreshCtx.runRefresh();
     } finally {
+      // Let the bounce animation finish even when the request is instant.
+      const remaining = 600 - (Date.now() - started);
+      if (remaining > 0) {
+        await new Promise((resolve) => setTimeout(resolve, remaining));
+      }
       setRefreshing(false);
     }
   }, [refreshCtx]);
@@ -106,13 +215,14 @@ export function Screen({
                 <RefreshControl
                   refreshing={refreshing}
                   onRefresh={() => void onRefresh()}
-                  tintColor={colors.brand}
-                  colors={[colors.brand]}
-                  progressBackgroundColor={colors.card}
+                  tintColor="transparent"
+                  colors={["transparent"]}
+                  progressBackgroundColor="transparent"
                 />
               ) : undefined
             }
           >
+            <RefreshIndicator active={refreshing} />
             {!online && <OfflineBanner />}
             {children}
           </ScrollView>
@@ -631,6 +741,34 @@ const styles = StyleSheet.create({
     paddingTop: spacing.lg,
     paddingBottom: spacing.xxl,
     gap: spacing.lg,
+  },
+  refreshIndicator: {
+    overflow: "hidden",
+    justifyContent: "flex-end",
+  },
+  refreshRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing.sm,
+    paddingBottom: spacing.sm,
+  },
+  refreshDots: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    height: 16,
+  },
+  refreshDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+  },
+  refreshText: {
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: "500",
+    color: colors.muted,
   },
   orgName: {
     fontSize: 18,
