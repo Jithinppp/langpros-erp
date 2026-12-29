@@ -394,14 +394,14 @@ function ProjectScanContent() {
           </View>
           {project ? (
             <View style={styles.scanMeta}>
+              <Text style={styles.scanEventName} numberOfLines={2}>
+                {project.event_name ?? project.clients?.name ?? "Project"}
+              </Text>
               <View style={styles.scanJobPill}>
                 <Text style={styles.scanJobId} numberOfLines={1}>
                   {project.job_id}
                 </Text>
               </View>
-              <Text style={styles.scanEventName} numberOfLines={2}>
-                {project.event_name ?? project.clients?.name ?? "Project"}
-              </Text>
             </View>
           ) : loadingProject ? (
             <Text style={styles.scanEventName}>Loading project…</Text>
@@ -430,11 +430,19 @@ function ProjectScanContent() {
           <>
             {expectedCode ? (
               <Sheet style={styles.expectedCard}>
-                <Text style={styles.expectedLabel}>Scanning item</Text>
-                <Text style={styles.expectedName}>
+                <View style={styles.expectedIcon}>
+                  <Ionicons
+                    name="scan-outline"
+                    size={15}
+                    color={colors.brand}
+                  />
+                </View>
+                <Text style={styles.expectedName} numberOfLines={1}>
                   {expectedName || "Item"}
                 </Text>
-                <Text style={styles.expectedCode}>{expectedCode}</Text>
+                <Text style={styles.expectedCode} numberOfLines={1}>
+                  {expectedCode}
+                </Text>
               </Sheet>
             ) : null}
 
@@ -682,33 +690,37 @@ const styles = StyleSheet.create({
     color: colors.brand,
   },
   scanEventName: {
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 16,
+    lineHeight: 22,
     color: colors.muted,
   },
   expectedCard: {
-    gap: 2,
-    padding: spacing.lg,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
   },
-  expectedLabel: {
-    fontSize: 12,
-    lineHeight: 16,
-    fontWeight: "500",
-    color: colors.muted,
-    textTransform: "uppercase",
-    letterSpacing: 0.4,
+  expectedIcon: {
+    width: 28,
+    height: 28,
+    borderRadius: 10,
+    backgroundColor: colors.brandSoft,
+    alignItems: "center",
+    justifyContent: "center",
   },
   expectedName: {
-    marginTop: 2,
-    fontSize: 16,
-    lineHeight: 22,
+    flex: 1,
+    minWidth: 0,
+    fontSize: 14,
+    lineHeight: 20,
     fontWeight: "500",
     color: colors.ink,
   },
   expectedCode: {
     fontFamily: monoFont,
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 12,
+    lineHeight: 16,
     fontWeight: "500",
     color: colors.brand,
   },
