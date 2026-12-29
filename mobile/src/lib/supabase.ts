@@ -1,5 +1,5 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createClient } from "@supabase/supabase-js";
+import { sessionStorage } from "./session-storage";
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL ?? "";
 const anonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? "";
@@ -13,7 +13,7 @@ export const supabase = createClient(
   anonKey || "placeholder-anon-key",
   {
     auth: {
-      storage: AsyncStorage,
+      storage: sessionStorage,
       persistSession: true,
       autoRefreshToken: true,
       detectSessionInUrl: false,
