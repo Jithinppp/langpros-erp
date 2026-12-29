@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Modal, Pressable, StyleSheet, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import Text from "@/components/text";
 import {
@@ -28,7 +28,7 @@ import {
   type ProjectDetail,
   type ProjectGearItem,
 } from "@/lib/data";
-import { shareProjectPdf, shareProjectXls } from "@/lib/project-export-files";
+import { printProjectPdf, shareProjectXls } from "@/lib/project-export-files";
 import { formatWhen } from "@/lib/format";
 import { isInvLike, isTech, roleLabel } from "@/lib/roles";
 import { useOnline } from "@/lib/network";
@@ -236,6 +236,7 @@ export default function ProjectDetailScreen() {
   const [loading, setLoading] = useState(!cached?.project);
   const [gearLoading, setGearLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [printOpen, setPrintOpen] = useState(false);
   const [exporting, setExporting] = useState<"pdf" | "xls" | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
 
@@ -283,13 +284,18 @@ export default function ProjectDetailScreen() {
 
   const handleExport = async (format: "pdf" | "xls") => {
     if (!project || exporting) return;
+    if (!online) {
+      setExportError("Connect to the internet to export this project.");
+      return;
+    }
     setExporting(format);
     setExportError(null);
     try {
       const data = await fetchProjectExport(project.id);
       if (!data) throw new Error("Project not found.");
-      if (format === "pdf") await shareProjectPdf(data);
+      if (format === "pdf") await printProjectPdf(data);
       else await shareProjectXls(data);
+      setPrintOpen(false);
     } catch (err) {
       setExportError(
         err instanceof Error ? err.message : "Could not export this project.",
@@ -372,6 +378,7 @@ export default function ProjectDetailScreen() {
   );
 
   return (
+    <>
     <Screen>
       <View style={styles.headerBlock}>
         <View style={styles.topRow}>
@@ -392,9 +399,26 @@ export default function ProjectDetailScreen() {
             {project.job_id}
           </Text>
         </View>
-        <Text style={styles.pageTitle}>
-          {project.event_name ?? project.clients?.name ?? "Project"}
-        </Text>
+        <View style={styles.titleRow}>
+          <Text style={[styles.pageTitle, styles.pageTitleText]}>
+            {project.event_name ?? project.clients?.name ?? "Project"}
+          </Text>
+          <Pressable
+            onPress={() => {
+              setExportError(null);
+              setPrintOpen(true);
+            }}
+            style={({ pressed }) => [
+              styles.printButton,
+              pressed && { backgroundColor: colors.soft },
+            ]}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel="Print or export project"
+          >
+            <Ionicons name="print-outline" size={21} color={colors.ink} />
+          </Pressable>
+        </View>
         <View style={styles.statusRow}>
           <StatusPill status={project.status} />
           {assigned && role === "TECH" ? (
@@ -480,23 +504,7 @@ export default function ProjectDetailScreen() {
             onPress={() => router.push("/(app)/(tabs)/scan" as never)}
           />
         </View>
-        <View style={styles.actionRow}>
-          <GhostButton
-            label={exporting === "pdf" ? "Preparing…" : "Print PDF"}
-            icon="print-outline"
-            style={styles.actionButton}
-            disabled={!online || exporting !== null}
-            onPress={() => void handleExport("pdf")}
-          />
-          <GhostButton
-            label={exporting === "xls" ? "Preparing…" : "Export XLS"}
-            icon="grid-outline"
-            style={styles.actionButton}
-            disabled={!online || exporting !== null}
-            onPress={() => void handleExport("xls")}
-          />
-        </View>
-        {exportError && <ErrorBanner message={exportError} />}
+
         {(frozen || !canProjectScan) && (
           <Text style={styles.hint}>
             {frozen
@@ -626,6 +634,105 @@ export default function ProjectDetailScreen() {
         )}
       </View>
     </Screen>
+    <Modal
+      visible={printOpen}
+      transparent
+      animationType="fade"
+      statusBarTranslucent
+      onRequestClose={() => {
+        if (!exporting) setPrintOpen(false);
+      }}
+    >
+      <View style={styles.modalBackdrop}>
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={() => {
+            if (!exporting) setPrintOpen(false);
+          }}
+          accessibilityRole="button"
+          accessibilityLabel="Close"
+        />
+        <View style={styles.modalCard} accessibilityViewIsModal>
+          <View style={styles.modalIcon}>
+            <Ionicons name="print-outline" size={22} color={colors.brand} />
+          </View>
+          <View>
+            <Text style={styles.modalTitle}>Print project</Text>
+            <Text style={styles.modalSubtitle}>{project.job_id}</Text>
+          </View>
+          {exportError ? (
+            <Text style={styles.modalError}>{exportError}</Text>
+          ) : null}
+          <View style={styles.modalOptions}>
+            <Pressable
+              onPress={() => void handleExport("pdf")}
+              disabled={exporting !== null || !online}
+              accessibilityRole="button"
+              accessibilityLabel="Print PDF"
+              style={({ pressed }) => [
+                styles.optionButton,
+                pressed && { backgroundColor: colors.soft },
+                (exporting !== null || !online) && { opacity: 0.55 },
+              ]}
+            >
+              <View style={styles.optionIcon}>
+                <Ionicons
+                  name="document-text-outline"
+                  size={20}
+                  color={colors.ink}
+                />
+              </View>
+              <View style={styles.optionText}>
+                <Text style={styles.optionTitle}>
+                  {exporting === "pdf" ? "Preparing PDF…" : "PDF"}
+                </Text>
+                <Text style={styles.optionHint}>Open the print dialog</Text>
+              </View>
+              {exporting === "pdf" ? (
+                <ActivityIndicator size="small" color={colors.brand} />
+              ) : null}
+            </Pressable>
+            <Pressable
+              onPress={() => void handleExport("xls")}
+              disabled={exporting !== null || !online}
+              accessibilityRole="button"
+              accessibilityLabel="Export XLS"
+              style={({ pressed }) => [
+                styles.optionButton,
+                pressed && { backgroundColor: colors.soft },
+                (exporting !== null || !online) && { opacity: 0.55 },
+              ]}
+            >
+              <View style={styles.optionIcon}>
+                <Ionicons name="grid-outline" size={20} color={colors.ink} />
+              </View>
+              <View style={styles.optionText}>
+                <Text style={styles.optionTitle}>
+                  {exporting === "xls" ? "Preparing XLS…" : "XLS"}
+                </Text>
+                <Text style={styles.optionHint}>
+                  Export and share the spreadsheet
+                </Text>
+              </View>
+              {exporting === "xls" ? (
+                <ActivityIndicator size="small" color={colors.brand} />
+              ) : null}
+            </Pressable>
+          </View>
+          {!online ? (
+            <Text style={styles.modalError}>
+              Connect to the internet to export this project.
+            </Text>
+          ) : null}
+          <GhostButton
+            label="Cancel"
+            disabled={exporting !== null}
+            onPress={() => setPrintOpen(false)}
+          />
+        </View>
+      </View>
+    </Modal>
+    </>
   );
 }
 
@@ -658,6 +765,109 @@ const styles = StyleSheet.create({
     lineHeight: 36,
     fontWeight: "300",
     color: colors.ink,
+  },
+  titleRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: spacing.md,
+  },
+  pageTitleText: {
+    flex: 1,
+    minWidth: 0,
+  },
+  printButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.line,
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(15, 17, 19, 0.45)",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: spacing.lg,
+  },
+  modalCard: {
+    width: "100%",
+    maxWidth: 360,
+    backgroundColor: colors.card,
+    borderRadius: 24,
+    padding: spacing.xl,
+    gap: spacing.md,
+    shadowColor: "#000000",
+    shadowOpacity: 0.18,
+    shadowRadius: 28,
+    shadowOffset: { width: 0, height: 12 },
+    elevation: 10,
+  },
+  modalIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.brandSoft,
+  },
+  modalTitle: {
+    fontSize: 20,
+    lineHeight: 26,
+    fontWeight: "500",
+    color: colors.ink,
+  },
+  modalSubtitle: {
+    marginTop: 2,
+    fontFamily: monoFont,
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: "500",
+    color: colors.muted,
+  },
+  modalError: {
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.negative,
+  },
+  modalOptions: {
+    gap: spacing.sm,
+  },
+  optionButton: {
+    minHeight: 64,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    borderRadius: 18,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+    backgroundColor: colors.soft,
+  },
+  optionIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.card,
+  },
+  optionText: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  optionTitle: {
+    fontSize: 15,
+    lineHeight: 20,
+    fontWeight: "500",
+    color: colors.ink,
+  },
+  optionHint: {
+    fontSize: 12,
+    lineHeight: 16,
+    color: colors.muted,
   },
   statusRow: {
     flexDirection: "row",

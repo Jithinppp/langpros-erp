@@ -8,47 +8,28 @@ import {
   type ProjectExportData,
 } from "./project-export";
 
-async function shareFile(
-  uri: string,
-  mimeType: string,
-  UTI: string,
-  dialogTitle: string,
-) {
-  if (!(await Sharing.isAvailableAsync())) {
-    throw new Error("Sharing is not available on this device.");
-  }
-  await Sharing.shareAsync(uri, { mimeType, UTI, dialogTitle });
-}
-
-export async function shareProjectPdf(data: ProjectExportData): Promise<void> {
-  const result = await Print.printToFileAsync({
-    html: renderProjectHtml(data),
-    width: 595,
-    height: 842,
-  });
-  const pdf = new File(result.uri);
-  try {
-    const filename = exportFilename(data.jobId, data.eventName, "pdf");
-    const target = new File(pdf.parentDirectory, filename);
-    if (target.exists) target.delete();
-    pdf.rename(filename);
-  } catch {
-    // Keep the generated cache filename if rename is unavailable.
-  }
-  await shareFile(pdf.uri, "application/pdf", "com.adobe.pdf", "Project PDF");
+// PDF printing goes straight to the native print dialog (no intermediate
+// share). XLS is generated in the cache root and shared/exported there so
+// expo-sharing can always read it.
+export async function printProjectPdf(data: ProjectExportData): Promise<void> {
+  await Print.printAsync({ html: renderProjectHtml(data) });
 }
 
 export async function shareProjectXls(data: ProjectExportData): Promise<void> {
+  if (!(await Sharing.isAvailableAsync())) {
+    throw new Error("Sharing is not available on this device.");
+  }
   const file = new File(
     Paths.cache,
     exportFilename(data.jobId, data.eventName, "xlsx"),
   );
+  if (file.exists) file.delete();
   file.create({ overwrite: true });
   await file.write(renderProjectXlsx(data));
-  await shareFile(
-    file.uri,
-    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    "org.openxmlformats.spreadsheetml.sheet",
-    "Project XLS",
-  );
+  await Sharing.shareAsync(file.uri, {
+    mimeType:
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    UTI: "org.openxmlformats.spreadsheetml.sheet",
+    dialogTitle: "Project XLS",
+  });
 }
