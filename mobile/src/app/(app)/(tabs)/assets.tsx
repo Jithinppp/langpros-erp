@@ -1,3 +1,4 @@
+import FeatureGate from "@/components/FeatureGate";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -40,7 +41,7 @@ const KINDS = [
   { value: "bulk", label: "Bulk" },
 ];
 
-export default function AssetsScreen() {
+function AssetsScreenContent() {
   const router = useRouter();
   const online = useOnline();
   const [filters, setFilters] = useState<AssetFilters>(EMPTY_ASSET_FILTERS);
@@ -475,3 +476,12 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
 });
+
+
+export default function AssetsScreen() {
+  return (
+    <FeatureGate feature="assets">
+      <AssetsScreenContent />
+    </FeatureGate>
+  );
+}

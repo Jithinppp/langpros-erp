@@ -1,3 +1,4 @@
+import FeatureGate from "@/components/FeatureGate";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -41,8 +42,8 @@ function formatCount(value: number | null | undefined): string {
   return typeof value === "number" ? value.toLocaleString() : "—";
 }
 
-export default function HomeScreen() {
-  const { profile, user } = useAuth();
+function HomeScreenContent() {
+  const { profile, user, isFeatureEnabled } = useAuth();
   const online = useOnline();
   const router = useRouter();
   const [stats, setStats] = useState<DashboardStats | null>(null);
@@ -50,6 +51,7 @@ export default function HomeScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const canProjects = isFeatureEnabled("projects");
   const load = useCallback(async () => {
     if (!profile || !user) return;
     if (!online) {
@@ -61,7 +63,11 @@ export default function HomeScreen() {
     try {
       const [nextStats, nextProjects] = await Promise.all([
         fetchDashboardStats(profile.role, user.id),
-        isTech(profile.role) ? fetchAssignedProjects(user.id) : fetchProjects(),
+        canProjects
+          ? isTech(profile.role)
+            ? fetchAssignedProjects(user.id)
+            : fetchProjects()
+          : Promise.resolve([]),
       ]);
       setStats(nextStats);
       const ordered = [...nextProjects].sort((a, b) => {
@@ -75,7 +81,7 @@ export default function HomeScreen() {
     } finally {
       setLoading(false);
     }
-  }, [profile, user, online]);
+  }, [profile, user, online, canProjects]);
 
   useEffect(() => {
     void load();
@@ -90,18 +96,21 @@ export default function HomeScreen() {
   const tech = isTech(profile.role);
 
   const statCards: { label: string; value: number | null }[] = [];
-  if (tech) {
+  if (tech && canProjects) {
     statCards.push({ label: "My jobs", value: stats?.assignedProjects ?? null });
   }
-  if (pm) {
+  if (pm && canProjects) {
     statCards.push({ label: "Active projects", value: stats?.activeProjects ?? null });
     statCards.push({ label: "Assigned to me", value: stats?.assignedProjects ?? null });
   }
+  const inventoryCards = [
+    { label: "Assets", feature: "assets", value: stats?.assets ?? null },
+    { label: "Kits", feature: "kits", value: stats?.kits ?? null },
+    { label: "Numbered units", feature: "units", value: stats?.units ?? null },
+    { label: "Flight cases", feature: "cases", value: stats?.cases ?? null },
+  ].filter((card) => isFeatureEnabled(card.feature));
   statCards.push(
-    { label: "Assets", value: stats?.assets ?? null },
-    { label: "Kits", value: stats?.kits ?? null },
-    { label: "Numbered units", value: stats?.units ?? null },
-    { label: "Flight cases", value: stats?.cases ?? null },
+    ...inventoryCards.map(({ label, value }) => ({ label, value })),
   );
 
   const statItems = statCards.map((card, index) => ({
@@ -127,7 +136,11 @@ export default function HomeScreen() {
           displayName={displayName}
           initial={initial}
           onSearch={() => router.push("/(app)/(tabs)/projects" as never)}
-          onCalendar={() => router.push("/(app)/calendar" as never)}
+          onCalendar={
+            isFeatureEnabled("calendar")
+              ? () => router.push("/(app)/calendar" as never)
+              : undefined
+          }
         />
         <Text style={styles.pageTitle}>Your{"\n"}Dashboard</Text>
       </View>
@@ -235,6 +248,7 @@ export default function HomeScreen() {
             </View>
           </Card>
 
+          {canProjects && (
           <View style={styles.tasksSection}>
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>
@@ -276,6 +290,7 @@ export default function HomeScreen() {
               ))
             )}
           </View>
+          )}
         </>
       )}
     </Screen>
@@ -457,3 +472,12 @@ const styles = StyleSheet.create({
     ...shadow,
   },
 });
+
+
+export default function HomeScreen() {
+  return (
+    <FeatureGate feature="dashboard">
+      <HomeScreenContent />
+    </FeatureGate>
+  );
+}

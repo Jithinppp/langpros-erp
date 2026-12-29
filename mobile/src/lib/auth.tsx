@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { AppState } from "react-native";
 import type { Session, User } from "@supabase/supabase-js";
 import { isSupabaseConfigured, supabase } from "./supabase";
 import type { Role } from "./roles";
@@ -16,9 +17,12 @@ type AuthContextValue = {
   profile: Profile | null;
   loading: boolean;
   configured: boolean;
+  disabledFeatures: string[];
+  isFeatureEnabled: (feature: string) => boolean;
   signIn: (email: string, password: string) => Promise<{ error?: string }>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
+  refreshFeatures: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -26,7 +30,28 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [disabledFeatures, setDisabledFeatures] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
+
+  const loadFeatures = useCallback(async (role: Role | null | undefined) => {
+    if (!role || role === "ADMIN") {
+      setDisabledFeatures([]);
+      return;
+    }
+    const { data, error } = await supabase
+      .from("role_features")
+      .select("feature")
+      .eq("role", role)
+      .eq("enabled", false);
+    if (error) {
+      // Never lock people out if the feature table is unavailable.
+      setDisabledFeatures([]);
+      return;
+    }
+    setDisabledFeatures(
+      ((data ?? []) as { feature: string }[]).map((row) => row.feature),
+    );
+  }, []);
 
   const loadProfile = useCallback(async (userId: string) => {
     const { data, error } = await supabase
@@ -36,10 +61,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .maybeSingle();
     if (error) {
       setProfile(null);
+      setDisabledFeatures([]);
       return;
     }
-    setProfile((data as unknown as Profile | null) ?? null);
-  }, []);
+    const next = (data as unknown as Profile | null) ?? null;
+    setProfile(next);
+    await loadFeatures(next?.role);
+  }, [loadFeatures]);
 
   useEffect(() => {
     let mounted = true;
@@ -64,6 +92,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           void loadProfile(nextSession.user.id);
         } else {
           setProfile(null);
+          setDisabledFeatures([]);
           clearProjectCache();
         }
       },
@@ -74,6 +103,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       sub.subscription.unsubscribe();
     };
   }, [loadProfile]);
+
+  // Refresh role switches when the app comes back from the background.
+  useEffect(() => {
+    const role = profile?.role;
+    if (!role) return;
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") void loadFeatures(role);
+    });
+    return () => sub.remove();
+  }, [profile?.role, loadFeatures]);
 
   const signIn = useCallback(
     async (email: string, password: string) => {
@@ -98,6 +137,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await supabase.auth.signOut();
     clearProjectCache();
     setProfile(null);
+    setDisabledFeatures([]);
     setSession(null);
   }, []);
 
@@ -107,6 +147,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (userId) await loadProfile(userId);
   }, [loadProfile]);
 
+  const refreshFeatures = useCallback(async () => {
+    if (!profile?.role) return;
+    await loadFeatures(profile.role);
+  }, [loadFeatures, profile?.role]);
+
+  const isFeatureEnabled = useCallback(
+    (feature: string) => {
+      if (profile?.role === "ADMIN") return true;
+      return !disabledFeatures.includes(feature);
+    },
+    [profile?.role, disabledFeatures],
+  );
+
   const value = useMemo<AuthContextValue>(
     () => ({
       session,
@@ -114,11 +167,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       profile,
       loading,
       configured: isSupabaseConfigured,
+      disabledFeatures,
+      isFeatureEnabled,
       signIn,
       signOut,
       refreshProfile,
+      refreshFeatures,
     }),
-    [session, profile, loading, signIn, signOut, refreshProfile],
+    [
+      session,
+      profile,
+      loading,
+      disabledFeatures,
+      isFeatureEnabled,
+      signIn,
+      signOut,
+      refreshProfile,
+      refreshFeatures,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -1,3 +1,4 @@
+import FeatureGate from "@/components/FeatureGate";
 import { useCallback, useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Text from "@/components/text";
@@ -17,7 +18,7 @@ import { fetchCases, type CaseRow } from "@/lib/data";
 import { useOnline } from "@/lib/network";
 import { colors, monoFont, spacing } from "@/lib/theme";
 
-export default function CasesScreen() {
+function CasesScreenContent() {
   const online = useOnline();
   const [rows, setRows] = useState<CaseRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -135,3 +136,12 @@ const styles = StyleSheet.create({
     color: colors.muted,
   },
 });
+
+
+export default function CasesScreen() {
+  return (
+    <FeatureGate feature="cases">
+      <CasesScreenContent />
+    </FeatureGate>
+  );
+}

@@ -60,7 +60,7 @@ function tabLabel(label: string) {
 }
 
 export default function TabsLayout() {
-  const { profile } = useAuth();
+  const { profile, isFeatureEnabled } = useAuth();
   const insets = useSafeAreaInsets();
   const bottomInset = Math.max(insets.bottom, 8);
   const isPmOnly = profile?.role === "PM";
@@ -109,6 +109,7 @@ export default function TabsLayout() {
           title: "Projects",
           tabBarIcon: tabIcon("briefcase-outline", "briefcase"),
           tabBarLabel: tabLabel("Projects"),
+          ...(isFeatureEnabled("projects") ? {} : { href: null }),
         }}
       />
       <Tabs.Screen
@@ -127,6 +128,7 @@ export default function TabsLayout() {
           title: "Assets",
           tabBarIcon: tabIcon("cube-outline", "cube"),
           tabBarLabel: tabLabel("Assets"),
+          ...(isFeatureEnabled("assets") ? {} : { href: null }),
         }}
       />
       <Tabs.Screen

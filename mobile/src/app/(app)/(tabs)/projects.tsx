@@ -1,3 +1,4 @@
+import FeatureGate from "@/components/FeatureGate";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, View, type TextInputInstance } from "react-native";
 import Text from "@/components/text";
@@ -30,8 +31,8 @@ function isActive(status: string): boolean {
   return status !== "completed" && status !== "cancelled";
 }
 
-export default function ProjectsScreen() {
-  const { profile, user } = useAuth();
+function ProjectsScreenContent() {
+  const { profile, user, isFeatureEnabled } = useAuth();
   const online = useOnline();
   const router = useRouter();
   const searchRef = useRef<TextInputInstance>(null);
@@ -145,7 +146,11 @@ export default function ProjectsScreen() {
         displayName={displayName}
         initial={initial}
         onSearch={() => searchRef.current?.focus()}
-        onCalendar={() => router.push("/(app)/calendar" as never)}
+        onCalendar={
+          isFeatureEnabled("calendar")
+            ? () => router.push("/(app)/calendar" as never)
+            : undefined
+        }
       />
       <Text style={styles.pageTitle}>Your{"\n"}Projects</Text>
 
@@ -223,3 +228,12 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
   },
 });
+
+
+export default function ProjectsScreen() {
+  return (
+    <FeatureGate feature="projects">
+      <ProjectsScreenContent />
+    </FeatureGate>
+  );
+}

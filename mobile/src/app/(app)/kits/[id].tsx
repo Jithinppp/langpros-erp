@@ -1,3 +1,4 @@
+import FeatureGate from "@/components/FeatureGate";
 import { useCallback, useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Text from "@/components/text";
@@ -18,7 +19,7 @@ import { fetchKit, type KitDetail } from "@/lib/data";
 import { useOnline } from "@/lib/network";
 import { colors, spacing } from "@/lib/theme";
 
-export default function KitDetailScreen() {
+function KitDetailScreenContent() {
   const params = useLocalSearchParams<{ id: string }>();
   const id = typeof params.id === "string" ? params.id : "";
   const online = useOnline();
@@ -175,3 +176,12 @@ const styles = StyleSheet.create({
     color: colors.muted,
   },
 });
+
+
+export default function KitDetailScreen() {
+  return (
+    <FeatureGate feature="kits">
+      <KitDetailScreenContent />
+    </FeatureGate>
+  );
+}

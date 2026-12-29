@@ -1,3 +1,4 @@
+import FeatureGate from "@/components/FeatureGate";
 import { useCallback, useEffect, useState } from "react";
 import { Modal, Pressable, StyleSheet, View } from "react-native";
 import { Image } from "expo-image";
@@ -17,6 +18,7 @@ import {
   StatusPill,
 } from "@/components/ui";
 import { fetchAsset, type AssetDetail } from "@/lib/data";
+import { useAuth } from "@/lib/auth";
 import { useOnline } from "@/lib/network";
 import { companyDay, formatDate, formatWhen } from "@/lib/format";
 import { colors, monoFont, spacing } from "@/lib/theme";
@@ -33,7 +35,8 @@ function titleCase(value: string): string {
   return value.replace(/_/g, " ").replace(/^\w/, (char) => char.toUpperCase());
 }
 
-export default function AssetDetailScreen() {
+function AssetDetailScreenContent() {
+  const { isFeatureEnabled } = useAuth();
   const params = useLocalSearchParams<{ id: string }>();
   const id = typeof params.id === "string" ? params.id : "";
   const router = useRouter();
@@ -253,6 +256,7 @@ export default function AssetDetailScreen() {
           )}
         </Card>
 
+        {isFeatureEnabled("maintenance") ? (
         <Card>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Maintenance</Text>
@@ -328,6 +332,7 @@ export default function AssetDetailScreen() {
             <Text style={styles.emptyText}>No maintenance logged yet.</Text>
           )}
         </Card>
+        ) : null}
 
         <Card>
           <View style={styles.sectionHeader}>
@@ -651,3 +656,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
 });
+
+
+export default function AssetDetailScreen() {
+  return (
+    <FeatureGate feature="assets">
+      <AssetDetailScreenContent />
+    </FeatureGate>
+  );
+}

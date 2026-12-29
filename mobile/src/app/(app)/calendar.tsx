@@ -1,3 +1,4 @@
+import FeatureGate from "@/components/FeatureGate";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -99,7 +100,7 @@ function CalendarSkeleton() {
   );
 }
 
-export default function CalendarScreen() {
+function CalendarScreenContent() {
   const online = useOnline();
   const router = useRouter();
   const today = companyDay();
@@ -609,3 +610,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.softHover,
   },
 });
+
+
+export default function CalendarScreen() {
+  return (
+    <FeatureGate feature="calendar">
+      <CalendarScreenContent />
+    </FeatureGate>
+  );
+}

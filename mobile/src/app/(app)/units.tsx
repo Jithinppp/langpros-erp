@@ -1,3 +1,4 @@
+import FeatureGate from "@/components/FeatureGate";
 import { useCallback, useEffect, useState } from "react";
 import { BackHandler, StyleSheet, View } from "react-native";
 import { useFocusEffect } from "expo-router";
@@ -29,7 +30,7 @@ import {
 import { useOnline } from "@/lib/network";
 import { colors, spacing } from "@/lib/theme";
 
-export default function UnitsScreen() {
+function UnitsScreenContent() {
   const online = useOnline();
   const [models, setModels] = useState<UnitModelSummary[]>([]);
   const [rows, setRows] = useState<UnitRow[]>([]);
@@ -339,3 +340,12 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
 });
+
+
+export default function UnitsScreen() {
+  return (
+    <FeatureGate feature="units">
+      <UnitsScreenContent />
+    </FeatureGate>
+  );
+}

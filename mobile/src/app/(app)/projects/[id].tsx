@@ -1,3 +1,4 @@
+import FeatureGate from "@/components/FeatureGate";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Modal, Pressable, StyleSheet, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -219,7 +220,7 @@ function DateRangeRow({
   );
 }
 
-export default function ProjectDetailScreen() {
+function ProjectDetailScreenContent() {
   const params = useLocalSearchParams<{ id: string }>();
   const projectId = typeof params.id === "string" ? params.id : "";
   const router = useRouter();
@@ -414,13 +415,13 @@ export default function ProjectDetailScreen() {
             }}
             style={({ pressed }) => [
               styles.printButton,
-              pressed && { backgroundColor: colors.softHover },
+              pressed && { opacity: 0.55 },
             ]}
             hitSlop={10}
             accessibilityRole="button"
             accessibilityLabel="Print or export project"
           >
-            <Ionicons name="print-outline" size={12} color={colors.ink} />
+            <Ionicons name="print" size={15} color={colors.ink} />
           </Pressable>
         </View>
       </View>
@@ -767,11 +768,10 @@ const styles = StyleSheet.create({
   printButton: {
     height: 20,
     minHeight: 20,
-    paddingHorizontal: 7,
-    borderRadius: 999,
+    width: 24,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.soft,
+    backgroundColor: "transparent",
   },
   modalBackdrop: {
     flex: 1,
@@ -861,7 +861,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     flexWrap: "wrap",
-    gap: spacing.sm,
+    gap: spacing.md,
   },
   overviewCard: {
     padding: spacing.xl,
@@ -1036,3 +1036,12 @@ const styles = StyleSheet.create({
     color: colors.warning,
   },
 });
+
+
+export default function ProjectDetailScreen() {
+  return (
+    <FeatureGate feature="projects">
+      <ProjectDetailScreenContent />
+    </FeatureGate>
+  );
+}

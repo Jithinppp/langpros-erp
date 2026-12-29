@@ -1,3 +1,4 @@
+import FeatureGate from "@/components/FeatureGate";
 import { useCallback, useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Text from "@/components/text";
@@ -24,7 +25,7 @@ function tagsText(tags: string[]): string {
   return `${shown.join(", ")}${more > 0 ? ` +${more}` : ""}`;
 }
 
-export default function KitsScreen() {
+function KitsScreenContent() {
   const router = useRouter();
   const online = useOnline();
   const [kits, setKits] = useState<KitListRow[]>([]);
@@ -159,3 +160,12 @@ const styles = StyleSheet.create({
     color: colors.muted,
   },
 });
+
+
+export default function KitsScreen() {
+  return (
+    <FeatureGate feature="kits">
+      <KitsScreenContent />
+    </FeatureGate>
+  );
+}
