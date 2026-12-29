@@ -12,7 +12,6 @@ import {
   ErrorBanner,
   GhostButton,
   PageHeader,
-  Pill,
   Screen,
   SearchField,
   SegmentedPills,
@@ -33,7 +32,7 @@ import {
   type AssetListRow,
 } from "@/lib/data";
 import { useOnline } from "@/lib/network";
-import { colors, monoFont, spacing } from "@/lib/theme";
+import { colors, spacing } from "@/lib/theme";
 
 const KINDS = [
   { value: "", label: "All" },
@@ -145,6 +144,14 @@ function AssetsScreenContent() {
       advancedFilterCount > 0,
   );
 
+  const renderQty = (value: string | number | null | undefined) => (
+    <View style={styles.colQty}>
+      <View style={styles.qtyPill}>
+        <Text style={styles.qtyText}>{String(value ?? "—")}</Text>
+      </View>
+    </View>
+  );
+
   const renderAssetRow = (asset: AssetListRow, nested = false) => {
     const title = asset.name || asset.asset_tag || "Unnamed asset";
     const tag =
@@ -153,17 +160,15 @@ function AssetsScreenContent() {
       <TableDataRow
         key={asset.id}
         onPress={() => router.push(`/(app)/assets/${asset.id}` as never)}
-        style={styles.tableRow}
+        style={[styles.tableRow, nested && styles.nestedRow]}
       >
-        <View style={[styles.colAsset, nested && styles.nestedAssetCol]}>
+        <View style={[styles.colAsset, styles.assetTextInset]}>
           <Text style={[styles.assetName, nested && styles.nestedAssetName]}>
             {title}
           </Text>
           {tag ? <Text style={styles.assetTag}>{tag}</Text> : null}
         </View>
-        <View style={styles.colQty}>
-          <Pill label={String(asset.quantity ?? "—")} tone="muted" />
-        </View>
+        {renderQty(asset.quantity)}
       </TableDataRow>
     );
   };
@@ -269,13 +274,41 @@ function AssetsScreenContent() {
         ) : (
           <>
             <View style={styles.tableCard}>
-              <TableHeadRow style={styles.tableRow}>
-                <Text style={[tableStyles.th, styles.colAsset]}>Asset</Text>
-                <Text style={[tableStyles.th, styles.colQty]}>Qty</Text>
+              <TableHeadRow style={[styles.tableRow, styles.headerRow]}>
+                <Text
+                  style={[
+                    tableStyles.th,
+                    styles.colAsset,
+                    styles.headerInset,
+                    styles.tableHeaderText,
+                  ]}
+                >
+                  Asset
+                </Text>
+                <Text
+                  style={[
+                    tableStyles.th,
+                    styles.colQty,
+                    styles.tableHeaderText,
+                    styles.qtyHeader,
+                  ]}
+                >
+                  Qty
+                </Text>
               </TableHeadRow>
+              <View style={styles.rowDivider} />
 
-              {visibleItems.map((item) => {
-                if (item.kind === "single") return renderAssetRow(item.asset);
+              {visibleItems.map((item, index) => {
+                const divider =
+                  index > 0 ? <View style={styles.rowDivider} /> : null;
+                if (item.kind === "single") {
+                  return (
+                    <Fragment key={`single:${item.asset.id}`}>
+                      {divider}
+                      {renderAssetRow(item.asset)}
+                    </Fragment>
+                  );
+                }
                 const { group } = item;
                 const expanded = openGroups.has(group.modelId);
                 const qty = group.rows.reduce(
@@ -284,6 +317,7 @@ function AssetsScreenContent() {
                 );
                 return (
                   <Fragment key={`group:${group.modelId}`}>
+                    {divider}
                     <TableDataRow
                       onPress={() => toggleGroup(group.modelId)}
                       style={styles.tableRow}
@@ -293,7 +327,7 @@ function AssetsScreenContent() {
                           <View style={styles.chevronWrap}>
                             <Ionicons
                               name={expanded ? "chevron-down" : "chevron-forward"}
-                              size={14}
+                              size={15}
                               color={colors.muted}
                             />
                           </View>
@@ -302,9 +336,7 @@ function AssetsScreenContent() {
                           </Text>
                         </View>
                       </View>
-                      <View style={styles.colQty}>
-                        <Pill label={String(qty)} tone="muted" />
-                      </View>
+                      {renderQty(qty)}
                     </TableDataRow>
                     {expanded &&
                       group.rows.map((row) => renderAssetRow(row, true))}
@@ -312,7 +344,6 @@ function AssetsScreenContent() {
                 );
               })}
             </View>
-
             {pages > 1 && (
               <View style={styles.pager}>
                 <GhostButton
@@ -354,11 +385,33 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.line,
     overflow: "hidden",
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.sm,
   },
   tableRow: {
-    paddingHorizontal: spacing.sm,
+    minHeight: 64,
+    paddingHorizontal: 18,
+    paddingVertical: spacing.lg,
+  },
+  headerRow: {
+    minHeight: 0,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.md,
+  },
+  rowDivider: {
+    height: 1,
+    backgroundColor: colors.line,
+    marginHorizontal: 18,
+  },
+  tableHeaderText: {
+    fontSize: 15,
+    lineHeight: 20,
+    fontWeight: "500",
+    color: colors.muted,
+  },
+  headerInset: {
+    paddingLeft: 20,
+  },
+  qtyHeader: {
+    textAlign: "right",
   },
   filterRow: {
     flexDirection: "row",
@@ -440,43 +493,64 @@ const styles = StyleSheet.create({
   colAsset: {
     flex: 1,
     minWidth: 0,
-    paddingRight: 48,
+    paddingRight: spacing.md,
   },
-  nestedAssetCol: {
-    paddingLeft: spacing.md,
+  assetTextInset: {
+    paddingLeft: 20,
   },
   colQty: {
-    width: 56,
+    width: 66,
+    alignItems: "flex-end",
   },
-  assetName: {
-    fontSize: 14,
+  qtyPill: {
+    minWidth: 50,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 999,
+    backgroundColor: colors.panel,
+  },
+  qtyText: {
+    fontSize: 15,
     lineHeight: 20,
     fontWeight: "500",
     color: colors.ink,
   },
-  assetTag: {
-    marginTop: 2,
-    fontFamily: monoFont,
-    fontSize: 11,
-    lineHeight: 15,
+  assetName: {
+    fontSize: 16,
+    lineHeight: 22,
     fontWeight: "500",
+    color: colors.ink,
+  },
+  assetTag: {
+    marginTop: 4,
+    fontSize: 14,
+    lineHeight: 18,
+    fontWeight: "400",
     color: colors.brand,
   },
   groupHeader: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
   },
   chevronWrap: {
-    width: 16,
+    width: 20,
     alignItems: "center",
     justifyContent: "center",
   },
   groupLabel: {
     flex: 1,
   },
+  nestedRow: {
+    minHeight: 0,
+    paddingTop: 2,
+    paddingBottom: spacing.lg,
+  },
   nestedAssetName: {
-    fontWeight: "300",
+    fontSize: 15,
+    lineHeight: 20,
+    fontWeight: "400",
   },
   pager: {
     flexDirection: "row",

@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import type { DimensionValue, StyleProp, ViewStyle } from "react-native";
@@ -198,16 +199,20 @@ export function AssetsTableSkeleton({ count = 6 }: { count?: number }) {
           <Text style={[tableStyles.th, styles.assetSkeletonQtyText]}>Qty</Text>
         </View>
       </TableHeadRow>
+      <View style={styles.assetSkeletonDivider} />
       {Array.from({ length: count }).map((_, index) => (
-        <View key={index} style={styles.assetTableRow}>
-          <View style={styles.assetSkeletonCol}>
-            <Bone width="72%" height={14} />
-            <Bone width="42%" height={9} style={{ marginTop: 7 }} />
+        <Fragment key={index}>
+          {index > 0 ? <View style={styles.assetSkeletonDivider} /> : null}
+          <View style={styles.assetTableRow}>
+            <View style={styles.assetSkeletonCol}>
+              <Bone width="72%" height={14} />
+              <Bone width="42%" height={9} style={{ marginTop: 7 }} />
+            </View>
+            <View style={styles.assetSkeletonQty}>
+              <Bone width={46} height={30} radius={999} />
+            </View>
           </View>
-          <View style={styles.assetSkeletonQty}>
-            <Bone width={46} height={30} radius={999} />
-          </View>
-        </View>
+        </Fragment>
       ))}
     </View>
   );
@@ -627,11 +632,14 @@ const styles = StyleSheet.create({
   assetTableCard: {
     backgroundColor: colors.card,
     borderRadius: 24,
+    borderWidth: 1,
+    borderColor: colors.line,
     overflow: "hidden",
   },
   assetTableHeader: {
     paddingHorizontal: 18,
-    paddingVertical: spacing.lg,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.md,
   },
   assetTableRow: {
     minHeight: 64,
@@ -640,8 +648,11 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingHorizontal: 18,
     paddingVertical: spacing.lg,
-    borderTopWidth: 1,
-    borderTopColor: colors.line,
+  },
+  assetSkeletonDivider: {
+    height: 1,
+    backgroundColor: colors.line,
+    marginHorizontal: 18,
   },
   assetSkeletonCol: {
     flex: 1,
