@@ -401,7 +401,7 @@ export type ProjectGearItem = {
   } | null;
   models: { name: string | null; make: string | null } | null;
   unit_cases: { code: string; name: string } | null;
-  kits: { name: string } | null;
+  kits: { code: string | null; name: string } | null;
   suppliers: { name: string | null } | null;
 };
 
@@ -425,7 +425,7 @@ export async function fetchProjectGear(projectId: string): Promise<{
     supabase
       .from("project_items")
       .select(
-        "id, quantity, subrent, asset_id, model_id, case_id, kit_id, assets(asset_tag, name, kind, status, model_id, models(name, make)), models(name, make), unit_cases(code, name), kits(name), suppliers(name)",
+        "id, quantity, subrent, asset_id, model_id, case_id, kit_id, assets(asset_tag, name, kind, status, model_id, models(name, make)), models(name, make), unit_cases(code, name), kits(code, name), suppliers(name)",
       )
       .eq("project_id", projectId)
       .order("created_at", { ascending: false }),
@@ -904,6 +904,7 @@ export async function fetchAsset(id: string): Promise<AssetDetail | null> {
 
 export type KitListRow = {
   id: string;
+  code: string;
   name: string;
   categories: { name: string | null; parent_id?: string | null } | null;
   tags: string[];
@@ -913,7 +914,7 @@ export async function fetchKits(): Promise<KitListRow[]> {
   const [kitsRes, itemsRes] = await Promise.all([
     supabase
       .from("kits")
-      .select("id, name, categories(name, parent_id)")
+      .select("id, code, name, categories(name, parent_id)")
       .is("deleted_at", null)
       .order("name")
       .limit(200),
@@ -948,6 +949,7 @@ export async function fetchKits(): Promise<KitListRow[]> {
 
 export type KitDetail = {
   id: string;
+  code: string;
   name: string;
   notes: string | null;
   categories: { name: string | null } | null;
@@ -963,7 +965,7 @@ export type KitDetail = {
 export async function fetchKit(id: string): Promise<KitDetail | null> {
   const { data: kit, error } = await supabase
     .from("kits")
-    .select("id, name, notes, categories(name)")
+    .select("id, code, name, notes, categories(name)")
     .eq("id", id)
     .is("deleted_at", null)
     .maybeSingle();

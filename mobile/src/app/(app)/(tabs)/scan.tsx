@@ -148,7 +148,7 @@ export default function ScanScreen() {
     <Screen contentStyle={{ gap: spacing.lg }}>
       <PageHeader
         title="Scan gear"
-        subtitle="Asset tag, flight case or numbered unit"
+        subtitle="Asset tag, kit, flight case or numbered unit"
       />
 
       <Sheet style={styles.manualCard}>
@@ -157,7 +157,7 @@ export default function ScanScreen() {
           <Field
             value={manual}
             onChangeText={setManual}
-            placeholder="Tag, case or unit code"
+            placeholder="Tag, kit, case or unit code"
             autoCapitalize="characters"
             autoCorrect={false}
             accessibilityLabel="Gear code"
@@ -222,6 +222,15 @@ export default function ScanScreen() {
                   label="Open asset"
                   icon="cube-outline"
                   onPress={() => router.push(`/(app)/assets/${result.assetId}` as never)}
+                  style={styles.resultActionButton}
+                />
+              ) : result.kind === "kit" && result.kitId ? (
+                <GhostButton
+                  label="Open kit"
+                  icon="albums-outline"
+                  onPress={() =>
+                    router.push(`/(app)/kits/${result.kitId}` as never)
+                  }
                   style={styles.resultActionButton}
                 />
               ) : result.kind === "case" && result.caseId ? (

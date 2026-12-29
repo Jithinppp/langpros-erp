@@ -303,11 +303,11 @@ function ProjectDetailScreenContent() {
   useRefreshHandler(load);
 
   const groupedGear = useMemo(() => groupProjectGear(items), [items]);
-  const toggleGroup = useCallback((modelId: string) => {
+  const toggleGroup = useCallback((key: string) => {
     setOpenGroups((prev) => {
       const next = new Set(prev);
-      if (next.has(modelId)) next.delete(modelId);
-      else next.add(modelId);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
       return next;
     });
   }, []);
@@ -753,7 +753,7 @@ function ProjectDetailScreenContent() {
               }
 
               const { group } = entry;
-              const expanded = openGroups.has(group.modelId);
+              const expanded = openGroups.has(group.key);
               const qty = group.rows.reduce(
                 (sum, item) => sum + (item.quantity ?? 1),
                 0,
@@ -762,10 +762,10 @@ function ProjectDetailScreenContent() {
                 (item) => scanStateFor(item).out,
               ).length;
               return (
-                <Fragment key={`group:${group.modelId}`}>
+                <Fragment key={`group:${group.key}`}>
                   {divider}
                   <TableDataRow
-                    onPress={() => toggleGroup(group.modelId)}
+                    onPress={() => toggleGroup(group.key)}
                     style={styles.gearTableRow}
                   >
                     <View style={styles.gearCol}>
@@ -791,6 +791,19 @@ function ProjectDetailScreenContent() {
                           </View>
                         ) : null}
                       </View>
+                      {group.kind === "kit" ? (
+                        <Text style={styles.gearKitMeta} numberOfLines={1}>
+                          Kit
+                          {group.code ? (
+                            <>
+                              {" · "}
+                              <Text style={styles.gearKitCode}>
+                                {group.code}
+                              </Text>
+                            </>
+                          ) : null}
+                        </Text>
+                      ) : null}
                     </View>
                     {renderGearQty(qty)}
                   </TableDataRow>
@@ -1285,6 +1298,18 @@ const styles = StyleSheet.create({
   },
   gearGroupOut: {
     marginLeft: spacing.xs,
+  },
+  gearKitMeta: {
+    marginLeft: 20,
+    marginTop: 2,
+    fontSize: 12,
+    lineHeight: 16,
+    color: colors.muted,
+  },
+  gearKitCode: {
+    fontFamily: monoFont,
+    fontWeight: "500",
+    color: colors.brand,
   },
   gearNestedRow: {
     minHeight: 0,

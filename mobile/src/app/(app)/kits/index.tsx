@@ -99,6 +99,7 @@ function KitsScreenContent() {
             >
               <View style={styles.kitCol}>
                 <Text style={styles.kitName}>{kit.name}</Text>
+                <Text style={styles.kitCode}>{kit.code}</Text>
                 {kit.categories?.name ? (
                   <Text style={styles.kitCategory}>{kit.categories.name}</Text>
                 ) : null}
@@ -148,6 +149,13 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     fontWeight: "500",
     color: colors.ink,
+  },
+  kitCode: {
+    marginTop: 2,
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: "500",
+    color: colors.brand,
   },
   kitCategory: {
     marginTop: 2,

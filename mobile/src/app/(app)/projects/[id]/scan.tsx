@@ -452,7 +452,7 @@ function ProjectScanContent() {
                 <Field
                   value={manual}
                   onChangeText={setManual}
-                  placeholder="Tag or case code"
+                  placeholder="Tag, kit or case code"
                   autoCapitalize="characters"
                   autoCorrect={false}
                   accessibilityLabel="Gear code"
@@ -518,6 +518,15 @@ function ProjectScanContent() {
                         icon="cube-outline"
                         onPress={() =>
                           router.push(`/(app)/assets/${result.assetId}` as never)
+                        }
+                        style={styles.resultActionButton}
+                      />
+                    ) : result.kind === "kit" && result.kitId ? (
+                      <GhostButton
+                        label="Open kit"
+                        icon="albums-outline"
+                        onPress={() =>
+                          router.push(`/(app)/kits/${result.kitId}` as never)
                         }
                         style={styles.resultActionButton}
                       />
@@ -620,11 +629,20 @@ function ProjectScanContent() {
               <Text style={styles.modalTitle}>{pendingLook.title}</Text>
               <View style={styles.modalItemBlock}>
                 <Text style={styles.modalKind}>
-                  {pending.kind === "case" ? "Flight case" : "Asset"}
+                  {pending.kind === "kit"
+                    ? "Kit"
+                    : pending.kind === "case"
+                      ? "Flight case"
+                      : "Asset"}
                 </Text>
                 <Text style={styles.modalItem}>{pending.title}</Text>
                 <Text style={styles.modalCode}>{pending.code}</Text>
                 <Text style={styles.modalDetail}>{pending.detail}</Text>
+                {pending.members && pending.members.length > 0 ? (
+                  <Text style={styles.modalMembers} numberOfLines={5}>
+                    {pending.members.join(" · ")}
+                  </Text>
+                ) : null}
               </View>
               <View style={styles.modalActions}>
                 <GhostButton
@@ -860,6 +878,12 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
     color: colors.muted,
+  },
+  modalMembers: {
+    marginTop: 6,
+    fontSize: 12,
+    lineHeight: 17,
+    color: colors.ink,
   },
   modalActions: {
     flexDirection: "row",
