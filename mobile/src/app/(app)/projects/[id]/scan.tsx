@@ -380,32 +380,32 @@ function ProjectScanContent() {
     <>
       <Screen contentStyle={{ gap: spacing.lg }}>
         <View style={styles.scanHeader}>
-          <Pressable
-            onPress={backToProject}
-            style={styles.backButton}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="Go back"
-          >
-            <Ionicons name="chevron-back" size={24} color={colors.ink} />
-          </Pressable>
-          <View style={styles.scanHeaderContent}>
+          <View style={styles.scanTitleRow}>
+            <Pressable
+              onPress={backToProject}
+              style={styles.backButton}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Go back"
+            >
+              <Ionicons name="chevron-back" size={24} color={colors.ink} />
+            </Pressable>
             <Text style={styles.scanTitle}>Project scan</Text>
-            {project ? (
-              <View style={styles.scanMeta}>
-                <View style={styles.scanJobPill}>
-                  <Text style={styles.scanJobId} numberOfLines={1}>
-                    {project.job_id}
-                  </Text>
-                </View>
-                <Text style={styles.scanEventName} numberOfLines={2}>
-                  {project.event_name ?? project.clients?.name ?? "Project"}
+          </View>
+          {project ? (
+            <View style={styles.scanMeta}>
+              <View style={styles.scanJobPill}>
+                <Text style={styles.scanJobId} numberOfLines={1}>
+                  {project.job_id}
                 </Text>
               </View>
-            ) : loadingProject ? (
-              <Text style={styles.scanEventName}>Loading project…</Text>
-            ) : null}
-          </View>
+              <Text style={styles.scanEventName} numberOfLines={2}>
+                {project.event_name ?? project.clients?.name ?? "Project"}
+              </Text>
+            </View>
+          ) : loadingProject ? (
+            <Text style={styles.scanEventName}>Loading project…</Text>
+          ) : null}
         </View>
 
         {loadingProject ? (
@@ -642,8 +642,11 @@ function ProjectScanContent() {
 
 const styles = StyleSheet.create({
   scanHeader: {
+    gap: spacing.sm,
+  },
+  scanTitleRow: {
     flexDirection: "row",
-    alignItems: "flex-start",
+    alignItems: "center",
     gap: spacing.xs,
   },
   backButton: {
@@ -653,12 +656,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  scanHeaderContent: {
+  scanTitle: {
     flex: 1,
     minWidth: 0,
-    gap: spacing.sm,
-  },
-  scanTitle: {
     fontSize: 32,
     lineHeight: 36,
     fontWeight: "300",
