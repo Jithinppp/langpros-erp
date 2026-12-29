@@ -191,19 +191,21 @@ export function ProjectDetailSkeleton({ onBack }: { onBack: () => void }) {
 
 export function AssetsTableSkeleton({ count = 6 }: { count?: number }) {
   return (
-    <View style={styles.tableCard}>
-      <TableHeadRow style={styles.tableRowPad}>
-        <Text style={[tableStyles.th, styles.assetCol]}>Asset</Text>
-        <Text style={[tableStyles.th, styles.qtyCol]}>Qty</Text>
+    <View style={styles.assetTableCard}>
+      <TableHeadRow style={styles.assetTableHeader}>
+        <Text style={[tableStyles.th, styles.assetSkeletonCol]}>Asset</Text>
+        <View style={styles.assetSkeletonQty}>
+          <Text style={[tableStyles.th, styles.assetSkeletonQtyText]}>Qty</Text>
+        </View>
       </TableHeadRow>
       {Array.from({ length: count }).map((_, index) => (
-        <View key={index} style={styles.tableRow}>
-          <View style={styles.assetCol}>
-            <Bone width="72%" height={13} />
-            <Bone width="42%" height={9} style={{ marginTop: 5 }} />
+        <View key={index} style={styles.assetTableRow}>
+          <View style={styles.assetSkeletonCol}>
+            <Bone width="72%" height={14} />
+            <Bone width="42%" height={9} style={{ marginTop: 7 }} />
           </View>
-          <View style={styles.qtyCol}>
-            <Bone width={34} height={20} radius={999} />
+          <View style={styles.assetSkeletonQty}>
+            <Bone width={46} height={30} radius={999} />
           </View>
         </View>
       ))}
@@ -621,6 +623,38 @@ const styles = StyleSheet.create({
   },
   qtyCol: {
     width: 56,
+  },
+  assetTableCard: {
+    backgroundColor: colors.card,
+    borderRadius: 24,
+    overflow: "hidden",
+  },
+  assetTableHeader: {
+    paddingHorizontal: 18,
+    paddingVertical: spacing.lg,
+  },
+  assetTableRow: {
+    minHeight: 64,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    paddingHorizontal: 18,
+    paddingVertical: spacing.lg,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+  },
+  assetSkeletonCol: {
+    flex: 1,
+    minWidth: 0,
+    paddingLeft: 20,
+    paddingRight: spacing.md,
+  },
+  assetSkeletonQty: {
+    width: 66,
+    alignItems: "flex-end",
+  },
+  assetSkeletonQtyText: {
+    textAlign: "right",
   },
   kitCol: {
     flex: 1,
