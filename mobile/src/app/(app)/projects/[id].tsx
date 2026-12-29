@@ -126,71 +126,33 @@ const MONTHS = [
 ];
 
 type DatePart = {
-  dayLabel: string;
-  hour: string | null;
-  minute: string | null;
-  period: string | null;
+  dateLabel: string;
+  timeLabel: string | null;
 };
 
 function datePart(value: string | null | undefined): DatePart | null {
   const formatted = formatWhen(value);
   if (!formatted || formatted === "—") return null;
   const [dateText, timeText] = formatted.split(" ");
-  let dayLabel = dateText ?? formatted;
+  let dateLabel = dateText ?? formatted;
   const match = /^(\d{2})-(\d{2})-(\d{4})$/.exec(dateText ?? "");
   if (match) {
-    const target = new Date(
-      Number(match[3]),
-      Number(match[2]) - 1,
-      Number(match[1]),
-    );
-    if (!Number.isNaN(target.getTime())) {
-      const now = new Date();
-      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      const diff = Math.round((target.getTime() - today.getTime()) / 86400000);
-      if (diff === 0) dayLabel = "Today";
-      else if (diff === 1) dayLabel = "Tomorrow";
-      else if (diff === -1) dayLabel = "Yesterday";
-      else if (target.getFullYear() === today.getFullYear()) {
-        dayLabel = `${target.getDate()} ${MONTHS[target.getMonth()]}`;
-      } else {
-        dayLabel = `${target.getDate()} ${MONTHS[target.getMonth()]} ${target.getFullYear()}`;
-      }
+    const day = Number(match[1]);
+    const month = Number(match[2]) - 1;
+    const year = match[3];
+    if (month >= 0 && month < MONTHS.length) {
+      dateLabel = `${day} ${MONTHS[month]} ${year}`;
     }
   }
 
-  let hour: string | null = null;
-  let minute: string | null = null;
-  let period: string | null = null;
   const timeMatch = /^(\d{2}):(\d{2})$/.exec(timeText ?? "");
-  if (timeMatch) {
-    const h = Number(timeMatch[1]);
-    const m = Number(timeMatch[2]);
-    period = h >= 12 ? "PM" : "AM";
-    hour = String(h % 12 || 12);
-    minute = String(m).padStart(2, "0");
-  }
-  return { dayLabel, hour, minute, period };
+  const timeLabel = timeMatch
+    ? `${Number(timeMatch[1]) % 12 || 12}:${timeMatch[2]} ${Number(timeMatch[1]) >= 12 ? "PM" : "AM"}`
+    : null;
+  return { dateLabel, timeLabel };
 }
 
-function DateTimeBar({ part }: { part: DatePart }) {
-  return (
-    <View style={styles.timeBar}>
-      <Text style={styles.dayLabel} numberOfLines={1}>
-        {part.dayLabel}
-      </Text>
-      {part.hour && part.minute && part.period ? (
-        <View style={styles.timeParts}>
-          <Text style={styles.timeNum}>{part.hour}</Text>
-          <Text style={styles.timeNum}>{part.minute}</Text>
-          <Text style={styles.period}>{part.period}</Text>
-        </View>
-      ) : null}
-    </View>
-  );
-}
-
-function DateRangeRow({
+function DateRangeCard({
   icon,
   label,
   start,
@@ -202,19 +164,71 @@ function DateRangeRow({
   end: DatePart | null;
 }) {
   if (!start && !end) return null;
-  const same =
-    start &&
-    end &&
-    start.dayLabel === end.dayLabel &&
-    start.hour === end.hour &&
-    start.minute === end.minute &&
-    start.period === end.period;
+  const both = Boolean(start && end);
+  const hasTime = Boolean(start?.timeLabel || end?.timeLabel);
+
   return (
-    <View style={styles.infoBlock}>
-      <DetailLabel icon={icon} label={label} />
-      <View style={styles.timeBars}>
-        {start ? <DateTimeBar part={start} /> : null}
-        {end && !same ? <DateTimeBar part={end} /> : null}
+    <View style={styles.scheduleSection}>
+      <View style={styles.scheduleLabelRow}>
+        <Ionicons name={icon} size={17} color={colors.muted} />
+        <Text style={styles.scheduleLabel}>{label}</Text>
+      </View>
+      <View style={styles.dateRangeCard}>
+        {both ? (
+          <>
+            <View style={styles.dateCaptionRow}>
+              <View style={styles.dateSide}>
+                <Text style={styles.dateCaption}>From</Text>
+              </View>
+              <View style={[styles.dateSide, styles.dateSideRight]}>
+                <Text style={styles.dateCaption}>To</Text>
+              </View>
+            </View>
+            <View style={styles.dateMainRow}>
+              <View style={styles.dateSide}>
+                <Text style={styles.dateText} numberOfLines={1}>
+                  {start!.dateLabel}
+                </Text>
+              </View>
+              <Ionicons
+                name="arrow-forward"
+                size={18}
+                color={colors.muted}
+              />
+              <View style={[styles.dateSide, styles.dateSideRight]}>
+                <Text style={styles.dateText} numberOfLines={1}>
+                  {end!.dateLabel}
+                </Text>
+              </View>
+            </View>
+            {hasTime ? (
+              <View style={styles.dateCaptionRow}>
+                <View style={styles.dateSide}>
+                  <Text style={styles.timeText}>
+                    {start?.timeLabel ?? ""}
+                  </Text>
+                </View>
+                <View style={[styles.dateSide, styles.dateSideRight]}>
+                  <Text style={styles.timeText}>
+                    {end?.timeLabel ?? ""}
+                  </Text>
+                </View>
+              </View>
+            ) : null}
+          </>
+        ) : (
+          <>
+            <Text style={styles.dateCaption}>{start ? "From" : "To"}</Text>
+            <Text style={styles.dateText}>
+              {start?.dateLabel ?? end?.dateLabel}
+            </Text>
+            {hasTime ? (
+              <Text style={styles.timeText}>
+                {start?.timeLabel ?? end?.timeLabel}
+              </Text>
+            ) : null}
+          </>
+        )}
       </View>
     </View>
   );
@@ -457,17 +471,17 @@ function ProjectDetailScreenContent() {
 
           {hasSchedule && (
             <View style={styles.infoGroup}>
-              <DateRangeRow
-                icon="time-outline"
-                label="Load window"
-                start={loadStart}
-                end={loadEnd}
-              />
-              <DateRangeRow
+              <DateRangeCard
                 icon="calendar-outline"
                 label="Event"
                 start={eventStart}
                 end={eventEnd}
+              />
+              <DateRangeCard
+                icon="time-outline"
+                label="Load window"
+                start={loadStart}
+                end={loadEnd}
               />
             </View>
           )}
@@ -919,7 +933,64 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   infoGroup: {
-    gap: spacing.lg,
+    gap: spacing.xl,
+  },
+  scheduleSection: {
+    gap: spacing.sm,
+  },
+  scheduleLabelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  scheduleLabel: {
+    fontSize: 15,
+    lineHeight: 20,
+    fontWeight: "400",
+    color: colors.muted,
+  },
+  dateRangeCard: {
+    backgroundColor: colors.soft,
+    borderRadius: 24,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: 14,
+    gap: 6,
+  },
+  dateCaptionRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+  dateSide: {
+    flex: 1,
+    minWidth: 0,
+  },
+  dateSideRight: {
+    alignItems: "flex-end",
+  },
+  dateCaption: {
+    fontSize: 13,
+    lineHeight: 17,
+    fontWeight: "400",
+    color: colors.muted,
+  },
+  dateMainRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+  dateText: {
+    fontSize: 18,
+    lineHeight: 24,
+    fontWeight: "500",
+    letterSpacing: -0.2,
+    color: colors.ink,
+  },
+  timeText: {
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: "400",
+    color: colors.ink,
   },
   infoBlock: {
     gap: 2,
@@ -946,48 +1017,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
     color: colors.muted,
-  },
-  timeBars: {
-    gap: spacing.sm,
-    marginTop: 4,
-  },
-  timeBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    backgroundColor: colors.soft,
-    borderRadius: 14,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 9,
-  },
-  dayLabel: {
-    flex: 1,
-    fontSize: 14,
-    lineHeight: 20,
-    letterSpacing: -0.2,
-    color: colors.ink,
-  },
-  timeParts: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  timeNum: {
-    minWidth: 20,
-    textAlign: "center",
-    fontSize: 14,
-    lineHeight: 20,
-    letterSpacing: -0.25,
-    color: colors.ink,
-    fontVariant: ["tabular-nums"],
-  },
-  period: {
-    minWidth: 24,
-    textAlign: "right",
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: "500",
-    color: colors.ink,
   },
   notesBox: {
     gap: 6,
