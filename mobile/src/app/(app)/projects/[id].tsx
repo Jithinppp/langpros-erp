@@ -1,6 +1,6 @@
 import FeatureGate from "@/components/FeatureGate";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Modal, Pressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Linking, Modal, Pressable, StyleSheet, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import Text from "@/components/text";
 import {
@@ -370,13 +370,22 @@ function ProjectDetailScreenContent() {
   const projectType =
     project.project_types?.code ?? project.project_types?.name ?? null;
   const hasLocation = Boolean(venueLine || addressLine);
+  const rawMapUrl = project.gmap_url?.trim() || project.venues?.gmap_url?.trim() || null;
+  const mapUrl = rawMapUrl && /^https?:\/\//i.test(rawMapUrl) ? rawMapUrl : null;
   const hasOverview = Boolean(
     project.clients?.name ||
       projectType ||
       hasSchedule ||
       hasLocation ||
+      mapUrl ||
       project.notes,
   );
+  const openMap = () => {
+    if (!mapUrl) return;
+    void Linking.openURL(mapUrl).catch(() => {
+      setError("Could not open the map link.");
+    });
+  };
 
   return (
     <>
@@ -470,6 +479,21 @@ function ProjectDetailScreenContent() {
               value={venueLine || addressLine}
               secondary={venueLine ? addressLine || undefined : undefined}
             />
+          ) : null}
+
+          {mapUrl ? (
+            <Pressable
+              onPress={openMap}
+              accessibilityRole="link"
+              accessibilityLabel="Open project location in Google Maps"
+              style={({ pressed }) => [
+                styles.mapButton,
+                pressed && { opacity: 0.75 },
+              ]}
+            >
+              <Ionicons name="map-outline" size={17} color={colors.brand} />
+              <Text style={styles.mapButtonText}>Open in Google Maps</Text>
+            </Pressable>
           ) : null}
 
           {project.notes ? (
@@ -866,6 +890,22 @@ const styles = StyleSheet.create({
   overviewCard: {
     padding: spacing.xl,
     gap: spacing.lg,
+  },
+  mapButton: {
+    alignSelf: "flex-start",
+    minHeight: 36,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: spacing.md,
+    borderRadius: 999,
+    backgroundColor: colors.brandSoft,
+  },
+  mapButtonText: {
+    fontSize: 13,
+    lineHeight: 17,
+    fontWeight: "500",
+    color: colors.brand,
   },
   topMetaRow: {
     flexDirection: "row",
