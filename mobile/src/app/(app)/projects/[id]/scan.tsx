@@ -25,7 +25,6 @@ import {
   EmptyState,
   Field,
   GhostButton,
-  PageHeader,
   PrimaryButton,
   Screen,
   Sheet,
@@ -380,16 +379,34 @@ function ProjectScanContent() {
   return (
     <>
       <Screen contentStyle={{ gap: spacing.lg }}>
-        <PageHeader
-          title="Project scan"
-          subtitle={
-            project
-              ? `${project.job_id} · ${project.event_name ?? "Project"}`
-              : "Loading project…"
-          }
-          back
-          onBack={backToProject}
-        />
+        <View style={styles.scanHeader}>
+          <Pressable
+            onPress={backToProject}
+            style={styles.backButton}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+          >
+            <Ionicons name="chevron-back" size={24} color={colors.ink} />
+          </Pressable>
+          <View style={styles.scanHeaderContent}>
+            <Text style={styles.scanTitle}>Project scan</Text>
+            {project ? (
+              <View style={styles.scanMeta}>
+                <View style={styles.scanJobPill}>
+                  <Text style={styles.scanJobId} numberOfLines={1}>
+                    {project.job_id}
+                  </Text>
+                </View>
+                <Text style={styles.scanEventName} numberOfLines={2}>
+                  {project.event_name ?? project.clients?.name ?? "Project"}
+                </Text>
+              </View>
+            ) : loadingProject ? (
+              <Text style={styles.scanEventName}>Loading project…</Text>
+            ) : null}
+          </View>
+        </View>
 
         {loadingProject ? (
           <ScanProjectSkeleton />
@@ -624,6 +641,51 @@ function ProjectScanContent() {
 }
 
 const styles = StyleSheet.create({
+  scanHeader: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: spacing.xs,
+  },
+  backButton: {
+    width: 44,
+    height: 44,
+    marginLeft: -8,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  scanHeaderContent: {
+    flex: 1,
+    minWidth: 0,
+    gap: spacing.sm,
+  },
+  scanTitle: {
+    fontSize: 32,
+    lineHeight: 36,
+    fontWeight: "300",
+    color: colors.ink,
+  },
+  scanMeta: {
+    gap: spacing.sm,
+  },
+  scanJobPill: {
+    alignSelf: "flex-start",
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: colors.brandSoft,
+  },
+  scanJobId: {
+    fontFamily: monoFont,
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: "500",
+    color: colors.brand,
+  },
+  scanEventName: {
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.muted,
+  },
   expectedCard: {
     gap: 2,
     padding: spacing.lg,
