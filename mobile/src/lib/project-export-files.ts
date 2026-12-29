@@ -28,7 +28,10 @@ export async function shareProjectPdf(data: ProjectExportData): Promise<void> {
   });
   const pdf = new File(result.uri);
   try {
-    pdf.rename(exportFilename(data.jobId, data.eventName, "pdf"));
+    const filename = exportFilename(data.jobId, data.eventName, "pdf");
+    const target = new File(pdf.parentDirectory, filename);
+    if (target.exists) target.delete();
+    pdf.rename(filename);
   } catch {
     // Keep the generated cache filename if rename is unavailable.
   }
