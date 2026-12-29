@@ -758,6 +758,9 @@ function ProjectDetailScreenContent() {
                 (sum, item) => sum + (item.quantity ?? 1),
                 0,
               );
+              const outCount = group.rows.filter(
+                (item) => scanStateFor(item).out,
+              ).length;
               return (
                 <Fragment key={`group:${group.modelId}`}>
                   {divider}
@@ -782,6 +785,11 @@ function ProjectDetailScreenContent() {
                         >
                           {group.label}
                         </Text>
+                        {outCount > 0 ? (
+                          <View style={styles.gearGroupOut}>
+                            <Pill label={`${outCount} out`} tone="info" />
+                          </View>
+                        ) : null}
                       </View>
                     </View>
                     {renderGearQty(qty)}
@@ -1273,7 +1281,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   gearGroupLabel: {
-    flex: 1,
+    flexShrink: 1,
+  },
+  gearGroupOut: {
+    marginLeft: spacing.xs,
   },
   gearNestedRow: {
     minHeight: 0,
