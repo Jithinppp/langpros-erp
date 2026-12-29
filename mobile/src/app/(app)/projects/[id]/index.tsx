@@ -787,7 +787,7 @@ function ProjectDetailScreenContent() {
                         </Text>
                         {outCount > 0 ? (
                           <View style={styles.gearGroupOut}>
-                            <Pill label={`${outCount} out`} tone="info" />
+                            <Pill label={`${outCount} out`} tone="negative" />
                           </View>
                         ) : null}
                       </View>
