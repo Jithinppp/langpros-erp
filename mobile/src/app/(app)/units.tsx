@@ -1,3 +1,4 @@
+import { useRefreshHandler } from "@/lib/refresh";
 import FeatureGate from "@/components/FeatureGate";
 import { useCallback, useEffect, useState } from "react";
 import { BackHandler, StyleSheet, View } from "react-native";
@@ -47,13 +48,13 @@ function UnitsScreenContent() {
     ? models.find((model) => model.modelId === modelId) ?? null
     : null;
 
-  const loadModels = useCallback(async () => {
+  const loadModels = useCallback(async (isRefresh = false) => {
     if (!online) {
       setLoadingModels(false);
       return;
     }
     setError(null);
-    setLoadingModels(true);
+    if (!isRefresh) setLoadingModels(true);
     try {
       setModels(await fetchUnitModels());
     } catch (err) {
@@ -65,13 +66,13 @@ function UnitsScreenContent() {
     }
   }, [online]);
 
-  const loadUnits = useCallback(async () => {
+  const loadUnits = useCallback(async (isRefresh = false) => {
     if (!online) {
       setLoadingUnits(false);
       return;
     }
     setError(null);
-    setLoadingUnits(true);
+    if (!isRefresh) setLoadingUnits(true);
     try {
       const result = await fetchUnits(page, query, modelId ?? undefined);
       setRows(result.rows);
@@ -92,6 +93,13 @@ function UnitsScreenContent() {
   useEffect(() => {
     if (listing) void loadUnits();
   }, [listing, loadUnits]);
+  const refresh = useCallback(async () => {
+    await Promise.all([
+      loadModels(true),
+      listing ? loadUnits(true) : Promise.resolve(),
+    ]);
+  }, [loadModels, loadUnits, listing]);
+  useRefreshHandler(refresh);
 
   const pages = Math.max(1, Math.ceil(total / 100));
   const grandTotal = models.reduce((sum, model) => sum + model.count, 0);

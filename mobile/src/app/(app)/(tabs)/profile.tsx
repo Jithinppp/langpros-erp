@@ -1,3 +1,4 @@
+import { useRefreshHandler } from "@/lib/refresh";
 import { StyleSheet, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Card, GhostButton, PageHeader, Screen, textStyles } from "@/components/ui";
@@ -8,6 +9,7 @@ import { colors, spacing } from "@/lib/theme";
 
 export default function ProfileScreen() {
   const { profile, user, refreshProfile, signOut } = useAuth();
+  useRefreshHandler(refreshProfile);
   if (!profile || !user) return null;
   const caps = capabilities(profile.role);
   const displayName = profile.full_name?.trim() || user.email || "Account";

@@ -1,3 +1,4 @@
+import { useRefreshHandler } from "@/lib/refresh";
 import FeatureGate from "@/components/FeatureGate";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -93,6 +94,7 @@ function AssetsScreenContent() {
   useEffect(() => {
     setOpenGroups(new Set());
   }, [filters]);
+  useRefreshHandler(load);
 
   const updateFilters = useCallback((patch: Partial<AssetFilters>) => {
     setFilters((prev) => {

@@ -1,3 +1,4 @@
+import { useRefreshHandler } from "@/lib/refresh";
 import FeatureGate from "@/components/FeatureGate";
 import { useCallback, useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
@@ -46,6 +47,7 @@ function KitDetailScreenContent() {
   useEffect(() => {
     void load();
   }, [load]);
+  useRefreshHandler(load);
 
   if (loading) {
     return (

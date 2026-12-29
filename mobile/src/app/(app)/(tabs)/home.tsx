@@ -1,3 +1,4 @@
+import { useRefreshHandler } from "@/lib/refresh";
 import FeatureGate from "@/components/FeatureGate";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -52,13 +53,13 @@ function HomeScreenContent() {
   const [error, setError] = useState<string | null>(null);
 
   const canProjects = isFeatureEnabled("projects");
-  const load = useCallback(async () => {
+  const load = useCallback(async (isRefresh = false) => {
     if (!profile || !user) return;
     if (!online) {
       setLoading(false);
       return;
     }
-    setLoading(true);
+    if (!isRefresh) setLoading(true);
     setError(null);
     try {
       const [nextStats, nextProjects] = await Promise.all([
@@ -86,6 +87,8 @@ function HomeScreenContent() {
   useEffect(() => {
     void load();
   }, [load]);
+  const refresh = useCallback(() => load(true), [load]);
+  useRefreshHandler(refresh);
 
   if (!profile || !user) return null;
   const displayName =

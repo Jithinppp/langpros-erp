@@ -1,3 +1,4 @@
+import { useRefreshHandler } from "@/lib/refresh";
 import FeatureGate from "@/components/FeatureGate";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Linking, Modal, Pressable, StyleSheet, View } from "react-native";
@@ -296,6 +297,7 @@ function ProjectDetailScreenContent() {
       void load();
     }, [load]),
   );
+  useRefreshHandler(load);
 
   const handleExport = async (format: "pdf" | "xls") => {
     if (!project || exporting) return;

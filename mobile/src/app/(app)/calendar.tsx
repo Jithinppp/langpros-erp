@@ -1,3 +1,4 @@
+import { useRefreshHandler } from "@/lib/refresh";
 import FeatureGate from "@/components/FeatureGate";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -128,6 +129,7 @@ function CalendarScreenContent() {
   useEffect(() => {
     void load();
   }, [load]);
+  useRefreshHandler(load);
 
   const weeks = useMemo(
     () => monthGrid(cursor.year, cursor.month),

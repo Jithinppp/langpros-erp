@@ -1,11 +1,12 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useRouter, useSegments } from "expo-router";
-import { useState, type ReactNode, type Ref } from "react";
+import { useCallback, useContext, useState, type ReactNode, type Ref } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   TextInput,
@@ -19,6 +20,7 @@ import {
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useOnline } from "@/lib/network";
+import { RefreshContext } from "@/lib/refresh";
 import {
   colors,
   fonts,
@@ -65,6 +67,17 @@ export function Screen({
   const segments = useSegments();
   const inTabs = segments.some((segment) => String(segment) === "(tabs)");
   const bottomPad = inTabs ? spacing.xl : spacing.xxl;
+  const refreshCtx = useContext(RefreshContext);
+  const [refreshing, setRefreshing] = useState(false);
+  const onRefresh = useCallback(async () => {
+    if (!refreshCtx?.handlerRef.current) return;
+    setRefreshing(true);
+    try {
+      await refreshCtx.runRefresh();
+    } finally {
+      setRefreshing(false);
+    }
+  }, [refreshCtx]);
   return (
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
       <LinearGradient
@@ -80,9 +93,25 @@ export function Screen({
         {scroll ? (
           <ScrollView
             style={styles.flex}
-            contentContainerStyle={[{ paddingBottom: bottomPad }, styles.content, contentStyle]}
+            contentContainerStyle={[
+              { paddingBottom: bottomPad, flexGrow: 1 },
+              styles.content,
+              contentStyle,
+            ]}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
+            alwaysBounceVertical
+            refreshControl={
+              refreshCtx ? (
+                <RefreshControl
+                  refreshing={refreshing}
+                  onRefresh={() => void onRefresh()}
+                  tintColor={colors.brand}
+                  colors={[colors.brand]}
+                  progressBackgroundColor={colors.card}
+                />
+              ) : undefined
+            }
           >
             {!online && <OfflineBanner />}
             {children}

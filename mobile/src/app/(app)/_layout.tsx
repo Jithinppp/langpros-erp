@@ -2,6 +2,7 @@ import { Redirect, Stack } from "expo-router";
 import { ErrorBanner, GhostButton, LoadingView, Screen } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { colors } from "@/lib/theme";
+import { RefreshProvider } from "@/lib/refresh";
 
 export default function AppLayout() {
   const { loading, session, profile, signOut } = useAuth();
@@ -22,11 +23,13 @@ export default function AppLayout() {
     );
   }
   return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        contentStyle: { backgroundColor: colors.page },
-      }}
-    />
+    <RefreshProvider>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.page },
+        }}
+      />
+    </RefreshProvider>
   );
 }

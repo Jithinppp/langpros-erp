@@ -1,3 +1,4 @@
+import { useRefreshHandler } from "@/lib/refresh";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -235,6 +236,27 @@ export default function ScanScreen() {
     setConfirming(false);
     setManual("");
   }, []);
+
+  const refreshScan = useCallback(async () => {
+    resetScan();
+    if (!projectId) return;
+    try {
+      const next = await fetchProject(projectId);
+      if (next) rememberProject(next);
+      setProject(next);
+    } catch {
+      setProject(null);
+    }
+    if (profile && user && isTech(profile.role)) {
+      try {
+        const ids = await fetchAssignedProjectIds(user.id);
+        setAssignment({ projectId, assigned: ids.has(projectId) });
+      } catch {
+        setAssignment({ projectId, assigned: false });
+      }
+    }
+  }, [projectId, profile, user, resetScan]);
+  useRefreshHandler(refreshScan);
 
   const cancelPending = useCallback(() => {
     if (confirming) return;
