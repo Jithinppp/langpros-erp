@@ -367,6 +367,10 @@ function ProjectDetailScreenContent() {
   const outCount = items.filter(
     (item) => item.asset_id && outAssetIds.has(item.asset_id),
   ).length;
+  const totalEquipment = items.reduce(
+    (sum, item) => sum + (item.quantity ?? 1),
+    0,
+  );
   const eventStart = datePart(project.event_start_date);
   const eventEnd = datePart(project.event_end_date);
   const loadStart = datePart(project.load_in_date);
@@ -559,7 +563,7 @@ function ProjectDetailScreenContent() {
           <Text style={styles.gearCount}>
             {gearLoading && items.length === 0
               ? "Loading…"
-              : `${items.length} ${items.length === 1 ? "line" : "lines"}${
+              : `${totalEquipment} ${totalEquipment === 1 ? "item" : "items"}${
                   outCount > 0 ? ` · ${outCount} out` : ""
                 }`}
           </Text>

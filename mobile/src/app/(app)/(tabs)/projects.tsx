@@ -17,7 +17,6 @@ import {
 import { useAuth } from "@/lib/auth";
 import {
   fetchAssignedProjectIds,
-  fetchAssignedProjects,
   fetchProjects,
   type ProjectSummary,
 } from "@/lib/data";
@@ -42,7 +41,6 @@ function ProjectsScreenContent() {
   const [filter, setFilter] = useState<Filter>("all");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const isTechRole = profile?.role === "TECH";
 
   const load = useCallback(async () => {
     if (!online) {
@@ -51,9 +49,8 @@ function ProjectsScreenContent() {
     }
     setError(null);
     try {
-      const techOnly = profile?.role === "TECH";
       const [rows, ids] = await Promise.all([
-        techOnly && user ? fetchAssignedProjects(user.id) : fetchProjects(),
+        fetchProjects(),
         user
           ? fetchAssignedProjectIds(user.id)
           : Promise.resolve(new Set<string>()),
@@ -65,7 +62,7 @@ function ProjectsScreenContent() {
     } finally {
       setLoading(false);
     }
-  }, [user, online, profile?.role]);
+  }, [user, online]);
 
   useEffect(() => {
     void load();
@@ -111,9 +108,7 @@ function ProjectsScreenContent() {
       ? "No past projects yet"
       : filter === "active"
         ? "No active projects right now"
-        : isTechRole
-          ? "No projects assigned yet"
-          : "No projects yet";
+        : "No projects yet";
   const emptyHint = query.trim()
     ? "Try a different job, event, client or venue."
     : filter === "past"
