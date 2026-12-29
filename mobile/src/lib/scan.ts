@@ -98,6 +98,24 @@ export async function prepareProjectScan(
       };
     }
 
+    const { data: returned } = await supabase
+      .from("checkouts")
+      .select("id")
+      .eq("project_id", projectId)
+      .eq("asset_id", assetId)
+      .not("checked_in_at", "is", null)
+      .limit(1)
+      .maybeSingle();
+    if (returned) {
+      return {
+        ok: false,
+        outcome: failure(
+          assetCode,
+          `${assetCode} was already checked in on this project.`,
+        ),
+      };
+    }
+
     const { data: planned } = await supabase
       .from("project_items")
       .select("id")
@@ -170,6 +188,23 @@ export async function prepareProjectScan(
           caseId,
           unitCount: unitIds.length,
         },
+      };
+    }
+
+    const { data: returnedUnits } = await supabase
+      .from("checkouts")
+      .select("id")
+      .eq("project_id", projectId)
+      .in("unit_id", unitIds)
+      .not("checked_in_at", "is", null)
+      .limit(1);
+    if ((returnedUnits ?? []).length > 0) {
+      return {
+        ok: false,
+        outcome: failure(
+          unitCase.code,
+          `${unitCase.code} was already checked in on this project.`,
+        ),
       };
     }
 

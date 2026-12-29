@@ -66,11 +66,24 @@ function gearIcon(item: ProjectGearItem): keyof typeof Ionicons.glyphMap {
   return "cube-outline";
 }
 
-function scanCodeFor(item: ProjectGearItem): string | null {
+function scanTargetFor(
+  item: ProjectGearItem,
+): { code: string; name: string } | null {
   const assetTag = item.assets?.asset_tag?.trim();
-  if (assetTag) return assetTag;
+  if (assetTag) {
+    const name =
+      item.assets?.name?.trim() ||
+      [item.models?.make, item.models?.name].filter(Boolean).join(" ").trim() ||
+      assetTag;
+    return { code: assetTag, name };
+  }
   const caseCode = item.unit_cases?.code?.trim();
-  if (caseCode) return caseCode;
+  if (caseCode) {
+    return {
+      code: caseCode,
+      name: item.unit_cases?.name?.trim() || "Flight case",
+    };
+  }
   return null;
 }
 
@@ -248,6 +261,8 @@ function ProjectDetailScreenContent() {
   const [items, setItems] = useState<ProjectGearItem[]>([]);
   const [outAssetIds, setOutAssetIds] = useState<Set<string>>(new Set());
   const [backAssetIds, setBackAssetIds] = useState<Set<string>>(new Set());
+  const [outCaseIds, setOutCaseIds] = useState<Set<string>>(new Set());
+  const [backCaseIds, setBackCaseIds] = useState<Set<string>>(new Set());
   const [assigned, setAssigned] = useState(Boolean(cached?.assigned));
   const [loading, setLoading] = useState(!cached?.project);
   const [gearLoading, setGearLoading] = useState(true);
@@ -275,14 +290,25 @@ function ProjectDetailScreenContent() {
       setItems(gear.items);
       const out = new Set<string>();
       const back = new Set<string>();
+      const outCases = new Set<string>();
+      const backCases = new Set<string>();
       for (const row of gear.checkouts) {
-        if (!row.asset_id) continue;
-        if (!row.checked_in_at) out.add(row.asset_id);
-        else back.add(row.asset_id);
+        if (row.asset_id) {
+          if (!row.checked_in_at) out.add(row.asset_id);
+          else back.add(row.asset_id);
+        }
+        const caseId = row.numbered_units?.case_id;
+        if (caseId) {
+          if (!row.checked_in_at) outCases.add(caseId);
+          else backCases.add(caseId);
+        }
       }
       for (const id of out) back.delete(id);
+      for (const id of outCases) backCases.delete(id);
       setOutAssetIds(out);
       setBackAssetIds(back);
+      setOutCaseIds(outCases);
+      setBackCaseIds(backCases);
       setAssigned(assignments.has(projectId));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load this project.");
@@ -439,21 +465,6 @@ function ProjectDetailScreenContent() {
           {assigned && role === "TECH" ? (
             <Pill label="You're on this project" tone="positive" />
           ) : null}
-          <Pressable
-            onPress={() => {
-              setExportError(null);
-              setPrintOpen(true);
-            }}
-            style={({ pressed }) => [
-              styles.printButton,
-              pressed && { opacity: 0.55 },
-            ]}
-            hitSlop={10}
-            accessibilityRole="button"
-            accessibilityLabel="Print or export project"
-          >
-            <Ionicons name="print" size={15} color={colors.ink} />
-          </Pressable>
         </View>
       </View>
 
@@ -550,18 +561,18 @@ function ProjectDetailScreenContent() {
               icon="scan-outline"
               style={styles.actionButton}
               onPress={() =>
-                router.push(
-                  `/(app)/(tabs)/scan?projectId=${project.id}` as never,
-                )
+                router.push(`/(app)/projects/${project.id}/scan` as never)
               }
             />
           )}
           <GhostButton
-            label="Look up code"
-            icon="search-outline"
+            label="Print"
+            icon="print-outline"
             style={styles.actionButton}
-            disabled={!online}
-            onPress={() => router.push("/(app)/(tabs)/scan" as never)}
+            onPress={() => {
+              setExportError(null);
+              setPrintOpen(true);
+            }}
           />
         </View>
 
@@ -606,10 +617,16 @@ function ProjectDetailScreenContent() {
         ) : (
           <Sheet>
             {items.map((item) => {
-              const out = Boolean(item.asset_id && outAssetIds.has(item.asset_id));
-              const back = Boolean(
-                item.asset_id && backAssetIds.has(item.asset_id) && !out,
+              const out = Boolean(
+                (item.asset_id && outAssetIds.has(item.asset_id)) ||
+                  (item.case_id && outCaseIds.has(item.case_id)),
               );
+              const back =
+                !out &&
+                Boolean(
+                  (item.asset_id && backAssetIds.has(item.asset_id)) ||
+                    (item.case_id && backCaseIds.has(item.case_id)),
+                );
               const modelName = item.models
                 ? [item.models.make, item.models.name].filter(Boolean).join(" ")
                 : null;
@@ -619,7 +636,7 @@ function ProjectDetailScreenContent() {
               ]
                 .filter(Boolean)
                 .join(" · ");
-              const scanCode = canProjectScan ? scanCodeFor(item) : null;
+              const scanTarget = canProjectScan && !back ? scanTargetFor(item) : null;
               const row = (
                 <>
                   <View style={styles.gearIcon}>
@@ -649,11 +666,11 @@ function ProjectDetailScreenContent() {
                     {out ? (
                       <Pill label="Out" tone="info" />
                     ) : back ? (
-                      <Pill label="Back" tone="positive" />
+                      <Pill label="Returned" tone="positive" />
                     ) : (
                       <Pill label="Planned" tone="muted" />
                     )}
-                    {scanCode ? (
+                    {scanTarget ? (
                       <Ionicons
                         name="scan-outline"
                         size={16}
@@ -663,7 +680,7 @@ function ProjectDetailScreenContent() {
                   </View>
                 </>
               );
-              if (!scanCode) {
+              if (!scanTarget) {
                 return (
                   <View key={item.id} style={styles.gearRow}>
                     {row}
@@ -676,7 +693,7 @@ function ProjectDetailScreenContent() {
                   key={item.id}
                   onPress={() =>
                     router.push(
-                      `/(app)/(tabs)/scan?projectId=${project.id}&expectedCode=${encodeURIComponent(scanCode)}&expectedLabel=${encodeURIComponent(label)}` as never,
+                      `/(app)/projects/${project.id}/scan?expectedCode=${encodeURIComponent(scanTarget.code)}&expectedName=${encodeURIComponent(scanTarget.name)}` as never,
                     )
                   }
                   accessibilityRole="button"
@@ -825,14 +842,6 @@ const styles = StyleSheet.create({
     lineHeight: 36,
     fontWeight: "300",
     color: colors.ink,
-  },
-  printButton: {
-    height: 20,
-    minHeight: 20,
-    width: 24,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "transparent",
   },
   modalBackdrop: {
     flex: 1,

@@ -412,6 +412,7 @@ export type CheckoutRow = {
   quantity_in: number | null;
   checked_out_at: string | null;
   checked_in_at: string | null;
+  numbered_units: { case_id: string | null } | null;
 };
 
 export async function fetchProjectGear(projectId: string): Promise<{
@@ -429,7 +430,7 @@ export async function fetchProjectGear(projectId: string): Promise<{
     supabase
       .from("checkouts")
       .select(
-        "id, asset_id, unit_id, model_id, quantity, quantity_in, checked_out_at, checked_in_at",
+        "id, asset_id, unit_id, model_id, quantity, quantity_in, checked_out_at, checked_in_at, numbered_units(case_id)",
       )
       .eq("project_id", projectId)
       .order("checked_out_at", { ascending: false }),
