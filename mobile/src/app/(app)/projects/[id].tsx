@@ -399,10 +399,14 @@ export default function ProjectDetailScreen() {
             {project.job_id}
           </Text>
         </View>
-        <View style={styles.titleRow}>
-          <Text style={[styles.pageTitle, styles.pageTitleText]}>
-            {project.event_name ?? project.clients?.name ?? "Project"}
-          </Text>
+        <Text style={styles.pageTitle}>
+          {project.event_name ?? project.clients?.name ?? "Project"}
+        </Text>
+        <View style={styles.statusRow}>
+          <StatusPill status={project.status} />
+          {assigned && role === "TECH" ? (
+            <Pill label="You're on this project" tone="positive" />
+          ) : null}
           <Pressable
             onPress={() => {
               setExportError(null);
@@ -410,20 +414,14 @@ export default function ProjectDetailScreen() {
             }}
             style={({ pressed }) => [
               styles.printButton,
-              pressed && { backgroundColor: colors.soft },
+              pressed && { backgroundColor: colors.softHover },
             ]}
-            hitSlop={6}
+            hitSlop={10}
             accessibilityRole="button"
             accessibilityLabel="Print or export project"
           >
-            <Ionicons name="print-outline" size={21} color={colors.ink} />
+            <Ionicons name="print-outline" size={12} color={colors.ink} />
           </Pressable>
-        </View>
-        <View style={styles.statusRow}>
-          <StatusPill status={project.status} />
-          {assigned && role === "TECH" ? (
-            <Pill label="You're on this project" tone="positive" />
-          ) : null}
         </View>
       </View>
 
@@ -766,24 +764,14 @@ const styles = StyleSheet.create({
     fontWeight: "300",
     color: colors.ink,
   },
-  titleRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: spacing.md,
-  },
-  pageTitleText: {
-    flex: 1,
-    minWidth: 0,
-  },
   printButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    height: 20,
+    minHeight: 20,
+    paddingHorizontal: 7,
+    borderRadius: 999,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.line,
+    backgroundColor: colors.soft,
   },
   modalBackdrop: {
     flex: 1,
