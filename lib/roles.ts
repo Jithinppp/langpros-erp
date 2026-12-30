@@ -10,6 +10,19 @@ export const ROLE_LABELS: Record<Role, string> = {
   ADMIN: "Administrator",
 };
 
+// Lowest to highest privilege; the invite form defaults to TECH.
+export const ROLES = [
+  "TECH",
+  "INV",
+  "PM",
+  "PM-INV",
+  "ADMIN",
+] as const satisfies readonly Role[];
+
+export function isRole(value: string): value is Role {
+  return (ROLES as readonly string[]).includes(value);
+}
+
 export function isAdmin(role: Role | null | undefined): boolean {
   return role === "ADMIN";
 }

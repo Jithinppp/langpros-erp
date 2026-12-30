@@ -108,6 +108,13 @@ Key capabilities:
 - Admin: `/admin/features` feature matrix turns modules on/off per role
   (INV/PM/PM-INV/TECH); ADMIN always has full access; proxy + nav + layouts
   enforce the switches.
+- Admin → Users (`/admin/users`): list web/mobile accounts, invite staff by
+  email with a role (`TECH` default), change roles, disable/reactivate accounts
+  (Supabase Auth ban), and create copyable setup links. Uses the server-only
+  `SUPABASE_SERVICE_ROLE_KEY`; public signups must stay off. Invite/setup links
+  redirect to `/reset-password`, so add the app origin to Supabase Auth Redirect
+  URLs. The last active administrator and own account are protected from
+  demotion/disabling; disabling stops sign-in and refresh.
 - Archiving: every delete action archives (`deleted_at`) instead of hard deleting;
   archived pages are read-only and the permanent-delete RPCs/actions are gone.
 - Projects: project CRUD, clients, venues, utils, gear planning and assignment,
