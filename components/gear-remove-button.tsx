@@ -4,7 +4,15 @@ import { useActionState, useEffect } from "react";
 import { removeProjectLine, type FormState } from "@/app/pm/actions";
 import { pushNamedReceipt } from "@/components/receipt";
 import { CloseIcon } from "@/components/icons";
-import { beginGearSave, endGearSave, useGearBusy } from "@/lib/gear-busy";
+import {
+  beginGearSave,
+  endGearSave,
+  useGearBusy,
+} from "@/lib/gear-busy";
+import {
+  beginOptimisticRemove,
+  endOptimisticRemove,
+} from "@/lib/gear-optimistic";
 
 // Remove straight from the gear list — no confirmation dialog. Server-side
 // checks (open checkout, frozen project) still refuse with an inline error.
@@ -20,11 +28,13 @@ export default function GearRemoveButton({
   const busy = useGearBusy();
   const [state, formAction, pending] = useActionState<FormState, FormData>(
     async (prev, formData) => {
+      beginOptimisticRemove([lineId]);
       beginGearSave();
       try {
         return await removeProjectLine(prev, formData);
       } finally {
         endGearSave();
+        endOptimisticRemove([lineId]);
       }
     },
     undefined,

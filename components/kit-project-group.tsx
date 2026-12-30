@@ -7,6 +7,7 @@ import { pushNamedReceipt } from "@/components/receipt";
 import { CloseIcon } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { beginGearSave, endGearSave, useGearBusy } from "@/lib/gear-busy";
+import { useHiddenGearLines, beginOptimisticRemove, endOptimisticRemove } from "@/lib/gear-optimistic";
 
 export type ProjectKitLine = {
   id: string;
@@ -39,13 +40,17 @@ export default function KitProjectGroup({
 }) {
   const [open, setOpen] = useState(false);
   const busy = useGearBusy();
+  const hidden = useHiddenGearLines();
+  const visibleLines = lines.filter((line) => !hidden.has(line.id));
   const [state, formAction, pending] = useActionState<FormState, FormData>(
     async (prev, formData) => {
+      beginOptimisticRemove(lines.map((line) => line.id));
       beginGearSave();
       try {
         return await removeProjectKit(prev, formData);
       } finally {
         endGearSave();
+        endOptimisticRemove(lines.map((line) => line.id));
       }
     },
     undefined,
@@ -55,6 +60,8 @@ export default function KitProjectGroup({
   useEffect(() => {
     if (state?.receipt) pushNamedReceipt("gear-removed", state.receipt);
   }, [state]);
+
+  if (lines.length > 0 && visibleLines.length === 0) return null;
 
   return (
     <>
@@ -153,7 +160,7 @@ export default function KitProjectGroup({
         </TableCell>
       </TableRow>
       {open &&
-        lines.map((line) => (
+        visibleLines.map((line) => (
           <TableRow
             key={line.id}
             className="align-middle transition-colors hover:bg-row-hover"

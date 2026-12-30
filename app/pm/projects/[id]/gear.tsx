@@ -25,6 +25,7 @@ import { summarizeCaseUnits } from "@/lib/project-cases";
 import type { ProjectStatus } from "@/lib/types";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import OptimisticRow from "@/components/optimistic-row";
 import AddGearBrowser from "./add-gear-browser";
 
 export type LineRow = {
@@ -631,7 +632,7 @@ export default async function GearSection({
                   const label = line.assets
                     ? [
                         line.assets.asset_tag,
-                        line.assets.name ?? line.assets.models?.name,
+                        line.assets.name ?? line.assets?.models?.name,
                       ]
                         .filter(Boolean)
                         .join(" · ")
@@ -656,10 +657,8 @@ export default async function GearSection({
                     line.subrent ||
                     isCount;
                   return (
-                    <TableRow
-                      key={line.id}
-                      className="align-middle transition-colors hover:bg-row-hover"
-                    >
+                    <OptimisticRow key={line.id} ids={[line.id]}>
+                      <TableRow className="align-middle transition-colors hover:bg-row-hover">
                       <TableCell className="td w-10">
                         <input
                           type="checkbox"
@@ -754,7 +753,8 @@ export default async function GearSection({
                           )}
                         </div>
                       </TableCell>
-                    </TableRow>
+                      </TableRow>
+                    </OptimisticRow>
                   );
                 })}
               </TableBody>

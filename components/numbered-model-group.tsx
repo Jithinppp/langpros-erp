@@ -5,6 +5,7 @@ import { TableRow, TableCell } from "@/components/ui/table";
 import GearRemoveButton from "@/components/gear-remove-button";
 import LineEditor from "@/components/line-editor";
 import { Badge } from "@/components/ui/badge";
+import { useHiddenGearLines } from "@/lib/gear-optimistic";
 
 export type NumberedGroupCase = {
   lineId: string;
@@ -54,6 +55,7 @@ export default function NumberedModelGroup({
   back: number;
 }) {
   const expandable = cases.length > 0 || looseLines.length > 1;
+  const hidden = useHiddenGearLines();
   const selectionIds = JSON.stringify([
     ...cases.map((caseRow) => caseRow.lineId),
     ...looseLines.map((line) => line.id),
@@ -71,6 +73,11 @@ export default function NumberedModelGroup({
   ]
     .filter(Boolean)
     .join(" + ");
+
+  const allIds = [...cases.map((c) => c.lineId), ...looseLines.map((l) => l.id)];
+  if (allIds.length > 0 && allIds.every((id) => hidden.has(id))) return null;
+  const visibleCases = cases.filter((c) => !hidden.has(c.lineId));
+  const visibleLoose = looseLines.filter((l) => !hidden.has(l.id));
 
   const scanBadges = (row: { out: number; back: number }, qty: number) => {
     if (row.out === 0 && row.back === 0) {
@@ -208,7 +215,7 @@ export default function NumberedModelGroup({
 
       {expandable &&
         open &&
-        cases.map((caseRow) => (
+        visibleCases.map((caseRow) => (
           <TableRow
             key={`case:${caseRow.lineId}:${caseRow.caseId}`}
             className="align-middle transition-colors hover:bg-row-hover"
@@ -257,7 +264,7 @@ export default function NumberedModelGroup({
 
       {expandable &&
         open &&
-        looseLines.map((line) => (
+        visibleLoose.map((line) => (
           <TableRow
             key={`loose:${line.id}`}
             className="align-middle transition-colors hover:bg-row-hover"

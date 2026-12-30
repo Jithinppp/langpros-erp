@@ -8,6 +8,11 @@ import GearRemoveButton from "@/components/gear-remove-button";
 import { CloseIcon } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { beginGearSave, endGearSave, useGearBusy } from "@/lib/gear-busy";
+import {
+  beginOptimisticRemove,
+  endOptimisticRemove,
+  useHiddenGearLines,
+} from "@/lib/gear-optimistic";
 
 export type GearGroupLine = {
   id: string;
@@ -40,13 +45,18 @@ export default function GearLineGroup({
 }) {
   const [open, setOpen] = useState(false);
   const busy = useGearBusy();
+  const hidden = useHiddenGearLines();
+  const groupGone = lines.every((l) => hidden.has(l.id));
+  const visibleLines = lines.filter((l) => !hidden.has(l.id));
   const [state, formAction, pending] = useActionState<FormState, FormData>(
     async (prev, formData) => {
+      beginOptimisticRemove(lines.map((l) => l.id));
       beginGearSave();
       try {
         return await removeSerializedGroup(prev, formData);
       } finally {
         endGearSave();
+        endOptimisticRemove(lines.map((l) => l.id));
       }
     },
     undefined,
@@ -55,6 +65,8 @@ export default function GearLineGroup({
   useEffect(() => {
     if (state?.receipt) pushNamedReceipt("gear-removed", state.receipt);
   }, [state]);
+
+  if (groupGone) return null;
 
   const idsJson = JSON.stringify(lines.map((l) => l.id));
 
@@ -149,7 +161,7 @@ export default function GearLineGroup({
         </TableCell>
       </TableRow>
       {open &&
-        lines.map((l) => (
+        visibleLines.map((l) => (
           <TableRow
             key={l.id}
             className="align-middle transition-colors hover:bg-row-hover"

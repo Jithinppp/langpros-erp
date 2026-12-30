@@ -4,6 +4,10 @@ import { useActionState, useEffect, useState } from "react";
 import { removeProjectGear, type FormState } from "@/app/pm/actions";
 import { pushNamedReceipt } from "@/components/receipt";
 import { beginGearSave, endGearSave, useGearBusy } from "@/lib/gear-busy";
+import {
+  beginOptimisticRemove,
+  endOptimisticRemove,
+} from "@/lib/gear-optimistic";
 import { Button } from "@/components/ui/button";
 
 export const GEAR_BULK_FORM_ID = "gear-bulk-remove-form";
@@ -28,6 +32,22 @@ export default function GearBulkRemove({ projectId }: { projectId: string }) {
 
   const [state, formAction, pending] = useActionState<FormState, FormData>(
     async (prev, formData) => {
+      // The checkboxes carry either a bare id or a JSON array of ids (group
+      // rows), matching the server's parsing.
+      const ids = formData
+        .getAll("line_ids")
+        .flatMap((value) => {
+          const raw = String(value);
+          if (!raw.startsWith("[")) return [raw];
+          try {
+            const parsed: unknown = JSON.parse(raw);
+            return Array.isArray(parsed) ? parsed.map(String) : [];
+          } catch {
+            return [];
+          }
+        })
+        .filter(Boolean);
+      beginOptimisticRemove(ids);
       beginGearSave();
       try {
         const result = await removeProjectGear(prev, formData);
@@ -37,6 +57,7 @@ export default function GearBulkRemove({ projectId }: { projectId: string }) {
         return result;
       } finally {
         endGearSave();
+        endOptimisticRemove(ids);
       }
     },
     undefined,
