@@ -251,7 +251,7 @@ export default async function KitDetailPage({
               <TableBody className="row-divide">
                 {currentItems.map((asset) => (
                   <TableRow key={asset.id} className="relative">
-                    <TableCell className="td w-10">
+                    <TableCell className="td relative z-10 w-10">
                       <input
                         type="checkbox"
                         name="asset_ids"
