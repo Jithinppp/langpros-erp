@@ -57,7 +57,7 @@ export function profileFromContext(ctx: AuthContext): Profile | null {
     id: ctx.uid,
     role: ctx.role,
     full_name: ctx.fullName,
-    created_at: null,
-    updated_at: null,
+    created_at: "",
+    updated_at: "",
   };
 }
