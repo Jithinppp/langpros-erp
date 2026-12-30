@@ -174,33 +174,26 @@ export default async function AssetsPage({
   // Fetch the filtered rows before grouping: serialized units of one model
   // can sit on different database pages and must fold into one display row.
   const PAGE = 50;
+  if (cleanQ && !exact) {
+    // Model names are matched via their ids; PostgREST won't filter
+    // parents on a joined column.
+    const modelIds = models
+      .filter((item) => item.name.toLowerCase().includes(cleanQ.toLowerCase()))
+      .map((item) => item.id);
+    query = query.or(
+      [
+        `name.ilike.%${cleanQ}%`,
+        `asset_tag.ilike.%${cleanQ}%`,
+        `serial_number.ilike.%${cleanQ}%`,
+        ...(modelIds.length > 0
+          ? [`model_id.in.(${modelIds.join(",")})`]
+          : []),
+      ].join(","),
+    );
+  }
   const [kitMembershipResult, assetRowsResult] = await Promise.all([
     supabase.from("kit_items").select("asset_id, kits(id, name)"),
-    cleanQ && exact
-      ? fetchAllRows<AssetRow>((from, to) => query.range(from, to))
-      : (async () => {
-          if (cleanQ) {
-            // Model names are matched via their ids; PostgREST won't filter
-            // parents on a joined column.
-            const modelIds = models
-              .filter((item) =>
-                item.name.toLowerCase().includes(cleanQ.toLowerCase()),
-              )
-              .map((item) => item.id);
-
-            query = query.or(
-              [
-                `name.ilike.%${cleanQ}%`,
-                `asset_tag.ilike.%${cleanQ}%`,
-                `serial_number.ilike.%${cleanQ}%`,
-                ...(modelIds.length > 0
-                  ? [`model_id.in.(${modelIds.join(",")})`]
-                  : []),
-              ].join(","),
-            );
-          }
-          return fetchAllRows<AssetRow>((from, to) => query.range(from, to));
-        })(),
+    fetchAllRows<AssetRow>((from, to) => query.range(from, to)),
   ]);
   const kitByAsset = new Map<string, { id: string; name: string }>();
   for (const row of (kitMembershipResult.data ?? []) as unknown as {
