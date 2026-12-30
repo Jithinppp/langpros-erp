@@ -76,10 +76,24 @@ export default async function AssetsPage({
   const status = ASSET_STATUSES.includes(statusParam as AssetStatus)
     ? (statusParam as AssetStatus)
     : undefined;
-  const { data: locationData } = await supabase
-    .from("locations")
-    .select("id, name, parent_id")
-    .is("deleted_at", null);
+  const [{ data: locationData }, { data: categoryData }, { data: modelData }] =
+    await Promise.all([
+      supabase
+        .from("locations")
+        .select("id, name, parent_id")
+        .is("deleted_at", null),
+      supabase
+        .from("categories")
+        .select("id, parent_id, name")
+        .is("deleted_at", null)
+        .order("name"),
+      supabase
+        .from("models")
+        .select("id, name, make, category_id")
+        .is("deleted_at", null)
+        .order("name"),
+    ]);
+
   const locations = locationFilter(locationData ?? []);
   const location =
     locationParam === "none" ||
@@ -87,18 +101,7 @@ export default async function AssetsPage({
       ? locationParam
       : undefined;
 
-  const { data: categoryData } = await supabase
-    .from("categories")
-    .select("id, parent_id, name")
-    .is("deleted_at", null)
-    .order("name");
   const categories = categoryData ?? [];
-
-  const { data: modelData } = await supabase
-    .from("models")
-    .select("id, name, make, category_id")
-    .is("deleted_at", null)
-    .order("name");
   const models = modelData ?? [];
 
   const category = categories.some((cat) => cat.id === categoryParam)
@@ -171,15 +174,49 @@ export default async function AssetsPage({
   // Fetch the filtered rows before grouping: serialized units of one model
   // can sit on different database pages and must fold into one display row.
   const PAGE = 50;
-  let rows: AssetRow[];
+  const [kitMembershipResult, assetRowsResult] = await Promise.all([
+    supabase.from("kit_items").select("asset_id, kits(id, name)"),
+    cleanQ && exact
+      ? fetchAllRows<AssetRow>((from, to) => query.range(from, to))
+      : (async () => {
+          if (cleanQ) {
+            // Model names are matched via their ids; PostgREST won't filter
+            // parents on a joined column.
+            const modelIds = models
+              .filter((item) =>
+                item.name.toLowerCase().includes(cleanQ.toLowerCase()),
+              )
+              .map((item) => item.id);
+
+            query = query.or(
+              [
+                `name.ilike.%${cleanQ}%`,
+                `asset_tag.ilike.%${cleanQ}%`,
+                `serial_number.ilike.%${cleanQ}%`,
+                ...(modelIds.length > 0
+                  ? [`model_id.in.(${modelIds.join(",")})`]
+                  : []),
+              ].join(","),
+            );
+          }
+          return fetchAllRows<AssetRow>((from, to) => query.range(from, to));
+        })(),
+  ]);
+  const kitByAsset = new Map<string, { id: string; name: string }>();
+  for (const row of (kitMembershipResult.data ?? []) as unknown as {
+    asset_id: string;
+    kits: { id: string; name: string } | null;
+  }[]) {
+    if (row.kits) kitByAsset.set(row.asset_id, row.kits);
+  }
+  const { data } = assetRowsResult;
+  let rows: AssetRow[] = low ? (data ?? []).filter(isLowStock) : (data ?? []);
 
   if (cleanQ && exact) {
     // shortcut: whole-token matching runs in JS over the filtered rows
     // (PostgREST cannot express it in an ilike filter); move to an RPC if
     // the inventory grows past a few thousand assets.
-    const { data: all } = await fetchAllRows<AssetRow>((from, to) =>
-      query.range(from, to),
-    );
+    const all = data ?? [];
     const exactModelIds = models
       .filter((item) => matchesExact(item.name, cleanQ))
       .map((item) => item.id);
@@ -191,43 +228,6 @@ export default async function AssetsPage({
         (asset.model_id != null && exactModelIds.includes(asset.model_id)),
     );
     rows = low ? matched.filter(isLowStock) : matched;
-  } else {
-    if (cleanQ) {
-      // Model names are matched via their ids; PostgREST won't filter parents on a
-      // joined column.
-      const modelIds = models
-        .filter((item) => item.name.toLowerCase().includes(cleanQ.toLowerCase()))
-        .map((item) => item.id);
-
-      query = query.or(
-        [
-          `name.ilike.%${cleanQ}%`,
-          `asset_tag.ilike.%${cleanQ}%`,
-          `serial_number.ilike.%${cleanQ}%`,
-          ...(modelIds.length > 0
-            ? [`model_id.in.(${modelIds.join(",")})`]
-            : []),
-        ].join(","),
-      );
-    }
-
-    const { data } = await fetchAllRows<AssetRow>((from, to) =>
-      query.range(from, to),
-    );
-    rows = low ? data.filter(isLowStock) : data;
-  }
-
-  // An asset that lives inside a kit still appears in inventory, marked with
-  // the kit it belongs to.
-  const kitByAsset = new Map<string, { id: string; name: string }>();
-  const { data: memberships } = await supabase
-    .from("kit_items")
-    .select("asset_id, kits(id, name)");
-  for (const row of (memberships ?? []) as unknown as {
-    asset_id: string;
-    kits: { id: string; name: string } | null;
-  }[]) {
-    if (row.kits) kitByAsset.set(row.asset_id, row.kits);
   }
 
   const toRow = (asset: AssetRow): AssetListRow => {

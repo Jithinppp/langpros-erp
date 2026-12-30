@@ -95,16 +95,16 @@ async function tagPrefixFor(
 ): Promise<string | null> {
   if (!modelId) return null;
 
-  const { data: model } = await supabase
-    .from("models")
-    .select("category_id")
-    .eq("id", modelId)
-    .single();
+  const [{ data: model }, { data: categories }] = await Promise.all([
+    supabase
+      .from("models")
+      .select("category_id")
+      .eq("id", modelId)
+      .single(),
+    supabase.from("categories").select("id, parent_id, code"),
+  ]);
   if (!model) return null;
 
-  const { data: categories } = await supabase
-    .from("categories")
-    .select("id, parent_id, code");
   return rootCategoryCode(categories ?? [], model.category_id);
 }
 

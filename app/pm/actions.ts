@@ -511,21 +511,23 @@ export async function assignTech(
   const userId = text(formData, "user_id", 36);
   if (!projectId || !userId) return { error: "Missing project or technician." };
 
-  const { data: project } = await supabase
-    .from("projects")
-    .select("status")
-    .eq("id", projectId)
-    .single();
+  const [{ data: project }, { data: tech }] = await Promise.all([
+    supabase
+      .from("projects")
+      .select("status")
+      .eq("id", projectId)
+      .single(),
+    supabase
+      .from("profiles")
+      .select("id, role, full_name")
+      .eq("id", userId)
+      .single(),
+  ]);
   if (!project) return { error: "That project was not found." };
   if (project.status === "completed" || project.status === "cancelled") {
     return { error: "That project is completed or cancelled." };
   }
 
-  const { data: tech } = await supabase
-    .from("profiles")
-    .select("id, role, full_name")
-    .eq("id", userId)
-    .single();
   if (!tech || tech.role !== "TECH") return { error: "Pick a technician account." };
 
   const { error } = await supabase
@@ -556,21 +558,18 @@ export async function removeTech(formData: FormData): Promise<FormState> {
   const userId = text(formData, "user_id", 36);
   if (!projectId || !userId) return { error: "Missing project or technician." };
 
-  const { data: project } = await supabase
-    .from("projects")
-    .select("status")
-    .eq("id", projectId)
-    .single();
+  const [{ data: project }, { data: member }] = await Promise.all([
+    supabase.from("projects").select("status").eq("id", projectId).single(),
+    supabase
+      .from("profiles")
+      .select("full_name")
+      .eq("id", userId)
+      .maybeSingle(),
+  ]);
   if (!project) return { error: "That project was not found." };
   if (project.status === "completed" || project.status === "cancelled") {
     return { error: "That project is completed or cancelled." };
   }
-
-  const { data: member } = await supabase
-    .from("profiles")
-    .select("full_name")
-    .eq("id", userId)
-    .maybeSingle();
 
   const { error } = await supabase
     .from("project_assignments")
@@ -987,17 +986,10 @@ export async function addProjectLine(
   }
 
   // Duplicates: an asset appears once, a model carries one own line and a
-  // flight case appears once. A sub-rented item merges into its existing line
-  // instead (below).
-  if (assetId) {
-    const { data: dup } = await supabase
-      .from("project_items")
-      .select("id")
-      .eq("project_id", projectId)
-      .eq("asset_id", assetId)
-      .maybeSingle();
-    if (dup) return { error: "This asset is already on the gear list." };
-  } else if (caseId) {
+  // flight case appears once. (Asset and model dup checks ride along in the
+  // parallel waves of their branches below.) A sub-rented item merges into
+  // its existing line instead (below).
+  if (caseId) {
     const { data: dup } = await supabase
       .from("project_items")
       .select("id")
@@ -1015,15 +1007,6 @@ export async function addProjectLine(
     if ((dup ?? []).length > 0) {
       return { error: "This kit is already on the gear list." };
     }
-  } else if (!subrent) {
-    const { data: dup } = await supabase
-      .from("project_items")
-      .select("id")
-      .eq("project_id", projectId)
-      .eq("model_id", modelId!)
-      .eq("subrent", false)
-      .maybeSingle();
-    if (dup) return { error: "This model already has an own line." };
   }
 
   // What overlapping, still-active projects already hold of one asset or
@@ -1213,13 +1196,25 @@ export async function addProjectLine(
     return { receipt: `Kit ${kit.name}` };
   }
   if (assetId && !subrent) {
-    const { data: asset } = await supabase
-      .from("assets")
-      .select(
-        "id, kind, quantity, status, name, asset_tag, models(name)",
-      )
-      .eq("id", assetId)
-      .single();
+    // Dup check, asset row and the window claims never depend on each other:
+    // one parallel wave instead of three sequential round-trips.
+    const [{ data: dup }, { data: asset }, claims] = await Promise.all([
+      supabase
+        .from("project_items")
+        .select("id")
+        .eq("project_id", projectId)
+        .eq("asset_id", assetId)
+        .maybeSingle(),
+      supabase
+        .from("assets")
+        .select(
+          "id, kind, quantity, status, name, asset_tag, models(name)",
+        )
+        .eq("id", assetId)
+        .single(),
+      loadClaimsForWindow(window, { assetIds: [assetId] }, projectId),
+    ]);
+    if (dup) return { error: "This asset is already on the gear list." };
     if (!asset) return { error: "That asset was not found." };
     addedAssetLabel =
       [asset.asset_tag, asset.name ?? asset.models?.name]
@@ -1236,11 +1231,6 @@ export async function addProjectLine(
     }
 
     if (asset.kind !== "bulk") {
-      const claims = await loadClaimsForWindow(
-        window,
-        { assetIds: [asset.id] },
-        projectId,
-      );
       const claim = claims.byAsset.get(asset.id)?.[0];
       if (claim) {
         return {
@@ -1249,11 +1239,6 @@ export async function addProjectLine(
       }
     } else {
       // Bulk: stock minus what overlapping jobs already took.
-      const claims = await loadClaimsForWindow(
-        window,
-        { assetIds: [assetId] },
-        projectId,
-      );
       const list = claims.byAsset.get(assetId) ?? [];
       const total = asset.status === "available" ? (asset.quantity ?? 0) : 0;
       const free = projectFree(total, claimedQuantity(list));
@@ -1269,20 +1254,29 @@ export async function addProjectLine(
   if (modelId && !subrent) {
     // Numbered units: bookable count minus overlapping commitments. Units in
     // repair, missing or retired never count; checked-out ones may return in
-    // time for a later window.
-    const { count: own } = await supabase
-      .from("numbered_units")
-      .select("id", { head: true, count: "exact" })
-      .eq("model_id", modelId)
-      .in("status", ["available", "checked_out"])
-      .is("deleted_at", null);
-    const claims = await loadClaimsForWindow(
-      window,
-      { modelIds: [modelId] },
-      projectId,
-    );
+    // time for a later window. One parallel wave: dup, count, claims and the
+    // project's own case units are independent reads.
+    const [{ data: dup }, { count: own }, claims, ownCaseUnits] =
+      await Promise.all([
+        supabase
+          .from("project_items")
+          .select("id")
+          .eq("project_id", projectId)
+          .eq("model_id", modelId!)
+          .eq("subrent", false)
+          .maybeSingle(),
+        supabase
+          .from("numbered_units")
+          .select("id", { head: true, count: "exact" })
+          .eq("model_id", modelId)
+          .in("status", ["available", "checked_out"])
+          .is("deleted_at", null),
+        loadClaimsForWindow(window, { modelIds: [modelId] }, projectId),
+        loadProjectCaseUnits(supabase, projectId),
+      ]);
+    if (dup) return { error: "This model already has an own line." };
     const ownCaseByModel = new Map(
-      summarizeCaseUnits(await loadProjectCaseUnits(supabase, projectId)).map(
+      summarizeCaseUnits(ownCaseUnits).map(
         (row) => [row.modelId, row.quantity],
       ),
     );
@@ -1453,24 +1447,27 @@ export async function updateProjectLine(
     return { field: lineIssue.field || "quantity", error: lineIssue.error };
   }
 
-  const { data: line } = await supabase
-    .from("project_items")
-    .select("id, asset_id, model_id, case_id, kit_id, supplier_id, subrent, quantity")
-    .eq("id", id)
-    .eq("project_id", projectId)
-    .maybeSingle();
-  if (!line) return { error: "That line is not on this project." };
-
-  const { data: project } = await supabase
-    .from("projects")
-    .select(
-      "id, status, load_in_date, load_out_date, event_start_date, event_end_date",
-    )
-    .eq("id", projectId)
-    .single();
+  const [{ data: line }, { data: project }] = await Promise.all([
+    supabase
+      .from("project_items")
+      .select(
+        "id, asset_id, model_id, case_id, kit_id, supplier_id, subrent, quantity",
+      )
+      .eq("id", id)
+      .eq("project_id", projectId)
+      .maybeSingle(),
+    supabase
+      .from("projects")
+      .select(
+        "id, status, load_in_date, load_out_date, event_start_date, event_end_date",
+      )
+      .eq("id", projectId)
+      .single(),
+  ]);
   if (!project || !active(project)) {
     return { error: "That project is completed or cancelled." };
   }
+  if (!line) return { error: "That line is not on this project." };
   const window = holdWindow(project);
 
   if (
@@ -1608,20 +1605,17 @@ export async function removeProjectLine(
   const projectId = text(formData, "project_id", 36);
   if (!id || !projectId) return { error: "Missing gear line." };
 
-  const { data: line } = await supabase
-    .from("project_items")
-    .select(
-      "asset_id, model_id, case_id, assets(name, asset_tag, models(name)), models(name, make), unit_cases(code, name)",
-    )
-    .eq("id", id)
-    .eq("project_id", projectId)
-    .maybeSingle();
-
-  const { data: project } = await supabase
-    .from("projects")
-    .select("status")
-    .eq("id", projectId)
-    .single();
+  const [{ data: line }, { data: project }] = await Promise.all([
+    supabase
+      .from("project_items")
+      .select(
+        "asset_id, model_id, case_id, assets(name, asset_tag, models(name)), models(name, make), unit_cases(code, name)",
+      )
+      .eq("id", id)
+      .eq("project_id", projectId)
+      .maybeSingle(),
+    supabase.from("projects").select("status").eq("id", projectId).single(),
+  ]);
   if (project && !active(project)) {
     return { error: "That project is completed or cancelled." };
   }
@@ -1695,20 +1689,24 @@ export async function removeProjectGear(
   ];
   if (ids.length === 0) return { error: "Select at least one gear item." };
 
-  const { data: project } = await supabase
-    .from("projects")
-    .select("status")
-    .eq("id", projectId)
-    .single();
+  const [{ data: project }, { data: lines }, { data: openRows }] =
+    await Promise.all([
+      supabase.from("projects").select("status").eq("id", projectId).single(),
+      supabase
+        .from("project_items")
+        .select("id, asset_id, model_id, case_id")
+        .eq("project_id", projectId)
+        .in("id", ids),
+      supabase
+        .from("checkouts")
+        .select("asset_id, model_id, numbered_units(model_id, case_id)")
+        .eq("project_id", projectId)
+        .is("checked_in_at", null),
+    ]);
   if (!project || !active(project)) {
     return { error: "That project is completed or cancelled." };
   }
 
-  const { data: lines } = await supabase
-    .from("project_items")
-    .select("id, asset_id, model_id, case_id")
-    .eq("project_id", projectId)
-    .in("id", ids);
   const selected = (lines ?? []) as {
     id: string;
     asset_id: string | null;
@@ -1719,11 +1717,6 @@ export async function removeProjectGear(
     return { error: "Those gear lines are no longer on this project." };
   }
 
-  const { data: openRows } = await supabase
-    .from("checkouts")
-    .select("asset_id, model_id, numbered_units(model_id, case_id)")
-    .eq("project_id", projectId)
-    .is("checked_in_at", null);
   const open = (openRows ?? []) as unknown as {
     asset_id: string | null;
     model_id: string | null;
