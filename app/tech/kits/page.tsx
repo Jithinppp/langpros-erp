@@ -3,7 +3,12 @@ import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import DetailEditModal from "@/components/entity-modal";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 
-type KitRow = { id: string; name: string; categories: { name: string | null } | null };
+type KitRow = {
+  id: string;
+  code: string;
+  name: string;
+  categories: { name: string | null } | null;
+};
 type KitItemRow = {
   kit_id: string;
   assets: { asset_tag: string | null; name: string | null } | null;
@@ -17,7 +22,8 @@ export default async function TechKitsPage() {
     fetchAllRows<KitRow>((from, to) =>
       supabase
         .from("kits")
-        .select("id, name, categories(name)")
+        .select("id, code, name, categories(name)")
+        .is("deleted_at", null)
         .order("name")
         .order("id")
         .range(from, to),
@@ -82,7 +88,10 @@ export default async function TechKitsPage() {
                         detail={
                           <div className="space-y-4">
                             <div>
-                              <div className="flex items-center gap-2 text-xs font-medium text-muted">
+                              <p className="font-mono text-xs font-medium text-brand">
+                                {kit.code}
+                              </p>
+                              <div className="mt-2 flex items-center gap-2 text-xs font-medium text-muted">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d="M12 3.5 20.5 8 12 12.5 3.5 8 12 3.5Z" /><path d="m3.5 12 8.5 4.5 8.5-4.5" /><path d="m3.5 16 8.5 4.5 8.5-4.5" /></svg>
                                 Assets inside ({contents.length})
                               </div>
@@ -104,6 +113,9 @@ export default async function TechKitsPage() {
                         }
                       />
                       <span className="block truncate">{kit.name}</span>
+                      <span className="mt-0.5 block font-mono text-xs text-muted">
+                        {kit.code}
+                      </span>
                     </TableCell>
                     <TableCell className="td text-muted">
                       {kit.categories?.name ?? "—"}

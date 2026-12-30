@@ -61,7 +61,7 @@ export default function SupplierList({
               triggerClassName="btn-small"
               triggerLabel={`Archive ${chosen.length} selected suppliers`}
               title={`Archive ${chosen.length} supplier${chosen.length === 1 ? "" : "s"}?`}
-              description="Moves the selected suppliers to Archived and hides them from pickers. Existing purchases and sub-rents keep the name; permanent delete is on the Archived page."
+              description="Moves the selected suppliers to Archived and hides them from pickers. Existing purchases and sub-rents keep the name."
               confirmLabel="Archive suppliers"
             />
           </div>
@@ -243,7 +243,7 @@ export default function SupplierList({
                         triggerClassName="icon-action icon-action-danger"
                         triggerLabel={`Archive ${supplier.name}`}
                         title={`Archive ${supplier.name}?`}
-                        description="Moves the supplier to Archived and hides it from pickers. Existing purchases and sub-rents keep the name; permanent delete is on the Archived page."
+                        description="Moves the supplier to Archived and hides it from pickers. Existing purchases and sub-rents keep the name."
                       />
                     )}
                   </TableCell>

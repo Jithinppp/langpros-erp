@@ -14,7 +14,12 @@ export default async function SubrentPage({ canDelete }: { canDelete: boolean })
   const area = await areaBase();
   const [{ data: categories }, { data: suppliers }, { data: rows }] =
     await Promise.all([
-      supabase.from("categories").select("id, parent_id, name, sort_order").order("sort_order").order("name"),
+      supabase
+        .from("categories")
+        .select("id, parent_id, name, sort_order")
+        .is("deleted_at", null)
+        .order("sort_order")
+        .order("name"),
       supabase
         .from("suppliers")
         .select("id, name")

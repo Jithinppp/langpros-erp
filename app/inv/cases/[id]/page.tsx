@@ -44,6 +44,7 @@ export default async function CaseDetailPage({
   const { data: raw } = await supabase
     .from("unit_cases")
     .select("id, code, name, notes, location_id")
+    .is("deleted_at", null)
     .eq("id", id)
     .single();
   if (!raw) notFound();
@@ -55,6 +56,7 @@ export default async function CaseDetailPage({
   const { data: allModels } = await supabase
     .from("models")
     .select("id, name, make")
+    .is("deleted_at", null)
     .eq("is_numbered", true)
     .order("name");
   const unitModels = await fetchAllRows<{
@@ -105,6 +107,7 @@ export default async function CaseDetailPage({
   const { data: locationData } = await supabase
     .from("locations")
     .select("id, name")
+    .is("deleted_at", null)
     .order("name");
   const locations = (locationData ?? []) as { id: string; name: string }[];
   const locationName =

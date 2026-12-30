@@ -1,7 +1,6 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { revalidatePath } from "next/cache";
 import { createServerClient } from "@/lib/supabase/server";
 import { generateAssetTag, rootCategoryCode } from "@/lib/assets";
 import { categoryScope } from "@/lib/categories";
@@ -48,13 +47,15 @@ export async function modelsInCategory(
   const supabase = await createServerClient();
   const { data: cats } = await supabase
     .from("categories")
-    .select("id, parent_id");
+    .select("id, parent_id")
+    .is("deleted_at", null);
   const scope = categoryScope(cats ?? [], categoryId);
   if (scope.length === 0) return [];
 
   const { data } = await supabase
     .from("models")
     .select("id, name, make, category_id")
+    .is("deleted_at", null)
     .in("category_id", scope)
     .order("name")
     .limit(500);
@@ -316,29 +317,4 @@ export async function deleteAsset(formData: FormData) {
         }.`
       : "Deleted the asset.";
   redirect(await areaPath(`/inv/assets?ok=${encodeURIComponent(message)}`));
-}
-
-// Permanent delete from the Archived page: only rows already soft-deleted
-// can go, so a live asset still needs its normal delete first.
-export async function hardDeleteAssets(
-  formData: FormData,
-): Promise<{ error?: string; receipt?: string }> {
-  const supabase = await createServerClient();
-  const ids = (formData.get("ids")?.toString() ?? "")
-    .split(",")
-    .map((id) => id.trim())
-    .filter(Boolean);
-  if (ids.length === 0) return { error: "Select at least one asset." };
-
-  const { error } = await supabase.rpc("hard_delete_assets", { p_ids: ids });
-  if (error) {
-    logServerError("assets.hardDelete", error);
-    return { error: error.message || "Could not delete the asset." };
-  }
-
-  revalidatePath("/inv/assets/archived");
-  revalidatePath("/inv/assets");
-  return {
-    receipt: `${ids.length} ${ids.length === 1 ? "asset" : "assets"}`,
-  };
 }

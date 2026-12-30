@@ -56,7 +56,11 @@ export default async function DeviceDetailPage({
       .eq("id", id)
       .is("deleted_at", null)
       .single(),
-    supabase.from("locations").select("id, name").order("name"),
+    supabase
+      .from("locations")
+      .select("id, name")
+      .is("deleted_at", null)
+      .order("name"),
   ]);
 
   if (!raw) notFound();
@@ -68,6 +72,7 @@ export default async function DeviceDetailPage({
     const { data } = await supabase
       .from("unit_cases")
       .select("code, location_id")
+      .is("deleted_at", null)
       .eq("id", device.case_id)
       .single();
     caseRow = data as { code: string; location_id: string | null } | null;

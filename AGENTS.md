@@ -41,11 +41,6 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   invalid values with a red field outline (no per-row error paragraph), disable
   submit, and keep server validation as the final check. Applies to every
   quantity/count input, including Add gear rows and bulk selection.
-- **Destructive modals:** use the shared `AlertDialog` pattern (`ConfirmAction`
-  / `DeleteProject`) with Cancel + red confirm pills and no top-right X close
-  button. Form/detail modals may keep `Dialog` + X, but must use `DialogTitle`
-  so its reserved right padding keeps the X from overlapping text; never put
-  content under the close button.
 
 <!-- ASTRYX:START -->
 Astryx v0.7.32 · 180 components

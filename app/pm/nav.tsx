@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
+import { featureForPath } from "@/lib/features";
 
 function Icon({ children }: { children: ReactNode }) {
   return (
@@ -25,6 +26,7 @@ type NavItem = {
   href: string;
   label: string;
   icon: ReactNode;
+  feature?: string;
   /** The projects list is the area root; its detail pages belong to it. */
   isActive?: (pathname: string) => boolean;
 };
@@ -34,7 +36,7 @@ const item = (
   label: string,
   icon: ReactNode,
   isActive?: (pathname: string) => boolean,
-): NavItem => ({ href, label, icon, isActive });
+): NavItem => ({ href, label, icon, isActive, feature: featureForPath(href) ?? undefined });
 
 // The planner's day first: the calendar, the jobs, and what gear is free.
 // Reference data lives in Setup.
@@ -152,7 +154,15 @@ const groups: { label: string; items: NavItem[] }[] = [
   },
 ];
 
-export default function Nav({ variant = "sidebar" }: { variant?: "sidebar" | "mobile" }) {
+export default function Nav({
+  variant = "sidebar",
+  disabled = [],
+  isAdmin = false,
+}: {
+  variant?: "sidebar" | "mobile";
+  disabled?: string[];
+  isAdmin?: boolean;
+}) {
   const pathname = usePathname();
   const activeRef = useRef<HTMLAnchorElement>(null);
   useEffect(() => {
@@ -168,9 +178,9 @@ export default function Nav({ variant = "sidebar" }: { variant?: "sidebar" | "mo
         key={navItem.href}
         ref={active && variant === "mobile" ? activeRef : undefined}
         href={navItem.href}
-        className={`flex ${variant === "mobile" ? "h-11" : "h-8"} shrink-0 items-center gap-2.5 rounded-full px-3 text-[13px] leading-[17px] transition-colors ${
+        className={`flex ${variant === "mobile" ? "h-11" : "my-1 h-8"} shrink-0 items-center gap-2.5 rounded-full px-3 text-[13px] leading-[17px] transition-colors ${
           active
-            ? "bg-primary font-medium text-white"
+            ? "bg-soft font-[540] text-ink-black"
             : "font-normal text-ink hover:bg-soft"
         }`}
       >
@@ -180,17 +190,46 @@ export default function Nav({ variant = "sidebar" }: { variant?: "sidebar" | "mo
     );
   };
 
+  const adminGroup = isAdmin
+    ? [
+        {
+          label: "Admin",
+          items: [
+            item(
+              "/admin/features",
+              "Access control",
+              <Icon>
+                <path d="M12 3.5 19 6v5.5c0 4.4-2.9 7.6-7 8.9-4.1-1.3-7-4.5-7-8.9V6l7-2.5Z" />
+                <path d="m9 12 2 2 4-4" />
+              </Icon>,
+            ),
+          ],
+        },
+      ]
+    : [];
+  const visibleGroups = [
+    ...groups
+      .map((group) => ({
+        ...group,
+        items: group.items.filter(
+          (navItem) => !navItem.feature || !disabled.includes(navItem.feature),
+        ),
+      }))
+      .filter((group) => group.items.length > 0),
+    ...adminGroup,
+  ];
+
   if (variant === "mobile") {
     return (
       <nav className="flex gap-1 overflow-x-auto px-4 pb-2">
-        {groups.flatMap((group) => group.items).map(link)}
+        {visibleGroups.flatMap((group) => group.items).map(link)}
       </nav>
     );
   }
 
   return (
     <nav className="flex flex-col gap-1.5">
-      {groups.map((group, index) => (
+      {visibleGroups.map((group, index) => (
         <div key={group.label}>
           <p
             className={`section-label px-2 pb-1 ${index > 0 ? "pt-5" : ""}`}

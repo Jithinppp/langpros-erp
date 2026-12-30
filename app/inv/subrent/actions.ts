@@ -187,32 +187,3 @@ export async function archiveSubrentItems(
     receipt: `${count} ${count === 1 ? "item" : "items"}`,
   };
 }
-
-// Permanent delete from the Archived page: only already-archived items go.
-export async function hardDeleteSubrent(
-  formData: FormData,
-): Promise<{ error?: string; receipt?: string }> {
-  const profile = await getProfile();
-  if (!isInvLike(profile?.role)) {
-    return { error: "Only the inventory manager can delete sub-rented items." };
-  }
-
-  const supabase = await createServerClient();
-  const ids = (formData.get("ids")?.toString() ?? "")
-    .split(",")
-    .map((id) => id.trim())
-    .filter(Boolean);
-  if (ids.length === 0) return { error: "Select at least one item." };
-
-  const { error } = await supabase.rpc("hard_delete_subrent", { p_ids: ids });
-  if (error) {
-    logServerError("subrent.hardDelete", error);
-    return { error: error.message || "Could not delete the sub-rented item." };
-  }
-
-  revalidatePath("/inv/subrent/archived");
-  revalidatePath("/inv/subrent");
-  return {
-    receipt: `${ids.length} ${ids.length === 1 ? "item" : "items"}`,
-  };
-}

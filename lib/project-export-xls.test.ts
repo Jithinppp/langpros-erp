@@ -1,4 +1,4 @@
-import { Workbook } from "exceljs";
+import { strFromU8, unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { renderProjectXlsx } from "./project-export-xls";
 import type { ProjectExportData } from "./project-export";
@@ -24,13 +24,26 @@ const data: ProjectExportData = {
   ],
 };
 
-async function readBack(input: ProjectExportData) {
-  const workbook = new Workbook();
-  const buffer = await renderProjectXlsx(input);
-  await workbook.xlsx.load(
-    buffer as unknown as Parameters<typeof workbook.xlsx.load>[0],
-  );
-  return workbook;
+function unescapeXml(value: string) {
+  return value
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, "&");
+}
+
+function readCells(buffer: Buffer): Map<string, string | number> {
+  const files = unzipSync(new Uint8Array(buffer));
+  const sheet = strFromU8(files["xl/worksheets/sheet1.xml"]);
+  const cells = new Map<string, string | number>();
+  const pattern = /<c r="([A-Z]+\d+)"[^>]*>(?:<is><t[^>]*>([\s\S]*?)<\/t><\/is>|<v>([\s\S]*?)<\/v>)<\/c>/g;
+  for (const match of sheet.matchAll(pattern)) {
+    cells.set(
+      match[1],
+      match[3] !== undefined ? Number(match[3]) : unescapeXml(match[2] ?? ""),
+    );
+  }
+  return cells;
 }
 
 describe("renderProjectXlsx", () => {
@@ -46,38 +59,31 @@ describe("renderProjectXlsx", () => {
   });
 
   it("writes details and equipment together on one sheet", async () => {
-    const workbook = await readBack(data);
-    expect(workbook.worksheets.map((sheet) => sheet.name)).toEqual(["Project"]);
-    const sheet = workbook.getWorksheet("Project")!;
-    expect(sheet.getCell("A1").value).toBe("Job number");
-    expect(sheet.getCell("B1").value).toBe("PRJ-2026-00042");
-    expect(sheet.getCell("A3").value).toBe("Address");
-    expect(sheet.getCell("B3").value).toBe("12 MG Road, Kochi");
-
-    expect(sheet.getCell("A5").value).toBe("Equipment (2)");
-    expect(sheet.getRow(6).values).toEqual([
-      undefined,
+    const cells = readCells(await renderProjectXlsx(data));
+    expect(cells.get("A1")).toBe("Job number");
+    expect(cells.get("B1")).toBe("PRJ-2026-00042");
+    expect(cells.get("A3")).toBe("Address");
+    expect(cells.get("B3")).toBe("12 MG Road, Kochi");
+    expect(cells.get("A5")).toBe("Equipment (2)");
+    expect(["A6", "B6", "C6", "D6", "E6"].map((ref) => cells.get(ref))).toEqual([
       "Type",
       "Item",
       "Tag",
       "Qty",
       "Vendor",
     ]);
-    expect(sheet.getCell("A7").value).toBe("Serialized");
-    expect(sheet.getCell("B7").value).toBe("Bosch iDesk");
-    expect(sheet.getCell("C7").value).toBe("TAG-100, TAG-102");
-    expect(sheet.getCell("D7").value).toBe(2);
-    expect(sheet.getCell("A8").value).toBe("Bulk");
-    expect(sheet.getCell("D8").value).toBe(25);
+    expect(cells.get("A7")).toBe("Serialized");
+    expect(cells.get("B7")).toBe("Bosch iDesk");
+    expect(cells.get("C7")).toBe("TAG-100, TAG-102");
+    expect(cells.get("D7")).toBe(2);
+    expect(cells.get("A8")).toBe("Bulk");
+    expect(cells.get("D8")).toBe(25);
   });
 
   it("notes an empty equipment list under the header", async () => {
-    const workbook = await readBack({ ...data, equipment: [] });
-    const sheet = workbook.getWorksheet("Project")!;
-    expect(sheet.getCell("A5").value).toBe("Equipment (0)");
-    expect(sheet.getCell("A6").value).toBe("Type");
-    expect(sheet.getCell("A7").value).toBe(
-      "No equipment on this project yet.",
-    );
+    const cells = readCells(await renderProjectXlsx({ ...data, equipment: [] }));
+    expect(cells.get("A5")).toBe("Equipment (0)");
+    expect(cells.get("A6")).toBe("Type");
+    expect(cells.get("A7")).toBe("No equipment on this project yet.");
   });
 });

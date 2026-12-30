@@ -22,6 +22,7 @@ export default async function NewAssetPage({
       supabase
         .from("categories")
         .select("*")
+        .is("deleted_at", null)
         .order("sort_order")
         .order("name")
         .order("id")
@@ -31,6 +32,7 @@ export default async function NewAssetPage({
       supabase
         .from("locations")
         .select("id, name")
+        .is("deleted_at", null)
         .order("name")
         .order("id")
         .range(from, to),

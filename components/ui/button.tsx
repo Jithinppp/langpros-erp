@@ -4,22 +4,22 @@ import { cn } from "cn"
 import { Slot } from "radix-ui"
 
 const buttonVariants = cva(
-  "group/button inline-flex min-h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[8px] border px-4 text-sm leading-5 font-medium whitespace-nowrap transition-colors outline-none select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-55 aria-invalid:border-negative [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex min-h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full px-4 text-sm leading-5 font-medium whitespace-nowrap transition-colors outline-none select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link disabled:cursor-not-allowed disabled:opacity-55 aria-invalid:outline-2 aria-invalid:outline-offset-2 aria-invalid:outline-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
         default:
-          "border-primary bg-primary text-white hover:bg-primary-hover",
+          "bg-primary text-primary-foreground shadow-primary hover:bg-primary-hover",
         secondary:
-          "border-ink bg-page text-ink hover:bg-soft",
+          "bg-secondary text-secondary-foreground hover:bg-soft-hover",
         ghost:
-          "border-transparent bg-transparent text-ink hover:bg-soft",
+          "bg-transparent text-ink-black hover:bg-soft",
         outline:
-          "border-ink bg-transparent text-ink hover:bg-soft",
+          "bg-soft text-ink-black hover:bg-soft-hover",
         destructive:
-          "border-negative bg-negative text-white hover:bg-negative-dark",
+          "bg-negative text-white shadow-primary hover:bg-negative-dark",
         link:
-          "min-h-0 border-transparent px-0 text-link hover:text-link-hover hover:underline",
+          "min-h-0 px-0 text-link hover:text-link-hover hover:underline",
       },
       size: {
         default: "min-h-10 px-4",

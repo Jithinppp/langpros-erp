@@ -4,10 +4,10 @@ import { createServerClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import ConfirmAction from "@/components/confirm-action";
 import DetailGrid from "@/components/detail-grid";
+import TechScanConsole from "@/components/tech-scan-console";
 import { formatWhen } from "@/lib/when";
 import type { ReactNode } from "react";
 import {
-  techScanAsset,
   techCheckoutAsset,
   techCheckinAsset,
   techCheckoutCase,
@@ -47,6 +47,7 @@ type ItemRow = {
   subrent: boolean;
   asset_id: string | null;
   model_id: string | null;
+  kit_id: string | null;
   suppliers: { name: string | null } | null;
   assets: {
     asset_tag: string | null;
@@ -55,6 +56,7 @@ type ItemRow = {
     models: { name: string | null; make: string | null } | null;
   } | null;
   models: { name: string | null; make: string | null } | null;
+  kits: { id: string; code: string | null; name: string } | null;
 };
 
 type CheckoutRow = {
@@ -90,10 +92,10 @@ export default async function TechProjectPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ caseq?: string }>;
+  searchParams: Promise<{ caseq?: string; scan?: string }>;
 }) {
   const { id } = await params;
-  const { caseq } = await searchParams;
+  const { caseq, scan } = await searchParams;
   const supabase = await createServerClient();
 
   const { data: raw } = await supabase
@@ -122,7 +124,7 @@ export default async function TechProjectPage({
     await Promise.all([      supabase
         .from("project_items")
         .select(
-          "id, quantity, subrent, asset_id, model_id, suppliers(name), assets(asset_tag, name, kind, models(name, make)), models(name, make)",
+          "id, quantity, subrent, asset_id, model_id, kit_id, suppliers(name), assets(asset_tag, name, kind, models(name, make)), models(name, make), kits(id, code, name)",
         )
         .eq("project_id", id)
         .order("created_at"),
@@ -151,16 +153,89 @@ export default async function TechProjectPage({
   const stickered = items.filter(
     (item) => item.assets && item.assets.kind !== "bulk",
   );
-  const ownedStickered = stickered.filter((item) => !item.subrent);
-  const subrentedStickered = stickered.filter((item) => item.subrent);
-  const stickeredIds = stickered
-    .map((item) => item.asset_id)
-    .filter(Boolean) as string[];
   const openIds = new Set(
     checkouts
       .filter((row) => row.asset_id && !row.checked_in_at)
       .map((row) => row.asset_id) as string[],
   );
+  const returnedIds = new Set(
+    checkouts
+      .filter((row) => row.asset_id && row.checked_in_at)
+      .map((row) => row.asset_id) as string[],
+  );
+  const ownedStickered = stickered.filter(
+    (item) => !item.subrent && !item.kit_id,
+  );
+  const subrentedStickered = stickered.filter((item) => item.subrent);
+  const kitMap = new Map<
+    string,
+    {
+      id: string;
+      code: string | null;
+      name: string;
+      lines: ItemRow[];
+      out: number;
+      back: number;
+    }
+  >();
+  for (const item of stickered) {
+    if (!item.kit_id || item.subrent) continue;
+    let group = kitMap.get(item.kit_id);
+    if (!group) {
+      group = {
+        id: item.kit_id,
+        code: item.kits?.code ?? null,
+        name: item.kits?.name ?? "Kit",
+        lines: [],
+        out: 0,
+        back: 0,
+      };
+      kitMap.set(item.kit_id, group);
+    }
+    group.lines.push(item);
+  }
+  const kitGroups = [...kitMap.values()].map((group) => {
+    group.lines.sort((a, b) =>
+      (a.assets?.asset_tag ?? "").localeCompare(b.assets?.asset_tag ?? ""),
+    );
+    const assetIds = group.lines
+      .map((line) => line.asset_id)
+      .filter(Boolean) as string[];
+    return {
+      ...group,
+      out: assetIds.filter((assetId) => openIds.has(assetId)).length,
+      back: assetIds.filter(
+        (assetId) => returnedIds.has(assetId) && !openIds.has(assetId),
+      ).length,
+    };
+  });
+  const stickeredIds = stickered
+    .map((item) => item.asset_id)
+    .filter(Boolean) as string[];
+  const scanKit =
+    scan?.startsWith("kit:")
+      ? kitGroups.find((group) => group.id === scan.slice(4)) ?? null
+      : null;
+  const scanItem =
+    scan && !scanKit
+      ? stickered.find((item) => item.asset_id === scan) ?? null
+      : null;
+  const scanModelName = scanItem?.assets
+    ? [scanItem.assets.models?.make, scanItem.assets.models?.name]
+        .filter(Boolean)
+        .join(" ")
+    : "";
+  const expectedScan = scanKit?.code
+    ? { code: scanKit.code, name: scanKit.name }
+    : scanItem?.assets?.asset_tag
+      ? {
+          code: scanItem.assets.asset_tag,
+          name:
+            scanItem.assets.name ||
+            scanModelName ||
+            scanItem.assets.asset_tag,
+        }
+      : null;
   const outNow = stickeredIds.filter((assetId) => openIds.has(assetId)).length;
 
   // Count lines: bulk asset lines and model lines.
@@ -218,6 +293,7 @@ export default async function TechProjectPage({
     const { data } = await supabase
       .from("unit_cases")
       .select("id, code, name")
+      .is("deleted_at", null)
       .or(`code.ilike.%${cleanCaseQ}%,name.ilike.%${cleanCaseQ}%`)
       .limit(10);
     const rows = (data ?? []) as { id: string; code: string; name: string }[];
@@ -282,25 +358,107 @@ export default async function TechProjectPage({
       {/* The scan gun's one motion: an open checkout on this project checks
           the item back in, otherwise the plan is the only door out. */}
       {assigned && !frozen && (
-        <form action={techScanAsset} className="flex gap-2">
-          <input type="hidden" name="project_id" value={project.id} />
-          <Input
-            name="tag"
-            autoComplete="off"
-            placeholder="Scan or type an item tag"
-            aria-label="Scan an item tag"
-            className="input"
-          />
-          <Button className="shrink-0">Scan</Button>
-        </form>
+        <TechScanConsole
+          key={expectedScan?.code ?? "all"}
+          projectId={project.id}
+          expected={expectedScan}
+        />
       )}
 
       <section className="card">
         <h2 className="card-title mb-3">Gear list</h2>
-        {ownedStickered.length === 0 ? (
+        {kitGroups.length === 0 && ownedStickered.length === 0 ? (
           <p className="muted">No individual items planned on this project.</p>
         ) : (
           <ul className="row-divide">
+            {kitGroups.map((kit) => {
+              const allReturned =
+                kit.lines.length > 0 &&
+                kit.out === 0 &&
+                kit.lines.every(
+                  (line) =>
+                    line.asset_id != null && returnedIds.has(line.asset_id),
+                );
+              return (
+                <li key={`kit:${kit.id}`} className="py-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    {assigned && !frozen && !allReturned && kit.code ? (
+                      <Link
+                        href={`/tech/projects/${project.id}?scan=kit:${kit.id}`}
+                        aria-label={`Scan kit ${kit.name}`}
+                        className="block min-w-0 rounded-md py-1 pr-2 hover:bg-soft"
+                      >
+                        <p className="text-sm text-ink">
+                          <span className="font-mono text-[13px] font-medium text-brand">
+                            {kit.code}
+                          </span>
+                          <span className="text-muted"> {kit.name}</span>
+                          <Badge variant="secondary" className="badge ml-2 bg-page text-muted">
+                            kit
+                          </Badge>
+                        </p>
+                      </Link>
+                    ) : (
+                      <div className="min-w-0">
+                        <p className="text-sm text-ink">
+                          <span className="font-mono text-[13px] font-medium text-brand">
+                            {kit.code ?? "—"}
+                          </span>
+                          <span className="text-muted"> {kit.name}</span>
+                          <Badge variant="secondary" className="badge ml-2 bg-page text-muted">
+                            kit
+                          </Badge>
+                        </p>
+                      </div>
+                    )}
+                    <div className="flex shrink-0 items-center gap-2">
+                      {kit.out > 0 && (
+                        <Badge variant="secondary" className="badge bg-info-soft text-info">
+                          {kit.out} of {kit.lines.length} out
+                        </Badge>
+                      )}
+                      {kit.back > 0 && (
+                        <Badge variant="secondary" className="badge bg-positive-soft text-positive">
+                          {kit.back} back
+                        </Badge>
+                      )}
+                      <span className="text-xs text-muted">
+                        {kit.lines.length}{" "}
+                        {kit.lines.length === 1 ? "asset" : "assets"}
+                      </span>
+                    </div>
+                  </div>
+                  <details className="mt-1">
+                    <summary className="cursor-pointer select-none text-xs text-muted">
+                      View assets
+                    </summary>
+                    <ul className="mt-1 space-y-1 pl-3">
+                      {kit.lines.map((line) => {
+                        const open = openIds.has(line.asset_id ?? "");
+                        const back =
+                          !open && returnedIds.has(line.asset_id ?? "");
+                        return (
+                          <li
+                            key={line.id}
+                            className="flex items-center justify-between gap-2 text-xs text-ink"
+                          >
+                            <span className="min-w-0 truncate">
+                              <span className="font-mono text-brand">
+                                {line.assets?.asset_tag ?? "—"}
+                              </span>{" "}
+                              {line.assets?.name ?? ""}
+                            </span>
+                            <span className="shrink-0 text-muted">
+                              {open ? "out" : back ? "back" : "planned"}
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </details>
+                </li>
+              );
+            })}
             {ownedStickered.map((item) => {
               const open = checkouts.find(
                 (row) =>
@@ -317,30 +475,39 @@ export default async function TechProjectPage({
                   key={item.id}
                   className="flex flex-wrap items-center justify-between gap-3 py-2.5"
                 >
-                  <div className="min-w-0">
-                    <p className="text-sm text-ink">
-                      <Link
-                        href={`/tech/assets/${item.asset_id}`}
-                        className="font-mono text-[13px] font-medium text-brand hover:underline"
-                      >
-                        {item.assets?.asset_tag ?? "—"}
-                      </Link>
-                      <span className="text-muted">
-                        {" "}
-                        {item.assets?.name ?? ""}
-                      </span>
-                      {item.subrent && (
-                        <Badge variant="secondary" className="badge ml-2 bg-warning-soft text-warning">
-                          subrent
-                        </Badge>
-                      )}
-                      {item.subrent && item.suppliers?.name && (
-                        <Badge variant="secondary" className="badge ml-2 bg-page text-muted">
-                          {item.suppliers.name}
-                        </Badge>
-                      )}
-                    </p>
-                  </div>
+                  {assigned && !frozen && !back && item.asset_id ? (
+                    <Link
+                      href={`/tech/projects/${project.id}?scan=${item.asset_id}`}
+                      aria-label={`Scan ${item.assets?.asset_tag ?? "item"}`}
+                      className="block min-w-0 rounded-md py-1 pr-2 hover:bg-soft"
+                    >
+                      <p className="text-sm text-ink">
+                        <span className="font-mono text-[13px] font-medium text-brand">
+                          {item.assets?.asset_tag ?? "—"}
+                        </span>
+                        <span className="text-muted"> {item.assets?.name ?? ""}</span>
+                      </p>
+                    </Link>
+                  ) : (
+                    <div className="min-w-0">
+                      <p className="text-sm text-ink">
+                        <span className="font-mono text-[13px] font-medium text-brand">
+                          {item.assets?.asset_tag ?? "—"}
+                        </span>
+                        <span className="text-muted"> {item.assets?.name ?? ""}</span>
+                        {item.subrent && (
+                          <Badge variant="secondary" className="badge ml-2 bg-warning-soft text-warning">
+                            subrent
+                          </Badge>
+                        )}
+                        {item.subrent && item.suppliers?.name && (
+                          <Badge variant="secondary" className="badge ml-2 bg-page text-muted">
+                            {item.suppliers.name}
+                          </Badge>
+                        )}
+                      </p>
+                    </div>
+                  )}
 
                   <div className="flex shrink-0 items-center gap-2">
                     {open && (
@@ -352,10 +519,6 @@ export default async function TechProjectPage({
                       </Badge>
                     )}
 
-                    {/* A line can only move in one direction: an open
-                        checkout is the only thing a check-in can close,
-                        and nothing checks out twice — the RPC refuses it
-                        even when two techs race the same item. */}
                     {assigned && !frozen && open && (
                       <form
                         action={techCheckinAsset}
@@ -414,25 +577,34 @@ export default async function TechProjectPage({
                   key={item.id}
                   className="flex flex-wrap items-center justify-between gap-3 py-2.5"
                 >
-                  <div className="min-w-0">
-                    <p className="text-sm text-ink">
-                      <Link
-                        href={`/tech/assets/${item.asset_id}`}
-                        className="font-mono text-[13px] font-medium text-brand hover:underline"
-                      >
-                        {item.assets?.asset_tag ?? "—"}
-                      </Link>
-                      <span className="text-muted">
-                        {" "}
-                        {item.assets?.name ?? ""}
-                      </span>
-                      {item.suppliers?.name && (
-                        <Badge variant="secondary" className="badge ml-2 bg-page text-muted">
-                          {item.suppliers.name}
-                        </Badge>
-                      )}
-                    </p>
-                  </div>
+                  {assigned && !frozen && !back && item.asset_id ? (
+                    <Link
+                      href={`/tech/projects/${project.id}?scan=${item.asset_id}`}
+                      aria-label={`Scan ${item.assets?.asset_tag ?? "item"}`}
+                      className="block min-w-0 rounded-md py-1 pr-2 hover:bg-soft"
+                    >
+                      <p className="text-sm text-ink">
+                        <span className="font-mono text-[13px] font-medium text-brand">
+                          {item.assets?.asset_tag ?? "—"}
+                        </span>
+                        <span className="text-muted"> {item.assets?.name ?? ""}</span>
+                      </p>
+                    </Link>
+                  ) : (
+                    <div className="min-w-0">
+                      <p className="text-sm text-ink">
+                        <span className="font-mono text-[13px] font-medium text-brand">
+                          {item.assets?.asset_tag ?? "—"}
+                        </span>
+                        <span className="text-muted"> {item.assets?.name ?? ""}</span>
+                        {item.suppliers?.name && (
+                          <Badge variant="secondary" className="badge ml-2 bg-page text-muted">
+                            {item.suppliers.name}
+                          </Badge>
+                        )}
+                      </p>
+                    </div>
+                  )}
 
                   <div className="flex shrink-0 items-center gap-2">
                     {open && (
@@ -614,7 +786,7 @@ export default async function TechProjectPage({
                           row.asset_id === line.asset_id &&
                           row.quantity)),
                   ) && (
-                    <Badge variant="secondary" className="badge bg-positive-soft text-positive">back</Badge>
+                    <Badge variant="secondary" className="badge bg-positive-soft text-positive">returned</Badge>
                   )}
                   {assigned && !frozen && !openCount && !everCheckedOut && (
                     <form
@@ -748,7 +920,7 @@ export default async function TechProjectPage({
                            row.asset_id === line.asset_id &&
                            row.quantity)),
                    ) && (
-                     <Badge variant="secondary" className="badge bg-positive-soft text-positive">back</Badge>
+                     <Badge variant="secondary" className="badge bg-positive-soft text-positive">returned</Badge>
                    )}
                    {assigned && !frozen && !openCount && !everCheckedOut && (
                           <form

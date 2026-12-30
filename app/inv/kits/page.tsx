@@ -12,6 +12,7 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@
 
 type KitRow = {
   id: string;
+  code: string;
   name: string;
   category_id: string;
   categories: { name: string | null } | null;
@@ -35,7 +36,8 @@ export default async function KitsPage() {
       fetchAllRows<KitRow>((from, to) =>
         supabase
           .from("kits")
-          .select("id, name, category_id, categories(name)")
+          .select("id, code, name, category_id, categories(name)")
+          .is("deleted_at", null)
           .order("name")
           .order("id")
           .range(from, to),
@@ -52,6 +54,7 @@ export default async function KitsPage() {
         supabase
           .from("categories")
           .select("*")
+          .is("deleted_at", null)
           .order("sort_order")
           .order("name")
           .order("id")
@@ -92,16 +95,21 @@ export default async function KitsPage() {
             containers of serialized assets
           </p>
         </div>
-        <AddModal
-          title="New kit"
-          trigger={
-            <span className="btn-primary">
-              <PlusIcon /> New kit
-            </span>
-          }
-        >
-          <KitFields categories={categoryOptions(categories ?? [])} />
-        </AddModal>
+        <div className="flex items-center gap-2">
+          <Link href={areaLink("/inv/kits/archived")} className="btn-ghost">
+            Archived
+          </Link>
+          <AddModal
+            title="New kit"
+            trigger={
+              <span className="btn-primary">
+                <PlusIcon /> New kit
+              </span>
+            }
+          >
+            <KitFields categories={categoryOptions(categories ?? [])} />
+          </AddModal>
+        </div>
       </div>
 
       {kits.length === 0 ? (
@@ -131,6 +139,9 @@ export default async function KitsPage() {
                       className="row-link"
                     />
                     <span className="block truncate">{kit.name}</span>
+                    <span className="mt-0.5 block font-mono text-xs text-muted">
+                      {kit.code}
+                    </span>
                   </TableCell>
                   <TableCell className="td text-muted">
                     {categoryLabel(kit.category_id)}

@@ -16,6 +16,7 @@ export default async function TechCasesPage() {
       supabase
         .from("unit_cases")
         .select("id, code, name")
+        .is("deleted_at", null)
         .order("code")
         .order("id")
         .range(from, to),

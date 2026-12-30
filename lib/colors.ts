@@ -1,16 +1,16 @@
-// The project palette — Google Calendar style. Auto mode rotates through
+// The project palette — app black/gray/green/purple scheme. Auto mode rotates through
 // these by job number so a board full of shows reads at a glance.
 export const PROJECT_COLORS = [
-  "#7055f6", // violet
-  "#61d1ab", // mint
-  "#ffa900", // amber
-  "#d94326", // red-orange
-  "#5a8cf2", // blue
-  "#bf5af2", // purple
-  "#4ca1b3", // teal
-  "#a4b946", // olive
-  "#f25a8c", // pink
-  "#2c293d", // ink
+  "#7b50ff", // purple
+  "#2abd13", // green
+  "#000000", // black
+  "#7e7e7e", // gray
+  "#b79bff", // soft purple
+  "#6a42e6", // deep purple
+  "#1f8f10", // dark green
+  "#8ce07f", // soft green
+  "#5e5e5e", // charcoal
+  "#3d2b8f", // indigo
 ] as const;
 
 export const AUTO_COLOR = "";

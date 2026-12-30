@@ -1,16 +1,12 @@
 import { createServerClient } from "@/lib/supabase/server";
-import { areaHref } from "@/lib/area";
-import { areaBase } from "@/lib/area.server";
 import { formatMoney } from "@/lib/locale";
 import { formatWhen } from "@/lib/when";
 import ArchivedTable from "@/components/archived-table";
-import { hardDeleteSubrent } from "../actions";
 
 // Sub-rented items moved out of the live list. Project lines already created
 // from them stay in history.
 export default async function ArchivedSubrentPage() {
   const supabase = await createServerClient();
-  const area = await areaBase();
   const { data, error } = await supabase.rpc("list_archived_subrent");
   const rows = data ?? [];
 
@@ -20,7 +16,7 @@ export default async function ArchivedSubrentPage() {
         <h1 className="page-title mt-1">Archived sub-rented items</h1>
         <p className="muted mt-1">
           {rows.length} archived {rows.length === 1 ? "item" : "items"}.
-          Deleting one here removes the record for good.
+          Archived records stay here for history.
         </p>
       </div>
 
@@ -29,8 +25,7 @@ export default async function ArchivedSubrentPage() {
           role="alert"
           className="rounded-lg border border-negative/15 bg-negative-soft px-4 py-3 text-sm text-negative"
         >
-          Could not load archived sub-rented items. Has migration 0049 been
-          applied?
+          Could not load archived sub-rented items.
         </p>
       )}
 
@@ -49,10 +44,6 @@ export default async function ArchivedSubrentPage() {
                 "Status",
                 "Deleted",
               ]}
-              noun="item"
-              deleteDescription="This removes the archived record for good. Project lines already created from it stay in history. It cannot be undone."
-              bulkAction={hardDeleteSubrent}
-              refreshHref={areaHref("/inv/subrent/archived", area)}
               rows={rows.map((item) => ({
                 id: item.id,
                 label: item.model_name ?? "sub-rented item",

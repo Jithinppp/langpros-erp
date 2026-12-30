@@ -1,9 +1,9 @@
 # LangPros ERP — Handover
 
-Last updated: 2026-12-27
+Last updated: 2026-12-29
 Repo: `/Users/jithin/dev/langpros-erp`
 Branch: `feat/serialized-by-model`
-HEAD at handover: `0f2f3a7 style(web): redesign around black off-white violet system`
+Latest mobile HEAD at handover: `e57d1e9 style(mobile): left-align second table columns` (web admin/archive/export work is in the working tree)
 
 ## 1. What this project is
 
@@ -15,9 +15,9 @@ It is one Supabase backend (Postgres + Auth + Storage + RLS) with two clients:
   project lookup and QR/barcode scanning. It talks directly to Supabase; it never
   imports Next.js server code or calls Server Actions.
 
-Roles currently live in the database and web app: `INV`, `PM`, `TECH`, `PM-INV`.
-`ADMIN` is planned, has placeholder mobile role support, and is **not implemented**
-in Postgres/web yet.
+Roles live in the database and web app: `INV`, `PM`, `TECH`, `PM-INV`, and
+`ADMIN`. ADMIN has full access to every area and manages per-role feature
+switches at `/admin/features`.
 
 ## 2. Quick start
 
@@ -67,15 +67,24 @@ npm start                          # Expo Go / simulator / emulator
 - `supabase/seed.sql` is optional sample data; it also advances the asset-tag sequence.
 - First user: create in Supabase Auth, then promote via `profiles.role`
   (`update public.profiles set role = 'PM-INV' where id = '<uuid>';`).
-- **Pending manual step:** verify all migrations through `0053_perf_indexes.sql`
-  are applied in the Supabase SQL editor / CLI. The index migration `0053` was
-  written but not confirmed applied. Also verify `0050`–`0052`:
-  - `0050_project_flight_cases.sql` — book flight cases on project lines.
-  - `0051_kits.sql` — kits become first-class containers (`kits`, `kit_items`);
-    **this migration clears old kit-as-asset rows first**, so review before running
-    on data you care about.
-  - `0052_kit_items_id.sql` — adds `kit_items.id` required by the shared audit trigger.
-  - `0053_perf_indexes.sql` — indexes for audit/log paging and open checkouts.
+- **Applied up to `0053`** (confirmed by the user on 2026-12-29).
+- **New migrations to run (`0054`–`0057`):**
+  - `0054_archive_everything.sql` — `deleted_at` archive columns/indexes for
+    categories, models, locations, project types, clients, venues, kits and
+    flight cases; drops the old permanent-delete RPCs.
+  - `0055_admin_role.sql` — adds `ADMIN` to the `role` enum.
+  - `0056_admin_role_helpers.sql` — ADMIN in `is_inv()` / `is_pm()` / `is_tech()`
+    plus `is_admin()`.
+  - `0057_role_features.sql` — per-role feature switches (`role_features`) used
+    by the admin access-control page and the proxy/nav filters.
+  - `0058_security_hardening.sql` — revokes PUBLIC/anon execute on public-schema
+    RPCs (authenticated/service_role only), adds role checks to counter RPCs,
+    fixes `checkin_asset` null-auth handling, and makes `asset-documents` a
+    private bucket readable only by INV/PM roles (served via signed URLs).
+  - `0059_scan_return_guard.sql` — blocks re-checkout of an asset or flight case
+    on a project after it has already been returned there.
+- Promote the first administrator after running `0055`–`0057`:
+  `update public.profiles set role = 'ADMIN' where id = '<user-uuid>';`
 
 Security boundary: RLS and Postgres RPCs enforce access and business rules. Mobile
 uses existing RPCs such as `checkout_asset`, `checkin_asset`, `checkout_case` and
@@ -93,9 +102,14 @@ Full role shells for INV, PM, TECH and PM-INV under `app/inv`, `app/pm`,
 
 Key capabilities:
 
-- Inventory: assets (serialized, bulk, kits), numbered units/devices, flight cases,
+- Inventory: assets (serialized, bulk), kits, numbered units/devices, flight cases,
   maintenance, purchases, suppliers, catalog, locations, sub-rentals, audit log,
   availability/calendar, labels and exports.
+- Admin: `/admin/features` feature matrix turns modules on/off per role
+  (INV/PM/PM-INV/TECH); ADMIN always has full access; proxy + nav + layouts
+  enforce the switches.
+- Archiving: every delete action archives (`deleted_at`) instead of hard deleting;
+  archived pages are read-only and the permanent-delete RPCs/actions are gone.
 - Projects: project CRUD, clients, venues, utils, gear planning and assignment,
   flight cases, purchases/suppliers, exports, completion/missing gear.
 - TECH: assigned projects, project detail, scan console, assets/kits/cases/units,
@@ -117,17 +131,17 @@ Latest committed web commits:
 
 Routes:
 
-- Auth: `login`, `reset-password` (Neobank styling: lime logo tile, light-grey
-  rounded fields, focus outline, black pill CTA, keyboard-safe scrolling).
-- Tabs: Home, Projects, Scan, Profile.
-- Detail/screens: project detail, assets list/detail, kits list/detail, numbered
-  units, flight cases, profile/sign out.
-- Role-aware dashboard with black summary card, lime accents, quick links, recent
-  projects and all-role capabilities (TECH/INV/PM/PM-INV; ADMIN placeholder).
+- Auth: `login`, `reset-password` (Google Sans Flex, `#000/#7E7E7E/#F5F5F5/#FFFFFF/#2ABD13/#7B50FF`, keyboard-safe scrolling).
+- Tabs: Home, Projects, Scan (Lookup for PM only), Assets, Profile.
+- Detail/screens: project detail (incl. gear scan), assets list/filters/detail
+  (QR, photos, maintenance, bookings), kits list/detail, numbered units, flight
+  cases, calendar (all roles), profile/sign out.
+- Project detail has Print PDF and Export XLS actions that generate the same
+  project details/equipment rows as web and open the native share sheet.
 - Scanning: `expo-camera` QR/Code 128 + manual entry. Project scan follows existing
   web one-motion rule: open checkout checks in, planned item checks out, cases move
   all contained numbered units. Global lookup resolves asset tag, case code or unit
-  code read-only and opens the item.
+  code and opens the item.
 - Online-only by explicit user decision: NetInfo offline banner/state; no offline
   queue or SQLite sync. Keep it online-only unless the user changes that decision.
 - Keyboard safety: shared `Screen` wraps content in `KeyboardAvoidingView`; forms
@@ -137,8 +151,11 @@ Routes:
 
 Mobile roadmap and known gaps are documented in `docs/TECH_MOBILE_BLUEPRINT.md`.
 Not built yet on mobile: shared scan RPC (`scan_project_code` / `resolve_scan_code`
-+ scan log/idempotency), full INV/PM write flows, ADMIN role/permissions, web
-scanner polish, offline queue (intentionally omitted).
++ scan log/idempotency), full INV/PM write flows (PM/INV project and inventory
+  CRUD stays web-only for now), mobile availability view, store/EAS release config,
+  web scanner polish, offline queue (intentionally omitted). ADMIN on mobile uses
+  the same Supabase RLS permissions as web; admin feature switches are web-only
+  for now.
 
 ## 5. Uncommitted working-tree state (do not revert)
 
@@ -148,7 +165,7 @@ committed HEAD. `git status` shows roughly 35 entries:
 - Modified/web theme/component files including `app/globals.css`, `app/layout.tsx`,
   role navs, `components/ui/*`, `components/role-shell.tsx`, `components/org-name.tsx`,
   `components/confirm-action.tsx`, `components/entity-modal.tsx`,
-  `components/line-form.tsx`.
+  `components/line-form.tsx`, plus the 2026-12-29 admin/archive web work.
 - Deleted in the working tree: `DESIGN.md`, `ROLES_AND_FEATURES.md`,
   `UI_UX_ROUTES.md`.
 - Modified `AGENTS.md` and `todo.md`.
@@ -203,6 +220,25 @@ From `AGENTS.md` and explicit user instructions:
   (`0052`).
 - **Revalidation:** recursive `revalidateProjectPaths` was fixed in `67217d3`; avoid
   reintroducing recursive revalidation loops.
+- **Mobile exports:** `expo-print`, `expo-sharing`, `expo-file-system` and `fflate`
+  generate/share project PDF and XLSX locally (no server action from mobile).
+- **Mobile session storage:** uses `expo-secure-store` (chunked for Android's
+  size limit) with a one-time migration from old AsyncStorage sessions.
+- **Web security headers/cookies:** `next.config.ts` sets nosniff/frame/referrer/
+  permissions/HSTS headers plus a production CSP; Supabase cookie writes set
+  `secure` in production and proxy copies Supabase's no-store cache headers.
+  Cookies remain `httpOnly: false` because `@supabase/ssr`'s browser client needs
+  to read the recovery session on `/reset-password`; revisit if the reset flow is
+  moved to a server route handler.
+- **Manual Supabase Auth settings:** turn off public sign-ups (invite-only),
+  require email confirmation, enable Auth rate limits / leaked-password
+  protection. New accounts auto-create a TECH profile.
+- **Uploads:** asset images/documents validate MIME allowlists, fixed extensions
+  from the MIME type, magic-byte signatures, size caps and UUID asset ids.
+  Service workers are not used. Broad authenticated read policies (projects,
+  clients, suppliers, purchases, profiles) are intentional for this ERP.
+- **Mobile lint:** `mobile/eslint.config.js` uses `eslint-config-expo`; the React
+  Compiler effect/ref rules are off for the existing screens' data-loading effects.
 - **Next.js 16:** check `node_modules/next/dist/docs/` before writing App Router or
   config code. `suppressHydrationWarning` is on `app/layout.tsx` to tolerate
   browser-extension HTML injection.
@@ -243,9 +279,10 @@ From `AGENTS.md` and explicit user instructions:
    finished/committed or discarded by them; do not revert it yourself.
 2. Verify/apply pending Supabase migrations through `0053` (and earlier `0050`–`0052`)
    in the deployed Supabase project.
-3. Ask the user what they want next; likely candidates from the roadmap:
-   shared scan RPCs + scan log, mobile INV/PM write flows, ADMIN role, or web
-   scanner polish. Keep mobile online-only unless told otherwise.
+3. Promote an administrator and apply `0054`–`0057` (new migrations above).
+4. Remaining roadmap candidates: shared scan RPCs + scan log, mobile INV/PM write
+   flows, mobile availability, EAS/store release, web scanner polish. Keep mobile
+   online-only unless told otherwise.
 4. Latest mobile verification was green after `7f02422` (`npm run typecheck` and
    iOS export). The uncommitted web work was not verified as part of that pass.
 5. For any UI work, make changes, run the relevant typecheck/export, then hand

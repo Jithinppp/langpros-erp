@@ -42,23 +42,25 @@ export default function GearBulkRemove({ projectId }: { projectId: string }) {
     undefined,
   );
 
-  if (!hasSelection && !state?.error) return null;
-
   return (
     <form action={formAction} id={GEAR_BULK_FORM_ID} className="flex flex-col items-end gap-1">
       <input type="hidden" name="project_id" value={projectId} />
-      <Button
-        type="submit"
-        variant="ghost"
-        size="sm"
-        disabled={pending || busy}
-      >
-        {pending ? "Removing…" : "Remove selected"}
-      </Button>
-      {state?.error && (
-        <p role="alert" className="text-right text-xs text-negative">
-          {state.error}
-        </p>
+      {(hasSelection || state?.error) && (
+        <>
+          <Button
+            type="submit"
+            variant="ghost"
+            size="sm"
+            disabled={pending || busy}
+          >
+            {pending ? "Removing…" : "Remove selected"}
+          </Button>
+          {state?.error && (
+            <p role="alert" className="text-right text-xs text-negative">
+              {state.error}
+            </p>
+          )}
+        </>
       )}
     </form>
   );

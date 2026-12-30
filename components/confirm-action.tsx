@@ -9,6 +9,7 @@ import {
   AlertDialog,
   AlertDialogContent,
   AlertDialogDescription,
+  AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
@@ -99,13 +100,13 @@ export default function ConfirmAction({
               </p>
             )}
 
-            <div className="form-actions">
+            <AlertDialogFooter className="mt-5">
               <ConfirmButtons
                 danger={danger}
                 confirmLabel={confirmLabel}
                 close={() => setOpen(false)}
               />
-            </div>
+            </AlertDialogFooter>
           </form>
         </AlertDialogContent>
       </AlertDialog>
@@ -129,7 +130,7 @@ function ConfirmButtons({
     <>
       <Button
         type="button"
-        variant="secondary"
+        variant="ghost"
         onClick={close}
         disabled={pending}
       >

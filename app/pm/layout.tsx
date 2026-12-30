@@ -1,19 +1,23 @@
 import { redirect } from "next/navigation";
 import { getProfile } from "@/lib/auth";
-import { homeFor } from "@/lib/roles";
+import { homeFor, isAdmin } from "@/lib/roles";
+import { getDisabledFeatures } from "@/lib/features.server";
 import RoleShell from "@/components/role-shell";
 import SearchBox from "@/components/search-box";
 import Nav from "./nav";
 
-export default function PmLayout({
+export default async function PmLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const profile = await getProfile();
+  const disabled = await getDisabledFeatures(profile?.role);
+  const admin = isAdmin(profile?.role);
   return (
     <RoleShell
-      nav={<Nav />}
-      mobileNav={<Nav variant="mobile" />}
+      nav={<Nav disabled={disabled} isAdmin={admin} />}
+      mobileNav={<Nav variant="mobile" disabled={disabled} isAdmin={admin} />}
       search={
         <SearchBox
           action="/pm/assets"
@@ -40,7 +44,7 @@ export default function PmLayout({
 
 async function PmGate({ children }: { children: React.ReactNode }) {
   const profile = await getProfile();
-  if (profile?.role !== "PM") {
+  if (!profile || (profile.role !== "PM" && !isAdmin(profile.role))) {
     redirect(profile ? homeFor(profile.role) : "/login");
   }
   return children;

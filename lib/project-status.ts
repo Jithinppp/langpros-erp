@@ -1,7 +1,7 @@
 import type { ProjectStatus } from "@/lib/types";
 
 // One source for project status colour. The fallbacks are dark enough to clear
-// 3:1 on #F3F3F7, because the dot is the only status cue in the list/calendar.
+// 3:1 on #F5F5F5, because the dot is the only status cue in the list/calendar.
 export const STATUS_STYLES: Record<ProjectStatus, string> = {
   draft: "bg-page text-muted capitalize",
   confirmed: "bg-info-soft text-info capitalize",
@@ -12,10 +12,10 @@ export const STATUS_STYLES: Record<ProjectStatus, string> = {
 };
 
 export const STATUS_FALLBACK: Record<ProjectStatus, string> = {
-  draft: "#5c5970",
-  confirmed: "#2f5fe0",
-  prep: "#9a4300",
-  on_site: "#146c2e",
-  completed: "#706d85",
-  cancelled: "#b3261e",
+  draft: "#7e7e7e",
+  confirmed: "#7b50ff",
+  prep: "#b7791f",
+  on_site: "#1f8f10",
+  completed: "#9a9a9a",
+  cancelled: "#d92d20",
 };

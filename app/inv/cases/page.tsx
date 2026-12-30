@@ -26,6 +26,7 @@ export default async function CasesPage() {
       supabase
         .from("unit_cases")
         .select("*")
+        .is("deleted_at", null)
         .order("code")
         .order("id")
         .range(from, to),
@@ -42,6 +43,7 @@ export default async function CasesPage() {
       supabase
         .from("locations")
         .select("id, name")
+        .is("deleted_at", null)
         .order("name")
         .order("id")
         .range(from, to),
@@ -66,7 +68,10 @@ export default async function CasesPage() {
         </p>
       </div>
 
-      <div className="flex justify-end">
+      <div className="flex items-center justify-end gap-2">
+        <Link href={areaLink("/inv/cases/archived")} className="btn-ghost">
+          Archived
+        </Link>
         <AddModal
           title="Add flight case"
           trigger={<span className="btn-primary"><PlusIcon /> Add case</span>}
@@ -133,9 +138,10 @@ export default async function CasesPage() {
                         hidden={{ id: unitCase.id }}
                         trigger={TRASH}
                         triggerClassName="icon-action icon-action-danger"
-                        triggerLabel={`Delete ${unitCase.name}`}
-                        title={`Delete ${unitCase.name}?`}
-                        description={`Removes the case (${unitCase.code}). The ${count} unit${count === 1 ? "" : "s"} inside are released back to the pool — gear is never deleted.`}
+                        triggerLabel={`Archive ${unitCase.name}`}
+                        title={`Archive ${unitCase.name}?`}
+                        description={`Archives the case (${unitCase.code}). The ${count} unit${count === 1 ? "" : "s"} inside are released back to the pool — gear is never deleted.`}
+                        confirmLabel="Archive case"
                       />
                     </TableCell>
                   </TableRow>

@@ -3,7 +3,12 @@ import OrgName from "@/components/org-name";
 import { getProfile } from "@/lib/auth";
 import { homeFor, ROLE_LABELS } from "@/lib/roles";
 
-export default async function NoAccessPage() {
+export default async function NoAccessPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ feature?: string }>;
+}) {
+  const { feature } = await searchParams;
   const profile = await getProfile();
   const home = homeFor(profile?.role);
   const roleLabel = profile ? (ROLE_LABELS[profile.role] ?? profile.role) : null;
@@ -24,7 +29,9 @@ export default async function NoAccessPage() {
             No access
           </h1>
           <p className="muted mt-2">
-            Your account doesn&apos;t have access to this area.
+            {feature
+              ? "That feature is turned off for your role by an administrator."
+              : "Your account doesn't have access to this area."}
           </p>
           {profile && (
             <p className="muted mt-2 text-xs">

@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getProfile } from "@/lib/auth";
-import { homeFor, isPmInv } from "@/lib/roles";
+import { homeFor, isAdmin, isPmInv } from "@/lib/roles";
 import { logout } from "@/app/(auth)/actions";
 import OrgName from "@/components/org-name";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ export default async function ProjectLayout({
     profile?.role !== "INV" &&
     profile?.role !== "PM" &&
     !isPmInv(profile?.role) &&
+    !isAdmin(profile?.role) &&
     profile?.role !== "TECH"
   ) {
     redirect("/no-access");

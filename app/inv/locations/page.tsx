@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { createServerClient } from "@/lib/supabase/server";
 import { areaHref } from "@/lib/area";
 import { areaBase } from "@/lib/area.server";
@@ -73,9 +74,10 @@ async function LocTree({
                 <TrashIcon />
               }
               triggerClassName="icon-action icon-action-danger"
-              triggerLabel={`Delete ${node.name}`}
-              title={`Delete ${node.name}?`}
-              description="Removes the location. Sub-locations and assets must be moved or deleted first."
+              triggerLabel={`Archive ${node.name}`}
+              title={`Archive ${node.name}?`}
+              description="Archives this location and its sub-locations. Existing assets keep their location in history."
+              confirmLabel="Archive location"
             />
           </div>
           {node.children.length > 0 && (
@@ -94,11 +96,14 @@ export default async function LocationsPage({
 }) {
   const { parent } = await searchParams;
   const supabase = await createServerClient();
+  const area = await areaBase();
+  const areaLink = (path: string) => areaHref(path, area);
 
   const { data: locations } = await fetchAllRows<Location>((from, to) =>
     supabase
       .from("locations")
       .select("*")
+      .is("deleted_at", null)
       .order("name")
       .order("id")
       .range(from, to),
@@ -107,11 +112,16 @@ export default async function LocationsPage({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="page-title mt-1">Locations</h1>
-        <p className="muted mt-1">
-          Warehouses, racks and cabins, nested however you store gear.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="page-title mt-1">Locations</h1>
+          <p className="muted mt-1">
+            Warehouses, racks and cabins, nested however you store gear.
+          </p>
+        </div>
+        <Link href={areaLink("/inv/locations/archived")} className="btn-ghost">
+          Archived
+        </Link>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">

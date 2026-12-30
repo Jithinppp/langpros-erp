@@ -1,19 +1,23 @@
 import { redirect } from "next/navigation";
 import { getProfile } from "@/lib/auth";
-import { homeFor } from "@/lib/roles";
+import { homeFor, isAdmin } from "@/lib/roles";
+import { getDisabledFeatures } from "@/lib/features.server";
 import RoleShell from "@/components/role-shell";
 import ShellSearch from "@/components/shell-search";
 import Nav from "./nav";
 
-export default function InvLayout({
+export default async function InvLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const profile = await getProfile();
+  const disabled = await getDisabledFeatures(profile?.role);
+  const admin = isAdmin(profile?.role);
   return (
     <RoleShell
-      nav={<Nav />}
-      mobileNav={<Nav variant="mobile" />}
+      nav={<Nav disabled={disabled} isAdmin={admin} />}
+      mobileNav={<Nav variant="mobile" disabled={disabled} isAdmin={admin} />}
       search={<ShellSearch className="hidden w-full max-w-sm sm:block" />}
       mobileSearch={
         <ShellSearch
@@ -29,7 +33,7 @@ export default function InvLayout({
 
 async function InvGate({ children }: { children: React.ReactNode }) {
   const profile = await getProfile();
-  if (profile?.role !== "INV") {
+  if (!profile || (profile.role !== "INV" && !isAdmin(profile.role))) {
     redirect(profile ? homeFor(profile.role) : "/login");
   }
   return children;

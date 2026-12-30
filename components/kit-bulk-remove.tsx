@@ -35,8 +35,6 @@ export default function KitBulkRemove({ kitId }: { kitId: string }) {
     undefined,
   );
 
-  if (!hasSelection && !state?.error) return null;
-
   return (
     <form
       action={formAction}
@@ -44,18 +42,22 @@ export default function KitBulkRemove({ kitId }: { kitId: string }) {
       className="flex flex-col items-end gap-1"
     >
       <input type="hidden" name="kit_id" value={kitId} />
-      <Button
-        type="submit"
-        variant="ghost"
-        size="sm"
-        disabled={pending}
-      >
-        {pending ? "Removing…" : "Remove selected"}
-      </Button>
-      {state?.error && (
-        <p role="alert" className="text-right text-xs text-negative">
-          {state.error}
-        </p>
+      {(hasSelection || state?.error) && (
+        <>
+          <Button
+            type="submit"
+            variant="ghost"
+            size="sm"
+            disabled={pending}
+          >
+            {pending ? "Removing…" : "Remove selected"}
+          </Button>
+          {state?.error && (
+            <p role="alert" className="text-right text-xs text-negative">
+              {state.error}
+            </p>
+          )}
+        </>
       )}
     </form>
   );

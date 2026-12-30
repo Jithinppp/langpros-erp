@@ -7,22 +7,28 @@ export const ROLE_LABELS: Record<Role, string> = {
   PM: "Project manager",
   "PM-INV": "Project & Inventory",
   TECH: "Technician",
+  ADMIN: "Administrator",
 };
+
+export function isAdmin(role: Role | null | undefined): boolean {
+  return role === "ADMIN";
+}
 
 export function isPmInv(role: Role | null | undefined): boolean {
   return role === "PM-INV";
 }
 
 export function isInvLike(role: Role | null | undefined): boolean {
-  return role === "INV" || isPmInv(role);
+  return role === "INV" || isPmInv(role) || isAdmin(role);
 }
 
 export function isPmLike(role: Role | null | undefined): boolean {
-  return role === "PM" || isPmInv(role);
+  return role === "PM" || isPmInv(role) || isAdmin(role);
 }
 
 /** The first page a signed-in role lands on. */
 export function homeFor(role: Role | null | undefined): string {
+  if (isAdmin(role)) return "/admin/features";
   if (isPmInv(role)) return "/pm-inv/dashboard";
   if (role === "INV") return "/inv/dashboard";
   if (role === "PM") return "/pm/dashboard";

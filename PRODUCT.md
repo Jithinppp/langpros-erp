@@ -8,11 +8,11 @@ web
 
 ## Users
 
-**INV — inventory manager (only role shipped).** One person, or a small handful, responsible for an AV company's gear: what it owns, where it physically sits, what it costs, and whether it is safe and serviced. Works from a desk on a laptop, and from a phone while standing at a shelf or loading a van.
+**INV — inventory manager.** One person, or a small handful, responsible for an AV company's gear: what it owns, where it physically sits, what it costs, and whether it is safe and serviced. Works from a desk on a laptop, and from a phone while standing at a shelf or loading a van.
 
-**PM — project manager (schema-ready, no UI).** Assigns gear to projects and must not double-book it. *(Inferred from the approved spec, not confirmed with the user.)*
+**PM — project manager.** Assigns gear to projects and must not double-book it. *(Inferred from the approved spec, not confirmed with the user.)*
 
-**TECH — technician (schema-ready, no UI; React Native app planned).** Sees the project, checks gear out and back in, records condition at both ends. *(Inferred from the approved spec, not confirmed with the user.)*
+**TECH — technician (web + mobile app).** Sees the project, checks gear out and back in, records condition at both ends. *(Inferred from the approved spec, not confirmed with the user.)*
 
 ## Product Purpose
 
@@ -37,9 +37,9 @@ One schema, three roles. Inventory, projects, and checkout are the same records 
 
 ## Capabilities and Constraints
 
-**Built:** INV login and dashboard (counts, low stock, due maintenance); equipment CRUD for serialized, bulk, and kits; catalog of categories → subcategories → models; nested locations; recurring and ad-hoc maintenance; multiple images per asset (Supabase Storage); kit assemble and dismantle; audit log viewer; role-based access via Supabase RLS.
+**Built:** Web apps for INV, PM, PM-INV, TECH and ADMIN; project planning/gear/crew/exports; inventory (serialized, bulk, kits, numbered units, flight cases, purchases, suppliers, catalog, locations, sub-rented stock, maintenance, audit); QR/barcode labels; mobile Expo companion for browse, calendar, scanning/check-in/out and project PDF/XLS export; role-based access via Supabase RLS; admin-managed per-role feature switches; archive (soft delete) across entities.
 
-**Deliberately not built:** PM project UI, TECH checkout UI, mobile app, standard-kit templates, reports UI, stocktake, quarantine statuses.
+**Deliberately not built (for now):** mobile project/inventory CRUD, mobile availability, offline queue, user/admin account management UI, standard-kit templates, reports UI, stocktake, quarantine statuses, web scanner polish.
 
 **Constraints:**
 - Next.js App Router + TypeScript + Tailwind CSS v4 + Supabase (Postgres, Auth, Storage, RLS).

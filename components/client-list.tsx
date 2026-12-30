@@ -47,14 +47,14 @@ export default function ClientList({ clients }: { clients: Client[] }) {
               trigger={
                 <>
                   <TrashIcon />
-                  Delete selected
+                  Archive selected
                 </>
               }
               triggerClassName="btn-small"
-              triggerLabel={`Delete ${chosen.length} selected clients`}
-              title={`Delete ${chosen.length} client${chosen.length === 1 ? "" : "s"}?`}
-              description="Removes the selected clients. Projects using them keep their job records with the client cleared; the Log keeps the history."
-              confirmLabel="Delete clients"
+              triggerLabel={`Archive ${chosen.length} selected clients`}
+              title={`Archive ${chosen.length} client${chosen.length === 1 ? "" : "s"}?`}
+              description="Archives the selected clients. Existing projects keep their history and the Log keeps the record."
+              confirmLabel="Archive clients"
             />
           </div>
         </div>
@@ -208,9 +208,10 @@ export default function ClientList({ clients }: { clients: Client[] }) {
                       hidden={{ id: client.id }}
                       trigger={<TrashIcon />}
                       triggerClassName="icon-action icon-action-danger"
-                      triggerLabel={`Delete ${client.name}`}
-                      title={`Remove ${client.name}?`}
-                      description="Projects using this client keep their job records; the Log keeps the client's history."
+                      triggerLabel={`Archive ${client.name}`}
+                      title={`Archive ${client.name}?`}
+                      description="Archives the client. Existing projects keep their history and the Log keeps the record."
+                      confirmLabel="Archive client"
                     />
                   </TableCell>
                 </TableRow>

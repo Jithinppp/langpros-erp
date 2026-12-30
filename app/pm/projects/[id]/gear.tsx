@@ -54,7 +54,7 @@ type LineRow = {
   } | null;
   models: { name: string | null; make: string | null } | null;
   unit_cases: { id: string; code: string; name: string } | null;
-  kits: { id: string; name: string } | null;
+  kits: { id: string; code: string | null; name: string } | null;
 };
 
 type AssetHit = {
@@ -206,7 +206,7 @@ export default async function GearSection({
     supabase
       .from("project_items")
       .select(
-        "id, quantity, subrent, notes, asset_id, model_id, case_id, kit_id, supplier_id, suppliers(name), assets(asset_tag, name, kind, model_id, quantity, status, models(name, make)), models(name, make), unit_cases(id, code, name), kits(id, name)",
+        "id, quantity, subrent, notes, asset_id, model_id, case_id, kit_id, supplier_id, suppliers(name), assets(asset_tag, name, kind, model_id, quantity, status, models(name, make)), models(name, make), unit_cases(id, code, name), kits(id, code, name)",
       )
       .eq("project_id", project.id)
       .order("created_at", { ascending: false }),
@@ -222,6 +222,7 @@ export default async function GearSection({
     supabase
       .from("categories")
       .select("id, name, parent_id")
+      .is("deleted_at", null)
       .order("name"),
     supabase
       .from("subrent_inventory")
@@ -245,6 +246,7 @@ export default async function GearSection({
             supabase
               .from("models")
               .select("id, name, make, category_id, weight_kg, dimensions, day_rate, replacement_cost")
+              .is("deleted_at", null)
               .eq("is_numbered", true)
               .order("name")
               .order("id")
@@ -256,6 +258,7 @@ export default async function GearSection({
             supabase
               .from("unit_cases")
               .select("id, code, name")
+              .is("deleted_at", null)
               .order("code")
               .order("id")
               .range(from, to),
@@ -277,6 +280,7 @@ export default async function GearSection({
             supabase
               .from("kits")
               .select("id, name, category_id, categories(name, parent_id)")
+              .is("deleted_at", null)
               .order("name")
               .order("id")
               .range(from, to),
@@ -823,6 +827,7 @@ export default async function GearSection({
     kind: "kit" as const,
     kitId,
     kitName: kitLines[0]?.kits?.name ?? "Kit",
+    kitCode: kitLines[0]?.kits?.code ?? null,
     lines: kitLines,
     out: kitLines.filter(
       (line) => line.asset_id != null && openAssetIds.has(line.asset_id),
@@ -1149,6 +1154,7 @@ export default async function GearSection({
                         projectId={project.id}
                         kitId={entry.kitId}
                         kitName={entry.kitName}
+                        kitCode={entry.kitCode}
                         isPM={isPM}
                         frozen={frozen}
                         lines={entry.lines.map((line) => ({

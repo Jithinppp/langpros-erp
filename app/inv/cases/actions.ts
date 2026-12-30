@@ -83,7 +83,8 @@ export async function updateCase(
       notes: text(formData, "notes", 240),
       location_id: text(formData, "location_id", 36),
     })
-    .eq("id", id);
+    .eq("id", id)
+    .is("deleted_at", null);
 
   if (error) {
     logServerError("cases.update", error);
@@ -231,20 +232,29 @@ export async function deleteCase(formData: FormData) {
     );
   }
 
-  // Units that lived in this case are released back to the pool
-  // (case_id is on delete set null in the database), so deleting a
-  // case never deletes gear.
-  const { error } = await supabase.from("unit_cases").delete().eq("id", id);
-  if (error) {
-    logServerError("cases.delete", error);
-    return fail("Could not delete the case. Units may still reference it.");
+  // Archive the case and release the units back to the pool; gear is never
+  // deleted and the archived case row stays for history.
+  const [{ error: unitsError }, { error }] = await Promise.all([
+    supabase
+      .from("numbered_units")
+      .update({ case_id: null, updated_at: new Date().toISOString() })
+      .eq("case_id", id),
+    supabase
+      .from("unit_cases")
+      .update({ deleted_at: new Date().toISOString() })
+      .eq("id", id)
+      .is("deleted_at", null),
+  ]);
+  if (error || unitsError) {
+    logServerError("cases.delete", error ?? unitsError);
+    return fail("Could not archive the case.", id);
   }
 
   revalidatePath("/inv/cases");
   redirect(
     await areaPath(
       `/inv/cases?ok=${encodeURIComponent(
-        `Case removed · ${caseCode ? `${caseCode} ` : ""}${caseName}`.trim(),
+        `Case archived · ${caseCode ? `${caseCode} ` : ""}${caseName}`.trim(),
       )}`,
     ),
   );

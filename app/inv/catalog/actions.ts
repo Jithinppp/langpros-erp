@@ -103,14 +103,47 @@ export async function deleteCategory(
     .from("categories")
     .select("name")
     .eq("id", id)
-    .single();
-  const catName = existing?.name ?? "category";
-  const { error } = await supabase.from("categories").delete().eq("id", id);
-  if (error) {
-    logServerError("catalog.deleteCategory", error);
-    return { error: "Could not delete the category. Subcategories, models or assets may still use it." };
+    .is("deleted_at", null)
+    .maybeSingle();
+  if (!existing) return { error: "That category was not found." };
+  const catName = existing.name ?? "category";
+
+  // Archive the category, its subcategories and their models together so the
+  // live catalog tree never points at a half-archived branch.
+  const { data: all } = await supabase
+    .from("categories")
+    .select("id, parent_id")
+    .is("deleted_at", null);
+  const ids = new Set<string>([id]);
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const row of (all ?? []) as { id: string; parent_id: string | null }[]) {
+      if (row.parent_id && ids.has(row.parent_id) && !ids.has(row.id)) {
+        ids.add(row.id);
+        grew = true;
+      }
+    }
+  }
+  const now = new Date().toISOString();
+  const [{ error: modelsError }, { error }] = await Promise.all([
+    supabase
+      .from("models")
+      .update({ deleted_at: now })
+      .in("category_id", [...ids])
+      .is("deleted_at", null),
+    supabase
+      .from("categories")
+      .update({ deleted_at: now })
+      .in("id", [...ids])
+      .is("deleted_at", null),
+  ]);
+  if (error || modelsError) {
+    logServerError("catalog.deleteCategory", error ?? modelsError);
+    return { error: "Could not archive the category." };
   }
   revalidatePath("/inv/catalog");
+  revalidatePath("/pm-inv/catalog");
   return { receipt: catName };
 }
 
@@ -222,14 +255,17 @@ export async function deleteModels(
     .map((id) => id.trim())
     .filter(Boolean);
   if (ids.length === 0) return { error: "Select at least one model." };
-  const { error } = await supabase.from("models").delete().in("id", ids);
+  const { error } = await supabase
+    .from("models")
+    .update({ deleted_at: new Date().toISOString() })
+    .in("id", ids)
+    .is("deleted_at", null);
   if (error) {
     logServerError("catalog.deleteModels", error);
-    return {
-      error: "Could not delete the selected models. Assets may still use them.",
-    };
+    return { error: "Could not archive the selected models." };
   }
   revalidatePath("/inv/catalog");
+  revalidatePath("/pm-inv/catalog");
   return { receipt: `${ids.length} model${ids.length === 1 ? "" : "s"}` };
 }
 
@@ -243,13 +279,20 @@ export async function deleteModel(
     .from("models")
     .select("name")
     .eq("id", id)
-    .single();
-  const modelName = existing?.name ?? "model";
-  const { error } = await supabase.from("models").delete().eq("id", id);
+    .is("deleted_at", null)
+    .maybeSingle();
+  if (!existing) return { error: "That model was not found." };
+  const modelName = existing.name ?? "model";
+  const { error } = await supabase
+    .from("models")
+    .update({ deleted_at: new Date().toISOString() })
+    .eq("id", id)
+    .is("deleted_at", null);
   if (error) {
     logServerError("catalog.deleteModel", error);
-    return { error: "Could not delete the model. Assets may still use it." };
+    return { error: "Could not archive the model." };
   }
   revalidatePath("/inv/catalog");
+  revalidatePath("/pm-inv/catalog");
   return { receipt: modelName };
 }

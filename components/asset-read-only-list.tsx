@@ -65,6 +65,7 @@ export default async function AssetReadOnlyList({
     const { data: modelHits } = await supabase
       .from("models")
       .select("id")
+      .is("deleted_at", null)
       .ilike("name", `%${cleanQ}%`);
     const modelIds = (modelHits ?? []).map((model) => model.id);
 

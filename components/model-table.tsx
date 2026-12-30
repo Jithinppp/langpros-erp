@@ -60,14 +60,14 @@ export default function ModelTable({
               trigger={
                 <>
                   <TrashIcon />
-                  Delete selected
+                  Archive selected
                 </>
               }
               triggerClassName="btn-small"
-              triggerLabel={`Delete ${chosen.length} selected models`}
-              title={`Delete ${chosen.length} model${chosen.length === 1 ? "" : "s"}?`}
-              description="Removes the selected models from the catalog. Assets still assigned to them block the delete."
-              confirmLabel="Delete models"
+              triggerLabel={`Archive ${chosen.length} selected models`}
+              title={`Archive ${chosen.length} model${chosen.length === 1 ? "" : "s"}?`}
+              description="Archives the selected models from the catalog. Existing assets keep their history."
+              confirmLabel="Archive models"
             />
           </div>
         </div>
@@ -152,9 +152,10 @@ export default function ModelTable({
                     hidden={{ id: model.id }}
                     trigger={<TrashIcon />}
                     triggerClassName="icon-action icon-action-danger"
-                    triggerLabel={`Delete ${model.name}`}
-                    title={`Delete ${model.name}?`}
-                    description="Removes the model from the catalog. Assets still assigned to it block the delete."
+                    triggerLabel={`Archive ${model.name}`}
+                    title={`Archive ${model.name}?`}
+                    description="Archives the model from the catalog. Existing assets keep their history."
+                    confirmLabel="Archive model"
                   />
                 </TableCell>
               </TableRow>

@@ -8,9 +8,9 @@ import Roboto from "pdfmake/fonts/Roboto";
 import { orgName } from "./org";
 import type { ExportDetail, ProjectExportData } from "./project-export";
 
-const INK = "#1D1D1F";
-const MUTED = "#686B82";
-const RULE = "#ECECF2";
+const INK = "#000000";
+const MUTED = "#7E7E7E";
+const RULE = "#E5E5E5";
 const CONTENT_WIDTH = 595.28 - 96;
 
 // pdfmake's CJS export is an instance with this-bound methods; read the interop

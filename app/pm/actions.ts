@@ -284,7 +284,7 @@ export async function updateProject(
       ? formData.get("gmap_url")?.toString() ?? ""
       : "https://placeholder-ok.invalid",
     notes: formData.get("notes")?.toString() ?? "",
-    color: formData.get("color")?.toString() ?? "#777777",
+    color: formData.get("color")?.toString() ?? "#7e7e7e",
   });
   const schemaError = firstIssue(schemaResult);
   if (schemaError) {
@@ -1038,6 +1038,7 @@ export async function addProjectLine(
       .from("unit_cases")
       .select("id, code, name")
       .eq("id", caseId)
+      .is("deleted_at", null)
       .maybeSingle();
     if (!unitCase) return { error: "That flight case was not found." };
     const caseUnits = await loadCaseUnits(supabase, [caseId]);
@@ -1116,7 +1117,12 @@ export async function addProjectLine(
   if (kitId) {
     const [{ data: kit }, { data: kitItemRows, error: kitItemsError }] =
       await Promise.all([
-        supabase.from("kits").select("id, name").eq("id", kitId).maybeSingle(),
+        supabase
+          .from("kits")
+          .select("id, name")
+          .eq("id", kitId)
+          .is("deleted_at", null)
+          .maybeSingle(),
         supabase
           .from("kit_items")
           .select(
@@ -2020,13 +2026,17 @@ export async function removeClient(formData: FormData) {
     .single();
   const name = existing?.name ?? "client";
 
-  const { error } = await supabase.from("clients").delete().eq("id", id);
+  const { error } = await supabase
+    .from("clients")
+    .update({ deleted_at: new Date().toISOString() })
+    .eq("id", id)
+    .is("deleted_at", null);
   if (error) {
     logServerError("clients.remove", error);
     redirect(
       await areaPath(
         `/pm/clients?error=${encodeURIComponent(
-          friendlyDbError(error) ?? "Could not remove the client.",
+          friendlyDbError(error) ?? "Could not archive the client.",
         )}`,
       ),
     );
@@ -2034,9 +2044,10 @@ export async function removeClient(formData: FormData) {
 
   revalidatePath("/pm/clients");
   revalidatePath("/pm/new");
+  revalidatePath("/pm-inv/clients");
   redirect(
     await areaPath(
-      `/pm/clients?ok=${encodeURIComponent(`Client removed · ${name}`)}`,
+      `/pm/clients?ok=${encodeURIComponent(`Client archived · ${name}`)}`,
     ),
   );
 }
@@ -2057,16 +2068,21 @@ export async function removeClients(
     .filter(Boolean);
   if (ids.length === 0) return { error: "Select at least one client." };
 
-  const { error } = await supabase.from("clients").delete().in("id", ids);
+  const { error } = await supabase
+    .from("clients")
+    .update({ deleted_at: new Date().toISOString() })
+    .in("id", ids)
+    .is("deleted_at", null);
   if (error) {
     logServerError("clients.removeMany", error);
     return {
-      error: friendlyDbError(error) ?? "Could not remove the selected clients.",
+      error: friendlyDbError(error) ?? "Could not archive the selected clients.",
     };
   }
 
   revalidatePath("/pm/clients");
   revalidatePath("/pm/new");
+  revalidatePath("/pm-inv/clients");
   return { receipt: `${ids.length} client${ids.length === 1 ? "" : "s"}` };
 }
 
@@ -2131,21 +2147,24 @@ export async function removeVenue(formData: FormData) {
     .single();
   const venueName = existing?.name ?? "venue";
 
-  const { error } = await supabase.from("venues").delete().eq("id", id);
+  const { error } = await supabase
+    .from("venues")
+    .update({ deleted_at: new Date().toISOString() })
+    .eq("id", id)
+    .is("deleted_at", null);
   if (error) {
     logServerError("venues.remove", error);
     return fail(
-      error.code === "23503"
-        ? "That venue is used by a project."
-        : "Could not remove the venue.",
+      friendlyDbError(error) ?? "Could not archive the venue.",
       "/pm/venues",
     );
   }
 
   revalidatePath("/pm/venues");
+  revalidatePath("/pm-inv/venues");
   redirect(
     await areaPath(
-      `/pm/venues?ok=${encodeURIComponent(`Venue removed · ${venueName}`)}`,
+      `/pm/venues?ok=${encodeURIComponent(`Venue archived · ${venueName}`)}`,
     ),
   );
 }
@@ -2264,22 +2283,25 @@ export async function removeProjectType(formData: FormData) {
     .single();
   const typeName = existing?.name ?? "type";
 
-  const { error } = await supabase.from("project_types").delete().eq("id", id);
+  const { error } = await supabase
+    .from("project_types")
+    .update({ deleted_at: new Date().toISOString() })
+    .eq("id", id)
+    .is("deleted_at", null);
   if (error) {
     logServerError("projectTypes.remove", error);
     return fail(
-      error.code === "23503"
-        ? "That type is used by a project."
-        : "Could not remove the type.",
+      friendlyDbError(error) ?? "Could not archive the project type.",
       "/pm/utils",
     );
   }
 
   revalidatePath("/pm/utils");
   revalidatePath("/pm/new");
+  revalidatePath("/pm-inv/utils");
   redirect(
     await areaPath(
-      `/pm/utils?ok=${encodeURIComponent(`Project type removed · ${typeName}`)}`,
+      `/pm/utils?ok=${encodeURIComponent(`Project type archived · ${typeName}`)}`,
     ),
   );
 }

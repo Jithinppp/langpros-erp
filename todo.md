@@ -1,5 +1,8 @@
-
-1. fix the date format
-2. editing some inout and one input error will erase all other
-3. after create new project it takes to individual page that scroll fix
-4. toast look a bit big
+1. workflow of scan (both web and mobile)
+    a. user clicks a project and sees list of items
+    b. he click the item row (we need to decide what are the items need to show in the row) and goes to project scan for that particular item he can scan or type code and once it scanned it ask the modal for confirmation and after checkout yes from modal it says scan again or open asset buttons (this scan again button should be scan next and able to scan next item maybe go back to the project agin for items list)
+    c. also there is 2 buttons top of the scan camera area called project and all gear (what is the point of these 2 remove them and only show the name and asset Id of the scanning item)
+    d. when press back from scan page it not go to project. for example if i go to a project and click one gear item to scan and it take me to this scan page for that particular item once i scanned or if i want to go back i press back button it goes to projects page not the selected project.
+    e. once the item check in tech can't or should not able to scan that item again 
+    f. remove the look up code button from single project that the one next to scan button and replace that with this print button remove it print button from top and bring it down replace it with the lookup button
+    g. so if i didnt press any project and go to scan screen it just scan the item and shows the detail, but if i open the app and press any project then i go to scan screen by going bottom navigation it stick to that project, so we need to have a solution for that eg - if i open the app and go directly to scan no project selected and if i click a project any and then go to scan screen it stick to that project so there should be something that we need like shows in the scan page to unselect project or some other solution brainstrom it ( now i know why there is this lookup and project buttons so make them obvious or do a good workflow design there)

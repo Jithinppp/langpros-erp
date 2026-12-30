@@ -119,10 +119,15 @@ export default async function ProjectDetailPage({
         .select("id, full_name")
         .eq("role", "TECH")
         .order("full_name"),
-      supabase.from("clients").select("id, name").order("name"),
+      supabase
+        .from("clients")
+        .select("id, name")
+        .is("deleted_at", null)
+        .order("name"),
       supabase
           .from("venues")
           .select("id, name, address, gmap_url")
+          .is("deleted_at", null)
           .order("name"),
       fetchAllRows<ReturnRow>((from, to) =>
         supabase
@@ -311,52 +316,6 @@ export default async function ProjectDetailPage({
             <Button variant="secondary">Mark completed</Button>
           </form>
         </div>
-      )}
-
-      {openUnresolved.length > 0 && (
-        <section className="card">
-          <h2 className="card-title mb-3">
-            Outstanding &amp; Missing Gear
-          </h2>
-          <p className="muted mb-3">
-            These items are still out. Check them in from Tech, or mark them
-            missing so this project can complete.
-          </p>
-          <ul className="row-divide mb-3">
-            {openUnresolved.map((row) => {
-              const label =
-                row.assets?.asset_tag ??
-                row.numbered_units?.code ??
-                row.models?.name ??
-                "Item";
-              return (
-                <li key={row.id} className="flex items-center justify-between gap-3 py-2">
-                  <div className="min-w-0">
-                    <p className="text-sm text-ink">{label}</p>
-                  </div>
-                  <form
-                    action={markCheckoutMissing}
-                    className="flex items-center gap-2"
-                  >
-                    <input type="hidden" name="checkout_id" value={row.id} />
-                    <input type="hidden" name="project_id" value={project.id} />
-                    <Input
-                      name="notes"
-                      placeholder="Notes (optional)"
-                      aria-label="Note for this item"
-                      className="input w-40"
-                    />
-                    <Button variant="secondary" size="sm">Mark missing</Button>
-                  </form>
-                </li>
-              );
-            })}
-          </ul>
-          <p className="muted">
-            PMs assigned to this project and inventory managers can mark items
-            missing.
-          </p>
-        </section>
       )}
 
       <ProjectDetailsCard
@@ -676,6 +635,53 @@ export default async function ProjectDetailPage({
           )}
         </section>
       )}
+
+      {openUnresolved.length > 0 && (
+        <section className="card">
+          <h2 className="card-title mb-3">
+            Outstanding &amp; Missing Gear
+          </h2>
+          <p className="muted mb-3">
+            These items are still out. Check them in from Tech, or mark them
+            missing so this project can complete.
+          </p>
+          <ul className="row-divide mb-3">
+            {openUnresolved.map((row) => {
+              const label =
+                row.assets?.asset_tag ??
+                row.numbered_units?.code ??
+                row.models?.name ??
+                "Item";
+              return (
+                <li key={row.id} className="flex items-center justify-between gap-3 py-2">
+                  <div className="min-w-0">
+                    <p className="text-sm text-ink">{label}</p>
+                  </div>
+                  <form
+                    action={markCheckoutMissing}
+                    className="flex items-center gap-2"
+                  >
+                    <input type="hidden" name="checkout_id" value={row.id} />
+                    <input type="hidden" name="project_id" value={project.id} />
+                    <Input
+                      name="notes"
+                      placeholder="Notes (optional)"
+                      aria-label="Note for this item"
+                      className="input w-40"
+                    />
+                    <Button variant="secondary" size="sm">Mark missing</Button>
+                  </form>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="muted">
+            PMs assigned to this project and inventory managers can mark items
+            missing.
+          </p>
+        </section>
+      )}
+
 
       <section className="card">
         <h2 className="card-title mb-3">Gear history</h2>

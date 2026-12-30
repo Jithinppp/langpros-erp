@@ -54,7 +54,8 @@ export default async function KitDetailPage({
 
   const { data: kit } = await supabase
     .from("kits")
-    .select("id, name, category_id, notes, categories(name, parent_id)")
+    .select("id, code, name, category_id, notes, categories(name, parent_id)")
+    .is("deleted_at", null)
     .eq("id", id)
     .maybeSingle();
   if (!kit) notFound();
@@ -165,6 +166,9 @@ export default async function KitDetailPage({
           <div>
             <h1 className="page-title mt-1">{kit.name}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-2">
+              <Badge variant="secondary" className="badge bg-page font-mono text-muted">
+                {kit.code}
+              </Badge>
               {category?.name && (
                 <Badge variant="secondary" className="badge bg-page text-muted">
                   {category.name}
@@ -175,20 +179,34 @@ export default async function KitDetailPage({
               </Badge>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Link href={areaLink("/inv/kits")} className="btn-ghost">
               All kits
+            </Link>
+            <Link
+              href={areaLink(`/inv/kits/${kit.id}/label?format=qr`)}
+              target="_blank"
+              className="btn-ghost"
+            >
+              QR label
+            </Link>
+            <Link
+              href={areaLink(`/inv/kits/${kit.id}/label?format=barcode`)}
+              target="_blank"
+              className="btn-ghost"
+            >
+              Barcode label
             </Link>
             <ConfirmAction
               action={deleteKit}
               hidden={{ kit_id: kit.id }}
-              triggerLabel={`Delete ${kit.name}`}
+              triggerLabel={`Archive ${kit.name}`}
               triggerClassName="icon-action icon-action-danger"
               trigger={<TrashIcon />}
               danger
-              title={`Delete ${kit.name}?`}
-              description="Removes the kit container. Its assets stay in inventory, and any project lines already created from it stay planned as individual assets."
-              confirmLabel="Delete kit"
+              title={`Archive ${kit.name}?`}
+              description="Archives the kit container. Its assets stay in inventory, and any project lines already created from it stay planned as individual assets."
+              confirmLabel="Archive kit"
             />
           </div>
         </div>

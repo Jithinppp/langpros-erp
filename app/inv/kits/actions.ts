@@ -130,7 +130,12 @@ export async function addKitItems(
 
   const uniqueExplicit = [...new Set(explicitIds)];
   const [{ data: kit }, kitItemsResult] = await Promise.all([
-    supabase.from("kits").select("id").eq("id", kitId).maybeSingle(),
+    supabase
+      .from("kits")
+      .select("id")
+      .eq("id", kitId)
+      .is("deleted_at", null)
+      .maybeSingle(),
     supabase.from("kit_items").select("asset_id"),
   ]);
   if (!kit) return { error: "That kit was not found." };
@@ -352,14 +357,23 @@ export async function deleteKit(formData: FormData) {
   const kitId = text(formData, "kit_id");
   if (!kitId) return;
 
-  const { error } = await supabase.from("kits").delete().eq("id", kitId);
-  if (error) {
-    logServerError("kits.delete", error);
-    return fail("Could not delete the kit.", `/inv/kits/${kitId}`);
+  // Archive the kit and release its assets so they can live in another kit;
+  // the archived row stays for audit/history.
+  const [{ error: itemsError }, { error }] = await Promise.all([
+    supabase.from("kit_items").delete().eq("kit_id", kitId),
+    supabase
+      .from("kits")
+      .update({ deleted_at: new Date().toISOString() })
+      .eq("id", kitId)
+      .is("deleted_at", null),
+  ]);
+  if (error || itemsError) {
+    logServerError("kits.delete", error ?? itemsError);
+    return fail("Could not archive the kit.", `/inv/kits/${kitId}`);
   }
 
   revalidateKitPaths();
   redirect(
-    await areaPath(`/inv/kits?ok=${encodeURIComponent("Kit removed")}`),
+    await areaPath(`/inv/kits?ok=${encodeURIComponent("Kit archived")}`),
   );
 }

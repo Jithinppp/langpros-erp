@@ -6,6 +6,58 @@ import { createServerClient } from "@/lib/supabase/server";
 import { logServerError } from "@/lib/errors";
 import { areaPath } from "@/lib/area.server";
 
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// Allowlisted upload types and their fixed storage extensions. The browser's
+// MIME string and filename extension are never trusted for the storage path.
+const IMAGE_TYPES: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/gif": "gif",
+};
+
+const DOC_TYPES: Record<string, string> = {
+  "application/pdf": "pdf",
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "text/plain": "txt",
+};
+
+async function hasExpectedSignature(file: File, type: string): Promise<boolean> {
+  const bytes = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+  const ascii = (from: number, to: number) =>
+    String.fromCharCode(...bytes.slice(from, to));
+  switch (type) {
+    case "application/pdf":
+      return ascii(0, 5) === "%PDF-";
+    case "image/jpeg":
+      return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+    case "image/png":
+      return (
+        bytes.length >= 8 &&
+        bytes[0] === 0x89 &&
+        bytes[1] === 0x50 &&
+        bytes[2] === 0x4e &&
+        bytes[3] === 0x47 &&
+        bytes[4] === 0x0d &&
+        bytes[5] === 0x0a &&
+        bytes[6] === 0x1a &&
+        bytes[7] === 0x0a
+      );
+    case "image/webp":
+      return bytes.length >= 12 && ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP";
+    case "image/gif":
+      return bytes.length >= 6 && /^GIF8[79]a$/.test(ascii(0, 6));
+    case "text/plain":
+      return bytes.length > 0 && !bytes.includes(0);
+    default:
+      return false;
+  }
+}
+
 export type ImageState = { error?: string } | undefined;
 
 export async function uploadAssetImage(
@@ -16,17 +68,20 @@ export async function uploadAssetImage(
   const assetId = String(formData.get("asset_id") ?? "");
   const file = formData.get("file");
 
-  if (!assetId || !(file instanceof File) || file.size === 0) {
+  if (!assetId || !UUID_RE.test(assetId) || !(file instanceof File) || file.size === 0) {
     return { error: "Choose a file to upload." };
   }
-  if (!file.type.startsWith("image/")) {
-    return { error: "Only image files can be uploaded." };
+  const ext = IMAGE_TYPES[file.type];
+  if (!ext) {
+    return { error: "Upload a JPEG, PNG, WebP or GIF image." };
   }
   if (file.size > 5 * 1024 * 1024) {
     return { error: "Images must be 5 MB or smaller." };
   }
+  if (!(await hasExpectedSignature(file, file.type))) {
+    return { error: "That file does not look like a valid image." };
+  }
 
-  const ext = file.name.includes(".") ? file.name.split(".").pop() : "bin";
   const path = `${assetId}/${crypto.randomUUID()}.${ext}`;
 
   const { error } = await supabase.storage
@@ -105,14 +160,6 @@ export async function setPrimaryImage(formData: FormData) {
 // Documents: invoices, manuals, test certificates. Files go to the public
 // asset-documents bucket under the asset id; the row is the index.
 // ---------------------------------------------------------------------------
-const DOC_TYPES = new Set([
-  "application/pdf",
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "text/plain",
-]);
-
 export async function uploadAssetDocument(formData: FormData) {
   const supabase = await createServerClient();
   const assetId = String(formData.get("asset_id") ?? "");
@@ -125,19 +172,24 @@ export async function uploadAssetDocument(formData: FormData) {
       `/inv/assets/${assetId}?${key}=${encodeURIComponent(message)}`,
     );
 
-  if (!assetId || !(file instanceof File) || file.size === 0) {
+  if (!assetId || !UUID_RE.test(assetId) || !(file instanceof File) || file.size === 0) {
     redirect(await back("Choose a file to upload.", "error"));
   }
-  if (!DOC_TYPES.has(file.type)) {
+  const ext = DOC_TYPES[file.type];
+  if (!ext) {
     redirect(
-      await back("Use a PDF, image or text file.", "error"),
+      await back("Use a PDF, JPEG, PNG, WebP or text file.", "error"),
     );
   }
   if (file.size > 15 * 1024 * 1024) {
     redirect(await back("Documents must be 15 MB or smaller.", "error"));
   }
+  if (!(await hasExpectedSignature(file, file.type))) {
+    redirect(
+      await back("That file does not match its file type.", "error"),
+    );
+  }
 
-  const ext = file.name.includes(".") ? file.name.split(".").pop() : "bin";
   const path = `${assetId}/${crypto.randomUUID()}.${ext}`;
 
   const { error } = await supabase.storage

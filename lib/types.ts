@@ -1,7 +1,7 @@
 // Hand-written DB types matching supabase/migrations/0001_schema.sql.
 // Regenerate later with `supabase gen types typescript` once the CLI is available.
 
-export type Role = "INV" | "PM" | "PM-INV" | "TECH";
+export type Role = "INV" | "PM" | "PM-INV" | "TECH" | "ADMIN";
 export type AssetKind = "serialized" | "bulk";
 export type Ownership = "owned" | "subrental" | "client";
 export type AssetStatus =
@@ -52,6 +52,7 @@ export type Category = {
   name: string;
   code: string | null;
   sort_order: number;
+  deleted_at: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -72,6 +73,7 @@ export type Model = {
   week_rate: number | null;
   custom_fields: Record<string, unknown>;
   is_numbered: boolean;
+  deleted_at: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -80,6 +82,7 @@ export type Location = {
   id: string;
   parent_id: string | null;
   name: string;
+  deleted_at: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -123,6 +126,7 @@ export type Supplier = {
   website: string | null;
   email: string | null;
   notes: string | null;
+  deleted_at: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -135,6 +139,7 @@ export type SubrentInventory = {
   supplier_id: string | null;
   industry_details: string | null;
   status: string;
+  deleted_at: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -153,6 +158,7 @@ export type ProjectType = {
   name: string;
   code: string;
   description: string | null;
+  deleted_at: string | null;
   created_at: string;
 };
 
@@ -168,6 +174,7 @@ export type Client = {
   website: string | null;
   email: string | null;
   notes: string | null;
+  deleted_at: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -182,6 +189,7 @@ export type Venue = {
   contact: string | null;
   phone: string | null;
   notes: string | null;
+  deleted_at: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -251,6 +259,7 @@ export type UnitCase = {
   name: string;
   notes: string | null;
   location_id: string | null;
+  deleted_at: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -310,6 +319,15 @@ export type LogEntry = {
   created_at: string;
 };
 
+export type RoleFeature = {
+  id: string;
+  role: Role;
+  feature: string;
+  enabled: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
 export type Profile = {
   id: string;
   full_name: string | null;
@@ -340,9 +358,11 @@ export type DamageReport = {
 
 export type Kit = {
   id: string;
+  code: string;
   category_id: string;
   name: string;
   notes: string | null;
+  deleted_at: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -607,6 +627,8 @@ export interface Database {
         ]
       >;
       logs: Table<LogEntry>;
+      role_features: Table<RoleFeature>;
+
       profiles: Table<Profile>;
       numbered_units: Table<
         NumberedUnit,
@@ -673,6 +695,14 @@ export interface Database {
         Args: { p_case: string; p_project: string };
         Returns: number;
       };
+      checkout_kit: {
+        Args: { p_kit: string; p_project: string };
+        Returns: number;
+      };
+      checkin_kit: {
+        Args: { p_kit: string; p_project: string };
+        Returns: number;
+      };
       confirm_count_out: {
         Args: {
           p_project: string;
@@ -722,22 +752,6 @@ export interface Database {
           location_name: string | null;
         }[];
       };
-      hard_delete_asset: {
-        Args: { p_asset: string };
-        Returns: undefined;
-      };
-      hard_delete_assets: {
-        Args: { p_ids: string[] };
-        Returns: undefined;
-      };
-      hard_delete_numbered_unit: {
-        Args: { p_unit: string };
-        Returns: undefined;
-      };
-      hard_delete_numbered_units: {
-        Args: { p_ids: string[] };
-        Returns: undefined;
-      };
       list_archived_suppliers: {
         Args: Record<string, never>;
         Returns: {
@@ -761,14 +775,6 @@ export interface Database {
           status: string;
           deleted_at: string;
         }[];
-      };
-      hard_delete_suppliers: {
-        Args: { p_ids: string[] };
-        Returns: undefined;
-      };
-      hard_delete_subrent: {
-        Args: { p_ids: string[] };
-        Returns: undefined;
       };
     };
     Enums: {

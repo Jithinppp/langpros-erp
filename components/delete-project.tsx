@@ -34,8 +34,8 @@ export default function DeleteProject({
     <>
       <button
         type="button"
-        aria-label="Delete project"
-        title="Delete project"
+        aria-label="Archive project"
+        title="Archive project"
         onClick={() => {
           setConfirm("");
           setOpen(true);
@@ -49,11 +49,11 @@ export default function DeleteProject({
         <AlertDialogContent className="w-[min(26rem,calc(100vw-2rem))] max-w-none sm:max-w-[26rem]">
           <form action={formAction}>
             <AlertDialogHeader>
-              <AlertDialogTitle>Delete {jobId}?</AlertDialogTitle>
+              <AlertDialogTitle>Archive {jobId}?</AlertDialogTitle>
               <AlertDialogDescription>
-                Removes the project from every list, the calendar and all
+                Archives the project from every list, the calendar and all
                 availability windows. Recorded scans stay in the Log. Gear still
-                out blocks the delete.
+                out blocks archiving.
               </AlertDialogDescription>
             </AlertDialogHeader>
 
@@ -94,7 +94,7 @@ export default function DeleteProject({
                 variant="destructive"
                 disabled={pending || confirm !== jobId}
               >
-                {pending ? "Deleting…" : "Delete project"}
+                {pending ? "Archiving…" : "Archive project"}
               </Button>
             </AlertDialogFooter>
           </form>

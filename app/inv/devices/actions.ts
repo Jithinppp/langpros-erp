@@ -263,30 +263,3 @@ export async function deleteDevices(formData: FormData) {
       : `Deleted ${removed.toLocaleString()} ${removed === 1 ? "unit" : "units"}. Their codes are not reused.`;
   redirect(await areaPath(`${listPath}&ok=${encodeURIComponent(message)}`));
 }
-
-// A permanent delete goes through the RPC so the archived check and the
-// checkout history cleanup live in one place next to the row.
-export async function hardDeleteUnits(
-  formData: FormData,
-): Promise<{ error?: string; receipt?: string }> {
-  const supabase = await createServerClient();
-  const ids = (formData.get("ids")?.toString() ?? "")
-    .split(",")
-    .map((id) => id.trim())
-    .filter(Boolean);
-  if (ids.length === 0) return { error: "Select at least one unit." };
-
-  const { error } = await supabase.rpc("hard_delete_numbered_units", {
-    p_ids: ids,
-  });
-  if (error) {
-    logServerError("units.hardDelete", error);
-    return { error: error.message || "Could not delete the unit." };
-  }
-
-  revalidatePath("/inv/devices/archived");
-  revalidatePath("/inv/devices");
-  return {
-    receipt: `${ids.length} ${ids.length === 1 ? "unit" : "units"}`,
-  };
-}

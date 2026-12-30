@@ -99,6 +99,7 @@ export async function importAssets(
       supabase
         .from("categories")
         .select("id, name, parent_id, code")
+        .is("deleted_at", null)
         .order("id")
         .range(from, to),
     ),
@@ -107,11 +108,17 @@ export async function importAssets(
         supabase
           .from("models")
           .select("id, name, category_id")
+          .is("deleted_at", null)
           .order("id")
           .range(from, to),
     ),
     fetchAllRows<{ id: string; name: string }>((from, to) =>
-      supabase.from("locations").select("id, name").order("id").range(from, to),
+      supabase
+        .from("locations")
+        .select("id, name")
+        .is("deleted_at", null)
+        .order("id")
+        .range(from, to),
     ),
     fetchAllRows<{ id: string; name: string }>((from, to) =>
       supabase

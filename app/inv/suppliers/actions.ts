@@ -151,30 +151,3 @@ export async function archiveSuppliers(
     receipt: `${count} supplier${count === 1 ? "" : "s"}`,
   };
 }
-
-// Permanent delete from the Archived page: only already-archived suppliers go.
-export async function hardDeleteSuppliers(
-  formData: FormData,
-): Promise<{ error?: string; receipt?: string }> {
-  const supabase = await createServerClient();
-  const ids = (formData.get("ids")?.toString() ?? "")
-    .split(",")
-    .map((id) => id.trim())
-    .filter(Boolean);
-  if (ids.length === 0) return { error: "Select at least one supplier." };
-
-  const { error } = await supabase.rpc("hard_delete_suppliers", {
-    p_ids: ids,
-  });
-  if (error) {
-    logServerError("suppliers.hardDelete", error);
-    return { error: error.message || "Could not delete the supplier." };
-  }
-
-  revalidatePath("/inv/suppliers/archived");
-  revalidatePath("/inv/suppliers");
-  revalidatePath("/pm/suppliers");
-  return {
-    receipt: `${ids.length} supplier${ids.length === 1 ? "" : "s"}`,
-  };
-}

@@ -35,9 +35,14 @@ export default async function NewDevicesPage({
       supabase
         .from("models")
         .select("id, name, make, categories(id, name, code)")
+        .is("deleted_at", null)
         .eq("is_numbered", true)
         .order("name"),
-      supabase.from("locations").select("id, name").order("name"),
+      supabase
+        .from("locations")
+        .select("id, name")
+        .is("deleted_at", null)
+        .order("name"),
       supabase
         .from("suppliers")
         .select("id, name")

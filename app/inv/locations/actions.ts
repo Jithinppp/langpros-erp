@@ -64,14 +64,35 @@ export async function deleteLocation(formData: FormData) {
     .from("locations")
     .select("name")
     .eq("id", id)
-    .single();
-  const locName = existing?.name ?? "location";
-  const { error } = await supabase.from("locations").delete().eq("id", id);
+    .is("deleted_at", null)
+    .maybeSingle();
+  if (!existing) return fail("That location was not found.");
+  const locName = existing.name ?? "location";
+
+  const { data: all } = await supabase
+    .from("locations")
+    .select("id, parent_id")
+    .is("deleted_at", null);
+  const ids = new Set<string>([id]);
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const row of (all ?? []) as { id: string; parent_id: string | null }[]) {
+      if (row.parent_id && ids.has(row.parent_id) && !ids.has(row.id)) {
+        ids.add(row.id);
+        grew = true;
+      }
+    }
+  }
+
+  const { error } = await supabase
+    .from("locations")
+    .update({ deleted_at: new Date().toISOString() })
+    .in("id", [...ids])
+    .is("deleted_at", null);
   if (error) {
     logServerError("locations.delete", error);
-    return fail(
-      "Could not delete the location. Sub-locations or assets may still use it.",
-    );
+    return fail("Could not archive the location.");
   }
-  redirect(await areaPath(`/inv/locations?ok=${encodeURIComponent(`Location removed · ${locName}`)}`));
+  redirect(await areaPath(`/inv/locations?ok=${encodeURIComponent(`Location archived · ${locName}`)}`));
 }

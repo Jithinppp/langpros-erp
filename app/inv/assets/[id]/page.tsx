@@ -25,7 +25,7 @@ import {
 import { updateSchedule } from "@/app/inv/maintenance/actions";
 import { categoryOptions } from "@/lib/categories";
 import { orgName } from "@/lib/org";
-import type { Frequency, MaintType } from "@/lib/types";
+import type { AssetDocument, Frequency, MaintType } from "@/lib/types";
 import type { ReactNode } from "react";
 import { TrashIcon } from "@/components/icons";
 import { Input } from "@/components/ui/input";
@@ -83,8 +83,17 @@ export default async function AssetDetailPage({
         )
         .eq("id", id)
         .single(),
-      supabase.from("categories").select("*").order("sort_order").order("name"),
-      supabase.from("locations").select("id, name").order("name"),
+      supabase
+        .from("categories")
+        .select("*")
+        .is("deleted_at", null)
+        .order("sort_order")
+        .order("name"),
+      supabase
+        .from("locations")
+        .select("id, name")
+        .is("deleted_at", null)
+        .order("name"),
       supabase
         .from("suppliers")
         .select("id, name")
@@ -132,6 +141,14 @@ export default async function AssetDetailPage({
 
   if (!asset.data) notFound();
   const a = asset.data;
+  const documentFiles = await Promise.all(
+    ((documents.data ?? []) as AssetDocument[]).map(async (doc) => {
+      const { data: signed } = await supabase.storage
+        .from("asset-documents")
+        .createSignedUrl(doc.storage_path, 60 * 60);
+      return { ...doc, signed_url: signed?.signedUrl ?? null };
+    }),
+  );
   const purchaseOptions = ((purchases.data ?? []) as unknown as {
     id: string;
     invoice_no: string | null;
@@ -313,13 +330,14 @@ export default async function AssetDetailPage({
             <ConfirmAction
               action={deleteAsset}
               hidden={{ id: a.id }}
-              triggerLabel="Delete asset"
+              triggerLabel="Archive asset"
               trigger={
                 <TrashIcon />
               }
               triggerClassName="icon-action icon-action-danger"
-              title={`Delete ${a.name ?? a.asset_tag ?? "this asset"}?`}
-              description={`Removes the asset from the inventory${plannedOn ? ` and takes it off ${plannedOn} project ${plannedOn === 1 ? "gear list" : "gear lists"}` : ""}. Its record and photos stay in the database and the Log, so it can be restored from Supabase if ever needed.`}
+              title={`Archive ${a.name ?? a.asset_tag ?? "this asset"}?`}
+              description={`Archives the asset and takes it off the inventory${plannedOn ? ` and ${plannedOn} project ${plannedOn === 1 ? "gear list" : "gear lists"}` : ""}. Its record and photos stay in the database and the Log.`}
+              confirmLabel="Archive asset"
             />
           </div>
         </div>
@@ -609,23 +627,29 @@ export default async function AssetDetailPage({
 
       <section className="card">
         <h2 className="card-title mb-3">Documents</h2>
-        {(documents.data ?? []).length === 0 ? (
+        {documentFiles.length === 0 ? (
           <p className="muted py-2">No invoices, manuals or certificates yet.</p>
         ) : (
           <ul className="row-divide">
-            {(documents.data ?? []).map((doc) => (
+            {documentFiles.map((doc) => (
               <li
                 key={doc.id}
                 className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm"
               >
-                <a
-                  href={`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/asset-documents/${doc.storage_path}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="min-w-0 truncate font-medium text-brand hover:underline"
-                >
-                  {doc.name}
-                </a>
+                {doc.signed_url ? (
+                  <a
+                    href={doc.signed_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="min-w-0 truncate font-medium text-brand hover:underline"
+                  >
+                    {doc.name}
+                  </a>
+                ) : (
+                  <span className="min-w-0 truncate font-medium text-ink">
+                    {doc.name}
+                  </span>
+                )}
                 <span className="flex items-center gap-2">
                   <Badge variant="secondary" className="badge bg-page capitalize text-muted">
                     {doc.kind}

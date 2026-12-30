@@ -58,6 +58,7 @@ export default async function DevicesPage({
   const { data: modelData } = await supabase
     .from("models")
     .select("id, name, make, categories(name, code)")
+    .is("deleted_at", null)
     .order("name");
   const options = (modelData ?? []) as unknown as ModelOption[];
 
@@ -196,14 +197,14 @@ export default async function DevicesPage({
             <ConfirmAction
               action={deleteDevices}
               hidden={{ model_id: activeModel.id }}
-              triggerLabel="Delete units"
+              triggerLabel="Archive units"
               trigger={
                 <TrashIcon />
               }
               triggerClassName="icon-action icon-action-danger"
-              title={`Delete ${modelLabel(activeModel)} units?`}
-              description="Permanently removes every unit whose code falls in this range. Their codes are never reused. This cannot be undone."
-              confirmLabel="Delete units"
+              title={`Archive ${modelLabel(activeModel)} units?`}
+              description="Archives every unit whose code falls in this range. Their codes are never reused and the archived records stay in history."
+              confirmLabel="Archive units"
             >
               <div className="grid grid-cols-2 gap-3">
                 <label>

@@ -93,7 +93,7 @@ export default function SubrentList({
               triggerClassName="btn-small"
               triggerLabel={`Archive ${chosen.length} selected sub-rented items`}
               title={`Archive ${chosen.length} sub-rented item${chosen.length === 1 ? "" : "s"}?`}
-              description="Moves the selected items to Archived and hides them from project pickers. Project lines already created from them stay in history; permanent delete is on the Archived page."
+              description="Moves the selected items to Archived and hides them from project pickers. Project lines already created from them stay in history."
               confirmLabel="Archive items"
             />
           </div>
@@ -229,7 +229,7 @@ export default function SubrentList({
                         triggerClassName="icon-action icon-action-danger"
                         triggerLabel={`Archive ${modelName}`}
                         title={`Archive ${modelName}?`}
-                        description="Moves this sub-rented item to Archived and hides it from project pickers. Project lines already created from it stay in history; permanent delete is on the Archived page."
+                        description="Moves this sub-rented item to Archived and hides it from project pickers. Project lines already created from it stay in history."
                       />
                     </TableCell>
                   )}

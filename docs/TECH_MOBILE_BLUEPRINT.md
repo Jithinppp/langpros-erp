@@ -1,5 +1,13 @@
 # LangPros ERP Mobile App & Scanning Blueprint
 
+> **Status 2026-12-29:** The mobile companion is live for all roles with a 5-tab
+> shell (Home, Projects, Scan/Lookup, Assets, Profile), calendar, assets/kits/
+> units/cases, scanning, and project PDF/XLS export. Online-only remains an
+> explicit decision. Still deferred: shared scan RPCs/scan log, mobile project/
+> inventory write flows, mobile availability, EAS/store release and web scanner
+> polish. ADMIN exists in Supabase/web now; admin feature switches are currently
+> web-only.
+
 > Scope: **all app roles** — TECH, INV, PM, PM-INV and the planned ADMIN role —
 > plus QR/barcode scanning on web/PC and mobile.
 

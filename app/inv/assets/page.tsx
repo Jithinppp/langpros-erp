@@ -78,7 +78,8 @@ export default async function AssetsPage({
     : undefined;
   const { data: locationData } = await supabase
     .from("locations")
-    .select("id, name, parent_id");
+    .select("id, name, parent_id")
+    .is("deleted_at", null);
   const locations = locationFilter(locationData ?? []);
   const location =
     locationParam === "none" ||
@@ -89,12 +90,14 @@ export default async function AssetsPage({
   const { data: categoryData } = await supabase
     .from("categories")
     .select("id, parent_id, name")
+    .is("deleted_at", null)
     .order("name");
   const categories = categoryData ?? [];
 
   const { data: modelData } = await supabase
     .from("models")
     .select("id, name, make, category_id")
+    .is("deleted_at", null)
     .order("name");
   const models = modelData ?? [];
 

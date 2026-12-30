@@ -93,7 +93,13 @@ function AssetCells({
         </span>
       </TableCell>
       <TableCell className="td capitalize">{row.kind}</TableCell>
-      <TableCell className="td">{row.serialOrQty}</TableCell>
+      <TableCell className="td">
+        {row.kind === "bulk" ? (
+          <span className="badge bg-soft text-muted">{row.serialOrQty}</span>
+        ) : (
+          row.serialOrQty
+        )}
+      </TableCell>
       <TableCell className="td">{row.location ?? "—"}</TableCell>
       <TableCell className="td">
         <StatusSummary rows={[row]} />
@@ -150,7 +156,11 @@ export default function AssetTableRows({ items }: { items: AssetListItem[] }) {
               </TableCell>
               <TableCell className="td w-36" />
               <TableCell className="td capitalize">serialized</TableCell>
-              <TableCell className="td">{group.rows.length}</TableCell>
+              <TableCell className="td">
+                <span className="badge bg-soft text-muted">
+                  {group.rows.length}
+                </span>
+              </TableCell>
               <TableCell className="td">{uniqueLocations(group.rows) ?? "—"}</TableCell>
               <TableCell className="td">
                 <StatusSummary rows={group.rows} />

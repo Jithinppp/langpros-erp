@@ -26,6 +26,7 @@ export default async function NewProjectPage({
         supabase
           .from("clients")
           .select("id, name")
+          .is("deleted_at", null)
           .order("name")
           .order("id")
           .range(from, to),
@@ -35,6 +36,7 @@ export default async function NewProjectPage({
           supabase
             .from("project_types")
             .select("id, name, code")
+            .is("deleted_at", null)
             .order("name")
             .order("id")
             .range(from, to),
@@ -48,6 +50,7 @@ export default async function NewProjectPage({
         supabase
           .from("venues")
           .select("id, name, address, gmap_url")
+          .is("deleted_at", null)
           .order("name")
           .order("id")
           .range(from, to),

@@ -135,13 +135,14 @@ async function CatTree({
               hidden={{ id: node.id }}
               trigger={<TrashIcon />}
               triggerClassName="icon-action icon-action-danger"
-              triggerLabel="Delete category"
-              title={`Delete ${node.name}?`}
+              triggerLabel="Archive category"
+              title={`Archive ${node.name}?`}
               description={
                 hasChildren
-                  ? "Removes the category and its subcategories. Models or assets still using it must be moved or deleted first."
-                  : "Deletes the category. Models or assets using it must be moved or deleted first."
+                  ? "Archives this category, its subcategories and their models. Existing assets keep their history."
+                  : "Archives this category and its models. Existing assets keep their history."
               }
+              confirmLabel="Archive category"
             />
           </span>
         );
@@ -188,11 +189,14 @@ export default async function CatalogPage({
 }) {
   const { category: categoryParam, parent } = await searchParams;
   const supabase = await createServerClient();
+  const area = await areaBase();
+  const areaLink = (path: string) => areaHref(path, area);
 
   const { data: categories } = await fetchAllRows<Category>((from, to) =>
     supabase
       .from("categories")
       .select("*")
+      .is("deleted_at", null)
       .order("sort_order")
       .order("name")
       .order("id")
@@ -216,6 +220,7 @@ export default async function CatalogPage({
       supabase
         .from("models")
         .select("*")
+        .is("deleted_at", null)
         .eq("category_id", category)
         .order("name")
         .order("id")
@@ -226,11 +231,16 @@ export default async function CatalogPage({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="page-title mt-1">Catalog</h1>
-        <p className="muted mt-1">
-          Categories, subcategories and the models behind every asset.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="page-title mt-1">Catalog</h1>
+          <p className="muted mt-1">
+            Categories, subcategories and the models behind every asset.
+          </p>
+        </div>
+        <Link href={areaLink("/inv/catalog/archived")} className="btn-ghost">
+          Archived
+        </Link>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">

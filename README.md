@@ -1,7 +1,8 @@
 # LangPros ERP — Inventory
 
-Inventory management for an AV company. Next.js + Supabase, built INV-first.
-PM (projects) and TECH (checkout + mobile) come later on the same schema.
+Inventory, project management and checkout for an AV company. Next.js + Supabase
+web app with role areas for INV, PM, PM-INV, TECH and ADMIN, plus the Expo mobile
+companion in `mobile/`.
 
 ## Stack
 
@@ -40,6 +41,10 @@ update public.profiles set role = 'INV' where id = '<user-uuid>';
 update public.profiles set role = 'PM' where id = '<user-uuid>';
 -- Both projects and inventory (lands on /pm-inv)
 update public.profiles set role = 'PM-INV' where id = '<user-uuid>';
+-- Technician
+update public.profiles set role = 'TECH' where id = '<user-uuid>';
+-- Administrator (all areas + /admin/features access control)
+update public.profiles set role = 'ADMIN' where id = '<user-uuid>';
 -- If an earlier draft left PM_INV / PRO_INV in the enum, run
 -- migration 0042 once to normalise the profile and remove those labels.
 ```
@@ -102,8 +107,13 @@ once the Supabase CLI is available.
 
 - **Asset tags** are auto-generated as `{CATEGORY_CODE}-{NNNNN}` (kits are
   `KIT-{NNNNN}`). The code comes from the model's top-level category.
-- **Kits** are just assets (`kind='kit'`); children keep their own identity
-  and are assigned via `parent_kit_id`. Dismantling empties the kit.
+- **Kits** are first-class containers (`kits` + `kit_items`) holding serialized
+  assets; assets keep their own inventory identity. Archiving a kit releases its
+  assets back to the pool.
+- **Archiving:** every entity uses soft delete (`deleted_at`); archived pages are
+  read-only and there is no permanent delete in the app.
+- **Roles:** INV, PM, PM-INV, TECH and ADMIN. ADMIN has full access and manages
+  per-role feature switches in the web admin area.
 - **Bulk items** have a `quantity` and `min_stock`; the dashboard flags
   anything at or below `min_stock`.
 - **Maintenance** is either a recurring schedule (advances `next_due_date` on

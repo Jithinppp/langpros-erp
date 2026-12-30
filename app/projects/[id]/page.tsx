@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/auth";
-import { isPmInv } from "@/lib/roles";
+import { isAdmin, isPmInv } from "@/lib/roles";
 import DetailGrid from "@/components/detail-grid";
 import GearSection from "@/app/pm/projects/[id]/gear";
 import { formatWhen } from "@/lib/when";
@@ -41,7 +41,7 @@ export default async function SharedProjectPage({
   const { id } = await params;
   const supabase = await createServerClient();
   const profile = await getProfile();
-  if (isPmInv(profile?.role)) {
+  if (isPmInv(profile?.role) || isAdmin(profile?.role)) {
     redirect(`/pm-inv/projects/${id}`);
   }
 

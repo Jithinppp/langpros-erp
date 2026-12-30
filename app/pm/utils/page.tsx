@@ -1,4 +1,7 @@
+import Link from "next/link";
 import { createServerClient } from "@/lib/supabase/server";
+import { areaHref } from "@/lib/area";
+import { areaBase } from "@/lib/area.server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { getProfile } from "@/lib/auth";
 import { isPmLike } from "@/lib/roles";
@@ -12,6 +15,8 @@ import { Badge } from "@/components/ui/badge";
 
 export default async function UtilsPage() {
   const supabase = await createServerClient();
+  const area = await areaBase();
+  const areaLink = (path: string) => areaHref(path, area);
   const profile = await getProfile();
   const isPM = isPmLike(profile?.role);
 
@@ -19,6 +24,7 @@ export default async function UtilsPage() {
     supabase
       .from("project_types")
       .select("id, name, code, description")
+      .is("deleted_at", null)
       .order("name")
       .order("id")
       .range(from, to),
@@ -27,8 +33,11 @@ export default async function UtilsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <h1 className="page-title mt-1">Utils</h1>
+        <Link href={areaLink("/pm/utils/archived")} className="btn-ghost">
+          Archived
+        </Link>
       </div>
 
       {/* Project types ------------------------------------------------ */}
@@ -115,9 +124,10 @@ export default async function UtilsPage() {
                           <TrashIcon />
                         }
                         triggerClassName="icon-action icon-action-danger"
-                        triggerLabel={`Remove ${type.name}`}
-                        title={`Remove ${type.name}?`}
-                        description="Projects using this type block the removal."
+                        triggerLabel={`Archive ${type.name}`}
+                        title={`Archive ${type.name}?`}
+                        description="Archives the project type. Existing projects keep their history."
+                        confirmLabel="Archive type"
                       />
                     ) : undefined
                   }

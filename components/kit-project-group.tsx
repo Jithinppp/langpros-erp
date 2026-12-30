@@ -20,6 +20,7 @@ export default function KitProjectGroup({
   projectId,
   kitId,
   kitName,
+  kitCode,
   isPM,
   frozen,
   lines,
@@ -29,6 +30,7 @@ export default function KitProjectGroup({
   projectId: string;
   kitId: string;
   kitName: string;
+  kitCode: string | null;
   isPM: boolean;
   frozen: boolean;
   lines: ProjectKitLine[];
@@ -93,7 +95,8 @@ export default function KitProjectGroup({
             <span>
               {kitName}
               <span className="mt-0.5 block text-xs font-normal text-muted">
-                kit · {lines.length} {lines.length === 1 ? "asset" : "assets"}
+                kit{kitCode ? ` · ${kitCode}` : ""} · {lines.length}{" "}
+                {lines.length === 1 ? "asset" : "assets"}
               </span>
             </span>
           </button>

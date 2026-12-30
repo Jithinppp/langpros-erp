@@ -1,4 +1,7 @@
+import Link from "next/link";
 import { createServerClient } from "@/lib/supabase/server";
+import { areaHref } from "@/lib/area";
+import { areaBase } from "@/lib/area.server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { getProfile } from "@/lib/auth";
 import { isPmLike } from "@/lib/roles";
@@ -14,6 +17,8 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@
 
 export default async function VenuesPage() {
   const supabase = await createServerClient();
+  const area = await areaBase();
+  const areaLink = (path: string) => areaHref(path, area);
   const profile = await getProfile();
   const isPM = isPmLike(profile?.role);
 
@@ -21,6 +26,7 @@ export default async function VenuesPage() {
     supabase
       .from("venues")
       .select("*")
+      .is("deleted_at", null)
       .order("name")
       .order("id")
       .range(from, to),
@@ -54,18 +60,23 @@ export default async function VenuesPage() {
             {venueRows.length} {venueRows.length === 1 ? "venue" : "venues"}
           </p>
         </div>
-        {isPM && (
-          <AddModal
-            title="Add venue"
-            trigger={
-              <span className="btn-primary">
-                <PlusIcon /> Add venue
-              </span>
-            }
-          >
-            <VenueFields />
-          </AddModal>
-        )}
+        <div className="flex items-center gap-2">
+          <Link href={areaLink("/pm/venues/archived")} className="btn-ghost">
+            Archived
+          </Link>
+          {isPM && (
+            <AddModal
+              title="Add venue"
+              trigger={
+                <span className="btn-primary">
+                  <PlusIcon /> Add venue
+                </span>
+              }
+            >
+              <VenueFields />
+            </AddModal>
+          )}
+        </div>
       </div>
 
       {venueRows.length === 0 ? (
@@ -186,9 +197,10 @@ export default async function VenuesPage() {
                               hidden={{ id: venue.id }}
                               trigger={<TrashIcon />}
                               triggerClassName="icon-action icon-action-danger"
-                              triggerLabel={`Remove ${venue.name}`}
-                              title={`Remove ${venue.name}?`}
-                              description="Projects using this venue lose the link but keep their own address details."
+                              triggerLabel={`Archive ${venue.name}`}
+                              title={`Archive ${venue.name}?`}
+                              description="Archives the venue. Existing projects keep their history."
+                              confirmLabel="Archive venue"
                             />
                           ) : undefined
                         }
@@ -239,9 +251,10 @@ export default async function VenuesPage() {
                           hidden={{ id: venue.id }}
                           trigger={<TrashIcon />}
                           triggerClassName="icon-action icon-action-danger"
-                          triggerLabel={`Remove ${venue.name}`}
-                          title={`Remove ${venue.name}?`}
-                          description="Projects using this venue lose the link but keep their own address details."
+                          triggerLabel={`Archive ${venue.name}`}
+                          title={`Archive ${venue.name}?`}
+                          description="Archives the venue. Existing projects keep their history."
+                          confirmLabel="Archive venue"
                         />
                       </TableCell>
                     )}
