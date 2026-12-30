@@ -14,12 +14,16 @@ export const AUTH_IDENTITY_HEADERS = [
   "x-role",
   "x-features-off",
   "x-full-name",
+  "x-email",
+  "x-created-at",
 ] as const;
 
 export type AuthContext = {
   uid: string | null;
   role: Role | null;
   fullName: string | null;
+  email: string | null;
+  createdAt: string | null;
   disabledFeatures: FeatureKey[];
   /** True only when the proxy stamped this request from a verified JWT. */
   fromProxy: boolean;
@@ -41,6 +45,8 @@ export function parseAuthHeaders(
     uid: uid || null,
     role,
     fullName: get("x-full-name") || null,
+    email: get("x-email") || null,
+    createdAt: get("x-created-at") || null,
     disabledFeatures,
     fromProxy: Boolean(uid),
   };
@@ -57,7 +63,7 @@ export function profileFromContext(ctx: AuthContext): Profile | null {
     id: ctx.uid,
     role: ctx.role,
     full_name: ctx.fullName,
-    created_at: "",
+    created_at: ctx.createdAt ?? "",
     updated_at: "",
   };
 }

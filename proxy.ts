@@ -88,7 +88,7 @@ export async function proxy(request: NextRequest) {
   if (userId && isProtected) {
     const { data: profileRow } = await supabase
       .from("profiles")
-      .select("role, full_name")
+      .select("role, full_name, created_at")
       .eq("id", userId)
       .single();
     const role = profileRow?.role ?? null;
@@ -118,6 +118,13 @@ export async function proxy(request: NextRequest) {
     requestHeaders.set("x-role", role);
     if (profileRow?.full_name) {
       requestHeaders.set("x-full-name", profileRow.full_name);
+    }
+    if (profileRow?.created_at) {
+      requestHeaders.set("x-created-at", profileRow.created_at);
+    }
+    if (claimsData?.claims && "email" in claimsData.claims) {
+      const email = (claimsData.claims as { email?: string }).email;
+      if (email) requestHeaders.set("x-email", email);
     }
   }
 

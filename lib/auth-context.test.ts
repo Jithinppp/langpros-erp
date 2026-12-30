@@ -18,6 +18,8 @@ describe("parseAuthHeaders", () => {
       uid: "00000000-0000-0000-0000-000000000001",
       role: "PM",
       fullName: "Jithin P",
+      email: null,
+      createdAt: null,
       disabledFeatures: [],
       fromProxy: true,
     });
@@ -46,6 +48,8 @@ describe("parseAuthHeaders", () => {
       uid: null,
       role: null,
       fullName: null,
+      email: null,
+      createdAt: null,
       disabledFeatures: [],
       fromProxy: false,
     });
