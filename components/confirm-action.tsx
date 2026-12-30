@@ -25,6 +25,7 @@ export default function ConfirmAction({
   title,
   description,
   confirmLabel = "Delete",
+  pendingLabel = "Working…",
   danger = true,
   toast,
   refreshHref,
@@ -39,6 +40,7 @@ export default function ConfirmAction({
   title: string;
   description: string;
   confirmLabel?: string;
+  pendingLabel?: string;
   danger?: boolean;
   /** Show this toast with the action's returned item name, without a redirect. */
   toast?: "gear-removed" | "tech-removed" | "removed";
@@ -104,6 +106,7 @@ export default function ConfirmAction({
               <ConfirmButtons
                 danger={danger}
                 confirmLabel={confirmLabel}
+                pendingLabel={pendingLabel}
                 close={() => setOpen(false)}
               />
             </AlertDialogFooter>
@@ -119,10 +122,12 @@ export default function ConfirmAction({
 function ConfirmButtons({
   danger,
   confirmLabel,
+  pendingLabel,
   close,
 }: {
   danger: boolean;
   confirmLabel: string;
+  pendingLabel: string;
   close: () => void;
 }) {
   const { pending } = useFormStatus();
@@ -141,7 +146,7 @@ function ConfirmButtons({
         variant={danger ? "destructive" : "default"}
         disabled={pending}
       >
-        {confirmLabel}
+        {pending ? pendingLabel : confirmLabel}
       </Button>
     </>
   );

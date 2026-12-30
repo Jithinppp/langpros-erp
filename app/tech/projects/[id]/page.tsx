@@ -520,35 +520,46 @@ export default async function TechProjectPage({
                     )}
 
                     {assigned && !frozen && open && (
-                      <form
+                      <ConfirmAction
                         action={techCheckinAsset}
-                        className="flex items-center gap-2"
-                      >
-                        <input type="hidden" name="project_id" value={project.id} />
-                        <input type="hidden" name="checkout_id" value={open.id} />
-                        <Button variant="secondary" className="shrink-0">Check in</Button>
-                      </form>
+                        hidden={{ project_id: project.id, checkout_id: open.id }}
+                        triggerLabel={`Check in ${item.assets?.asset_tag ?? "item"}`}
+                        trigger="Check in"
+                        triggerClassName="btn-ghost"
+                        danger={false}
+                        title={`Check in ${item.assets?.asset_tag ?? item.assets?.name ?? "item"}?`}
+                        description="Closes this open checkout and returns the asset to inventory."
+                        confirmLabel="Check in"
+                        pendingLabel="Checking in…"
+                      />
                     )}
                     {assigned && !frozen && !open && !back && (
-                      <form
+                      <ConfirmAction
                         action={techCheckoutAsset}
-                        className="flex items-center gap-2"
+                        hidden={{
+                          project_id: project.id,
+                          asset_id: item.asset_id ?? "",
+                        }}
+                        triggerLabel={`Check out ${item.assets?.asset_tag ?? "item"}`}
+                        trigger="Check out"
+                        triggerClassName="btn-ghost"
+                        danger={false}
+                        title={`Check out ${item.assets?.asset_tag ?? item.assets?.name ?? "item"}?`}
+                        description="Marks this asset checked out on the project."
+                        confirmLabel="Check out"
+                        pendingLabel="Checking out…"
                       >
-                        <input type="hidden" name="project_id" value={project.id} />
-                        <input
-                          type="hidden"
-                          name="asset_id"
-                          value={item.asset_id ?? ""}
-                        />
-                        <Input
-                          name="notes"
-                          maxLength={200}
-                          placeholder="Note (optional)"
-                          aria-label="Note"
-                          className="input w-40"
-                        />
-                        <Button variant="secondary" className="shrink-0">Check out</Button>
-                      </form>
+                        <label>
+                          <span className="label">Note (optional)</span>
+                          <Input
+                            name="notes"
+                            maxLength={200}
+                            placeholder="Note (optional)"
+                            aria-label="Note"
+                            className="input"
+                          />
+                        </label>
+                      </ConfirmAction>
                     )}
                   </div>
                 </li>
@@ -617,35 +628,46 @@ export default async function TechProjectPage({
                     )}
 
                     {assigned && !frozen && open && (
-                      <form
+                      <ConfirmAction
                         action={techCheckinAsset}
-                        className="flex items-center gap-2"
-                      >
-                        <input type="hidden" name="project_id" value={project.id} />
-                        <input type="hidden" name="checkout_id" value={open.id} />
-                        <Button className="shrink-0">Check in</Button>
-                      </form>
+                        hidden={{ project_id: project.id, checkout_id: open.id }}
+                        triggerLabel={`Check in ${item.assets?.asset_tag ?? "item"}`}
+                        trigger="Check in"
+                        triggerClassName="btn-ghost"
+                        danger={false}
+                        title={`Check in ${item.assets?.asset_tag ?? item.assets?.name ?? "item"}?`}
+                        description="Closes this open checkout and returns the asset to inventory."
+                        confirmLabel="Check in"
+                        pendingLabel="Checking in…"
+                      />
                     )}
                     {assigned && !frozen && !open && !back && (
-                      <form
+                      <ConfirmAction
                         action={techCheckoutAsset}
-                        className="flex items-center gap-2"
+                        hidden={{
+                          project_id: project.id,
+                          asset_id: item.asset_id ?? "",
+                        }}
+                        triggerLabel={`Check out ${item.assets?.asset_tag ?? "item"}`}
+                        trigger="Check out"
+                        triggerClassName="btn-ghost"
+                        danger={false}
+                        title={`Check out ${item.assets?.asset_tag ?? item.assets?.name ?? "item"}?`}
+                        description="Marks this asset checked out on the project."
+                        confirmLabel="Check out"
+                        pendingLabel="Checking out…"
                       >
-                        <input type="hidden" name="project_id" value={project.id} />
-                        <input
-                          type="hidden"
-                          name="asset_id"
-                          value={item.asset_id ?? ""}
-                        />
-                        <Input
-                          name="notes"
-                          maxLength={200}
-                          placeholder="Note (optional)"
-                          aria-label="Note"
-                          className="input w-40"
-                        />
-                        <Button className="shrink-0">Check out</Button>
-                      </form>
+                        <label>
+                          <span className="label">Note (optional)</span>
+                          <Input
+                            name="notes"
+                            maxLength={200}
+                            placeholder="Note (optional)"
+                            aria-label="Note"
+                            className="input"
+                          />
+                        </label>
+                      </ConfirmAction>
                     )}
                   </div>
                 </li>
@@ -692,11 +714,18 @@ export default async function TechProjectPage({
                     {assigned &&
                       (hit.count > 0 ? (
                         <>
-                          <form action={techCheckoutCase} className="inline">
-                            <input type="hidden" name="project_id" value={project.id} />
-                            <input type="hidden" name="case_id" value={hit.id} />
-                            <Button variant="secondary">Check case out</Button>
-                          </form>
+                          <ConfirmAction
+                            action={techCheckoutCase}
+                            hidden={{ project_id: project.id, case_id: hit.id }}
+                            triggerLabel={`Check case ${hit.code} out`}
+                            trigger="Check case out"
+                            triggerClassName="btn-ghost"
+                            danger={false}
+                            title={`Check ${hit.code} out?`}
+                            description={`Checks out the planned units recorded in this case (${hit.count} ${hit.count === 1 ? "unit" : "units"}).`}
+                            confirmLabel="Check case out"
+                            pendingLabel="Checking out…"
+                          />
                           <ConfirmAction
                             action={techCheckinCase}
                             hidden={{ project_id: project.id, case_id: hit.id }}
@@ -707,6 +736,7 @@ export default async function TechProjectPage({
                             title={`Check ${hit.code} back in?`}
                             description={`Closes the open checkouts for the ${hit.count} units recorded in this case. Open the lid and count them first — a swapped unit simply stays out and stays visible.`}
                             confirmLabel="Check case in"
+                            pendingLabel="Checking in…"
                           />
                         </>
                       ) : (
@@ -789,51 +819,66 @@ export default async function TechProjectPage({
                     <Badge variant="secondary" className="badge bg-positive-soft text-positive">returned</Badge>
                   )}
                   {assigned && !frozen && !openCount && !everCheckedOut && (
-                    <form
+                    <ConfirmAction
                       action={confirmCountOut}
-                      className="flex items-center gap-2"
+                      hidden={{
+                        project_id: project.id,
+                        ...(line.model_id ? { model_id: line.model_id } : {}),
+                        ...(line.asset_id ? { asset_id: line.asset_id } : {}),
+                      }}
+                      triggerLabel="Confirm count out"
+                      trigger="Confirm out"
+                      triggerClassName="btn-ghost"
+                      danger={false}
+                      title="Confirm count out"
+                      description="Record how many units are going out on this project."
+                      confirmLabel="Confirm out"
+                      pendingLabel="Checking out…"
                     >
-                      <input type="hidden" name="project_id" value={project.id} />
-                      {line.model_id && (
-                        <input type="hidden" name="model_id" value={line.model_id} />
-                      )}
-                      {line.asset_id && (
-                        <input type="hidden" name="asset_id" value={line.asset_id} />
-                      )}
-                      <Input
-                        name="qty"
-                        type="number"
-                        min={1}
-                        max={10000}
-                        defaultValue={line.quantity}
-                        placeholder="e.g. 1"
-                        required
-                        aria-label="Quantity out"
-                        className="input w-24"
-                      />
-                      <Button variant="secondary" className="shrink-0">Confirm out</Button>
-                    </form>
+                      <label>
+                        <span className="label">Quantity out</span>
+                        <Input
+                          name="qty"
+                          type="number"
+                          min={1}
+                          max={10000}
+                          defaultValue={line.quantity}
+                          placeholder="e.g. 1"
+                          required
+                          aria-label="Quantity out"
+                          className="input"
+                        />
+                      </label>
+                    </ConfirmAction>
                   )}
                   {assigned && !frozen && openCount && !openCount.checked_in_at && (
-                    <form
+                    <ConfirmAction
                       action={confirmCountIn}
-                      className="flex items-center gap-2"
+                      hidden={{ project_id: project.id, checkout_id: openCount.id }}
+                      triggerLabel="Confirm count in"
+                      trigger="Confirm in"
+                      triggerClassName="btn-ghost"
+                      danger={false}
+                      title="Confirm count in"
+                      description={`Record how many of the ${openCount.quantity ?? 1} out units came back.`}
+                      confirmLabel="Confirm in"
+                      pendingLabel="Checking in…"
                     >
-                      <input type="hidden" name="project_id" value={project.id} />
-                      <input type="hidden" name="checkout_id" value={openCount.id} />
-                      <Input
-                        name="qty_in"
-                        type="number"
-                        min={1}
-                        max={openCount.quantity ?? 1}
-                        defaultValue={openCount.quantity ?? 1}
-                        placeholder="e.g. 1"
-                        required
-                        aria-label="Quantity back"
-                        className="input w-24"
-                      />
-                      <Button variant="secondary" className="shrink-0">Confirm in</Button>
-                    </form>
+                      <label>
+                        <span className="label">Quantity back</span>
+                        <Input
+                          name="qty_in"
+                          type="number"
+                          min={1}
+                          max={openCount.quantity ?? 1}
+                          defaultValue={openCount.quantity ?? 1}
+                          placeholder="e.g. 1"
+                          required
+                          aria-label="Quantity back"
+                          className="input"
+                        />
+                      </label>
+                    </ConfirmAction>
                   )}
                 </li>
               );
@@ -923,51 +968,70 @@ export default async function TechProjectPage({
                      <Badge variant="secondary" className="badge bg-positive-soft text-positive">returned</Badge>
                    )}
                    {assigned && !frozen && !openCount && !everCheckedOut && (
-                          <form
+                          <ConfirmAction
                             action={confirmCountOut}
-                            className="flex items-center gap-2"
+                            hidden={{
+                              project_id: project.id,
+                              ...(line.model_id
+                                ? { model_id: line.model_id }
+                                : {}),
+                              ...(line.asset_id
+                                ? { asset_id: line.asset_id }
+                                : {}),
+                            }}
+                            triggerLabel="Confirm count out"
+                            trigger="Confirm out"
+                            triggerClassName="btn-ghost"
+                            danger={false}
+                            title="Confirm count out"
+                            description="Record how many units are going out on this project."
+                            confirmLabel="Confirm out"
+                            pendingLabel="Checking out…"
                           >
-                            <input type="hidden" name="project_id" value={project.id} />
-                            {line.model_id && (
-                              <input type="hidden" name="model_id" value={line.model_id} />
-                            )}
-                            {line.asset_id && (
-                              <input type="hidden" name="asset_id" value={line.asset_id} />
-                            )}
-                            <Input
-                              name="qty"
-                              type="number"
-                              min={1}
-                              max={10000}
-                              defaultValue={line.quantity}
-                              placeholder="e.g. 1"
-                              required
-                              aria-label="Quantity out"
-                              className="input w-24"
-                            />
-                            <Button className="shrink-0">Confirm out</Button>
-                          </form>
+                            <label>
+                              <span className="label">Quantity out</span>
+                              <Input
+                                name="qty"
+                                type="number"
+                                min={1}
+                                max={10000}
+                                defaultValue={line.quantity}
+                                placeholder="e.g. 1"
+                                required
+                                aria-label="Quantity out"
+                                className="input"
+                              />
+                            </label>
+                          </ConfirmAction>
                         )}
                         {assigned && !frozen && openCount && !openCount.checked_in_at && (
-                          <form
+                          <ConfirmAction
                             action={confirmCountIn}
-                            className="flex items-center gap-2"
+                            hidden={{ project_id: project.id, checkout_id: openCount.id }}
+                            triggerLabel="Confirm count in"
+                            trigger="Confirm in"
+                            triggerClassName="btn-ghost"
+                            danger={false}
+                            title="Confirm count in"
+                            description={`Record how many of the ${openCount.quantity ?? 1} out units came back.`}
+                            confirmLabel="Confirm in"
+                            pendingLabel="Checking in…"
                           >
-                            <input type="hidden" name="project_id" value={project.id} />
-                            <input type="hidden" name="checkout_id" value={openCount.id} />
-                            <Input
-                              name="qty_in"
-                              type="number"
-                              min={1}
-                              max={openCount.quantity ?? 1}
-                              defaultValue={openCount.quantity ?? 1}
-                              placeholder="e.g. 1"
-                              required
-                              aria-label="Quantity back"
-                              className="input w-24"
-                            />
-                            <Button className="shrink-0">Confirm in</Button>
-                          </form>
+                            <label>
+                              <span className="label">Quantity back</span>
+                              <Input
+                                name="qty_in"
+                                type="number"
+                                min={1}
+                                max={openCount.quantity ?? 1}
+                                defaultValue={openCount.quantity ?? 1}
+                                placeholder="e.g. 1"
+                                required
+                                aria-label="Quantity back"
+                                className="input"
+                              />
+                            </label>
+                          </ConfirmAction>
                         )}
                       </li>
                     );
