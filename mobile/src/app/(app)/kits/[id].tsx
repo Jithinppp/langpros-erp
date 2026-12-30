@@ -99,10 +99,10 @@ function KitDetailScreenContent() {
         <View style={styles.qrBox}>
           <QRCode
             value={kit.code}
-            size={100}
+            size={122}
             color={colors.ink}
             backgroundColor={colors.white}
-            quietZone={5}
+            quietZone={6}
           />
         </View>
         <View style={styles.identityText}>

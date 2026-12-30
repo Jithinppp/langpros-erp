@@ -7,6 +7,8 @@ import { areaBase } from "@/lib/area.server";
 import StatusBadge from "@/components/status-badge";
 import SearchBox from "@/components/search-box";
 import ConfirmAction from "@/components/confirm-action";
+import AssetLabel from "@/components/asset-label";
+import { orgName } from "@/lib/org";
 import { removeKitItem, deleteKit } from "../actions";
 import type { AssetStatus } from "@/lib/types";
 import { TrashIcon, CloseIcon } from "@/components/icons";
@@ -183,20 +185,6 @@ export default async function KitDetailPage({
             <Link href={areaLink("/inv/kits")} className="btn-ghost">
               All kits
             </Link>
-            <Link
-              href={areaLink(`/inv/kits/${kit.id}/label?format=qr`)}
-              target="_blank"
-              className="btn-ghost"
-            >
-              QR label
-            </Link>
-            <Link
-              href={areaLink(`/inv/kits/${kit.id}/label?format=barcode`)}
-              target="_blank"
-              className="btn-ghost"
-            >
-              Barcode label
-            </Link>
             <ConfirmAction
               action={deleteKit}
               hidden={{ kit_id: kit.id }}
@@ -211,6 +199,16 @@ export default async function KitDetailPage({
           </div>
         </div>
       </div>
+
+      <AssetLabel
+        assetTag={kit.code}
+        name={kit.name}
+        modelName={null}
+        serialNumber={null}
+        org={orgName}
+        assetId={kit.id}
+        labelBasePath={areaLink("/inv/kits")}
+      />
 
       <section className="card">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
