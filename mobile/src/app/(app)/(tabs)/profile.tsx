@@ -1,19 +1,64 @@
 import { useRefreshHandler } from "@/lib/refresh";
-import { StyleSheet, View } from "react-native";
+import { useState } from "react";
+import { Pressable, StyleSheet, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { Card, GhostButton, PageHeader, Screen, textStyles } from "@/components/ui";
+import {
+  Card,
+  Field,
+  GhostButton,
+  PageHeader,
+  PrimaryButton,
+  Screen,
+  textStyles,
+} from "@/components/ui";
 import Text from "@/components/text";
 import { useAuth } from "@/lib/auth";
 import { capabilities, isTech, roleLabel, roleSummary } from "@/lib/roles";
 import { colors, spacing } from "@/lib/theme";
 
 export default function ProfileScreen() {
-  const { profile, user, refreshProfile, signOut } = useAuth();
+  const { profile, user, refreshProfile, signOut, updateName } = useAuth();
+  const [editingName, setEditingName] = useState(false);
+  const [nameDraft, setNameDraft] = useState("");
+  const [savingName, setSavingName] = useState(false);
+  const [nameError, setNameError] = useState<string | null>(null);
   useRefreshHandler(refreshProfile);
   if (!profile || !user) return null;
   const caps = capabilities(profile.role);
   const displayName = profile.full_name?.trim() || user.email || "Account";
   const initial = displayName.slice(0, 1).toUpperCase();
+
+  const startEditName = () => {
+    setNameDraft(profile.full_name ?? "");
+    setNameError(null);
+    setEditingName(true);
+  };
+
+  const cancelEditName = () => {
+    setEditingName(false);
+    setNameError(null);
+  };
+
+  const saveName = async () => {
+    if (savingName) return;
+    const trimmed = nameDraft.trim();
+    if (!trimmed) {
+      setNameError("Name is required.");
+      return;
+    }
+    setSavingName(true);
+    setNameError(null);
+    try {
+      const result = await updateName(trimmed);
+      if (result.error) {
+        setNameError(result.error);
+        return;
+      }
+      setEditingName(false);
+    } finally {
+      setSavingName(false);
+    }
+  };
 
   const accessItems = [
     { enabled: true, label: isTech(profile.role) ? "Dashboard & assigned projects" : "Dashboard & projects", icon: "grid-outline" as const },
@@ -38,13 +83,59 @@ export default function ProfileScreen() {
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={styles.name} numberOfLines={1}>
-              {profile.full_name ?? "Account"}
+              {displayName}
             </Text>
             <Text style={styles.role} numberOfLines={1}>
               {roleLabel(profile.role)}
             </Text>
           </View>
+          <Pressable
+            onPress={startEditName}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Edit name"
+            style={({ pressed }) => [
+              styles.editNameButton,
+              pressed && { backgroundColor: colors.softHover },
+            ]}
+          >
+            <Ionicons name="create-outline" size={18} color={colors.brand} />
+          </Pressable>
         </View>
+
+        {editingName ? (
+          <View style={styles.editBlock}>
+            <Field
+              label="Full name"
+              value={nameDraft}
+              onChangeText={setNameDraft}
+              placeholder="Your name"
+              autoCapitalize="words"
+              autoCorrect={false}
+              maxLength={120}
+              returnKeyType="done"
+              onSubmitEditing={() => void saveName()}
+            />
+            {nameError ? (
+              <Text style={styles.editError}>{nameError}</Text>
+            ) : null}
+            <View style={styles.editActions}>
+              <GhostButton
+                label="Cancel"
+                onPress={cancelEditName}
+                disabled={savingName}
+                style={{ flex: 1 }}
+              />
+              <PrimaryButton
+                label={savingName ? "Saving…" : "Save name"}
+                onPress={() => void saveName()}
+                loading={savingName}
+                disabled={!nameDraft.trim()}
+                style={{ flex: 1 }}
+              />
+            </View>
+          </View>
+        ) : null}
 
         <View style={styles.details}>
           <View>
@@ -80,8 +171,8 @@ export default function ProfileScreen() {
       <View style={styles.noteRow}>
         <Ionicons name="lock-closed-outline" size={16} color={colors.muted} />
         <Text style={[textStyles.small, { flex: 1 }]}>
-          Roles and user access are managed in the web app / database. The
-          mobile app follows the same Supabase permissions.
+          You can change your display name here. Email, roles and user access
+          are managed by your administrator.
         </Text>
       </View>
 
@@ -125,6 +216,27 @@ const styles = StyleSheet.create({
     fontWeight: "500",
     letterSpacing: -0.34,
     color: colors.ink,
+  },
+  editNameButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.brandSoft,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  editBlock: {
+    marginTop: spacing.xl,
+    gap: spacing.md,
+  },
+  editError: {
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.negative,
+  },
+  editActions: {
+    flexDirection: "row",
+    gap: spacing.sm,
   },
   role: {
     fontSize: 13,

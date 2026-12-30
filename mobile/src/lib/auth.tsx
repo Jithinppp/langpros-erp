@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { AppState } from "react-native";
 import type { Session, User } from "@supabase/supabase-js";
-import { isSupabaseConfigured, supabase } from "./supabase";
+import { isSupabaseConfigured, rpcMessage, supabase } from "./supabase";
 import type { Role } from "./roles";
 import { clearProjectCache } from "./project-cache";
 
@@ -21,6 +21,7 @@ type AuthContextValue = {
   isFeatureEnabled: (feature: string) => boolean;
   signIn: (email: string, password: string) => Promise<{ error?: string }>;
   signOut: () => Promise<void>;
+  updateName: (name: string) => Promise<{ error?: string }>;
   refreshProfile: () => Promise<void>;
   refreshFeatures: () => Promise<void>;
 };
@@ -141,6 +142,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession(null);
   }, []);
 
+  const updateName = useCallback(
+    async (name: string) => {
+      const trimmed = name.trim();
+      if (!trimmed) return { error: "Name is required." };
+      if (trimmed.length > 120) return { error: "Name is too long." };
+      const { error } = await supabase.rpc("update_my_full_name", {
+        p_full_name: trimmed,
+      });
+      if (error) return { error: rpcMessage(error) };
+      const { data } = await supabase.auth.getSession();
+      const userId = data.session?.user.id;
+      if (userId) await loadProfile(userId);
+      return {};
+    },
+    [loadProfile],
+  );
+
   const refreshProfile = useCallback(async () => {
     const { data } = await supabase.auth.getSession();
     const userId = data.session?.user.id;
@@ -171,6 +189,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isFeatureEnabled,
       signIn,
       signOut,
+      updateName,
       refreshProfile,
       refreshFeatures,
     }),
@@ -182,6 +201,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isFeatureEnabled,
       signIn,
       signOut,
+      updateName,
       refreshProfile,
       refreshFeatures,
     ],

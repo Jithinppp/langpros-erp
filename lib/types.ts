@@ -724,6 +724,10 @@ export interface Database {
         Args: Record<string, never>;
         Returns: number;
       };
+      update_my_full_name: {
+        Args: { p_full_name: string };
+        Returns: string;
+      };
       soft_delete_project: {
         Args: { p_project: string; p_confirm: string };
         Returns: undefined;

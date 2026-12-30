@@ -3,6 +3,7 @@ import { initials } from "@/lib/initials";
 import DetailGrid from "@/components/detail-grid";
 import { formatDate } from "@/lib/when";
 import { ROLE_LABELS } from "@/lib/roles";
+import ProfileNameEditor from "@/components/profile-name-editor";
 
 // Rendered by each role's /profile page so the sidebar shell stays
 // wherever the user came from.
@@ -22,10 +23,13 @@ export default async function ProfileView() {
     },
   ];
 
+  const displayName = profile?.full_name?.trim() || user?.email || "Account";
+
   return (
     <div className="space-y-6">
-      <div>
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <h1 className="page-title mt-1">Profile</h1>
+        <ProfileNameEditor currentName={profile?.full_name ?? ""} />
       </div>
 
       <div className="card">
@@ -35,7 +39,7 @@ export default async function ProfileView() {
           </span>
           <div className="min-w-0">
             <p className="truncate text-[17px] leading-6 font-[540] tracking-[-0.02em] text-ink">
-              {profile?.full_name ?? "Account"}
+              {displayName}
             </p>
             <p className="text-[13px] text-muted">
               {profile ? ROLE_LABELS[profile.role] : "No role"}
@@ -49,8 +53,8 @@ export default async function ProfileView() {
       </div>
 
       <p className="text-[13px] text-muted">
-        Name and role are managed in the database. Ask an administrator to
-        change them.
+        You can change your display name here. Email and role are managed by
+        your administrator.
       </p>
     </div>
   );
