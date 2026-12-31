@@ -53,9 +53,9 @@ export async function proxy(request: NextRequest) {
   // Local ES256 verification with the cached JWKS; the SDK falls back to a
   // server-side getUser() when verification is impossible (e.g. HS256 keys).
   let userId: string | null = null;
-  const { data: claimsData } = await supabase.auth.getClaims({
+  const { data: claimsData } = await supabase.auth.getClaims(undefined, {
     keys: await getJwksKeys(),
-  } as never);
+  });
   if (claimsData?.claims) {
     userId = claimsData.claims.sub;
   } else {
