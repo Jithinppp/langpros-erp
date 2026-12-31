@@ -99,19 +99,27 @@ export async function proxy(request: NextRequest) {
       if (role !== "ADMIN") {
         return redirectTo(homeFor(role));
       }
-    } else if (role !== "ADMIN") {
+    } else {
+      // One query serves both the path guard and the nav's feature switches;
+      // a missing table or error keeps every feature on, as before.
+      const { data: disabledRows } =
+        role === "ADMIN"
+          ? { data: [] }
+          : await supabase
+              .from("role_features")
+              .select("feature")
+              .eq("role", role)
+              .eq("enabled", false);
+      const disabledFeatures = (disabledRows ?? []).map((row) => row.feature);
       const feature = featureForPath(path);
-      if (feature) {
-        const { data: disabled } = await supabase
-          .from("role_features")
-          .select("feature")
-          .eq("role", role)
-          .eq("feature", feature)
-          .eq("enabled", false)
-          .maybeSingle();
-        if (disabled) {
-          return redirectTo("/no-access", `?feature=${feature}`);
-        }
+      if (role !== "ADMIN" && feature && disabledFeatures.includes(feature)) {
+        return redirectTo("/no-access", `?feature=${feature}`);
+      }
+      if (disabledFeatures.length > 0) {
+        requestHeaders.set(
+          "x-features-off",
+          disabledFeatures.join(","),
+        );
       }
     }
     requestHeaders.set("x-uid", userId);

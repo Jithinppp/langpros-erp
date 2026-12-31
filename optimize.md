@@ -150,6 +150,14 @@ Waves (reads merged with `Promise.all`, writes still gated behind all reads):
 | Optimistic removals via hidden-line store | rows vanish on click; rollback on failure | kept |
 | Duplicate ProjectCaseUnit type (added then removed) | unused | reverted within the task |
 
+### Final review (self-review — reviewer subagent timed out)
+
+- **Fixed (Critical):** `proxy.ts` never stamped `x-features-off`, so `getDisabledFeatures()` would have returned `[]` on every proxied request and nav feature switches would have been ignored. Now one `role_features` query serves both the path guard and the stamped header; error/missing table still means all features on.
+- **Fixed (Minor):** `getRole()` now only short-circuits on a parsed `ctx.role`, so it can never disagree with `getProfile()`'s DB fallback.
+- **Ruling:** `updateProjectLine` now checks project-frozen before line-missing (the two reads run in parallel). Both reject with the original messages; only which error shows for a missing line on a frozen project changed — cost if wrong: cosmetic message order.
+- **Ruling:** `addProjectLine` fetches window claims before the asset-status check (same wave); outcome identical, slightly more work only on the reject path — cost if wrong: none.
+- **Review focus verified:** spoofed `x-*` headers stripped before use; writes stay gated behind all reads in every wave; role re-read from DB every request so demotions apply immediately; optimistic ids always leave the hidden set in `finally`; pagination hrefs preserve the browse page params.
+
 ## How latency drops (the math)
 
 | Click today | After |

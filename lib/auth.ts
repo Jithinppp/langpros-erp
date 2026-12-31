@@ -36,7 +36,7 @@ export const getProfile = cache(async (): Promise<Profile | null> => {
 
 export const getRole = cache(async (): Promise<Role | null> => {
   const ctx = await getAuthContext();
-  if (ctx.fromProxy) return ctx.role;
+  if (ctx.fromProxy && ctx.role) return ctx.role;
   const profile = await getProfile();
   return profile?.role ?? null;
 });
