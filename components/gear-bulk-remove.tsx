@@ -49,15 +49,19 @@ export default function GearBulkRemove({ projectId }: { projectId: string }) {
         .filter(Boolean);
       beginOptimisticRemove(ids);
       beginGearSave();
+      let succeeded = false;
       try {
         const result = await removeProjectGear(prev, formData);
         if (result?.receipt) {
+          succeeded = true;
           pushNamedReceipt("gear-removed", result.receipt);
         }
         return result;
       } finally {
         endGearSave();
-        endOptimisticRemove(ids);
+        // On success the refreshed server list removes the rows; clearing the
+        // optimistic hide first would make them flash back in.
+        if (!succeeded) endOptimisticRemove(ids);
       }
     },
     undefined,

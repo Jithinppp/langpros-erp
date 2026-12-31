@@ -44,13 +44,17 @@ export default function KitProjectGroup({
   const visibleLines = lines.filter((line) => !hidden.has(line.id));
   const [state, formAction, pending] = useActionState<FormState, FormData>(
     async (prev, formData) => {
-      beginOptimisticRemove(lines.map((line) => line.id));
+      const ids = lines.map((line) => line.id);
+      beginOptimisticRemove(ids);
       beginGearSave();
+      let succeeded = false;
       try {
-        return await removeProjectKit(prev, formData);
+        const result = await removeProjectKit(prev, formData);
+        succeeded = Boolean(result?.receipt);
+        return result;
       } finally {
         endGearSave();
-        endOptimisticRemove(lines.map((line) => line.id));
+        if (!succeeded) endOptimisticRemove(ids);
       }
     },
     undefined,

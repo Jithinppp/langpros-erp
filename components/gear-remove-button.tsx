@@ -30,11 +30,16 @@ export default function GearRemoveButton({
     async (prev, formData) => {
       beginOptimisticRemove([lineId]);
       beginGearSave();
+      let succeeded = false;
       try {
-        return await removeProjectLine(prev, formData);
+        const result = await removeProjectLine(prev, formData);
+        succeeded = Boolean(result?.receipt);
+        return result;
       } finally {
         endGearSave();
-        endOptimisticRemove([lineId]);
+        // Keep the row hidden after a successful delete until the refreshed
+        // server list drops it; unhiding first makes it flash back briefly.
+        if (!succeeded) endOptimisticRemove([lineId]);
       }
     },
     undefined,

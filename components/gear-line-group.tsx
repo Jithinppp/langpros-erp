@@ -50,13 +50,17 @@ export default function GearLineGroup({
   const visibleLines = lines.filter((l) => !hidden.has(l.id));
   const [state, formAction, pending] = useActionState<FormState, FormData>(
     async (prev, formData) => {
-      beginOptimisticRemove(lines.map((l) => l.id));
+      const ids = lines.map((l) => l.id);
+      beginOptimisticRemove(ids);
       beginGearSave();
+      let succeeded = false;
       try {
-        return await removeSerializedGroup(prev, formData);
+        const result = await removeSerializedGroup(prev, formData);
+        succeeded = Boolean(result?.receipt);
+        return result;
       } finally {
         endGearSave();
-        endOptimisticRemove(lines.map((l) => l.id));
+        if (!succeeded) endOptimisticRemove(ids);
       }
     },
     undefined,
