@@ -37,6 +37,10 @@ export function snapshot(): Set<string> {
   return hidden;
 }
 
+// Stable server snapshot: returning a fresh Set each call makes
+// useSyncExternalStore loop during hydration.
+const EMPTY_HIDDEN = new Set<string>();
+
 export function useHiddenGearLines(): Set<string> {
-  return useSyncExternalStore(subscribe, snapshot, () => new Set<string>());
+  return useSyncExternalStore(subscribe, snapshot, () => EMPTY_HIDDEN);
 }
