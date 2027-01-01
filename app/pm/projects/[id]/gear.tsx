@@ -5,7 +5,7 @@ import { createServerClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import LineEditor from "@/components/line-editor";
 import GearFilters from "@/components/gear-filters";
-import { areaHref } from "@/lib/area";
+import { areaHref, type Area } from "@/lib/area";
 import { areaBase } from "@/lib/area.server";
 import GearRemoveButton from "@/components/gear-remove-button";
 import Pagination from "@/components/pagination";
@@ -83,7 +83,13 @@ type GearRequestQueryRow = {
   kit_id: string | null;
   subrent: boolean;
   supplier_id: string | null;
-  assets: { asset_tag: string | null; name: string | null } | null;
+  assets: {
+    asset_tag: string | null;
+    name: string | null;
+    kind: string;
+    model_id: string | null;
+    models: { name: string | null; make: string | null } | null;
+  } | null;
   models: { name: string | null; make: string | null } | null;
   unit_cases: { code: string | null; name: string | null } | null;
   kits: { code: string | null; name: string | null } | null;
@@ -92,11 +98,12 @@ type GearRequestQueryRow = {
 async function loadPendingRequestItems(
   supabase: Awaited<ReturnType<typeof createServerClient>>,
   projectId: string,
+  area: Area,
 ): Promise<TechRequestItem[]> {
   const { data: requestData } = await supabase
     .from("project_gear_requests")
     .select(
-      "id, quantity, notes, created_at, requested_by, asset_id, model_id, serialized_model_id, case_id, kit_id, subrent, supplier_id, assets(asset_tag, name), models!project_gear_requests_model_id_fkey(name, make), unit_cases(code, name), kits(code, name)",
+      "id, quantity, notes, created_at, requested_by, asset_id, model_id, serialized_model_id, case_id, kit_id, subrent, supplier_id, assets(asset_tag, name, kind, model_id, models(name, make)), models!project_gear_requests_model_id_fkey(name, make), unit_cases(code, name), kits(code, name)",
     )
     .eq("project_id", projectId)
     .eq("status", "pending")
@@ -183,6 +190,49 @@ async function loadPendingRequestItems(
                   .filter(Boolean)
                   .join(" · ")
               : "Gear item";
+    const assetModelName = request.assets?.models
+      ? [request.assets.models.make, request.assets.models.name]
+          .filter(Boolean)
+          .join(" ")
+      : null;
+    const rowModelName = request.models
+      ? [request.models.make, request.models.name].filter(Boolean).join(" ")
+      : null;
+    let modelKey: string | null = null;
+    let modelLabel: string | null = null;
+    if (request.serialized_model_id) {
+      modelKey = `model:${request.serialized_model_id}`;
+      modelLabel =
+        modelNames.get(request.serialized_model_id) ??
+        rowModelName ??
+        "Serialized model";
+    } else if (request.model_id) {
+      if (request.subrent) {
+        const supplier = request.supplier_id
+          ? supplierNames.get(request.supplier_id) ?? null
+          : null;
+        modelKey = `subrent:${request.model_id}|${request.supplier_id ?? ""}`;
+        modelLabel = [rowModelName, supplier].filter(Boolean).join(" · ") || "Sub-rented model";
+      } else {
+        modelKey = `model:${request.model_id}`;
+        modelLabel = rowModelName ?? "Model";
+      }
+    } else if (request.asset_id && request.assets?.model_id) {
+      modelKey = `model:${request.assets.model_id}`;
+      modelLabel = assetModelName ?? "Model";
+    }
+    let itemHref: string | null = null;
+    let itemLabel: string | null = null;
+    if (request.asset_id) {
+      itemHref = areaHref(`/pm/assets/${request.asset_id}`, area);
+      itemLabel = "View asset";
+    } else if (request.kit_id && area === "pm-inv") {
+      itemHref = `/pm-inv/kits/${request.kit_id}`;
+      itemLabel = "View kit";
+    } else if (request.case_id && area === "pm-inv") {
+      itemHref = `/pm-inv/cases/${request.case_id}`;
+      itemLabel = "View case";
+    }
     return {
       id: request.id,
       label: label || "Gear item",
@@ -190,6 +240,10 @@ async function loadPendingRequestItems(
       notes: request.notes,
       requester: requesterNames.get(request.requested_by) ?? "a technician",
       createdAt: formatWhen(request.created_at) ?? "—",
+      modelKey,
+      modelLabel,
+      itemHref,
+      itemLabel,
     };
   });
 }
@@ -273,7 +327,7 @@ export default async function GearSection({
   // The requests tab only needs the pending queue: skip the gear list,
   // availability claims and Add gear browser loads so it opens quickly.
   if (isPM && !frozen && tab === "requests") {
-    const requestItems = await loadPendingRequestItems(supabase, project.id);
+    const requestItems = await loadPendingRequestItems(supabase, project.id, area);
     return (
       <>
         {gearTabs("requests", requestItems.length)}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   approveAllGearRequests,
@@ -29,6 +30,10 @@ export type TechRequestItem = {
   notes: string | null;
   requester: string;
   createdAt: string;
+  modelKey: string | null;
+  modelLabel: string | null;
+  itemHref: string | null;
+  itemLabel: string | null;
 };
 
 export default function TechGearRequestsPanel({
@@ -40,6 +45,7 @@ export default function TechGearRequestsPanel({
 }) {
   const router = useRouter();
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [openGroups, setOpenGroups] = useState<Set<string>>(new Set());
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [rejectTarget, setRejectTarget] = useState<TechRequestItem | null>(
@@ -143,6 +149,129 @@ export default function TechGearRequestsPanel({
   const allSelected =
     requests.length > 0 && requests.every((request) => selected.has(request.id));
 
+  const modelCounts = new Map<string, number>();
+  for (const request of requests) {
+    if (request.modelKey) {
+      modelCounts.set(
+        request.modelKey,
+        (modelCounts.get(request.modelKey) ?? 0) + 1,
+      );
+    }
+  }
+  type RequestGroup = {
+    key: string;
+    label: string;
+    requests: TechRequestItem[];
+  };
+  const display: (
+    | { kind: "single"; request: TechRequestItem }
+    | { kind: "group"; group: RequestGroup }
+  )[] = [];
+  const groupsByKey = new Map<string, RequestGroup>();
+  for (const request of requests) {
+    const key = request.modelKey;
+    if (!key || (modelCounts.get(key) ?? 0) < 2) {
+      display.push({ kind: "single", request });
+      continue;
+    }
+    let group = groupsByKey.get(key);
+    if (!group) {
+      group = {
+        key,
+        label: request.modelLabel ?? "Model",
+        requests: [],
+      };
+      groupsByKey.set(key, group);
+      display.push({ kind: "group", group });
+    }
+    group.requests.push(request);
+  }
+
+  const toggleGroupOpen = (key: string) => {
+    setOpenGroups((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
+
+  const toggleMany = (ids: string[], nextChecked: boolean) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      for (const id of ids) {
+        if (nextChecked) next.add(id);
+        else next.delete(id);
+      }
+      return next;
+    });
+  };
+
+  const renderRequestRow = (request: TechRequestItem, nested = false) => (
+    <li
+      key={request.id}
+      className={`flex flex-wrap items-center justify-between gap-3 py-3 ${
+        nested ? "pl-7" : ""
+      }`}
+    >
+      <div className="flex min-w-0 items-start gap-3">
+        <input
+          type="checkbox"
+          checked={selected.has(request.id)}
+          disabled={pending !== null}
+          onChange={() => toggle(request.id)}
+          aria-label={`Select request for ${request.label}`}
+          className="mt-0.5 h-4 w-4 accent-brand"
+        />
+        <div className="min-w-0">
+          <p className="text-sm font-medium text-ink">
+            {request.label}
+            {request.quantity > 1 ? (
+              <span className="ml-2 font-mono text-xs text-muted">
+                ×{request.quantity}
+              </span>
+            ) : null}
+          </p>
+          {request.notes && (
+            <p className="mt-0.5 text-xs text-muted">{request.notes}</p>
+          )}
+          <p className="mt-0.5 text-xs text-muted">
+            Requested by {request.requester} · {request.createdAt}
+          </p>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {request.itemHref ? (
+          <Link href={request.itemHref} className="btn-small">
+            {request.itemLabel ?? "View item"}
+          </Link>
+        ) : null}
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
+          disabled={pending !== null}
+          onClick={() => void approveOne(request.id)}
+        >
+          {pending === request.id ? "Approving…" : "Approve"}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          disabled={pending !== null}
+          onClick={() => {
+            setError(null);
+            setRejectNote("");
+            setRejectTarget(request);
+          }}
+        >
+          Reject
+        </Button>
+      </div>
+    </li>
+  );
+
   return (
     <section id="gear-requests" className="card scroll-mt-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
@@ -210,63 +339,92 @@ export default function TechGearRequestsPanel({
               : "Select requests to approve together"}
           </span>
         </li>
-        {requests.map((request) => (
-          <li
-            key={request.id}
-            className="flex flex-wrap items-center justify-between gap-3 py-3"
-          >
-            <div className="flex min-w-0 items-start gap-3">
-              <input
-                type="checkbox"
-                checked={selected.has(request.id)}
-                disabled={pending !== null}
-                onChange={() => toggle(request.id)}
-                aria-label={`Select request for ${request.label}`}
-                className="mt-0.5 h-4 w-4 accent-brand"
-              />
-              <div className="min-w-0">
-                <p className="text-sm font-medium text-ink">
-                  {request.label}
-                  {request.quantity > 1 ? (
-                    <span className="ml-2 font-mono text-xs text-muted">
-                      ×{request.quantity}
+        {display.map((entry) => {
+          if (entry.kind === "single") {
+            return renderRequestRow(entry.request);
+          }
+          const { group } = entry;
+          const ids = group.requests.map((request) => request.id);
+          const checkedCount = ids.filter((id) => selected.has(id)).length;
+          const allGroupSelected =
+            ids.length > 0 && checkedCount === ids.length;
+          const expanded = openGroups.has(group.key);
+          const totalQty = group.requests.reduce(
+            (sum, request) => sum + request.quantity,
+            0,
+          );
+          const itemLinks = group.requests.filter((request) => request.itemHref);
+          return (
+            <li key={`group:${group.key}`} className="py-2">
+              <div className="flex flex-wrap items-center justify-between gap-3 py-1">
+                <div className="flex min-w-0 items-center gap-3">
+                  <input
+                    type="checkbox"
+                    checked={allGroupSelected}
+                    disabled={pending !== null}
+                    onChange={() => toggleMany(ids, !allGroupSelected)}
+                    aria-label={`Select all requests for ${group.label}`}
+                    className="h-4 w-4 accent-brand"
+                    ref={(element) => {
+                      if (element) {
+                        element.indeterminate =
+                          checkedCount > 0 && !allGroupSelected;
+                      }
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => toggleGroupOpen(group.key)}
+                    aria-expanded={expanded}
+                    aria-label={`${expanded ? "Collapse" : "Expand"} ${group.label} requests`}
+                    className="inline-flex items-center gap-1.5 text-left"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.7"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                      className={`h-3.5 w-3.5 shrink-0 text-muted transition-transform ${
+                        expanded ? "rotate-90" : ""
+                      }`}
+                    >
+                      <path d="m9 18 6-6-6-6" />
+                    </svg>
+                    <span>
+                      <span className="text-sm font-medium text-ink">
+                        {group.label}
+                      </span>
+                      <span className="mt-0.5 block text-xs text-muted">
+                        {group.requests.length} requests
+                        {totalQty > group.requests.length
+                          ? ` · total ×${totalQty}`
+                          : ""}
+                      </span>
                     </span>
-                  ) : null}
-                </p>
-                {request.notes && (
-                  <p className="mt-0.5 text-xs text-muted">{request.notes}</p>
-                )}
-                <p className="mt-0.5 text-xs text-muted">
-                  Requested by {request.requester} · {request.createdAt}
-                </p>
+                  </button>
+                </div>
+                {itemLinks.length === 1 ? (
+                  <Link
+                    href={itemLinks[0].itemHref!}
+                    className="btn-small"
+                  >
+                    {itemLinks[0].itemLabel ?? "View item"}
+                  </Link>
+                ) : null}
               </div>
-            </div>
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              <Button
-                type="button"
-                size="sm"
-                variant="secondary"
-                disabled={pending !== null}
-                onClick={() => void approveOne(request.id)}
-              >
-                {pending === request.id ? "Approving…" : "Approve"}
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                disabled={pending !== null}
-                onClick={() => {
-                  setError(null);
-                  setRejectNote("");
-                  setRejectTarget(request);
-                }}
-              >
-                Reject
-              </Button>
-            </div>
-          </li>
-        ))}
+              {expanded ? (
+                <ul className="mt-1">
+                  {group.requests.map((request) =>
+                    renderRequestRow(request, true),
+                  )}
+                </ul>
+              ) : null}
+            </li>
+          );
+        })}
       </ul>
 
       <AlertDialog
