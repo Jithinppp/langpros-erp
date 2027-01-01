@@ -24,11 +24,14 @@ import {
   tableStyles,
 } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
+import GearProposalModal from "@/components/GearProposalModal";
 import {
   fetchAssignedProjectIds,
   fetchProject,
   fetchProjectExport,
   fetchProjectGear,
+  fetchProjectGearRequests,
+  type GearRequestRow,
   type ProjectDetail,
   type ProjectGearItem,
 } from "@/lib/data";
@@ -41,6 +44,37 @@ import { groupProjectGear } from "@/lib/gear-grouping";
 import { colors, monoFont, spacing } from "@/lib/theme";
 
 const FROZEN = ["completed", "cancelled"];
+
+function gearRequestLabel(request: GearRequestRow): string {
+  if (request.assets) {
+    return (
+      [request.assets.asset_tag, request.assets.name]
+        .filter(Boolean)
+        .join(" · ") || "Asset"
+    );
+  }
+  if (request.models) {
+    return (
+      [request.models.make, request.models.name]
+        .filter(Boolean)
+        .join(" ") || "Model"
+    );
+  }
+  if (request.unit_cases) {
+    return (
+      [request.unit_cases.code, request.unit_cases.name]
+        .filter(Boolean)
+        .join(" · ") || "Flight case"
+    );
+  }
+  if (request.kits) {
+    return (
+      [request.kits.code, request.kits.name].filter(Boolean).join(" · ") ||
+      "Kit"
+    );
+  }
+  return "Gear item";
+}
 
 function scanTargetFor(
   item: ProjectGearItem,
@@ -228,13 +262,17 @@ function ProjectDetailScreenContent() {
   const params = useLocalSearchParams<{ id: string }>();
   const projectId = typeof params.id === "string" ? params.id : "";
   const router = useRouter();
-  const { profile, user } = useAuth();
+  const { profile, user, isFeatureEnabled } = useAuth();
   const online = useOnline();
   const cached = projectId ? getCachedProject(projectId) : undefined;
   const [project, setProject] = useState<ProjectDetail | null>(
     cached?.project ?? null,
   );
   const [items, setItems] = useState<ProjectGearItem[]>([]);
+  const [gearRequests, setGearRequests] = useState<GearRequestRow[]>([]);
+  const [proposalModal, setProposalModal] = useState<{
+    editing: GearRequestRow | null;
+  } | null>(null);
   const [outAssetIds, setOutAssetIds] = useState<Set<string>>(new Set());
   const [backAssetIds, setBackAssetIds] = useState<Set<string>>(new Set());
   const [outCaseIds, setOutCaseIds] = useState<Set<string>>(new Set());
@@ -257,14 +295,16 @@ function ProjectDetailScreenContent() {
     }
     setError(null);
     try {
-      const [detail, gear, assignments] = await Promise.all([
+      const [detail, gear, assignments, requests] = await Promise.all([
         fetchProject(projectId),
         fetchProjectGear(projectId),
         user ? fetchAssignedProjectIds(user.id) : Promise.resolve(new Set<string>()),
+        fetchProjectGearRequests(projectId).catch(() => [] as GearRequestRow[]),
       ]);
       if (detail) rememberProject(detail);
       setProject(detail);
       setItems(gear.items);
+      setGearRequests(requests);
       const out = new Set<string>();
       const back = new Set<string>();
       const outCases = new Set<string>();
@@ -342,6 +382,14 @@ function ProjectDetailScreenContent() {
     online &&
     !frozen &&
     (isInvLike(role) || (isTech(role) && assigned));
+  const canProposeGear = Boolean(
+    project &&
+      isTech(role) &&
+      assigned &&
+      online &&
+      !frozen &&
+      isFeatureEnabled("gear_proposals"),
+  );
 
   if (loading && !project) {
     return (
@@ -676,6 +724,13 @@ function ProjectDetailScreenContent() {
             }}
           />
         </View>
+        {canProposeGear ? (
+          <GhostButton
+            label="Propose gear"
+            icon="add-circle-outline"
+            onPress={() => setProposalModal({ editing: null })}
+          />
+        ) : null}
 
         {(frozen || !canProjectScan) && (
           <Text style={styles.hint}>
@@ -687,6 +742,72 @@ function ProjectDetailScreenContent() {
           </Text>
         )}
       </View>
+
+      {isTech(role) && gearRequests.length > 0 ? (
+        <View>
+          <View style={styles.gearHeader}>
+            <Text style={styles.sectionTitle}>Gear requests</Text>
+            <Text style={styles.gearCount}>{gearRequests.length}</Text>
+          </View>
+          <View style={styles.gearTableCard}>
+            {gearRequests.map((request, index) => {
+              const statusTone =
+                request.status === "approved"
+                  ? "positive"
+                  : request.status === "rejected"
+                    ? "negative"
+                    : request.status === "pending"
+                      ? "info"
+                      : "muted";
+              const row = (
+                <View style={styles.requestRow}>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={styles.requestTitle} numberOfLines={2}>
+                      {gearRequestLabel(request)}
+                      {request.quantity > 1 ? ` × ${request.quantity}` : ""}
+                    </Text>
+                    {request.notes ? (
+                      <Text style={styles.requestMeta} numberOfLines={1}>
+                        {request.notes}
+                      </Text>
+                    ) : null}
+                    {request.review_note ? (
+                      <Text style={styles.requestMeta} numberOfLines={2}>
+                        {request.review_note}
+                      </Text>
+                    ) : null}
+                  </View>
+                  <Pill
+                    label={request.status}
+                    tone={statusTone}
+                  />
+                </View>
+              );
+              const editable =
+                request.status === "pending" && canProposeGear;
+              return (
+                <View key={request.id}>
+                  {index > 0 ? <View style={styles.gearRowDivider} /> : null}
+                  {editable ? (
+                    <Pressable
+                      onPress={() => setProposalModal({ editing: request })}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Edit request for ${gearRequestLabel(request)}`}
+                      style={({ pressed }) =>
+                        pressed ? { backgroundColor: colors.soft } : null
+                      }
+                    >
+                      {row}
+                    </Pressable>
+                  ) : (
+                    row
+                  )}
+                </View>
+              );
+            })}
+          </View>
+        </View>
+      ) : null}
 
       <View>
         <View style={styles.gearHeader}>
@@ -817,6 +938,16 @@ function ProjectDetailScreenContent() {
         )}
       </View>
     </Screen>
+    {proposalModal ? (
+      <GearProposalModal
+        projectId={project.id}
+        editing={proposalModal.editing}
+        onClose={() => setProposalModal(null)}
+        onSaved={async () => {
+          await load();
+        }}
+      />
+    ) : null}
     <Modal
       visible={printOpen}
       transparent
@@ -1220,6 +1351,26 @@ const styles = StyleSheet.create({
     height: 1,
     backgroundColor: colors.line,
     marginHorizontal: 18,
+  },
+  requestRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    minHeight: 56,
+  },
+  requestTitle: {
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: "500",
+    color: colors.ink,
+  },
+  requestMeta: {
+    marginTop: 2,
+    fontSize: 12,
+    lineHeight: 16,
+    color: colors.muted,
   },
   gearHeaderInset: {
     paddingLeft: 20,

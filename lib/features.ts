@@ -21,7 +21,8 @@ export type FeatureKey =
   | "clients"
   | "venues"
   | "utils"
-  | "audit";
+  | "audit"
+  | "gear_proposals";
 
 export type FeatureDef = {
   key: FeatureKey;
@@ -138,6 +139,12 @@ export const FEATURES: FeatureDef[] = [
     label: "Utils / project types",
     group: "Projects",
     roles: ["PM", "PM-INV"],
+  },
+  {
+    key: "gear_proposals",
+    label: "Propose gear requests",
+    group: "Projects",
+    roles: ["TECH"],
   },
 ];
 

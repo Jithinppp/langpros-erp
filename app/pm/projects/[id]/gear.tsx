@@ -13,8 +13,13 @@ import NumberedModelGroup from "@/components/numbered-model-group";
 import KitProjectGroup from "@/components/kit-project-group";
 import GearBulkRemove from "@/components/gear-bulk-remove";
 import GearSelectAll from "@/components/gear-select-all";
+import {
+  ApproveAllGearRequests,
+  GearRequestReviewActions,
+} from "@/components/gear-request-review";
 import { groupGearLines } from "@/lib/serialized-grouping";
 import { holdWindow } from "@/lib/schedule";
+import { formatWhen } from "@/lib/when";
 import {
   claimedQuantity,
   projectFree,
@@ -51,6 +56,22 @@ export type LineRow = {
   models: { name: string | null; make: string | null } | null;
   unit_cases: { id: string; code: string; name: string } | null;
   kits: { id: string; code: string | null; name: string } | null;
+};
+
+type GearRequestRow = {
+  id: string;
+  quantity: number;
+  notes: string | null;
+  created_at: string;
+  requested_by: string;
+  asset_id: string | null;
+  model_id: string | null;
+  case_id: string | null;
+  kit_id: string | null;
+  assets: { asset_tag: string | null; name: string | null } | null;
+  models: { name: string | null; make: string | null } | null;
+  unit_cases: { code: string | null; name: string | null } | null;
+  kits: { code: string | null; name: string | null } | null;
 };
 
 type CheckoutRow = {
@@ -107,7 +128,12 @@ export default async function GearSection({
   const area = await areaBase();
   const frozen = !active(project.status);
 
-  const [{ data: items }, { data: checkoutData }, { data: categories }] =
+  const [
+    { data: items },
+    { data: checkoutData },
+    { data: categories },
+    { data: requestData },
+  ] =
     await Promise.all([
       supabase
         .from("project_items")
@@ -130,9 +156,36 @@ export default async function GearSection({
         .select("id, name, parent_id")
         .is("deleted_at", null)
         .order("name"),
+      isPM
+        ? supabase
+            .from("project_gear_requests")
+            .select(
+              "id, quantity, notes, created_at, requested_by, asset_id, model_id, case_id, kit_id, assets(asset_tag, name), models(name, make), unit_cases(code, name), kits(code, name)",
+            )
+            .eq("project_id", project.id)
+            .eq("status", "pending")
+            .order("created_at", { ascending: true })
+        : Promise.resolve({ data: [] as unknown[], error: null }),
     ]);
   const lines = (items ?? []) as unknown as LineRow[];
   const checkouts = checkoutData;
+  const pendingRequests = (requestData ?? []) as unknown as GearRequestRow[];
+  const requesterNames = new Map<string, string | null>();
+  const requesterIds = [
+    ...new Set(pendingRequests.map((request) => request.requested_by)),
+  ];
+  if (requesterIds.length > 0) {
+    const { data: people } = await supabase
+      .from("profiles")
+      .select("id, full_name")
+      .in("id", requesterIds);
+    for (const person of (people ?? []) as {
+      id: string;
+      full_name: string | null;
+    }[]) {
+      requesterNames.set(person.id, person.full_name);
+    }
+  }
 
   // Units inside the flight cases booked on this project: the project totals
   // are derived live from these, never copied out of inventory.
@@ -518,8 +571,75 @@ export default async function GearSection({
     )}#gear-list`;
   };
 
+  const requestLabel = (request: GearRequestRow) => {
+    const label = request.assets
+      ? [request.assets.asset_tag, request.assets.name]
+          .filter(Boolean)
+          .join(" · ")
+      : request.models
+        ? [request.models.make, request.models.name]
+            .filter(Boolean)
+            .join(" ")
+        : request.unit_cases
+          ? [request.unit_cases.code, request.unit_cases.name]
+              .filter(Boolean)
+              .join(" · ")
+          : request.kits
+            ? [request.kits.code, request.kits.name]
+                .filter(Boolean)
+                .join(" · ")
+            : "Gear item";
+    return label || "Gear item";
+  };
+
   return (
     <>
+      {isPM && !frozen && pendingRequests.length > 0 ? (
+        <section id="gear-requests" className="card scroll-mt-4">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="card-title">
+              Tech gear requests
+              <Badge variant="secondary" className="badge ml-2 bg-page text-muted">
+                {pendingRequests.length}
+              </Badge>
+            </h2>
+            <ApproveAllGearRequests
+              projectId={project.id}
+              count={pendingRequests.length}
+            />
+          </div>
+          <ul className="row-divide">
+            {pendingRequests.map((request) => (
+              <li
+                key={request.id}
+                className="flex flex-wrap items-center justify-between gap-3 py-3"
+              >
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-ink">
+                    {requestLabel(request)}
+                    {request.quantity > 1 ? (
+                      <span className="ml-2 font-mono text-xs text-muted">
+                        ×{request.quantity}
+                      </span>
+                    ) : null}
+                  </p>
+                  {request.notes && (
+                    <p className="mt-0.5 text-xs text-muted">{request.notes}</p>
+                  )}
+                  <p className="mt-0.5 text-xs text-muted">
+                    Requested by{" "}
+                    {requesterNames.get(request.requested_by)?.trim() ||
+                      "a technician"}{" "}
+                    · {formatWhen(request.created_at) ?? "—"}
+                  </p>
+                </div>
+                <GearRequestReviewActions requestId={request.id} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
       <section id="gear-list" className="card scroll-mt-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <h2 className="card-title">

@@ -31,6 +31,10 @@ export function isPmInv(role: Role | null | undefined): boolean {
   return role === "PM-INV";
 }
 
+export function isTech(role: Role | null | undefined): boolean {
+  return role === "TECH";
+}
+
 export function isInvLike(role: Role | null | undefined): boolean {
   return role === "INV" || isPmInv(role) || isAdmin(role);
 }

@@ -356,6 +356,31 @@ export type DamageReport = {
   created_at: string;
 };
 
+export type ProjectGearRequestStatus =
+  | "pending"
+  | "approved"
+  | "rejected"
+  | "withdrawn";
+
+export type ProjectGearRequest = {
+  id: string;
+  project_id: string;
+  asset_id: string | null;
+  model_id: string | null;
+  case_id: string | null;
+  kit_id: string | null;
+  quantity: number;
+  notes: string | null;
+  status: ProjectGearRequestStatus;
+  requested_by: string;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  review_note: string | null;
+  project_item_id: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
 export type Kit = {
   id: string;
   code: string;
@@ -469,6 +494,59 @@ export interface Database {
             foreignKeyName: "kit_items_asset_id_fkey";
             columns: ["asset_id"];
             referencedRelation: "assets";
+            referencedColumns: ["id"];
+          },
+        ]
+      >;
+      project_gear_requests: Table<
+        ProjectGearRequest,
+        [
+          {
+            foreignKeyName: "project_gear_requests_project_id_fkey";
+            columns: ["project_id"];
+            referencedRelation: "projects";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "project_gear_requests_asset_id_fkey";
+            columns: ["asset_id"];
+            referencedRelation: "assets";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "project_gear_requests_model_id_fkey";
+            columns: ["model_id"];
+            referencedRelation: "models";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "project_gear_requests_case_id_fkey";
+            columns: ["case_id"];
+            referencedRelation: "unit_cases";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "project_gear_requests_kit_id_fkey";
+            columns: ["kit_id"];
+            referencedRelation: "kits";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "project_gear_requests_requested_by_fkey";
+            columns: ["requested_by"];
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "project_gear_requests_reviewed_by_fkey";
+            columns: ["reviewed_by"];
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "project_gear_requests_project_item_id_fkey";
+            columns: ["project_item_id"];
+            referencedRelation: "project_items";
             referencedColumns: ["id"];
           },
         ]
@@ -723,6 +801,34 @@ export interface Database {
       next_case_number: {
         Args: Record<string, never>;
         Returns: number;
+      };
+      create_gear_request: {
+        Args: {
+          p_project: string;
+          p_asset: string | null;
+          p_model: string | null;
+          p_case: string | null;
+          p_kit: string | null;
+          p_quantity: number;
+          p_notes: string | null;
+        };
+        Returns: string;
+      };
+      update_gear_request: {
+        Args: {
+          p_request: string;
+          p_asset: string | null;
+          p_model: string | null;
+          p_case: string | null;
+          p_kit: string | null;
+          p_quantity: number;
+          p_notes: string | null;
+        };
+        Returns: string;
+      };
+      withdraw_gear_request: {
+        Args: { p_request: string };
+        Returns: string;
       };
       update_my_full_name: {
         Args: { p_full_name: string };

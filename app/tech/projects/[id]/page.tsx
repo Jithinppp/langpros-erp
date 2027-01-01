@@ -5,6 +5,12 @@ import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import ConfirmAction from "@/components/confirm-action";
 import DetailGrid from "@/components/detail-grid";
 import TechScanConsole from "@/components/tech-scan-console";
+import GearProposalForm, {
+  GearProposalWithdrawForm,
+} from "@/components/gear-proposal-form";
+import { getProfile } from "@/lib/auth";
+import { getDisabledFeatures } from "@/lib/features.server";
+import { isTech } from "@/lib/roles";
 import { formatWhen } from "@/lib/when";
 import type { ReactNode } from "react";
 import {
@@ -89,15 +95,49 @@ type CaseHit = {
   count: number;
 };
 
+type GearRequestRow = {
+  id: string;
+  quantity: number;
+  notes: string | null;
+  status: "pending" | "approved" | "rejected" | "withdrawn";
+  created_at: string;
+  reviewed_at: string | null;
+  review_note: string | null;
+  asset_id: string | null;
+  model_id: string | null;
+  case_id: string | null;
+  kit_id: string | null;
+  assets: { asset_tag: string | null; name: string | null; kind: string } | null;
+  models: { name: string | null; make: string | null } | null;
+  unit_cases: { code: string | null; name: string | null } | null;
+  kits: { code: string | null; name: string | null } | null;
+};
+
+type ProposalResult = {
+  key: string;
+  kind: "asset" | "model" | "case" | "kit";
+  id: string;
+  label: string;
+  detail: string;
+  fixed: boolean;
+};
+
+const REQUEST_STATUS_CLASSES: Record<string, string> = {
+  pending: "bg-info-soft text-info",
+  approved: "bg-positive-soft text-positive",
+  rejected: "bg-negative-soft text-negative",
+  withdrawn: "bg-page text-muted",
+};
+
 export default async function TechProjectPage({
   params,
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ caseq?: string; scan?: string }>;
+  searchParams: Promise<{ caseq?: string; scan?: string; gearq?: string }>;
 }) {
   const { id } = await params;
-  const { caseq, scan } = await searchParams;
+  const { caseq, scan, gearq } = await searchParams;
   const supabase = await createServerClient();
 
   const { data: raw } = await supabase
@@ -121,6 +161,15 @@ export default async function TechProjectPage({
   const assigned = Boolean(assignment);
   const frozen =
     project.status === "completed" || project.status === "cancelled";
+  const profile = await getProfile();
+  const isTechRole = isTech(profile?.role);
+  const disabledFeatures =
+    isTechRole && profile ? await getDisabledFeatures(profile.role) : [];
+  const proposalsEnabled =
+    isTechRole &&
+    assigned &&
+    !frozen &&
+    !disabledFeatures.includes("gear_proposals");
 
   const [{ data: itemsData }, { data: checkoutsData }, { data: crewData }] =
     await Promise.all([      supabase
@@ -318,6 +367,112 @@ export default async function TechProjectPage({
     }
   }
 
+  const cleanGearQ = gearq?.trim().replace(/[,%()]/g, " ") || "";
+  let ownRequests: GearRequestRow[] = [];
+  if (isTechRole && myId) {
+    const { data: requestData } = await supabase
+      .from("project_gear_requests")
+      .select(
+        "id, quantity, notes, status, created_at, reviewed_at, review_note, asset_id, model_id, case_id, kit_id, assets(asset_tag, name, kind), models(name, make), unit_cases(code, name), kits(code, name)",
+      )
+      .eq("project_id", id)
+      .eq("requested_by", myId)
+      .order("created_at", { ascending: false });
+    ownRequests = (requestData ?? []) as unknown as GearRequestRow[];
+  }
+
+  let proposalResults: ProposalResult[] = [];
+  if (proposalsEnabled && cleanGearQ) {
+    const [assetHits, modelHits, caseHitsSearch, kitHits] = await Promise.all([
+      supabase
+        .from("assets")
+        .select("id, asset_tag, name, kind, models(name, make)")
+        .is("deleted_at", null)
+        .or(
+          `asset_tag.ilike.%${cleanGearQ}%,name.ilike.%${cleanGearQ}%`,
+        )
+        .order("asset_tag")
+        .limit(8),
+      supabase
+        .from("models")
+        .select("id, name, make")
+        .is("deleted_at", null)
+        .eq("is_numbered", true)
+        .or(`name.ilike.%${cleanGearQ}%,make.ilike.%${cleanGearQ}%`)
+        .order("name")
+        .limit(8),
+      supabase
+        .from("unit_cases")
+        .select("id, code, name")
+        .is("deleted_at", null)
+        .or(`code.ilike.%${cleanGearQ}%,name.ilike.%${cleanGearQ}%`)
+        .order("code")
+        .limit(8),
+      supabase
+        .from("kits")
+        .select("id, code, name")
+        .is("deleted_at", null)
+        .or(`code.ilike.%${cleanGearQ}%,name.ilike.%${cleanGearQ}%`)
+        .order("name")
+        .limit(8),
+    ]);
+    proposalResults = [
+      ...((assetHits.data ?? []) as unknown as {
+        id: string;
+        asset_tag: string | null;
+        name: string | null;
+        kind: string;
+        models: { name: string | null; make: string | null } | null;
+      }[]).map((hit) => ({
+        key: `asset:${hit.id}`,
+        kind: "asset" as const,
+        id: hit.id,
+        label:
+          [hit.asset_tag, hit.name ?? hit.models?.name]
+            .filter(Boolean)
+            .join(" · ") || "Asset",
+        detail: hit.kind === "bulk" ? "Bulk stock" : "Serialized asset",
+        fixed: hit.kind !== "bulk",
+      })),
+      ...((modelHits.data ?? []) as {
+        id: string;
+        name: string;
+        make: string | null;
+      }[]).map((hit) => ({
+        key: `model:${hit.id}`,
+        kind: "model" as const,
+        id: hit.id,
+        label: [hit.make, hit.name].filter(Boolean).join(" ") || "Model",
+        detail: "Numbered model count",
+        fixed: false,
+      })),
+      ...((caseHitsSearch.data ?? []) as {
+        id: string;
+        code: string;
+        name: string;
+      }[]).map((hit) => ({
+        key: `case:${hit.id}`,
+        kind: "case" as const,
+        id: hit.id,
+        label: [hit.code, hit.name].filter(Boolean).join(" · "),
+        detail: "Flight case",
+        fixed: true,
+      })),
+      ...((kitHits.data ?? []) as {
+        id: string;
+        code: string | null;
+        name: string;
+      }[]).map((hit) => ({
+        key: `kit:${hit.id}`,
+        kind: "kit" as const,
+        id: hit.id,
+        label: [hit.code, hit.name].filter(Boolean).join(" · "),
+        detail: "Kit",
+        fixed: true,
+      })),
+    ];
+  }
+
   return (
     <div className="space-y-6">
       <div>
@@ -365,6 +520,172 @@ export default async function TechProjectPage({
           projectId={project.id}
           expected={expectedScan}
         />
+      )}
+
+      {isTechRole && assigned && (
+        <section id="propose-gear" className="card scroll-mt-4 space-y-4">
+          <div>
+            <h2 className="card-title">Propose gear</h2>
+            <p className="muted mt-1 text-sm">
+              Request gear for this project. A project manager approves or
+              rejects each request.
+            </p>
+          </div>
+
+          {proposalsEnabled ? (
+            <>
+              <form
+                action={`/tech/projects/${project.id}`}
+                className="flex gap-2"
+              >
+                <Input
+                  name="gearq"
+                  defaultValue={gearq ?? ""}
+                  placeholder="Search asset, numbered model, kit or case"
+                  aria-label="Search gear to request"
+                  className="input"
+                />
+                <Button variant="secondary" className="shrink-0">
+                  Search
+                </Button>
+              </form>
+              {cleanGearQ ? (
+                <div className="space-y-2">
+                  {proposalResults.length === 0 ? (
+                    <p className="muted text-sm">No matching gear found.</p>
+                  ) : (
+                    proposalResults.map((result) => (
+                      <div
+                        key={result.key}
+                        className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-page px-3 py-2"
+                      >
+                        <div className="min-w-0 text-sm">
+                          <p className="font-medium text-ink">
+                            {result.label}
+                          </p>
+                          <p className="text-xs text-muted">
+                            {result.detail}
+                          </p>
+                        </div>
+                        <GearProposalForm
+                          projectId={project.id}
+                          kind={result.kind}
+                          targetId={result.id}
+                          fixedQuantity={result.fixed}
+                        />
+                      </div>
+                    ))
+                  )}
+                </div>
+              ) : null}
+            </>
+          ) : (
+            <p className="rounded-lg border border-line bg-page px-3 py-2 text-sm text-muted">
+              Gear proposals are turned off for technicians.
+            </p>
+          )}
+
+          {ownRequests.length > 0 ? (
+            <div>
+              <h3 className="section-label mb-1">My requests</h3>
+              <ul className="row-divide">
+                {ownRequests.map((request) => {
+                  const kind = request.asset_id
+                    ? ("asset" as const)
+                    : request.model_id
+                      ? ("model" as const)
+                      : request.case_id
+                        ? ("case" as const)
+                        : ("kit" as const);
+                  const targetId =
+                    request.asset_id ??
+                    request.model_id ??
+                    request.case_id ??
+                    request.kit_id ??
+                    "";
+                  const label = request.assets
+                    ? [request.assets.asset_tag, request.assets.name]
+                        .filter(Boolean)
+                        .join(" · ")
+                    : request.models
+                      ? [request.models.make, request.models.name]
+                          .filter(Boolean)
+                          .join(" ")
+                      : request.unit_cases
+                        ? [request.unit_cases.code, request.unit_cases.name]
+                            .filter(Boolean)
+                            .join(" · ")
+                        : request.kits
+                          ? [request.kits.code, request.kits.name]
+                              .filter(Boolean)
+                              .join(" · ")
+                          : "Gear item";
+                  const fixed =
+                    kind === "case" ||
+                    kind === "kit" ||
+                    (kind === "asset" && request.assets?.kind !== "bulk");
+                  return (
+                    <li key={request.id} className="py-3">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-ink">
+                            {label}
+                            {request.quantity > 1
+                              ? ` × ${request.quantity}`
+                              : ""}
+                          </p>
+                          {request.notes && (
+                            <p className="mt-0.5 text-xs text-muted">
+                              {request.notes}
+                            </p>
+                          )}
+                          <p className="mt-0.5 text-xs text-muted">
+                            Requested {formatWhen(request.created_at) ?? "—"}
+                            {request.review_note
+                              ? ` · ${request.review_note}`
+                              : ""}
+                          </p>
+                        </div>
+                        <Badge
+                          variant="secondary"
+                          className={`badge capitalize ${
+                            REQUEST_STATUS_CLASSES[request.status] ??
+                            "bg-page text-muted"
+                          }`}
+                        >
+                          {request.status}
+                        </Badge>
+                      </div>
+                      {request.status === "pending" && proposalsEnabled && (
+                        <details className="mt-2">
+                          <summary className="cursor-pointer text-xs text-muted">
+                            Edit request
+                          </summary>
+                          <div className="mt-2 flex flex-wrap items-start gap-2">
+                            <GearProposalForm
+                              projectId={project.id}
+                              kind={kind}
+                              targetId={targetId}
+                              requestId={request.id}
+                              fixedQuantity={fixed}
+                              defaultQuantity={request.quantity}
+                              defaultNotes={request.notes ?? ""}
+                              submitLabel="Save request"
+                            />
+                            <GearProposalWithdrawForm
+                              projectId={project.id}
+                              requestId={request.id}
+                            />
+                          </div>
+                        </details>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ) : null}
+        </section>
       )}
 
       <section className="card">
