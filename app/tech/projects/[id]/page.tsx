@@ -501,6 +501,7 @@ export default async function TechProjectPage({
             href={`/tech/projects/${project.id}`}
             role="tab"
             aria-selected={tab === "gear"}
+            scroll={false}
             className={tab === "gear" ? "pill-active" : "pill"}
           >
             Gear list
@@ -509,6 +510,7 @@ export default async function TechProjectPage({
             href={`/tech/projects/${project.id}?tab=propose`}
             role="tab"
             aria-selected={tab === "propose"}
+            scroll={false}
             className={tab === "propose" ? "pill-active" : "pill"}
           >
             Propose gear

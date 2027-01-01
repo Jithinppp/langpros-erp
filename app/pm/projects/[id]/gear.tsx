@@ -14,7 +14,9 @@ import NumberedModelGroup from "@/components/numbered-model-group";
 import KitProjectGroup from "@/components/kit-project-group";
 import GearBulkRemove from "@/components/gear-bulk-remove";
 import GearSelectAll from "@/components/gear-select-all";
-import TechGearRequestsPanel from "@/components/gear-request-review";
+import TechGearRequestsPanel, {
+  type TechRequestItem,
+} from "@/components/gear-request-review";
 import { groupGearLines } from "@/lib/serialized-grouping";
 import { holdWindow } from "@/lib/schedule";
 import { formatWhen } from "@/lib/when";
@@ -56,7 +58,19 @@ export type LineRow = {
   kits: { id: string; code: string | null; name: string } | null;
 };
 
-type GearRequestRow = {
+type CheckoutRow = {
+  asset_id: string | null;
+  unit_id: string | null;
+  model_id: string | null;
+  quantity: number | null;
+  quantity_in: number | null;
+  checked_in_at: string | null;
+};
+
+const active = (status: ProjectStatus) =>
+  status !== "completed" && status !== "cancelled";
+
+type GearRequestQueryRow = {
   id: string;
   quantity: number;
   notes: string | null;
@@ -75,17 +89,110 @@ type GearRequestRow = {
   kits: { code: string | null; name: string | null } | null;
 };
 
-type CheckoutRow = {
-  asset_id: string | null;
-  unit_id: string | null;
-  model_id: string | null;
-  quantity: number | null;
-  quantity_in: number | null;
-  checked_in_at: string | null;
-};
+async function loadPendingRequestItems(
+  supabase: Awaited<ReturnType<typeof createServerClient>>,
+  projectId: string,
+): Promise<TechRequestItem[]> {
+  const { data: requestData } = await supabase
+    .from("project_gear_requests")
+    .select(
+      "id, quantity, notes, created_at, requested_by, asset_id, model_id, serialized_model_id, case_id, kit_id, subrent, supplier_id, assets(asset_tag, name), models!project_gear_requests_model_id_fkey(name, make), unit_cases(code, name), kits(code, name)",
+    )
+    .eq("project_id", projectId)
+    .eq("status", "pending")
+    .order("created_at", { ascending: true });
+  const pendingRequests = (requestData ?? []) as unknown as GearRequestQueryRow[];
+  if (pendingRequests.length === 0) return [];
 
-const active = (status: ProjectStatus) =>
-  status !== "completed" && status !== "cancelled";
+  const requesterIds = [
+    ...new Set(pendingRequests.map((request) => request.requested_by)),
+  ];
+  const modelIds = [
+    ...new Set(
+      pendingRequests
+        .map((request) => request.serialized_model_id)
+        .filter((id): id is string => Boolean(id)),
+    ),
+  ];
+  const supplierIds = [
+    ...new Set(
+      pendingRequests
+        .map((request) => request.supplier_id)
+        .filter((id): id is string => Boolean(id)),
+    ),
+  ];
+  const [{ data: people }, { data: models }, { data: suppliers }] =
+    await Promise.all([
+      supabase.from("profiles").select("id, full_name").in("id", requesterIds),
+      modelIds.length > 0
+        ? supabase.from("models").select("id, name, make").in("id", modelIds)
+        : Promise.resolve({ data: [] as unknown[] }),
+      supplierIds.length > 0
+        ? supabase.from("suppliers").select("id, name").in("id", supplierIds)
+        : Promise.resolve({ data: [] as unknown[] }),
+    ]);
+  const requesterNames = new Map<string, string>();
+  for (const person of (people ?? []) as {
+    id: string;
+    full_name: string | null;
+  }[]) {
+    if (person.full_name) requesterNames.set(person.id, person.full_name);
+  }
+  const modelNames = new Map<string, string>();
+  for (const model of (models ?? []) as {
+    id: string;
+    name: string | null;
+    make: string | null;
+  }[]) {
+    modelNames.set(
+      model.id,
+      [model.make, model.name].filter(Boolean).join(" ") || "Serialized model",
+    );
+  }
+  const supplierNames = new Map<string, string>();
+  for (const supplier of (suppliers ?? []) as {
+    id: string;
+    name: string | null;
+  }[]) {
+    if (supplier.name) supplierNames.set(supplier.id, supplier.name);
+  }
+
+  return pendingRequests.map((request) => {
+    const label = request.assets
+      ? [request.assets.asset_tag, request.assets.name]
+          .filter(Boolean)
+          .join(" · ")
+      : request.serialized_model_id
+        ? modelNames.get(request.serialized_model_id) ?? "Serialized model"
+        : request.models
+          ? [
+              request.subrent
+                ? supplierNames.get(request.supplier_id ?? "")
+                : null,
+              request.models.make,
+              request.models.name,
+            ]
+              .filter(Boolean)
+              .join(" · ")
+          : request.unit_cases
+            ? [request.unit_cases.code, request.unit_cases.name]
+                .filter(Boolean)
+                .join(" · ")
+            : request.kits
+              ? [request.kits.code, request.kits.name]
+                  .filter(Boolean)
+                  .join(" · ")
+              : "Gear item";
+    return {
+      id: request.id,
+      label: label || "Gear item",
+      quantity: request.quantity,
+      notes: request.notes,
+      requester: requesterNames.get(request.requested_by) ?? "a technician",
+      createdAt: formatWhen(request.created_at) ?? "—",
+    };
+  });
+}
 
 function chunksOf<T>(items: T[], size: number): T[][] {
   const chunks: T[][] = [];
@@ -131,11 +238,64 @@ export default async function GearSection({
   const area = await areaBase();
   const frozen = !active(project.status);
 
+  const gearTabs = (
+    active: "gear" | "requests",
+    requestCount: number,
+  ) =>
+    isPM && !frozen ? (
+      <div
+        className="flex flex-wrap items-center gap-2"
+        role="tablist"
+        aria-label="Project gear"
+      >
+        <Link
+          href={areaHref(`/pm/projects/${project.id}`, area)}
+          role="tab"
+          aria-selected={active === "gear"}
+          scroll={false}
+          className={active === "gear" ? "pill-active" : "pill"}
+        >
+          Gear list
+        </Link>
+        <Link
+          href={areaHref(`/pm/projects/${project.id}?tab=requests`, area)}
+          role="tab"
+          aria-selected={active === "requests"}
+          scroll={false}
+          className={active === "requests" ? "pill-active" : "pill"}
+        >
+          Tech gear request
+          {requestCount > 0 ? ` (${requestCount})` : ""}
+        </Link>
+      </div>
+    ) : null;
+
+  // The requests tab only needs the pending queue: skip the gear list,
+  // availability claims and Add gear browser loads so it opens quickly.
+  if (isPM && !frozen && tab === "requests") {
+    const requestItems = await loadPendingRequestItems(supabase, project.id);
+    return (
+      <>
+        {gearTabs("requests", requestItems.length)}
+        {requestItems.length > 0 ? (
+          <TechGearRequestsPanel
+            projectId={project.id}
+            requests={requestItems}
+          />
+        ) : (
+          <section className="card">
+            <p className="muted">No pending tech gear requests.</p>
+          </section>
+        )}
+      </>
+    );
+  }
+
   const [
     { data: items },
     { data: checkoutData },
     { data: categories },
-    { data: requestData },
+    { count: pendingRequestCount },
   ] =
     await Promise.all([
       supabase
@@ -162,78 +322,13 @@ export default async function GearSection({
       isPM
         ? supabase
             .from("project_gear_requests")
-            .select(
-              "id, quantity, notes, created_at, requested_by, asset_id, model_id, serialized_model_id, case_id, kit_id, subrent, supplier_id, assets(asset_tag, name), models!project_gear_requests_model_id_fkey(name, make), unit_cases(code, name), kits(code, name)",
-            )
+            .select("id", { head: true, count: "exact" })
             .eq("project_id", project.id)
             .eq("status", "pending")
-            .order("created_at", { ascending: true })
-        : Promise.resolve({ data: [] as unknown[], error: null }),
+        : Promise.resolve({ count: 0, error: null }),
     ]);
   const lines = (items ?? []) as unknown as LineRow[];
   const checkouts = checkoutData;
-  const pendingRequests = (requestData ?? []) as unknown as GearRequestRow[];
-  const requesterNames = new Map<string, string | null>();
-  const requesterIds = [
-    ...new Set(pendingRequests.map((request) => request.requested_by)),
-  ];
-  if (requesterIds.length > 0) {
-    const { data: people } = await supabase
-      .from("profiles")
-      .select("id, full_name")
-      .in("id", requesterIds);
-    for (const person of (people ?? []) as {
-      id: string;
-      full_name: string | null;
-    }[]) {
-      requesterNames.set(person.id, person.full_name);
-    }
-  }
-  const requestModelIds = [
-    ...new Set(
-      pendingRequests
-        .map((request) => request.serialized_model_id)
-        .filter((value): value is string => Boolean(value)),
-    ),
-  ];
-  const requestSupplierIds = [
-    ...new Set(
-      pendingRequests
-        .map((request) => request.supplier_id)
-        .filter((value): value is string => Boolean(value)),
-    ),
-  ];
-  const requestModelNames = new Map<string, string>();
-  const requestSupplierNames = new Map<string, string>();
-  if (requestModelIds.length > 0) {
-    const { data: models } = await supabase
-      .from("models")
-      .select("id, name, make")
-      .in("id", requestModelIds);
-    for (const model of (models ?? []) as {
-      id: string;
-      name: string | null;
-      make: string | null;
-    }[]) {
-      requestModelNames.set(
-        model.id,
-        [model.make, model.name].filter(Boolean).join(" ") || "Model",
-      );
-    }
-  }
-  if (requestSupplierIds.length > 0) {
-    const { data: suppliers } = await supabase
-      .from("suppliers")
-      .select("id, name")
-      .in("id", requestSupplierIds);
-    for (const supplier of (suppliers ?? []) as {
-      id: string;
-      name: string | null;
-    }[]) {
-      if (supplier.name) requestSupplierNames.set(supplier.id, supplier.name);
-    }
-  }
-
   // Units inside the flight cases booked on this project: the project totals
   // are derived live from these, never copied out of inventory.
   const ownCaseIds = [
@@ -618,76 +713,9 @@ export default async function GearSection({
     )}#gear-list`;
   };
 
-  const requestLabel = (request: GearRequestRow) => {
-    const label = request.assets
-      ? [request.assets.asset_tag, request.assets.name]
-          .filter(Boolean)
-          .join(" · ")
-      : request.serialized_model_id
-        ? requestModelNames.get(request.serialized_model_id) ??
-          "Serialized model"
-        : request.models
-          ? [
-              request.subrent
-                ? requestSupplierNames.get(request.supplier_id ?? "")
-                : null,
-              request.models.make,
-              request.models.name,
-            ]
-              .filter(Boolean)
-              .join(" · ")
-          : request.unit_cases
-            ? [request.unit_cases.code, request.unit_cases.name]
-                .filter(Boolean)
-                .join(" · ")
-            : request.kits
-              ? [request.kits.code, request.kits.name]
-                  .filter(Boolean)
-                  .join(" · ")
-              : "Gear item";
-    return label || "Gear item";
-  };
-
-  const activeTab = isPM && !frozen && tab === "requests" ? "requests" : "gear";
-  const requestItems = pendingRequests.map((request) => ({
-    id: request.id,
-    label: requestLabel(request),
-    quantity: request.quantity,
-    notes: request.notes,
-    requester: requesterNames.get(request.requested_by)?.trim() || "a technician",
-    createdAt: formatWhen(request.created_at) ?? "—",
-  }));
-
   return (
     <>
-      {isPM && !frozen ? (
-        <div
-          className="flex flex-wrap items-center gap-2"
-          role="tablist"
-          aria-label="Project gear"
-        >
-          <Link
-            href={areaHref(`/pm/projects/${project.id}`, area)}
-            role="tab"
-            aria-selected={activeTab === "gear"}
-            className={activeTab === "gear" ? "pill-active" : "pill"}
-          >
-            Gear list
-          </Link>
-          <Link
-            href={areaHref(`/pm/projects/${project.id}?tab=requests`, area)}
-            role="tab"
-            aria-selected={activeTab === "requests"}
-            className={activeTab === "requests" ? "pill-active" : "pill"}
-          >
-            Tech gear request
-            {pendingRequests.length > 0 ? ` (${pendingRequests.length})` : ""}
-          </Link>
-        </div>
-      ) : null}
-
-      {activeTab === "gear" ? (
-        <>
+      {gearTabs("gear", pendingRequestCount ?? 0)}
       <section id="gear-list" className="card scroll-mt-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <h2 className="card-title">
@@ -984,17 +1012,6 @@ export default async function GearSection({
               lpage={lpage}
             />
           </Suspense>
-        </section>
-      )}
-        </>
-      ) : pendingRequests.length > 0 ? (
-        <TechGearRequestsPanel
-          projectId={project.id}
-          requests={requestItems}
-        />
-      ) : (
-        <section className="card">
-          <p className="muted">No pending tech gear requests.</p>
         </section>
       )}
     </>
