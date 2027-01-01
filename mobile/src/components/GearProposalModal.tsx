@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -225,7 +227,7 @@ export default function GearProposalModal({
     Boolean(asset.model_id && pendingSerializedModelIds.has(asset.model_id));
 
   const assetStatus = (asset: PickAsset): string | null => {
-    if (existingIds.has(asset.id)) return "In project";
+    if (existingIds.has(asset.id)) return "Already in project";
     if (
       pendingAssetIds.has(asset.id) ||
       (asset.model_id && pendingSerializedModelIds.has(asset.model_id))
@@ -389,16 +391,20 @@ export default function GearProposalModal({
         if (!saving) onClose();
       }}
     >
-      <View style={styles.backdrop}>
-        <Pressable
-          style={StyleSheet.absoluteFill}
-          onPress={() => {
-            if (!saving) onClose();
-          }}
-          accessibilityRole="button"
-          accessibilityLabel="Close"
-        />
-        <View style={styles.card} accessibilityViewIsModal>
+      <KeyboardAvoidingView
+        style={styles.kav}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+      >
+        <View style={styles.backdrop}>
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={() => {
+              if (!saving) onClose();
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Close"
+          />
+          <View style={styles.card} accessibilityViewIsModal>
           <View style={styles.header}>
             <Text style={styles.title}>
               {editing ? "Edit gear request" : "Propose gear"}
@@ -417,6 +423,7 @@ export default function GearProposalModal({
 
           {editing && editTarget ? (
             <ScrollView
+              style={styles.scroll}
               contentContainerStyle={styles.body}
               keyboardShouldPersistTaps="handled"
             >
@@ -459,6 +466,7 @@ export default function GearProposalModal({
                 />
               </View>
               <ScrollView
+                style={styles.scroll}
                 contentContainerStyle={styles.assetBody}
                 keyboardShouldPersistTaps="handled"
               >
@@ -508,11 +516,30 @@ export default function GearProposalModal({
                                 <Text style={styles.assetName} numberOfLines={2}>
                                   {assetTitle(asset)}
                                 </Text>
-                                <Text style={styles.assetTag} numberOfLines={1}>
-                                  {assetSubtitle(asset) ?? status ?? asset.kind}
-                                </Text>
-                                {status && assetSubtitle(asset) ? (
-                                  <Text style={styles.statusText}>{status}</Text>
+                                {assetSubtitle(asset) ? (
+                                  <Text style={styles.assetTag} numberOfLines={1}>
+                                    {assetSubtitle(asset)}
+                                  </Text>
+                                ) : null}
+                                {status ? (
+                                  <View
+                                    style={[
+                                      styles.statusPill,
+                                      status === "Requested"
+                                        ? styles.statusRequested
+                                        : status === "Already in project"
+                                          ? styles.statusInProject
+                                          : null,
+                                    ]}
+                                  >
+                                    <Text style={styles.statusPillText}>
+                                      {status}
+                                    </Text>
+                                  </View>
+                                ) : !assetSubtitle(asset) ? (
+                                  <Text style={styles.assetTag} numberOfLines={1}>
+                                    {asset.kind}
+                                  </Text>
                                 ) : null}
                               </View>
                               <View style={styles.qtyPill}>
@@ -630,13 +657,23 @@ export default function GearProposalModal({
                                         numberOfLines={1}
                                       >
                                         {assetSubtitle(asset) ??
-                                          status ??
                                           "Serialized asset"}
                                       </Text>
-                                      {status && assetSubtitle(asset) ? (
-                                        <Text style={styles.statusText}>
-                                          {status}
-                                        </Text>
+                                      {status ? (
+                                        <View
+                                          style={[
+                                            styles.statusPill,
+                                            status === "Requested"
+                                              ? styles.statusRequested
+                                              : status === "Already in project"
+                                                ? styles.statusInProject
+                                                : null,
+                                          ]}
+                                        >
+                                          <Text style={styles.statusPillText}>
+                                            {status}
+                                          </Text>
+                                        </View>
                                       ) : null}
                                     </View>
                                     <View style={styles.qtyPill}>
@@ -667,17 +704,24 @@ export default function GearProposalModal({
               </View>
             </>
           )}
+          </View>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
+  kav: {
+    flex: 1,
+  },
   backdrop: {
     flex: 1,
     backgroundColor: "rgba(15, 17, 19, 0.45)",
     justifyContent: "flex-end",
+  },
+  scroll: {
+    flexShrink: 1,
   },
   card: {
     maxHeight: "90%",
@@ -809,12 +853,25 @@ const styles = StyleSheet.create({
     lineHeight: 16,
     color: colors.brand,
   },
-  statusText: {
-    marginTop: 2,
+  statusPill: {
+    alignSelf: "flex-start",
+    marginTop: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+    backgroundColor: colors.panel,
+  },
+  statusRequested: {
+    backgroundColor: colors.brandSoft,
+  },
+  statusInProject: {
+    backgroundColor: colors.infoSoft,
+  },
+  statusPillText: {
     fontSize: 11,
     lineHeight: 15,
     fontWeight: "500",
-    color: colors.muted,
+    color: colors.ink,
   },
   qtyPill: {
     minWidth: 48,
