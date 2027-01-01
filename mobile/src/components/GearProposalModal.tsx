@@ -14,90 +14,135 @@ import { rpcMessage, supabase } from "@/lib/supabase";
 import type { GearRequestRow } from "@/lib/data";
 import { colors, spacing } from "@/lib/theme";
 
-type ProposalTarget = {
-  kind: "asset" | "model" | "serialized_model" | "case" | "kit" | "subrent";
+type PickAsset = {
   id: string;
-  label: string;
-  detail: string;
-  fixed: boolean;
-  supplierId?: string | null;
-  requested?: boolean;
-};
-
-type ModelOption = {
-  id: string;
-  name: string;
-  make: string | null;
-  is_numbered: boolean;
-};
-
-type ModelAsset = {
-  id: string;
+  model_id: string | null;
   asset_tag: string | null;
   name: string | null;
   kind: string;
+  quantity: number | null;
   models: { name: string | null; make: string | null } | null;
 };
 
-function modelOptionLabel(model: ModelOption): string {
+type PickGroup = {
+  key: string;
+  label: string;
+  rows: PickAsset[];
+};
+
+type PickDisplay =
+  | { kind: "group"; group: PickGroup }
+  | { kind: "single"; asset: PickAsset };
+
+function assetTitle(asset: PickAsset): string {
   return (
-    [model.make, model.name].filter(Boolean).join(" ") || "Unnamed model"
+    asset.name?.trim() ||
+    asset.models?.name?.trim() ||
+    asset.asset_tag?.trim() ||
+    "Unnamed asset"
   );
 }
 
-function targetFromRow(row: GearRequestRow): ProposalTarget {
-  if (row.asset_id) {
+function assetSubtitle(asset: PickAsset): string | null {
+  const title = assetTitle(asset);
+  const tag = asset.asset_tag?.trim();
+  return tag && tag !== title ? tag : null;
+}
+
+function groupAssets(assets: PickAsset[]): PickDisplay[] {
+  const display: PickDisplay[] = [];
+  const groups = new Map<string, PickGroup>();
+  for (const asset of assets) {
+    if (asset.kind !== "serialized" || !asset.model_id) {
+      display.push({ kind: "single", asset });
+      continue;
+    }
+    let group = groups.get(asset.model_id);
+    if (!group) {
+      group = {
+        key: asset.model_id,
+        label:
+          asset.models?.name?.trim() ||
+          asset.asset_tag?.trim() ||
+          "Unnamed model",
+        rows: [],
+      };
+      groups.set(asset.model_id, group);
+      display.push({ kind: "group", group });
+    }
+    group.rows.push(asset);
+  }
+  for (const group of groups.values()) {
+    group.rows.sort((a, b) =>
+      (a.asset_tag ?? "").localeCompare(b.asset_tag ?? ""),
+    );
+  }
+  return display;
+}
+
+function CheckBox({ checked, partial = false, disabled = false }: {
+  checked: boolean;
+  partial?: boolean;
+  disabled?: boolean;
+}) {
+  return (
+    <View
+      style={[
+        styles.checkbox,
+        checked && styles.checkboxChecked,
+        disabled && styles.checkboxDisabled,
+      ]}
+    >
+      {checked ? (
+        <Ionicons name="checkmark" size={14} color={colors.white} />
+      ) : partial ? (
+        <Ionicons name="remove" size={14} color={colors.muted} />
+      ) : null}
+    </View>
+  );
+}
+
+function targetFromRow(row: GearRequestRow): {
+  label: string;
+  detail: string;
+} {
+  if (row.assets) {
     return {
-      kind: "asset",
-      id: row.asset_id,
       label:
-        [row.assets?.asset_tag, row.assets?.name].filter(Boolean).join(" · ") ||
+        [row.assets.asset_tag, row.assets.name].filter(Boolean).join(" · ") ||
         "Asset",
-      detail: row.assets?.kind === "bulk" ? "Bulk stock" : "Serialized asset",
-      fixed: row.assets?.kind !== "bulk",
+      detail: row.assets.kind === "bulk" ? "Bulk stock" : "Serialized asset",
     };
   }
   if (row.serialized_model_id) {
     return {
-      kind: "serialized_model",
-      id: row.serialized_model_id,
-      label: [row.models?.make, row.models?.name].filter(Boolean).join(" ") ||
+      label:
+        [row.models?.make, row.models?.name].filter(Boolean).join(" ") ||
         "Serialized model",
       detail: "Serialized model",
-      fixed: false,
     };
   }
   if (row.model_id) {
     return {
-      kind: row.subrent ? "subrent" : "model",
-      id: row.model_id,
       label:
         [row.models?.make, row.models?.name].filter(Boolean).join(" ") ||
         "Model",
       detail: row.subrent ? "Sub-rented model" : "Numbered model count",
-      fixed: false,
-      supplierId: row.supplier_id,
     };
   }
   if (row.case_id) {
     return {
-      kind: "case",
-      id: row.case_id,
       label:
         [row.unit_cases?.code, row.unit_cases?.name]
           .filter(Boolean)
           .join(" · ") || "Flight case",
       detail: "Flight case",
-      fixed: true,
     };
   }
   return {
-    kind: "kit",
-    id: row.kit_id ?? "",
     label:
       [row.kits?.code, row.kits?.name].filter(Boolean).join(" · ") || "Kit",
     detail: "Kit",
-    fixed: true,
   };
 }
 
@@ -105,281 +150,202 @@ export default function GearProposalModal({
   projectId,
   editing,
   requests = [],
+  existingAssetIds = [],
   onClose,
   onSaved,
 }: {
   projectId: string;
   editing: GearRequestRow | null;
   requests?: GearRequestRow[];
+  existingAssetIds?: string[];
   onClose: () => void;
   onSaved: () => Promise<void> | void;
 }) {
+  const [assets, setAssets] = useState<PickAsset[]>([]);
+  const [assetsLoading, setAssetsLoading] = useState(!editing);
+  const [assetsError, setAssetsError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<ProposalTarget[]>([]);
-  const [searching, setSearching] = useState(false);
-  const [searchError, setSearchError] = useState<string | null>(null);
-  const [models, setModels] = useState<ModelOption[]>([]);
-  const [modelsLoading, setModelsLoading] = useState(true);
-  const [modelListOpen, setModelListOpen] = useState(false);
-  const [selectedModelId, setSelectedModelId] = useState<string | null>(null);
-  const [modelAssets, setModelAssets] = useState<ModelAsset[]>([]);
-  const [loadingModelAssets, setLoadingModelAssets] = useState(false);
-  const [modelError, setModelError] = useState<string | null>(null);
-  const [selected, setSelected] = useState<ProposalTarget | null>(() =>
-    editing ? targetFromRow(editing) : null,
-  );
-  const [quantity, setQuantity] = useState(
-    editing ? String(editing.quantity) : "1",
-  );
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [openGroups, setOpenGroups] = useState<Set<string>>(new Set());
   const [notes, setNotes] = useState(editing?.notes ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const pendingKeys = useMemo(() => {
-    const keys = new Set<string>();
+  const pendingAssetIds = useMemo(() => {
+    const ids = new Set<string>();
     for (const request of requests) {
-      if (request.status !== "pending") continue;
-      if (request.asset_id) keys.add(`asset:${request.asset_id}`);
-      else if (request.serialized_model_id)
-        keys.add(`serialized_model:${request.serialized_model_id}`);
-      else if (request.model_id && request.subrent)
-        keys.add(`subrent:${request.model_id}|${request.supplier_id ?? ""}`);
-      else if (request.model_id) keys.add(`model:${request.model_id}`);
-      else if (request.case_id) keys.add(`case:${request.case_id}`);
-      else if (request.kit_id) keys.add(`kit:${request.kit_id}`);
+      if (request.status === "pending" && request.asset_id) {
+        ids.add(request.asset_id);
+      }
     }
-    return keys;
+    return ids;
   }, [requests]);
 
-  const isRequested = (target: {
-    kind: string;
-    id: string;
-    supplierId?: string | null;
-  }) =>
-    pendingKeys.has(
-      target.kind === "subrent"
-        ? `subrent:${target.id}|${target.supplierId ?? ""}`
-        : `${target.kind}:${target.id}`,
-    );
+  const pendingSerializedModelIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const request of requests) {
+      if (request.status === "pending" && request.serialized_model_id) {
+        ids.add(request.serialized_model_id);
+      }
+    }
+    return ids;
+  }, [requests]);
+
+  const existingIds = useMemo(
+    () => new Set(existingAssetIds),
+    [existingAssetIds],
+  );
 
   useEffect(() => {
     if (editing) return;
     let mounted = true;
     void supabase
-      .from("models")
-      .select("id, name, make, is_numbered")
+      .from("assets")
+      .select("id, model_id, asset_tag, name, kind, quantity, models(name, make)")
       .is("deleted_at", null)
-      .order("name")
-      .limit(250)
+      .order("asset_tag")
+      .limit(500)
       .then(({ data, error: loadError }) => {
         if (!mounted) return;
-        if (!loadError) {
-          setModels((data ?? []) as unknown as ModelOption[]);
+        if (loadError) {
+          setAssetsError("Could not load assets.");
+        } else {
+          setAssets((data ?? []) as unknown as PickAsset[]);
         }
-        setModelsLoading(false);
+        setAssetsLoading(false);
       });
     return () => {
       mounted = false;
     };
   }, [editing]);
 
-  const selectedModel = useMemo(
-    () => models.find((model) => model.id === selectedModelId) ?? null,
-    [models, selectedModelId],
+  const assetUnavailable = (asset: PickAsset) =>
+    existingIds.has(asset.id) ||
+    pendingAssetIds.has(asset.id) ||
+    Boolean(asset.model_id && pendingSerializedModelIds.has(asset.model_id));
+
+  const assetStatus = (asset: PickAsset): string | null => {
+    if (existingIds.has(asset.id)) return "In project";
+    if (
+      pendingAssetIds.has(asset.id) ||
+      (asset.model_id && pendingSerializedModelIds.has(asset.model_id))
+    ) {
+      return "Requested";
+    }
+    return null;
+  };
+
+  const filteredAssets = useMemo(() => {
+    const clean = query.trim().toLowerCase();
+    if (!clean) return assets;
+    return assets.filter((asset) =>
+      [asset.asset_tag, asset.name, asset.models?.name, asset.models?.make]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase()
+        .includes(clean),
+    );
+  }, [assets, query]);
+
+  const display = useMemo(
+    () => groupAssets(filteredAssets),
+    [filteredAssets],
   );
 
-  const chooseModel = async (model: ModelOption) => {
-    setSelectedModelId(model.id);
-    setModelListOpen(false);
-    setModelError(null);
-    setLoadingModelAssets(true);
-    setModelAssets([]);
-    try {
-      const { data, error: loadError } = await supabase
-        .from("assets")
-        .select("id, asset_tag, name, kind, models(name, make)")
-        .eq("model_id", model.id)
-        .is("deleted_at", null)
-        .order("asset_tag")
-        .limit(100);
-      if (loadError) throw loadError;
-      setModelAssets((data ?? []) as unknown as ModelAsset[]);
-    } catch (err) {
-      setModelError(
-        err instanceof Error ? err.message : "Could not load model items.",
-      );
-    } finally {
-      setLoadingModelAssets(false);
-    }
+  const toggleAsset = (asset: PickAsset) => {
+    if (assetUnavailable(asset)) return;
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(asset.id)) next.delete(asset.id);
+      else next.add(asset.id);
+      return next;
+    });
   };
 
-  const search = async () => {
-    const raw = query.trim();
-    if (!raw || searching) return;
-    const clean = raw.replace(/[,%()]/g, " ");
-    setSearching(true);
-    setSearchError(null);
-    try {
-      const [assets, models, cases, kits, subrent] = await Promise.all([
-        supabase
-          .from("assets")
-          .select("id, asset_tag, name, kind, models(name, make)")
-          .is("deleted_at", null)
-          .or(`asset_tag.ilike.%${clean}%,name.ilike.%${clean}%`)
-          .limit(8),
-        supabase
-          .from("models")
-          .select("id, name, make")
-          .is("deleted_at", null)
-          .eq("is_numbered", true)
-          .or(`name.ilike.%${clean}%,make.ilike.%${clean}%`)
-          .limit(8),
-        supabase
-          .from("unit_cases")
-          .select("id, code, name")
-          .is("deleted_at", null)
-          .or(`code.ilike.%${clean}%,name.ilike.%${clean}%`)
-          .limit(8),
-        supabase
-          .from("kits")
-          .select("id, code, name")
-          .is("deleted_at", null)
-          .or(`code.ilike.%${clean}%,name.ilike.%${clean}%`)
-          .limit(8),
-        supabase
-          .from("subrent_inventory")
-          .select("id, model_id, quantity, supplier_id, models(name, make), suppliers(name)")
-          .is("deleted_at", null)
-          .eq("status", "active")
-          .limit(80),
-      ]);
-      const firstError =
-        assets.error ?? models.error ?? cases.error ?? kits.error ?? subrent.error;
-      if (firstError) throw firstError;
-      setResults([
-        ...((assets.data ?? []) as unknown as {
-          id: string;
-          asset_tag: string | null;
-          name: string | null;
-          kind: string;
-          models: { name: string | null; make: string | null } | null;
-        }[]).map((hit) => ({
-          kind: "asset" as const,
-          id: hit.id,
-          label:
-            [hit.asset_tag, hit.name ?? hit.models?.name]
-              .filter(Boolean)
-              .join(" · ") || "Asset",
-          detail: hit.kind === "bulk" ? "Bulk stock" : "Serialized asset",
-          fixed: hit.kind !== "bulk",
-        })),
-        ...((models.data ?? []) as {
-          id: string;
-          name: string;
-          make: string | null;
-        }[]).map((hit) => ({
-          kind: "model" as const,
-          id: hit.id,
-          label: [hit.make, hit.name].filter(Boolean).join(" ") || "Model",
-          detail: "Numbered model count",
-          fixed: false,
-        })),
-        ...((cases.data ?? []) as {
-          id: string;
-          code: string;
-          name: string;
-        }[]).map((hit) => ({
-          kind: "case" as const,
-          id: hit.id,
-          label: [hit.code, hit.name].filter(Boolean).join(" · "),
-          detail: "Flight case",
-          fixed: true,
-        })),
-        ...((kits.data ?? []) as {
-          id: string;
-          code: string | null;
-          name: string;
-        }[]).map((hit) => ({
-          kind: "kit" as const,
-          id: hit.id,
-          label: [hit.code, hit.name].filter(Boolean).join(" · "),
-          detail: "Kit",
-          fixed: true,
-        })),
-        ...((subrent.data ?? []) as unknown as {
-          id: string;
-          model_id: string;
-          quantity: number;
-          supplier_id: string | null;
-          models: { name: string | null; make: string | null } | null;
-          suppliers: { name: string | null } | null;
-        }[])
-          .map((hit) => ({
-            kind: "subrent" as const,
-            id: hit.model_id,
-            supplierId: hit.supplier_id,
-            label:
-              [hit.models?.make, hit.models?.name].filter(Boolean).join(" ") ||
-              "Sub-rented model",
-            detail: `From ${hit.suppliers?.name ?? "supplier"} · qty ${hit.quantity}`,
-            fixed: false,
-          }))
-          .filter((hit) => hit.label.toLowerCase().includes(clean.toLowerCase())),
-      ].map((target) => ({
-        ...target,
-        requested: isRequested(target),
-        kind: target.kind,
-        id: target.id,
-        supplierId: "supplierId" in target ? target.supplierId : undefined,
-        label: target.label,
-        detail: target.detail,
-        fixed: target.fixed,
-      })));
-    } catch (err) {
-      setResults([]);
-      setSearchError(
-        err instanceof Error ? err.message : "Could not search gear.",
-      );
-    } finally {
-      setSearching(false);
-    }
+  const toggleGroupSelect = (group: PickGroup) => {
+    const available = group.rows.filter((row) => !assetUnavailable(row));
+    if (available.length === 0) return;
+    const allSelected = available.every((row) => selectedIds.has(row.id));
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      for (const row of available) {
+        if (allSelected) next.delete(row.id);
+        else next.add(row.id);
+      }
+      return next;
+    });
   };
 
-  const submit = async () => {
-    if (!selected || saving) return;
-    const qty = selected.fixed ? 1 : Number(quantity.trim());
-    if (!selected.fixed && (!Number.isInteger(qty) || qty < 1 || qty > 10000)) {
-      setError("Quantity must be a whole number between 1 and 10000.");
-      return;
-    }
+  const toggleGroupOpen = (key: string) => {
+    setOpenGroups((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
+
+  const submitSelected = async () => {
+    if (saving || selectedIds.size === 0) return;
+    const picked = assets.filter((asset) => selectedIds.has(asset.id));
     setSaving(true);
     setError(null);
-    const payload = {
-      p_asset: selected.kind === "asset" ? selected.id : null,
-      p_model:
-        selected.kind === "model" || selected.kind === "subrent"
-          ? selected.id
-          : null,
-      p_serialized_model:
-        selected.kind === "serialized_model" ? selected.id : null,
-      p_case: selected.kind === "case" ? selected.id : null,
-      p_kit: selected.kind === "kit" ? selected.id : null,
-      p_subrent: selected.kind === "subrent",
-      p_supplier: selected.kind === "subrent" ? selected.supplierId ?? null : null,
-      p_quantity: qty,
+    let sent = 0;
+    let firstError: string | null = null;
+    for (const asset of picked) {
+      const { error: rpcError } = await supabase.rpc("create_gear_request", {
+        p_project: projectId,
+        p_asset: asset.id,
+        p_model: null,
+        p_serialized_model: null,
+        p_case: null,
+        p_kit: null,
+        p_subrent: false,
+        p_supplier: null,
+        p_quantity: 1,
+        p_notes: null,
+      });
+      if (rpcError) {
+        firstError ??= rpcMessage(rpcError);
+      } else {
+        sent += 1;
+      }
+    }
+    try {
+      if (sent > 0) await onSaved();
+      if (!firstError) {
+        onClose();
+      } else {
+        setSelectedIds(new Set());
+        setError(
+          sent > 0
+            ? `${sent} requested, ${picked.length - sent} could not be added — ${firstError}`
+            : firstError,
+        );
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const updateEditing = async () => {
+    if (!editing || saving) return;
+    setSaving(true);
+    setError(null);
+    const { error: rpcError } = await supabase.rpc("update_gear_request", {
+      p_request: editing.id,
+      p_asset: editing.asset_id,
+      p_model: editing.model_id,
+      p_serialized_model: editing.serialized_model_id,
+      p_case: editing.case_id,
+      p_kit: editing.kit_id,
+      p_subrent: editing.subrent,
+      p_supplier: editing.supplier_id,
+      p_quantity: editing.quantity,
       p_notes: notes.trim() || null,
-    };
-    const response = editing
-      ? await supabase.rpc("update_gear_request", {
-          p_request: editing.id,
-          ...payload,
-        })
-      : await supabase.rpc("create_gear_request", {
-          p_project: projectId,
-          ...payload,
-        });
-    if (response.error) {
-      setError(rpcMessage(response.error));
+    });
+    if (rpcError) {
+      setError(rpcMessage(rpcError));
       setSaving(false);
       return;
     }
@@ -410,6 +376,8 @@ export default function GearProposalModal({
       setSaving(false);
     }
   };
+
+  const editTarget = editing ? targetFromRow(editing) : null;
 
   return (
     <Modal
@@ -446,402 +414,259 @@ export default function GearProposalModal({
               <Ionicons name="close" size={22} color={colors.ink} />
             </Pressable>
           </View>
-          <ScrollView
-            contentContainerStyle={styles.body}
-            keyboardShouldPersistTaps="handled"
-          >
-            {selected ? (
+
+          {editing && editTarget ? (
+            <ScrollView
+              contentContainerStyle={styles.body}
+              keyboardShouldPersistTaps="handled"
+            >
               <View style={styles.selectedBox}>
                 <Text style={styles.selectedLabel}>Item</Text>
-                <Text style={styles.selectedName}>{selected.label}</Text>
-                <Text style={styles.selectedDetail}>{selected.detail}</Text>
-                {!editing ? (
-                  <Pressable
-                    onPress={() => {
-                      setSelected(null);
-                      setResults([]);
-                    }}
-                    accessibilityRole="button"
-                    style={styles.changeButton}
-                  >
-                    <Text style={styles.changeText}>Change item</Text>
-                  </Pressable>
-                ) : null}
+                <Text style={styles.selectedName}>{editTarget.label}</Text>
+                <Text style={styles.selectedDetail}>{editTarget.detail}</Text>
               </View>
-            ) : (
-              <>
-                <View style={styles.modelBrowser}>
-                  <Text style={styles.hint}>
-                    Pick a model to add an individual item, or request a
-                    numbered model count.
-                  </Text>
-                  <Pressable
-                    onPress={() => setModelListOpen((open) => !open)}
-                    accessibilityRole="button"
-                    accessibilityLabel="Select model"
-                    style={({ pressed }) => [
-                      styles.dropdownTrigger,
-                      pressed && { backgroundColor: colors.softHover },
-                    ]}
-                  >
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text style={styles.selectedLabel}>Model</Text>
-                      <Text style={styles.dropdownValue} numberOfLines={1}>
-                        {selectedModel
-                          ? modelOptionLabel(selectedModel)
-                          : "Select a model"}
-                      </Text>
-                    </View>
-                    <Ionicons
-                      name={modelListOpen ? "chevron-up" : "chevron-down"}
-                      size={18}
-                      color={colors.muted}
-                    />
-                  </Pressable>
-                  {modelListOpen ? (
-                    <View style={styles.dropdownList}>
-                      {modelsLoading ? (
-                        <View style={styles.dropdownLoading}>
-                          <ActivityIndicator size="small" color={colors.brand} />
-                          <Text style={styles.resultDetail}>
-                            Loading models…
-                          </Text>
-                        </View>
-                      ) : models.length === 0 ? (
-                        <Text style={styles.resultDetail}>
-                          No models found.
-                        </Text>
-                      ) : (
-                        models.map((model) => (
-                          <Pressable
-                            key={model.id}
-                            onPress={() => void chooseModel(model)}
-                            accessibilityRole="button"
-                            style={({ pressed }) => [
-                              styles.dropdownOption,
-                              pressed && { backgroundColor: colors.softHover },
-                            ]}
-                          >
-                            <View style={{ flex: 1, minWidth: 0 }}>
-                              <Text style={styles.resultLabel} numberOfLines={1}>
-                                {modelOptionLabel(model)}
-                              </Text>
-                              <Text style={styles.resultDetail}>
-                                {model.is_numbered
-                                  ? "Numbered model"
-                                  : "Serialized model"}
-                              </Text>
-                            </View>
-                            <Ionicons
-                              name="chevron-forward"
-                              size={15}
-                              color={colors.muted}
-                            />
-                          </Pressable>
-                        ))
-                      )}
-                    </View>
-                  ) : null}
-
-                  {selectedModel ? (
-                    <View style={styles.modelItems}>
-                      {modelError ? (
-                        <Text style={styles.error}>{modelError}</Text>
-                      ) : null}
-                      {selectedModel.is_numbered ? (
-                        (() => {
-                          const target: ProposalTarget = {
-                            kind: "model",
-                            id: selectedModel.id,
-                            label: modelOptionLabel(selectedModel),
-                            detail: "Numbered model count",
-                            fixed: false,
-                          };
-                          const requested = isRequested(target);
-                          return (
-                            <Pressable
-                              disabled={requested}
-                              onPress={() => {
-                                setSelected(target);
-                                setResults([]);
-                              }}
-                              accessibilityRole="button"
-                              style={({ pressed }) => [
-                                styles.resultRow,
-                                requested && { opacity: 0.55 },
-                                pressed &&
-                                  !requested && {
-                                    backgroundColor: colors.softHover,
-                                  },
-                              ]}
-                            >
-                              <View style={{ flex: 1, minWidth: 0 }}>
-                                <Text style={styles.resultLabel}>
-                                  {target.label}
-                                </Text>
-                                <Text style={styles.resultDetail}>
-                                  Request numbered model count
-                                </Text>
-                              </View>
-                              {requested ? (
-                                <Text style={styles.resultDetail}>
-                                  Requested
-                                </Text>
-                              ) : (
-                                <Ionicons
-                                  name="chevron-forward"
-                                  size={16}
-                                  color={colors.muted}
-                                />
-                              )}
-                            </Pressable>
-                          );
-                        })()
-                      ) : (
-                        <>
-                          {loadingModelAssets ? (
-                            <View style={styles.dropdownLoading}>
-                              <ActivityIndicator
-                                size="small"
-                                color={colors.brand}
-                              />
-                              <Text style={styles.resultDetail}>
-                                Loading items…
-                              </Text>
-                            </View>
-                          ) : (
-                            <>
-                              {(() => {
-                                const groupTarget: ProposalTarget = {
-                                  kind: "serialized_model",
-                                  id: selectedModel.id,
-                                  label: modelOptionLabel(selectedModel),
-                                  detail: "Request multiple of this model",
-                                  fixed: false,
-                                };
-                                const requested = isRequested(groupTarget);
-                                return (
-                                  <Pressable
-                                    disabled={requested}
-                                    onPress={() => {
-                                      setSelected(groupTarget);
-                                      setResults([]);
-                                    }}
-                                    accessibilityRole="button"
-                                    style={({ pressed }) => [
-                                      styles.resultRow,
-                                      requested && { opacity: 0.55 },
-                                      pressed &&
-                                        !requested && {
-                                          backgroundColor: colors.softHover,
-                                        },
-                                    ]}
-                                  >
-                                    <View style={{ flex: 1, minWidth: 0 }}>
-                                      <Text style={styles.resultLabel}>
-                                        {groupTarget.label}
-                                      </Text>
-                                      <Text style={styles.resultDetail}>
-                                        Request multiple of this model
-                                      </Text>
-                                    </View>
-                                    {requested ? (
-                                      <Text style={styles.resultDetail}>
-                                        Requested
-                                      </Text>
-                                    ) : (
-                                      <Ionicons
-                                        name="chevron-forward"
-                                        size={16}
-                                        color={colors.muted}
-                                      />
-                                    )}
-                                  </Pressable>
-                                );
-                              })()}
-                              {modelAssets.length === 0 ? (
-                                <Text style={styles.resultDetail}>
-                                  No individual assets in this model.
-                                </Text>
-                              ) : (
-                                modelAssets.map((asset) => {
-                                  const target: ProposalTarget = {
-                                    kind: "asset",
-                                    id: asset.id,
-                                    label:
-                                      [
-                                        asset.asset_tag,
-                                        asset.name ?? asset.models?.name,
-                                      ]
-                                        .filter(Boolean)
-                                        .join(" · ") || "Asset",
-                                    detail:
-                                      asset.kind === "bulk"
-                                        ? "Bulk stock"
-                                        : "Serialized asset",
-                                    fixed: asset.kind !== "bulk",
-                                  };
-                                  const requested =
-                                    isRequested({
-                                      kind: "serialized_model",
-                                      id: selectedModel.id,
-                                    }) || isRequested(target);
-                                  return (
-                                    <Pressable
-                                      key={asset.id}
-                                      disabled={requested}
-                                      onPress={() => {
-                                        setSelected(target);
-                                        setResults([]);
-                                        if (target.fixed) setQuantity("1");
-                                      }}
-                                      accessibilityRole="button"
-                                      style={({ pressed }) => [
-                                        styles.resultRow,
-                                        requested && { opacity: 0.55 },
-                                        pressed &&
-                                          !requested && {
-                                            backgroundColor: colors.softHover,
-                                          },
-                                      ]}
-                                    >
-                                      <View style={{ flex: 1, minWidth: 0 }}>
-                                        <Text
-                                          style={styles.resultLabel}
-                                          numberOfLines={2}
-                                        >
-                                          {target.label}
-                                        </Text>
-                                        <Text style={styles.resultDetail}>
-                                          {target.detail}
-                                        </Text>
-                                      </View>
-                                      {requested ? (
-                                        <Text style={styles.resultDetail}>
-                                          Requested
-                                        </Text>
-                                      ) : (
-                                        <Ionicons
-                                          name="chevron-forward"
-                                          size={16}
-                                          color={colors.muted}
-                                        />
-                                      )}
-                                    </Pressable>
-                                  );
-                                })
-                              )}
-                            </>
-                          )}
-                        </>
-                      )}
-                    </View>
-                  ) : null}
-                </View>
-
-                <Text style={styles.hint}>
-                  Or search by asset tag, numbered model, kit or flight case.
-                </Text>
-                <View style={styles.searchRow}>
-                  <Field
-                    value={query}
-                    onChangeText={setQuery}
-                    placeholder="Search gear"
-                    returnKeyType="search"
-                    onSubmitEditing={() => void search()}
-                    style={{ flex: 1 }}
-                  />
-                  <GhostButton
-                    label={searching ? "Searching…" : "Search"}
-                    onPress={() => void search()}
-                    disabled={searching || !query.trim()}
-                  />
-                </View>
-                {searchError ? (
-                  <Text style={styles.error}>{searchError}</Text>
-                ) : null}
-                {results.map((target) => (
-                  <Pressable
-                    key={`${target.kind}:${target.id}:${target.supplierId ?? ""}`}
-                    disabled={Boolean(target.requested)}
-                    onPress={() => {
-                      setSelected(target);
-                      setResults([]);
-                      if (target.fixed) setQuantity("1");
-                    }}
-                    accessibilityRole="button"
-                    style={({ pressed }) => [
-                      styles.resultRow,
-                      target.requested && { opacity: 0.55 },
-                      pressed && !target.requested && {
-                        backgroundColor: colors.softHover,
-                      },
-                    ]}
-                  >
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text style={styles.resultLabel} numberOfLines={2}>
-                        {target.label}
-                      </Text>
-                      <Text style={styles.resultDetail}>{target.detail}</Text>
-                    </View>
-                    {target.requested ? (
-                      <Text style={styles.resultDetail}>Requested</Text>
-                    ) : (
-                      <Ionicons
-                        name="chevron-forward"
-                        size={16}
-                        color={colors.muted}
-                      />
-                    )}
-                  </Pressable>
-                ))}
-              </>
-            )}
-
-            <Field
-              label="Quantity"
-              value={selected?.fixed ? "1" : quantity}
-              onChangeText={setQuantity}
-              editable={!selected?.fixed && !saving}
-              keyboardType="number-pad"
-              placeholder="1"
-              maxLength={5}
-            />
-            <Field
-              label="Note (optional)"
-              value={notes}
-              onChangeText={setNotes}
-              editable={!saving}
-              placeholder="Why is this needed?"
-              multiline
-              maxLength={200}
-              inputStyle={styles.noteInput}
-            />
-
-            {error ? <Text style={styles.error}>{error}</Text> : null}
-            <PrimaryButton
-              label={
-                saving
-                  ? "Saving…"
-                  : editing
-                    ? "Save request"
-                    : "Send request"
-              }
-              onPress={() => void submit()}
-              loading={saving}
-              disabled={!selected}
-            />
-            {editing ? (
+              <Field
+                label="Note (optional)"
+                value={notes}
+                onChangeText={setNotes}
+                editable={!saving}
+                placeholder="Why is this needed?"
+                multiline
+                maxLength={200}
+                inputStyle={styles.noteInput}
+              />
+              {error ? <Text style={styles.error}>{error}</Text> : null}
+              <PrimaryButton
+                label={saving ? "Saving…" : "Save request"}
+                onPress={() => void updateEditing()}
+                loading={saving}
+              />
               <GhostButton
                 label={saving ? "Working…" : "Withdraw request"}
                 onPress={() => void withdraw()}
                 disabled={saving}
               />
-            ) : null}
-            {searching ? (
-              <ActivityIndicator size="small" color={colors.brand} />
-            ) : null}
-          </ScrollView>
+            </ScrollView>
+          ) : (
+            <>
+              <View style={styles.searchWrap}>
+                <Field
+                  value={query}
+                  onChangeText={setQuery}
+                  placeholder="Search assets"
+                  autoCorrect={false}
+                  editable={!saving}
+                />
+              </View>
+              <ScrollView
+                contentContainerStyle={styles.assetBody}
+                keyboardShouldPersistTaps="handled"
+              >
+                {assetsLoading ? (
+                  <View style={styles.loadingBox}>
+                    <ActivityIndicator size="small" color={colors.brand} />
+                    <Text style={styles.mutedText}>Loading assets…</Text>
+                  </View>
+                ) : assetsError ? (
+                  <Text style={styles.error}>{assetsError}</Text>
+                ) : display.length === 0 ? (
+                  <Text style={styles.mutedText}>No assets found.</Text>
+                ) : (
+                  <View style={styles.tableCard}>
+                    <View style={styles.tableHeader}>
+                      <Text style={styles.tableHeaderText}>Asset</Text>
+                      <Text style={styles.tableHeaderText}>Qty</Text>
+                    </View>
+                    <View style={styles.divider} />
+                    {display.map((entry, index) => {
+                      const divider =
+                        index > 0 ? <View style={styles.divider} /> : null;
+                      if (entry.kind === "single") {
+                        const asset = entry.asset;
+                        const selected = selectedIds.has(asset.id);
+                        const status = assetStatus(asset);
+                        const disabled = Boolean(status);
+                        return (
+                          <View key={`single:${asset.id}`}>
+                            {divider}
+                            <Pressable
+                              disabled={disabled || saving}
+                              onPress={() => toggleAsset(asset)}
+                              accessibilityRole="checkbox"
+                              accessibilityState={{ checked: selected, disabled }}
+                              style={({ pressed }) => [
+                                styles.assetRow,
+                                pressed && !disabled && { backgroundColor: colors.soft },
+                                disabled && { opacity: 0.55 },
+                              ]}
+                            >
+                              <CheckBox
+                                checked={selected}
+                                disabled={disabled}
+                              />
+                              <View style={styles.assetCol}>
+                                <Text style={styles.assetName} numberOfLines={2}>
+                                  {assetTitle(asset)}
+                                </Text>
+                                <Text style={styles.assetTag} numberOfLines={1}>
+                                  {assetSubtitle(asset) ?? status ?? asset.kind}
+                                </Text>
+                                {status && assetSubtitle(asset) ? (
+                                  <Text style={styles.statusText}>{status}</Text>
+                                ) : null}
+                              </View>
+                              <View style={styles.qtyPill}>
+                                <Text style={styles.qtyText}>
+                                  {asset.kind === "bulk"
+                                    ? String(asset.quantity ?? 1)
+                                    : "1"}
+                                </Text>
+                              </View>
+                            </Pressable>
+                          </View>
+                        );
+                      }
+
+                      const group = entry.group;
+                      const available = group.rows.filter(
+                        (row) => !assetUnavailable(row),
+                      );
+                      const selectedCount = group.rows.filter((row) =>
+                        selectedIds.has(row.id),
+                      ).length;
+                      const allSelected =
+                        available.length > 0 &&
+                        available.every((row) => selectedIds.has(row.id));
+                      const partial =
+                        selectedCount > 0 && !allSelected;
+                      const expanded = openGroups.has(group.key);
+                      const qty = group.rows.reduce(
+                        (sum, row) => sum + (row.quantity ?? 1),
+                        0,
+                      );
+                      return (
+                        <View key={`group:${group.key}`}>
+                          {divider}
+                          <View style={styles.assetRow}>
+                            <Pressable
+                              onPress={() => toggleGroupSelect(group)}
+                              disabled={available.length === 0 || saving}
+                              hitSlop={6}
+                              accessibilityRole="checkbox"
+                              accessibilityState={{
+                                checked: allSelected,
+                                disabled: available.length === 0,
+                              }}
+                              accessibilityLabel={`Select all ${group.label}`}
+                            >
+                              <CheckBox
+                                checked={allSelected}
+                                partial={partial}
+                                disabled={available.length === 0}
+                              />
+                            </Pressable>
+                            <Pressable
+                              onPress={() => toggleGroupOpen(group.key)}
+                              accessibilityRole="button"
+                              accessibilityLabel={`${expanded ? "Collapse" : "Expand"} ${group.label}`}
+                              style={styles.groupToggle}
+                            >
+                              <Ionicons
+                                name={
+                                  expanded ? "chevron-down" : "chevron-forward"
+                                }
+                                size={15}
+                                color={colors.muted}
+                              />
+                              <Text
+                                style={[styles.assetName, styles.groupLabel]}
+                                numberOfLines={2}
+                              >
+                                {group.label}
+                              </Text>
+                            </Pressable>
+                            <View style={styles.qtyPill}>
+                              <Text style={styles.qtyText}>{qty}</Text>
+                            </View>
+                          </View>
+                          {expanded
+                            ? group.rows.map((asset) => {
+                                const selected = selectedIds.has(asset.id);
+                                const status = assetStatus(asset);
+                                const disabled = Boolean(status);
+                                return (
+                                  <Pressable
+                                    key={asset.id}
+                                    disabled={disabled || saving}
+                                    onPress={() => toggleAsset(asset)}
+                                    accessibilityRole="checkbox"
+                                    accessibilityState={{
+                                      checked: selected,
+                                      disabled,
+                                    }}
+                                    style={({ pressed }) => [
+                                      styles.assetRow,
+                                      styles.nestedRow,
+                                      pressed &&
+                                        !disabled && {
+                                          backgroundColor: colors.soft,
+                                        },
+                                      disabled && { opacity: 0.55 },
+                                    ]}
+                                  >
+                                    <CheckBox
+                                      checked={selected}
+                                      disabled={disabled}
+                                    />
+                                    <View style={styles.assetCol}>
+                                      <Text
+                                        style={[styles.assetName, styles.nestedName]}
+                                        numberOfLines={2}
+                                      >
+                                        {assetTitle(asset)}
+                                      </Text>
+                                      <Text
+                                        style={styles.assetTag}
+                                        numberOfLines={1}
+                                      >
+                                        {assetSubtitle(asset) ??
+                                          status ??
+                                          "Serialized asset"}
+                                      </Text>
+                                      {status && assetSubtitle(asset) ? (
+                                        <Text style={styles.statusText}>
+                                          {status}
+                                        </Text>
+                                      ) : null}
+                                    </View>
+                                    <View style={styles.qtyPill}>
+                                      <Text style={styles.qtyText}>1</Text>
+                                    </View>
+                                  </Pressable>
+                                );
+                              })
+                            : null}
+                        </View>
+                      );
+                    })}
+                  </View>
+                )}
+              </ScrollView>
+              <View style={styles.footer}>
+                {error ? <Text style={styles.error}>{error}</Text> : null}
+                <PrimaryButton
+                  label={
+                    saving
+                      ? "Requesting…"
+                      : `Request selected (${selectedIds.size})`
+                  }
+                  onPress={() => void submitSelected()}
+                  loading={saving}
+                  disabled={selectedIds.size === 0}
+                />
+              </View>
+            </>
+          )}
         </View>
       </View>
     </Modal>
@@ -855,13 +680,13 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   card: {
-    maxHeight: "88%",
+    maxHeight: "90%",
     backgroundColor: colors.card,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.lg,
-    paddingBottom: spacing.xl,
+    paddingBottom: spacing.lg,
   },
   header: {
     flexDirection: "row",
@@ -880,87 +705,137 @@ const styles = StyleSheet.create({
     paddingTop: spacing.md,
     paddingBottom: spacing.lg,
   },
-  hint: {
+  searchWrap: {
+    paddingTop: spacing.md,
+  },
+  assetBody: {
+    paddingTop: spacing.md,
+    paddingBottom: spacing.md,
+  },
+  loadingBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    paddingVertical: spacing.lg,
+  },
+  mutedText: {
     fontSize: 13,
     lineHeight: 18,
     color: colors.muted,
   },
-  searchRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-  },
-  modelBrowser: {
-    gap: spacing.sm,
-  },
-  dropdownTrigger: {
-    minHeight: 54,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: 16,
+  tableCard: {
+    backgroundColor: colors.card,
+    borderRadius: 24,
     borderWidth: 1,
     borderColor: colors.line,
-    backgroundColor: colors.card,
-  },
-  dropdownValue: {
-    marginTop: 2,
-    fontSize: 14,
-    lineHeight: 19,
-    fontWeight: "500",
-    color: colors.ink,
-  },
-  dropdownList: {
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.card,
     overflow: "hidden",
   },
-  dropdownLoading: {
+  tableHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 18,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.md,
+  },
+  tableHeaderText: {
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 17,
+    fontWeight: "500",
+    color: colors.muted,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: colors.line,
+    marginHorizontal: 18,
+  },
+  assetRow: {
+    minHeight: 64,
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
-    padding: spacing.md,
+    paddingHorizontal: 18,
+    paddingVertical: spacing.md,
   },
-  dropdownOption: {
-    minHeight: 52,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.line,
+  nestedRow: {
+    minHeight: 0,
+    paddingTop: 8,
+    paddingBottom: spacing.md,
+    paddingLeft: 40,
   },
-  modelItems: {
-    gap: spacing.sm,
-  },
-  resultRow: {
-    minHeight: 56,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: 16,
-    borderWidth: 1,
+  checkbox: {
+    width: 20,
+    height: 20,
+    borderRadius: 6,
+    borderWidth: 1.5,
     borderColor: colors.line,
     backgroundColor: colors.card,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  resultLabel: {
+  checkboxChecked: {
+    borderColor: colors.brand,
+    backgroundColor: colors.brand,
+  },
+  checkboxDisabled: {
+    opacity: 0.5,
+  },
+  assetCol: {
+    flex: 1,
+    minWidth: 0,
+  },
+  assetName: {
     fontSize: 14,
-    lineHeight: 19,
+    lineHeight: 20,
     fontWeight: "500",
     color: colors.ink,
   },
-  resultDetail: {
+  nestedName: {
+    fontWeight: "400",
+  },
+  groupToggle: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  groupLabel: {
+    flex: 1,
+  },
+  assetTag: {
     marginTop: 2,
     fontSize: 12,
     lineHeight: 16,
+    color: colors.brand,
+  },
+  statusText: {
+    marginTop: 2,
+    fontSize: 11,
+    lineHeight: 15,
+    fontWeight: "500",
     color: colors.muted,
+  },
+  qtyPill: {
+    minWidth: 48,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: colors.panel,
+  },
+  qtyText: {
+    fontSize: 13,
+    lineHeight: 17,
+    fontWeight: "500",
+    color: colors.ink,
+  },
+  footer: {
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+    paddingTop: spacing.md,
+    gap: spacing.sm,
   },
   selectedBox: {
     padding: spacing.md,
@@ -986,16 +861,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 16,
     color: colors.muted,
-  },
-  changeButton: {
-    alignSelf: "flex-start",
-    marginTop: spacing.xs,
-  },
-  changeText: {
-    fontSize: 13,
-    lineHeight: 17,
-    fontWeight: "500",
-    color: colors.brand,
   },
   noteInput: {
     minHeight: 72,

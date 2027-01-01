@@ -978,6 +978,11 @@ function ProjectDetailScreenContent() {
         projectId={project.id}
         editing={proposalModal.editing}
         requests={gearRequests}
+        existingAssetIds={
+          items
+            .map((item) => item.asset_id)
+            .filter((id): id is string => Boolean(id))
+        }
         onClose={() => setProposalModal(null)}
         onSaved={async () => {
           await load();
