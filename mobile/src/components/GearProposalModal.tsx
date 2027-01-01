@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Modal,
@@ -23,6 +23,27 @@ type ProposalTarget = {
   supplierId?: string | null;
   requested?: boolean;
 };
+
+type ModelOption = {
+  id: string;
+  name: string;
+  make: string | null;
+  is_numbered: boolean;
+};
+
+type ModelAsset = {
+  id: string;
+  asset_tag: string | null;
+  name: string | null;
+  kind: string;
+  models: { name: string | null; make: string | null } | null;
+};
+
+function modelOptionLabel(model: ModelOption): string {
+  return (
+    [model.make, model.name].filter(Boolean).join(" ") || "Unnamed model"
+  );
+}
 
 function targetFromRow(row: GearRequestRow): ProposalTarget {
   if (row.asset_id) {
@@ -97,6 +118,13 @@ export default function GearProposalModal({
   const [results, setResults] = useState<ProposalTarget[]>([]);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
+  const [models, setModels] = useState<ModelOption[]>([]);
+  const [modelsLoading, setModelsLoading] = useState(true);
+  const [modelListOpen, setModelListOpen] = useState(false);
+  const [selectedModelId, setSelectedModelId] = useState<string | null>(null);
+  const [modelAssets, setModelAssets] = useState<ModelAsset[]>([]);
+  const [loadingModelAssets, setLoadingModelAssets] = useState(false);
+  const [modelError, setModelError] = useState<string | null>(null);
   const [selected, setSelected] = useState<ProposalTarget | null>(() =>
     editing ? targetFromRow(editing) : null,
   );
@@ -106,6 +134,84 @@ export default function GearProposalModal({
   const [notes, setNotes] = useState(editing?.notes ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const pendingKeys = useMemo(() => {
+    const keys = new Set<string>();
+    for (const request of requests) {
+      if (request.status !== "pending") continue;
+      if (request.asset_id) keys.add(`asset:${request.asset_id}`);
+      else if (request.serialized_model_id)
+        keys.add(`serialized_model:${request.serialized_model_id}`);
+      else if (request.model_id && request.subrent)
+        keys.add(`subrent:${request.model_id}|${request.supplier_id ?? ""}`);
+      else if (request.model_id) keys.add(`model:${request.model_id}`);
+      else if (request.case_id) keys.add(`case:${request.case_id}`);
+      else if (request.kit_id) keys.add(`kit:${request.kit_id}`);
+    }
+    return keys;
+  }, [requests]);
+
+  const isRequested = (target: {
+    kind: string;
+    id: string;
+    supplierId?: string | null;
+  }) =>
+    pendingKeys.has(
+      target.kind === "subrent"
+        ? `subrent:${target.id}|${target.supplierId ?? ""}`
+        : `${target.kind}:${target.id}`,
+    );
+
+  useEffect(() => {
+    if (editing) return;
+    let mounted = true;
+    void supabase
+      .from("models")
+      .select("id, name, make, is_numbered")
+      .is("deleted_at", null)
+      .order("name")
+      .limit(250)
+      .then(({ data, error: loadError }) => {
+        if (!mounted) return;
+        if (!loadError) {
+          setModels((data ?? []) as unknown as ModelOption[]);
+        }
+        setModelsLoading(false);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [editing]);
+
+  const selectedModel = useMemo(
+    () => models.find((model) => model.id === selectedModelId) ?? null,
+    [models, selectedModelId],
+  );
+
+  const chooseModel = async (model: ModelOption) => {
+    setSelectedModelId(model.id);
+    setModelListOpen(false);
+    setModelError(null);
+    setLoadingModelAssets(true);
+    setModelAssets([]);
+    try {
+      const { data, error: loadError } = await supabase
+        .from("assets")
+        .select("id, asset_tag, name, kind, models(name, make)")
+        .eq("model_id", model.id)
+        .is("deleted_at", null)
+        .order("asset_tag")
+        .limit(100);
+      if (loadError) throw loadError;
+      setModelAssets((data ?? []) as unknown as ModelAsset[]);
+    } catch (err) {
+      setModelError(
+        err instanceof Error ? err.message : "Could not load model items.",
+      );
+    } finally {
+      setLoadingModelAssets(false);
+    }
+  };
 
   const search = async () => {
     const raw = query.trim();
@@ -149,27 +255,6 @@ export default function GearProposalModal({
       ]);
       const firstError =
         assets.error ?? models.error ?? cases.error ?? kits.error ?? subrent.error;
-      const requestedKey = (t: {
-        kind: string;
-        id: string;
-        supplierId?: string | null;
-      }) =>
-        t.kind === "subrent"
-          ? `subrent:${t.id}|${t.supplierId ?? ""}`
-          : `${t.kind}:${t.id}`;
-      const existingKeys = new Set(
-        requests
-          .filter((r) => r.status === "pending")
-          .map((r) => {
-            if (r.asset_id) return `asset:${r.asset_id}`;
-            if (r.serialized_model_id) return `serialized_model:${r.serialized_model_id}`;
-            if (r.model_id && r.subrent) return `subrent:${r.model_id}|${r.supplier_id ?? ""}`;
-            if (r.model_id) return `model:${r.model_id}`;
-            if (r.case_id) return `case:${r.case_id}`;
-            if (r.kit_id) return `kit:${r.kit_id}`;
-            return "";
-          }),
-      );
       if (firstError) throw firstError;
       setResults([
         ...((assets.data ?? []) as unknown as {
@@ -242,7 +327,13 @@ export default function GearProposalModal({
           .filter((hit) => hit.label.toLowerCase().includes(clean.toLowerCase())),
       ].map((target) => ({
         ...target,
-        requested: existingKeys.has(requestedKey(target)),
+        requested: isRequested(target),
+        kind: target.kind,
+        id: target.id,
+        supplierId: "supplierId" in target ? target.supplierId : undefined,
+        label: target.label,
+        detail: target.detail,
+        fixed: target.fixed,
       })));
     } catch (err) {
       setResults([]);
@@ -379,8 +470,277 @@ export default function GearProposalModal({
               </View>
             ) : (
               <>
+                <View style={styles.modelBrowser}>
+                  <Text style={styles.hint}>
+                    Pick a model to add an individual item, or request a
+                    numbered model count.
+                  </Text>
+                  <Pressable
+                    onPress={() => setModelListOpen((open) => !open)}
+                    accessibilityRole="button"
+                    accessibilityLabel="Select model"
+                    style={({ pressed }) => [
+                      styles.dropdownTrigger,
+                      pressed && { backgroundColor: colors.softHover },
+                    ]}
+                  >
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text style={styles.selectedLabel}>Model</Text>
+                      <Text style={styles.dropdownValue} numberOfLines={1}>
+                        {selectedModel
+                          ? modelOptionLabel(selectedModel)
+                          : "Select a model"}
+                      </Text>
+                    </View>
+                    <Ionicons
+                      name={modelListOpen ? "chevron-up" : "chevron-down"}
+                      size={18}
+                      color={colors.muted}
+                    />
+                  </Pressable>
+                  {modelListOpen ? (
+                    <View style={styles.dropdownList}>
+                      {modelsLoading ? (
+                        <View style={styles.dropdownLoading}>
+                          <ActivityIndicator size="small" color={colors.brand} />
+                          <Text style={styles.resultDetail}>
+                            Loading models…
+                          </Text>
+                        </View>
+                      ) : models.length === 0 ? (
+                        <Text style={styles.resultDetail}>
+                          No models found.
+                        </Text>
+                      ) : (
+                        models.map((model) => (
+                          <Pressable
+                            key={model.id}
+                            onPress={() => void chooseModel(model)}
+                            accessibilityRole="button"
+                            style={({ pressed }) => [
+                              styles.dropdownOption,
+                              pressed && { backgroundColor: colors.softHover },
+                            ]}
+                          >
+                            <View style={{ flex: 1, minWidth: 0 }}>
+                              <Text style={styles.resultLabel} numberOfLines={1}>
+                                {modelOptionLabel(model)}
+                              </Text>
+                              <Text style={styles.resultDetail}>
+                                {model.is_numbered
+                                  ? "Numbered model"
+                                  : "Serialized model"}
+                              </Text>
+                            </View>
+                            <Ionicons
+                              name="chevron-forward"
+                              size={15}
+                              color={colors.muted}
+                            />
+                          </Pressable>
+                        ))
+                      )}
+                    </View>
+                  ) : null}
+
+                  {selectedModel ? (
+                    <View style={styles.modelItems}>
+                      {modelError ? (
+                        <Text style={styles.error}>{modelError}</Text>
+                      ) : null}
+                      {selectedModel.is_numbered ? (
+                        (() => {
+                          const target: ProposalTarget = {
+                            kind: "model",
+                            id: selectedModel.id,
+                            label: modelOptionLabel(selectedModel),
+                            detail: "Numbered model count",
+                            fixed: false,
+                          };
+                          const requested = isRequested(target);
+                          return (
+                            <Pressable
+                              disabled={requested}
+                              onPress={() => {
+                                setSelected(target);
+                                setResults([]);
+                              }}
+                              accessibilityRole="button"
+                              style={({ pressed }) => [
+                                styles.resultRow,
+                                requested && { opacity: 0.55 },
+                                pressed &&
+                                  !requested && {
+                                    backgroundColor: colors.softHover,
+                                  },
+                              ]}
+                            >
+                              <View style={{ flex: 1, minWidth: 0 }}>
+                                <Text style={styles.resultLabel}>
+                                  {target.label}
+                                </Text>
+                                <Text style={styles.resultDetail}>
+                                  Request numbered model count
+                                </Text>
+                              </View>
+                              {requested ? (
+                                <Text style={styles.resultDetail}>
+                                  Requested
+                                </Text>
+                              ) : (
+                                <Ionicons
+                                  name="chevron-forward"
+                                  size={16}
+                                  color={colors.muted}
+                                />
+                              )}
+                            </Pressable>
+                          );
+                        })()
+                      ) : (
+                        <>
+                          {loadingModelAssets ? (
+                            <View style={styles.dropdownLoading}>
+                              <ActivityIndicator
+                                size="small"
+                                color={colors.brand}
+                              />
+                              <Text style={styles.resultDetail}>
+                                Loading items…
+                              </Text>
+                            </View>
+                          ) : (
+                            <>
+                              {(() => {
+                                const groupTarget: ProposalTarget = {
+                                  kind: "serialized_model",
+                                  id: selectedModel.id,
+                                  label: modelOptionLabel(selectedModel),
+                                  detail: "Request multiple of this model",
+                                  fixed: false,
+                                };
+                                const requested = isRequested(groupTarget);
+                                return (
+                                  <Pressable
+                                    disabled={requested}
+                                    onPress={() => {
+                                      setSelected(groupTarget);
+                                      setResults([]);
+                                    }}
+                                    accessibilityRole="button"
+                                    style={({ pressed }) => [
+                                      styles.resultRow,
+                                      requested && { opacity: 0.55 },
+                                      pressed &&
+                                        !requested && {
+                                          backgroundColor: colors.softHover,
+                                        },
+                                    ]}
+                                  >
+                                    <View style={{ flex: 1, minWidth: 0 }}>
+                                      <Text style={styles.resultLabel}>
+                                        {groupTarget.label}
+                                      </Text>
+                                      <Text style={styles.resultDetail}>
+                                        Request multiple of this model
+                                      </Text>
+                                    </View>
+                                    {requested ? (
+                                      <Text style={styles.resultDetail}>
+                                        Requested
+                                      </Text>
+                                    ) : (
+                                      <Ionicons
+                                        name="chevron-forward"
+                                        size={16}
+                                        color={colors.muted}
+                                      />
+                                    )}
+                                  </Pressable>
+                                );
+                              })()}
+                              {modelAssets.length === 0 ? (
+                                <Text style={styles.resultDetail}>
+                                  No individual assets in this model.
+                                </Text>
+                              ) : (
+                                modelAssets.map((asset) => {
+                                  const target: ProposalTarget = {
+                                    kind: "asset",
+                                    id: asset.id,
+                                    label:
+                                      [
+                                        asset.asset_tag,
+                                        asset.name ?? asset.models?.name,
+                                      ]
+                                        .filter(Boolean)
+                                        .join(" · ") || "Asset",
+                                    detail:
+                                      asset.kind === "bulk"
+                                        ? "Bulk stock"
+                                        : "Serialized asset",
+                                    fixed: asset.kind !== "bulk",
+                                  };
+                                  const requested =
+                                    isRequested({
+                                      kind: "serialized_model",
+                                      id: selectedModel.id,
+                                    }) || isRequested(target);
+                                  return (
+                                    <Pressable
+                                      key={asset.id}
+                                      disabled={requested}
+                                      onPress={() => {
+                                        setSelected(target);
+                                        setResults([]);
+                                        if (target.fixed) setQuantity("1");
+                                      }}
+                                      accessibilityRole="button"
+                                      style={({ pressed }) => [
+                                        styles.resultRow,
+                                        requested && { opacity: 0.55 },
+                                        pressed &&
+                                          !requested && {
+                                            backgroundColor: colors.softHover,
+                                          },
+                                      ]}
+                                    >
+                                      <View style={{ flex: 1, minWidth: 0 }}>
+                                        <Text
+                                          style={styles.resultLabel}
+                                          numberOfLines={2}
+                                        >
+                                          {target.label}
+                                        </Text>
+                                        <Text style={styles.resultDetail}>
+                                          {target.detail}
+                                        </Text>
+                                      </View>
+                                      {requested ? (
+                                        <Text style={styles.resultDetail}>
+                                          Requested
+                                        </Text>
+                                      ) : (
+                                        <Ionicons
+                                          name="chevron-forward"
+                                          size={16}
+                                          color={colors.muted}
+                                        />
+                                      )}
+                                    </Pressable>
+                                  );
+                                })
+                              )}
+                            </>
+                          )}
+                        </>
+                      )}
+                    </View>
+                  ) : null}
+                </View>
+
                 <Text style={styles.hint}>
-                  Search by asset tag, numbered model, kit or flight case.
+                  Or search by asset tag, numbered model, kit or flight case.
                 </Text>
                 <View style={styles.searchRow}>
                   <Field
@@ -528,6 +888,54 @@ const styles = StyleSheet.create({
   searchRow: {
     flexDirection: "row",
     alignItems: "center",
+    gap: spacing.sm,
+  },
+  modelBrowser: {
+    gap: spacing.sm,
+  },
+  dropdownTrigger: {
+    minHeight: 54,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.card,
+  },
+  dropdownValue: {
+    marginTop: 2,
+    fontSize: 14,
+    lineHeight: 19,
+    fontWeight: "500",
+    color: colors.ink,
+  },
+  dropdownList: {
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.card,
+    overflow: "hidden",
+  },
+  dropdownLoading: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    padding: spacing.md,
+  },
+  dropdownOption: {
+    minHeight: 52,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.line,
+  },
+  modelItems: {
     gap: spacing.sm,
   },
   resultRow: {
