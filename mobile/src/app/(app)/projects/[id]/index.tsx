@@ -38,7 +38,7 @@ import {
 } from "@/lib/data";
 import { printProjectPdf, shareProjectXls } from "@/lib/project-export-files";
 import { formatWhen } from "@/lib/format";
-import { isInvLike, isTech, roleLabel } from "@/lib/roles";
+import { isInvLike, isTech } from "@/lib/roles";
 import { useOnline } from "@/lib/network";
 import { getCachedProject, rememberProject } from "@/lib/project-cache";
 import { groupProjectGear } from "@/lib/gear-grouping";
@@ -609,6 +609,21 @@ function ProjectDetailScreenContent() {
           <Text style={styles.jobId} numberOfLines={1}>
             {project.job_id}
           </Text>
+          <Pressable
+            onPress={() => {
+              setExportError(null);
+              setPrintOpen(true);
+            }}
+            style={({ pressed }) => [
+              styles.printButton,
+              pressed && { backgroundColor: colors.softHover },
+            ]}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Print or export project"
+          >
+            <Ionicons name="print-outline" size={20} color={colors.ink} />
+          </Pressable>
         </View>
         <Text style={styles.pageTitle}>
           {project.event_name ?? project.clients?.name ?? "Project"}
@@ -706,64 +721,35 @@ function ProjectDetailScreenContent() {
         </Card>
       )}
 
-      <View style={styles.actionsBlock}>
-        <View style={styles.actionRow}>
-          {canProjectScan && (
-            <PrimaryButton
-              label="Scan gear"
-              icon="scan-outline"
-              style={styles.actionButton}
-              onPress={() =>
-                router.push(`/(app)/projects/${project.id}/scan` as never)
-              }
-            />
-          )}
-          <GhostButton
-            label="Print"
-            icon="print-outline"
-            style={styles.actionButton}
-            onPress={() => {
-              setExportError(null);
-              setPrintOpen(true);
-            }}
-          />
-        </View>
-        {(frozen || !canProjectScan) && (
-          <Text style={styles.hint}>
-            {frozen
-              ? "Completed or cancelled — scanning is closed."
-              : isTech(role)
-                ? "Assigned crew can scan gear on this project."
-                : `Signed in as ${roleLabel(role)}. Use the Scan tab for gear lookup.`}
-          </Text>
-        )}
-      </View>
+      <SegmentedPills
+        value={detailTab}
+        onChange={setDetailTab}
+        options={[
+          { value: "gear", label: "Gear list" },
+          { value: "propose", label: "Propose gear" },
+        ]}
+      />
 
-      {isTech(role) && assigned ? (
-        <SegmentedPills
-          value={detailTab}
-          onChange={setDetailTab}
-          options={[
-            { value: "gear", label: "Gear list" },
-            { value: "propose", label: "Propose gear" },
-          ]}
-        />
-      ) : null}
-
-      {isTech(role) && assigned && detailTab === "propose" ? (
+      {detailTab === "propose" ? (
         <View style={{ gap: spacing.lg }}>
-          {canProposeGear ? (
-            <PrimaryButton
-              label="Propose gear"
-              icon="add-circle-outline"
-              onPress={() => setProposalModal({ editing: null })}
-            />
+          {isTech(role) && assigned ? (
+            canProposeGear ? (
+              <PrimaryButton
+                label="Propose gear"
+                icon="add-circle-outline"
+                onPress={() => setProposalModal({ editing: null })}
+              />
+            ) : (
+              <Text style={styles.hint}>
+                Gear proposals are turned off for technicians.
+              </Text>
+            )
           ) : (
             <Text style={styles.hint}>
-              Gear proposals are turned off for technicians.
+              Only assigned technicians can propose gear on this project.
             </Text>
           )}
-          {gearRequests.length === 0 ? (
+          {isTech(role) && gearRequests.length === 0 ? (
             <Card>
               <EmptyState
                 title="No gear requests yet"
@@ -1109,6 +1095,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   jobId: {
+    flex: 1,
     fontFamily: monoFont,
     fontSize: 13,
     lineHeight: 18,
@@ -1204,6 +1191,14 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 16,
     color: colors.muted,
+  },
+  printButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.soft,
+    alignItems: "center",
+    justifyContent: "center",
   },
   statusRow: {
     flexDirection: "row",
@@ -1337,17 +1332,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 21,
     color: colors.ink,
-  },
-  actionsBlock: {
-    gap: spacing.sm,
-  },
-  actionRow: {
-    flexDirection: "row",
-    gap: spacing.sm,
-  },
-  actionButton: {
-    flex: 1,
-    paddingHorizontal: spacing.md,
   },
   hint: {
     fontSize: 13,
