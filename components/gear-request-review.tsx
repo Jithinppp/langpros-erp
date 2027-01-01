@@ -14,6 +14,7 @@ import { pushReceipt } from "@/components/receipt";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { CheckIcon, CloseIcon, EyeIcon } from "@/components/icons";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -242,32 +243,47 @@ export default function TechGearRequestsPanel({
       </div>
       <div className="flex flex-wrap items-center justify-end gap-2">
         {request.itemHref ? (
-          <Link href={request.itemHref} className="btn-small">
-            {request.itemLabel ?? "View item"}
+          <Link
+            href={request.itemHref}
+            className="icon-action"
+            aria-label={request.itemLabel ?? "View item"}
+            title={request.itemLabel ?? "View item"}
+          >
+            <EyeIcon />
           </Link>
         ) : null}
-        <Button
+        <button
           type="button"
-          size="sm"
-          variant="secondary"
           disabled={pending !== null}
           onClick={() => void approveOne(request.id)}
+          aria-label={
+            pending === request.id
+              ? `Approving request for ${request.label}`
+              : `Approve request for ${request.label}`
+          }
+          title={
+            pending === request.id
+              ? "Approving…"
+              : `Approve ${request.label}`
+          }
+          className="icon-action text-positive hover:bg-positive-soft hover:text-positive"
         >
-          {pending === request.id ? "Approving…" : "Approve"}
-        </Button>
-        <Button
+          <CheckIcon />
+        </button>
+        <button
           type="button"
-          size="sm"
-          variant="ghost"
           disabled={pending !== null}
           onClick={() => {
             setError(null);
             setRejectNote("");
             setRejectTarget(request);
           }}
+          aria-label={`Reject request for ${request.label}`}
+          title={`Reject ${request.label}`}
+          className="icon-action icon-action-danger"
         >
-          Reject
-        </Button>
+          <CloseIcon />
+        </button>
       </div>
     </li>
   );
@@ -409,9 +425,11 @@ export default function TechGearRequestsPanel({
                 {itemLinks.length === 1 ? (
                   <Link
                     href={itemLinks[0].itemHref!}
-                    className="btn-small"
+                    className="icon-action"
+                    aria-label={itemLinks[0].itemLabel ?? "View item"}
+                    title={itemLinks[0].itemLabel ?? "View item"}
                   >
-                    {itemLinks[0].itemLabel ?? "View item"}
+                    <EyeIcon />
                   </Link>
                 ) : null}
               </div>
