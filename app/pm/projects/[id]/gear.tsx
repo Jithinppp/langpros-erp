@@ -163,7 +163,7 @@ export default async function GearSection({
         ? supabase
             .from("project_gear_requests")
             .select(
-              "id, quantity, notes, created_at, requested_by, asset_id, model_id, serialized_model_id, case_id, kit_id, subrent, supplier_id, assets(asset_tag, name), models(name, make), unit_cases(code, name), kits(code, name)",
+              "id, quantity, notes, created_at, requested_by, asset_id, model_id, serialized_model_id, case_id, kit_id, subrent, supplier_id, assets(asset_tag, name), models!project_gear_requests_model_id_fkey(name, make), unit_cases(code, name), kits(code, name)",
             )
             .eq("project_id", project.id)
             .eq("status", "pending")

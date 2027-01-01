@@ -471,7 +471,7 @@ export async function fetchProjectGearRequests(
   const { data, error } = await supabase
     .from("project_gear_requests")
     .select(
-      "id, quantity, notes, status, created_at, reviewed_at, review_note, asset_id, model_id, serialized_model_id, case_id, kit_id, subrent, supplier_id, assets(asset_tag, name, kind), models(name, make), unit_cases(code, name), kits(code, name)",
+      "id, quantity, notes, status, created_at, reviewed_at, review_note, asset_id, model_id, serialized_model_id, case_id, kit_id, subrent, supplier_id, assets(asset_tag, name, kind), models!project_gear_requests_model_id_fkey(name, make), unit_cases(code, name), kits(code, name)",
     )
     .eq("project_id", projectId)
     .order("created_at", { ascending: false });
