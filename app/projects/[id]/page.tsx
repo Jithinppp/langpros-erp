@@ -4,8 +4,8 @@ import { createServerClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/auth";
 import { isAdmin, isPmInv } from "@/lib/roles";
 import DetailGrid from "@/components/detail-grid";
+import ProjectDateRanges from "@/components/project-date-ranges";
 import GearSection from "@/app/pm/projects/[id]/gear";
-import { formatWhen } from "@/lib/when";
 import type { ProjectStatus } from "@/lib/types";
 import { STATUS_STYLES } from "@/lib/project-status";
 import { Badge } from "@/components/ui/badge";
@@ -84,14 +84,6 @@ export default async function SharedProjectPage({
     : null;
 
   const mapUrl = project.gmap_url ?? project.venues?.gmap_url ?? null;
-  const show =
-    project.event_start_date && project.event_end_date
-      ? project.event_start_date.slice(0, 10) ===
-        project.event_end_date.slice(0, 10)
-        ? formatWhen(project.event_start_date)
-        : `${formatWhen(project.event_start_date)} → ${formatWhen(project.event_end_date)}`
-      : formatWhen(project.event_start_date ?? project.event_end_date);
-
   const isPM = profile?.role === "PM";
   const isTECH = profile?.role === "TECH";
 
@@ -153,9 +145,6 @@ export default async function SharedProjectPage({
             { label: "Client", value: project.clients?.name ?? null, icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" /></svg> },
             { label: "Type", value: project.project_types?.name ?? null, icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82zM7 7h.01" /></svg> },
             { label: "Event", value: project.event_name, icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d="M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" /></svg> },
-            { label: "Show times", value: show, icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d="M12 6v6l4 2M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z" /></svg> },
-            { label: "Load in", value: formatWhen(project.load_in_date), icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d="M12 5v14M19 12l-7 7-7-7" /></svg> },
-            { label: "Load out", value: formatWhen(project.load_out_date), icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d="M12 19V5M5 12l7-7 7 7" /></svg> },
             {
               label: "Venue",
               value:
@@ -183,6 +172,14 @@ export default async function SharedProjectPage({
             { label: "Notes", value: project.notes, icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8" /></svg> },
           ]}
         />
+        <div className="mt-5 border-t border-line pt-5">
+          <ProjectDateRanges
+            eventStart={project.event_start_date}
+            eventEnd={project.event_end_date}
+            loadIn={project.load_in_date}
+            loadOut={project.load_out_date}
+          />
+        </div>
         {mapUrl && (
           <a
             href={mapUrl}

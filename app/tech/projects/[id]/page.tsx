@@ -5,6 +5,7 @@ import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import ConfirmAction from "@/components/confirm-action";
 import DetailGrid from "@/components/detail-grid";
 import TechScanConsole from "@/components/tech-scan-console";
+import ProjectDateRanges from "@/components/project-date-ranges";
 import GearProposalForm, {
   GearProposalWithdrawForm,
 } from "@/components/gear-proposal-form";
@@ -328,18 +329,6 @@ export default async function TechProjectPage({
     { label: "Type", value: project.project_types?.name ?? null, icon: I("M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82zM7 7h.01") },
     { label: "Event", value: project.event_name, icon: I("M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z") },
     {
-      label: "Show times",
-      value:
-        project.event_start_date && project.event_end_date
-          ? project.event_start_date.slice(0, 10) === project.event_end_date.slice(0, 10)
-            ? formatWhen(project.event_start_date)
-            : `${formatWhen(project.event_start_date)} → ${formatWhen(project.event_end_date)}`
-          : formatWhen(project.event_start_date ?? project.event_end_date),
-      icon: I("M12 6v6l4 2M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z"),
-    },
-    { label: "Load in", value: formatWhen(project.load_in_date), icon: I("M12 5v14M19 12l-7 7-7-7") },
-    { label: "Load out", value: formatWhen(project.load_out_date), icon: I("M12 19V5M5 12l7-7 7 7") },
-    {
       label: "Venue",
       value:
         [project.venues?.name, project.hall_name].filter(Boolean).join(" · ") ||
@@ -473,6 +462,14 @@ export default async function TechProjectPage({
       <section className="card">
         <h2 className="card-title mb-3">Details</h2>
         <DetailGrid rows={rows} />
+        <div className="mt-5 border-t border-line pt-5">
+          <ProjectDateRanges
+            eventStart={project.event_start_date}
+            eventEnd={project.event_end_date}
+            loadIn={project.load_in_date}
+            loadOut={project.load_out_date}
+          />
+        </div>
       </section>
 
       <p className="muted text-sm">

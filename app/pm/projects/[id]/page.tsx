@@ -12,6 +12,7 @@ import { formatWhen, companyNow } from "@/lib/when";
 import { initials } from "@/lib/initials";
 import ProjectDetailsForm from "@/components/project-details-form";
 import ProjectDetailsCard from "@/components/project-details-card";
+import ProjectDateRanges from "@/components/project-date-ranges";
 import SelectMenu from "@/components/select-menu";
 import ConfirmAction from "@/components/confirm-action";
 import { AddModal } from "@/components/entity-modal";
@@ -228,18 +229,6 @@ export default async function ProjectDetailPage({
     { label: "Type", value: project.project_types?.name ?? null, icon: I("M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82zM7 7h.01") },
     { label: "Event", value: project.event_name, icon: I("M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z") },
     {
-      label: "Show times",
-      value:
-        project.event_start_date && project.event_end_date
-          ? project.event_start_date.slice(0, 10) === project.event_end_date.slice(0, 10)
-            ? formatWhen(project.event_start_date)
-            : `${formatWhen(project.event_start_date)} → ${formatWhen(project.event_end_date)}`
-          : formatWhen(project.event_start_date ?? project.event_end_date),
-      icon: I("M12 6v6l4 2M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z"),
-    },
-    { label: "Load in", value: formatWhen(project.load_in_date), icon: I("M12 5v14M19 12l-7 7-7-7") },
-    { label: "Load out", value: formatWhen(project.load_out_date), icon: I("M12 19V5M5 12l7-7 7 7") },
-    {
       label: "Venue",
       value:
         [project.venues?.name, project.hall_name].filter(Boolean).join(" · ") ||
@@ -327,58 +316,83 @@ export default async function ProjectDetailPage({
             {(() => {
               const has = (value: string | null) =>
                 value !== null && value !== undefined && value !== "";
-              const groups = [
-                ["Client", "Type", "Event", "PM in charge"],
-                ["Show times", "Load in", "Load out"],
-                ["Venue", "Address", "Notes"],
-              ]
-                .map((labels) =>
-                  rows.filter(
-                    (row) => labels.includes(row.label) && has(row.value),
-                  ),
-                )
-                .filter((group) => group.length > 0);
+              const metaGroup = rows.filter(
+                (row) =>
+                  ["Client", "Type", "Event", "PM in charge"].includes(
+                    row.label,
+                  ) && has(row.value),
+              );
+              const placeGroup = rows.filter(
+                (row) =>
+                  ["Venue", "Address", "Notes"].includes(row.label) &&
+                  has(row.value),
+              );
+              const renderGroup = (
+                group: typeof rows,
+                bordered: boolean,
+              ) =>
+                group.length === 0 ? null : (
+                  <section
+                    className={bordered ? "border-t border-line pt-5" : undefined}
+                  >
+                    <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+                      {group.map((row) => (
+                        <div
+                          key={row.label}
+                          className={`flex items-start gap-3 ${
+                            row.label === "Notes"
+                              ? "sm:col-span-2 lg:col-span-3"
+                              : ""
+                          }`}
+                        >
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-page text-muted">
+                            {row.icon}
+                          </span>
+                          <div className="min-w-0">
+                            <dt className="text-xs leading-4 text-muted">
+                              {row.label}
+                            </dt>
+                            <dd
+                              className={`mt-0.5 text-sm leading-5 break-words text-ink ${
+                                row.label === "Notes"
+                                  ? "font-normal whitespace-pre-line"
+                                  : "font-medium"
+                              }`}
+                            >
+                              {row.value}
+                            </dd>
+                          </div>
+                        </div>
+                      ))}
+                    </dl>
+                  </section>
+                );
+              const hasDates = Boolean(
+                project.event_start_date ||
+                  project.event_end_date ||
+                  project.load_in_date ||
+                  project.load_out_date,
+              );
               return (
                 <div className="space-y-5">
-                  {groups.map((group, index) => (
+                  {renderGroup(metaGroup, false)}
+                  {hasDates ? (
                     <section
-                      key={group[0].label}
                       className={
-                        index > 0 ? "border-t border-line pt-5" : undefined
+                        metaGroup.length > 0
+                          ? "border-t border-line pt-5"
+                          : undefined
                       }
                     >
-                      <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
-                        {group.map((row) => (
-                          <div
-                            key={row.label}
-                            className={`flex items-start gap-3 ${
-                              row.label === "Notes"
-                                ? "sm:col-span-2 lg:col-span-3"
-                                : ""
-                            }`}
-                          >
-                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-page text-muted">
-                              {row.icon}
-                            </span>
-                            <div className="min-w-0">
-                              <dt className="text-xs leading-4 text-muted">
-                                {row.label}
-                              </dt>
-                              <dd
-                                className={`mt-0.5 text-sm leading-5 break-words text-ink ${
-                                  row.label === "Notes"
-                                    ? "font-normal whitespace-pre-line"
-                                    : "font-medium"
-                                }`}
-                              >
-                                {row.value}
-                              </dd>
-                            </div>
-                          </div>
-                        ))}
-                      </dl>
+                      <ProjectDateRanges
+                        eventStart={project.event_start_date}
+                        eventEnd={project.event_end_date}
+                        loadIn={project.load_in_date}
+                        loadOut={project.load_out_date}
+                      />
                     </section>
-                  ))}
+                  ) : null}
+                  {renderGroup(placeGroup, true)}
                 </div>
               );
             })()}
