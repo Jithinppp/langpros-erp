@@ -12,6 +12,8 @@ import {
   techCheckinAsset,
   techCheckoutCase,
   techCheckinCase,
+  techCheckoutKit,
+  techCheckinKit,
   confirmCountOut,
   confirmCountIn,
 } from "../../actions";
@@ -411,7 +413,7 @@ export default async function TechProjectPage({
                         </p>
                       </div>
                     )}
-                    <div className="flex shrink-0 items-center gap-2">
+                    <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
                       {kit.out > 0 && (
                         <Badge variant="secondary" className="badge bg-info-soft text-info">
                           {kit.out} of {kit.lines.length} out
@@ -426,6 +428,34 @@ export default async function TechProjectPage({
                         {kit.lines.length}{" "}
                         {kit.lines.length === 1 ? "asset" : "assets"}
                       </span>
+                      {assigned && !frozen && !allReturned && kit.out > 0 && (
+                        <ConfirmAction
+                          action={techCheckinKit}
+                          hidden={{ project_id: project.id, kit_id: kit.id }}
+                          triggerLabel={`Check in ${kit.name}`}
+                          trigger="Check in"
+                          triggerClassName="btn-ghost"
+                          danger={false}
+                          title={`Check ${kit.name} back in?`}
+                          description={`Closes the open checkouts for the ${kit.out} of ${kit.lines.length} assets out in this kit.`}
+                          confirmLabel="Check in"
+                          pendingLabel="Checking in…"
+                        />
+                      )}
+                      {assigned && !frozen && !allReturned && kit.out === 0 && (
+                        <ConfirmAction
+                          action={techCheckoutKit}
+                          hidden={{ project_id: project.id, kit_id: kit.id }}
+                          triggerLabel={`Check out ${kit.name}`}
+                          trigger="Check out"
+                          triggerClassName="btn-ghost"
+                          danger={false}
+                          title={`Check out ${kit.name}?`}
+                          description={`Checks out the planned assets in this kit (${kit.lines.length - kit.back} ${kit.lines.length - kit.back === 1 ? "asset" : "assets"}).`}
+                          confirmLabel="Check out"
+                          pendingLabel="Checking out…"
+                        />
+                      )}
                     </div>
                   </div>
                   <details className="mt-1">

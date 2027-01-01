@@ -143,6 +143,60 @@ export async function techCheckinCase(formData: FormData) {
   redirect(`${back}?ok=${encodeURIComponent("Case checked in")}`);
 }
 
+export async function techCheckoutKit(formData: FormData) {
+  const supabase = await createServerClient();
+  const projectId = formData.get("project_id")?.toString().trim() ?? "";
+  const back = `/tech/projects/${projectId}`;
+  const kitId = formData.get("kit_id")?.toString().trim();
+  if (!kitId) {
+    redirect(`${back}?error=${encodeURIComponent("Pick a kit first.")}`);
+  }
+
+  const { data: count, error } = await supabase.rpc("checkout_kit", {
+    p_kit: kitId,
+    p_project: projectId,
+  });
+  if (error) {
+    logServerError("tech.kitCheckout", error);
+    redirect(`${back}?error=${encodeURIComponent(rpcMessage(error))}`);
+  }
+
+  revalidatePath(back);
+  const assets = Number(count ?? 0);
+  redirect(
+    `${back}?ok=${encodeURIComponent(
+      `Checked out ${assets} ${assets === 1 ? "asset" : "assets"} from the kit`,
+    )}`,
+  );
+}
+
+export async function techCheckinKit(formData: FormData) {
+  const supabase = await createServerClient();
+  const projectId = formData.get("project_id")?.toString().trim() ?? "";
+  const back = `/tech/projects/${projectId}`;
+  const kitId = formData.get("kit_id")?.toString().trim();
+  if (!kitId) {
+    redirect(`${back}?error=${encodeURIComponent("Pick a kit first.")}`);
+  }
+
+  const { data: count, error } = await supabase.rpc("checkin_kit", {
+    p_kit: kitId,
+    p_project: projectId,
+  });
+  if (error) {
+    logServerError("tech.kitCheckin", error);
+    redirect(`${back}?error=${encodeURIComponent(rpcMessage(error))}`);
+  }
+
+  revalidatePath(back);
+  const assets = Number(count ?? 0);
+  redirect(
+    `${back}?ok=${encodeURIComponent(
+      `Checked in ${assets} ${assets === 1 ? "asset" : "assets"} from the kit`,
+    )}`,
+  );
+}
+
 // ---- project scan console (web) ----
 
 export type TechScanOutcome = {
