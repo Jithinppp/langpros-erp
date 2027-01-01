@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import EmptyState from "@/components/empty-state";
 import { createServerClient } from "@/lib/supabase/server";
@@ -13,10 +14,7 @@ import NumberedModelGroup from "@/components/numbered-model-group";
 import KitProjectGroup from "@/components/kit-project-group";
 import GearBulkRemove from "@/components/gear-bulk-remove";
 import GearSelectAll from "@/components/gear-select-all";
-import {
-  ApproveAllGearRequests,
-  GearRequestReviewActions,
-} from "@/components/gear-request-review";
+import TechGearRequestsPanel from "@/components/gear-request-review";
 import { groupGearLines } from "@/lib/serialized-grouping";
 import { holdWindow } from "@/lib/schedule";
 import { formatWhen } from "@/lib/when";
@@ -107,6 +105,7 @@ export default async function GearSection({
   bpage,
   npage,
   lpage,
+  tab,
 }: {
   project: {
     id: string;
@@ -126,6 +125,7 @@ export default async function GearSection({
   bpage?: string;
   npage?: string;
   lpage?: string;
+  tab?: string;
 }) {
   const supabase = await createServerClient();
   const area = await areaBase();
@@ -648,54 +648,46 @@ export default async function GearSection({
     return label || "Gear item";
   };
 
+  const activeTab = isPM && !frozen && tab === "requests" ? "requests" : "gear";
+  const requestItems = pendingRequests.map((request) => ({
+    id: request.id,
+    label: requestLabel(request),
+    quantity: request.quantity,
+    notes: request.notes,
+    requester: requesterNames.get(request.requested_by)?.trim() || "a technician",
+    createdAt: formatWhen(request.created_at) ?? "—",
+  }));
+
   return (
     <>
-      {isPM && !frozen && pendingRequests.length > 0 ? (
-        <section id="gear-requests" className="card scroll-mt-4">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="card-title">
-              Tech gear requests
-              <Badge variant="secondary" className="badge ml-2 bg-page text-muted">
-                {pendingRequests.length}
-              </Badge>
-            </h2>
-            <ApproveAllGearRequests
-              projectId={project.id}
-              count={pendingRequests.length}
-            />
-          </div>
-          <ul className="row-divide">
-            {pendingRequests.map((request) => (
-              <li
-                key={request.id}
-                className="flex flex-wrap items-center justify-between gap-3 py-3"
-              >
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-ink">
-                    {requestLabel(request)}
-                    {request.quantity > 1 ? (
-                      <span className="ml-2 font-mono text-xs text-muted">
-                        ×{request.quantity}
-                      </span>
-                    ) : null}
-                  </p>
-                  {request.notes && (
-                    <p className="mt-0.5 text-xs text-muted">{request.notes}</p>
-                  )}
-                  <p className="mt-0.5 text-xs text-muted">
-                    Requested by{" "}
-                    {requesterNames.get(request.requested_by)?.trim() ||
-                      "a technician"}{" "}
-                    · {formatWhen(request.created_at) ?? "—"}
-                  </p>
-                </div>
-                <GearRequestReviewActions requestId={request.id} />
-              </li>
-            ))}
-          </ul>
-        </section>
+      {isPM && !frozen ? (
+        <div
+          className="flex flex-wrap items-center gap-2"
+          role="tablist"
+          aria-label="Project gear"
+        >
+          <Link
+            href={areaHref(`/pm/projects/${project.id}`, area)}
+            role="tab"
+            aria-selected={activeTab === "gear"}
+            className={activeTab === "gear" ? "pill-active" : "pill"}
+          >
+            Gear list
+          </Link>
+          <Link
+            href={areaHref(`/pm/projects/${project.id}?tab=requests`, area)}
+            role="tab"
+            aria-selected={activeTab === "requests"}
+            className={activeTab === "requests" ? "pill-active" : "pill"}
+          >
+            Tech gear request
+            {pendingRequests.length > 0 ? ` (${pendingRequests.length})` : ""}
+          </Link>
+        </div>
       ) : null}
 
+      {activeTab === "gear" ? (
+        <>
       <section id="gear-list" className="card scroll-mt-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <h2 className="card-title">
@@ -992,6 +984,17 @@ export default async function GearSection({
               lpage={lpage}
             />
           </Suspense>
+        </section>
+      )}
+        </>
+      ) : pendingRequests.length > 0 ? (
+        <TechGearRequestsPanel
+          projectId={project.id}
+          requests={requestItems}
+        />
+      ) : (
+        <section className="card">
+          <p className="muted">No pending tech gear requests.</p>
         </section>
       )}
     </>

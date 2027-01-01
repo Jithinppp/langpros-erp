@@ -629,7 +629,9 @@ export default async function AddGearBrowser({
         [hit.asset_tag, hit.name ?? hit.models?.name]
           .filter(Boolean)
           .join(" · ") || "Serialized asset",
-      requested: requestedAssets.has(hit.id),
+      requested:
+        requestedSerializedModels.has(row.modelId) ||
+        requestedAssets.has(hit.id),
     })),
   });
 

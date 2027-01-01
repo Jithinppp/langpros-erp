@@ -171,6 +171,52 @@ export async function rejectGearRequest(
   return { receipt: "Gear request rejected" };
 }
 
+export async function approveGearRequests(
+  _prev: ReviewRequestState,
+  formData: FormData,
+): Promise<ReviewRequestState> {
+  const profile = await getProfile();
+  if (!profile || !isPmLike(profile.role)) {
+    return { error: "Only project managers can approve gear requests." };
+  }
+  const projectId = text(formData, "project_id", 36);
+  let ids: string[] = [];
+  try {
+    const parsed: unknown = JSON.parse(
+      formData.get("request_ids")?.toString() ?? "[]",
+    );
+    if (Array.isArray(parsed)) {
+      ids = [
+        ...new Set(parsed.map((value) => String(value)).filter(Boolean)),
+      ];
+    }
+  } catch {
+    ids = [];
+  }
+  if (!projectId) return { error: "Missing project." };
+  if (ids.length === 0) return { error: "Select at least one request." };
+
+  let approved = 0;
+  let firstError: string | null = null;
+  for (const requestId of ids.slice(0, 100)) {
+    const result = await approveOne(requestId, profile.id);
+    if (result.error) firstError ??= result.error;
+    else approved += 1;
+  }
+
+  revalidateRequestPaths(projectId);
+  if (approved === 0) {
+    return { error: firstError ?? "Could not approve those requests." };
+  }
+  return {
+    receipt: `${approved} gear request${approved === 1 ? "" : "s"} approved`,
+    error:
+      approved < ids.length && firstError
+        ? `${ids.length - approved} could not be approved — ${firstError}`
+        : undefined,
+  };
+}
+
 export async function approveAllGearRequests(
   _prev: ReviewRequestState,
   formData: FormData,
