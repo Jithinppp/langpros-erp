@@ -21,15 +21,17 @@ export default function GearProposalForm({
   defaultQuantity = 1,
   defaultNotes = "",
   submitLabel = "Request",
+  supplierId = null,
 }: {
   projectId: string;
-  kind: "asset" | "model" | "case" | "kit";
+  kind: "asset" | "model" | "serialized_model" | "case" | "kit" | "subrent";
   targetId: string;
   requestId?: string;
   fixedQuantity?: boolean;
   defaultQuantity?: number;
   defaultNotes?: string;
   submitLabel?: string;
+  supplierId?: string | null;
 }) {
   const router = useRouter();
   const [state, formAction, pending] = useActionState<GearRequestState, FormData>(
@@ -51,6 +53,7 @@ export default function GearProposalForm({
       <input type="hidden" name="project_id" value={projectId} />
       <input type="hidden" name="kind" value={kind} />
       <input type="hidden" name="target_id" value={targetId} />
+      {supplierId && <input type="hidden" name="supplier_id" value={supplierId} />}
       {requestId && <input type="hidden" name="request_id" value={requestId} />}
       {fixedQuantity ? (
         <input type="hidden" name="quantity" value="1" />

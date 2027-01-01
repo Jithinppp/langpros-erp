@@ -17,8 +17,11 @@ type PendingRequest = {
   project_id: string;
   asset_id: string | null;
   model_id: string | null;
+  serialized_model_id: string | null;
   case_id: string | null;
   kit_id: string | null;
+  subrent: boolean;
+  supplier_id: string | null;
   quantity: number;
   notes: string | null;
   status: string;
@@ -38,7 +41,7 @@ async function approveOne(
   const { data: raw, error: loadError } = await supabase
     .from("project_gear_requests")
     .select(
-      "id, project_id, asset_id, model_id, case_id, kit_id, quantity, notes, status",
+      "id, project_id, asset_id, model_id, serialized_model_id, case_id, kit_id, subrent, supplier_id, quantity, notes, status",
     )
     .eq("id", requestId)
     .maybeSingle();
@@ -53,7 +56,13 @@ async function approveOne(
   formData.set("quantity", String(request.quantity ?? 1));
   if (request.notes) formData.set("notes", request.notes);
   if (request.asset_id) formData.set("asset_id", request.asset_id);
-  else if (request.model_id) formData.set("model_id", request.model_id);
+  else if (request.serialized_model_id) {
+    formData.set("serialized_model_id", request.serialized_model_id);
+  } else if (request.model_id && request.subrent) {
+    formData.set("subrent", "on");
+    formData.set("model_id", request.model_id);
+    if (request.supplier_id) formData.set("supplier_id", request.supplier_id);
+  } else if (request.model_id) formData.set("model_id", request.model_id);
   else if (request.case_id) formData.set("case_id", request.case_id);
   else if (request.kit_id) formData.set("kit_id", request.kit_id);
   else return { error: "That request has no gear item." };
@@ -63,18 +72,24 @@ async function approveOne(
     return { error: added.error, projectId: request.project_id };
   }
 
-  let itemQuery = supabase
-    .from("project_items")
-    .select("id")
-    .eq("project_id", request.project_id);
-  if (request.asset_id) itemQuery = itemQuery.eq("asset_id", request.asset_id);
-  else if (request.model_id) itemQuery = itemQuery.eq("model_id", request.model_id);
-  else if (request.case_id) itemQuery = itemQuery.eq("case_id", request.case_id);
-  else if (request.kit_id) itemQuery = itemQuery.eq("kit_id", request.kit_id);
-  const { data: linked } = await itemQuery
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  let linked: { id: string } | null = null;
+  if (request.asset_id || request.case_id || request.kit_id || (request.model_id && !request.serialized_model_id)) {
+    let itemQuery = supabase
+      .from("project_items")
+      .select("id")
+      .eq("project_id", request.project_id);
+    if (request.asset_id) itemQuery = itemQuery.eq("asset_id", request.asset_id);
+    else if (request.model_id) {
+      itemQuery = itemQuery.eq("model_id", request.model_id);
+      if (request.subrent) itemQuery = itemQuery.eq("subrent", true);
+    } else if (request.case_id) itemQuery = itemQuery.eq("case_id", request.case_id);
+    else if (request.kit_id) itemQuery = itemQuery.eq("kit_id", request.kit_id);
+    const { data } = await itemQuery
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    linked = data ?? null;
+  }
 
   const { error: updateError } = await supabase
     .from("project_gear_requests")

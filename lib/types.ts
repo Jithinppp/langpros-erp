@@ -367,8 +367,11 @@ export type ProjectGearRequest = {
   project_id: string;
   asset_id: string | null;
   model_id: string | null;
+  serialized_model_id: string | null;
   case_id: string | null;
   kit_id: string | null;
+  subrent: boolean;
+  supplier_id: string | null;
   quantity: number;
   notes: string | null;
   status: ProjectGearRequestStatus;
@@ -517,6 +520,18 @@ export interface Database {
             foreignKeyName: "project_gear_requests_model_id_fkey";
             columns: ["model_id"];
             referencedRelation: "models";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "project_gear_requests_serialized_model_id_fkey";
+            columns: ["serialized_model_id"];
+            referencedRelation: "models";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "project_gear_requests_supplier_id_fkey";
+            columns: ["supplier_id"];
+            referencedRelation: "suppliers";
             referencedColumns: ["id"];
           },
           {
@@ -807,8 +822,11 @@ export interface Database {
           p_project: string;
           p_asset: string | null;
           p_model: string | null;
+          p_serialized_model: string | null;
           p_case: string | null;
           p_kit: string | null;
+          p_subrent: boolean;
+          p_supplier: string | null;
           p_quantity: number;
           p_notes: string | null;
         };
@@ -819,8 +837,11 @@ export interface Database {
           p_request: string;
           p_asset: string | null;
           p_model: string | null;
+          p_serialized_model: string | null;
           p_case: string | null;
           p_kit: string | null;
+          p_subrent: boolean;
+          p_supplier: string | null;
           p_quantity: number;
           p_notes: string | null;
         };

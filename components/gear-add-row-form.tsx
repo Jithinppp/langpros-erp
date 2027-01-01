@@ -1,8 +1,9 @@
 "use client";
 
 import { useActionState } from "react";
-import { pushGearReceipt } from "@/components/receipt";
+import { pushGearReceipt, pushReceipt } from "@/components/receipt";
 import { addProjectLine, type FormState } from "@/app/pm/actions";
+import { createGearProposal } from "@/app/tech/request-actions";
 import { PlusIcon } from "@/components/icons";
 import { Input } from "@/components/ui/input";
 
@@ -19,6 +20,7 @@ export default function GearAddRowForm({
   onQuantityChange,
   validationError,
   onAdded,
+  mode = "add",
 }: {
   projectId: string;
   hidden: Record<string, string>;
@@ -29,11 +31,40 @@ export default function GearAddRowForm({
   onQuantityChange: (value: string) => void;
   validationError?: string | null;
   onAdded?: () => void;
+  mode?: "add" | "propose";
 }) {
   const [state, formAction, pending] = useActionState<
     FormState,
     FormData
   >(async (prev, formData) => {
+    if (mode === "propose") {
+      const proposal = new FormData();
+      proposal.set("project_id", projectId);
+      if (hidden.serialized_model_id) {
+        proposal.set("kind", "serialized_model");
+        proposal.set("target_id", hidden.serialized_model_id);
+      } else if (hidden.case_id) {
+        proposal.set("kind", "case");
+        proposal.set("target_id", hidden.case_id);
+      } else if (hidden.kit_id) {
+        proposal.set("kind", "kit");
+        proposal.set("target_id", hidden.kit_id);
+      } else if (hidden.asset_id) {
+        proposal.set("kind", "asset");
+        proposal.set("target_id", hidden.asset_id);
+      } else if (hidden.model_id) {
+        proposal.set("kind", "model");
+        proposal.set("target_id", hidden.model_id);
+      }
+      proposal.set("quantity", formData.get("quantity")?.toString() ?? "1");
+      proposal.set("notes", formData.get("notes")?.toString() ?? "");
+      const result = await createGearProposal(prev, proposal);
+      if (result && !result.error) {
+        pushReceipt(result.receipt ?? "Gear request sent");
+        onAdded?.();
+      }
+      return result;
+    }
     const result = await addProjectLine(prev, formData);
     if (result && !result.error) {
       pushGearReceipt(result.receipt ?? "Gear item");

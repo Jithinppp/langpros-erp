@@ -454,8 +454,11 @@ export type GearRequestRow = {
   review_note: string | null;
   asset_id: string | null;
   model_id: string | null;
+  serialized_model_id: string | null;
   case_id: string | null;
   kit_id: string | null;
+  subrent: boolean;
+  supplier_id: string | null;
   assets: { asset_tag: string | null; name: string | null; kind: string } | null;
   models: { name: string | null; make: string | null } | null;
   unit_cases: { code: string | null; name: string | null } | null;
@@ -468,7 +471,7 @@ export async function fetchProjectGearRequests(
   const { data, error } = await supabase
     .from("project_gear_requests")
     .select(
-      "id, quantity, notes, status, created_at, reviewed_at, review_note, asset_id, model_id, case_id, kit_id, assets(asset_tag, name, kind), models(name, make), unit_cases(code, name), kits(code, name)",
+      "id, quantity, notes, status, created_at, reviewed_at, review_note, asset_id, model_id, serialized_model_id, case_id, kit_id, subrent, supplier_id, assets(asset_tag, name, kind), models(name, make), unit_cases(code, name), kits(code, name)",
     )
     .eq("project_id", projectId)
     .order("created_at", { ascending: false });

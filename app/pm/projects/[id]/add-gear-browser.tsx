@@ -135,6 +135,7 @@ export default async function AddGearBrowser({
   bpage,
   npage,
   lpage,
+  mode = "add",
 }: {
   project: {
     id: string;
@@ -158,11 +159,12 @@ export default async function AddGearBrowser({
   bpage?: string;
   npage?: string;
   lpage?: string;
+  mode?: "add" | "propose";
 }) {
   const supabase = await createServerClient();
   const cleanQ = lineq?.trim().replace(/[,%()]/g, " ") || "";
   const frozen = !active(project.status);
-  const canBrowse = isPM && !frozen;
+  const canBrowse = mode === "propose" ? true : isPM && !frozen;
   const emptyBrowse = <T,>() => Promise.resolve({ data: [] as T[], error: null });
 
   const [
@@ -173,6 +175,7 @@ export default async function AddGearBrowser({
     caseUnitBrowse,
     kitBrowse,
     kitItemBrowse,
+    { data: pendingRequestData },
   ] = await Promise.all([
     canBrowse
       ? supabase
@@ -248,9 +251,58 @@ export default async function AddGearBrowser({
               .range(from, to),
           )
       : emptyBrowse<KitItemHit>(),
+    mode === "propose"
+      ? supabase
+          .from("project_gear_requests")
+          .select(
+            "asset_id, model_id, serialized_model_id, case_id, kit_id, subrent, supplier_id",
+          )
+          .eq("project_id", project.id)
+          .eq("status", "pending")
+      : Promise.resolve({ data: [] as unknown[], error: null }),
   ]);
   const subrentInventory =
     ((subrentData ?? []) as unknown as SubrentInventoryItem[]) ?? [];
+
+  const pendingRequests = (pendingRequestData ?? []) as unknown as {
+    asset_id: string | null;
+    model_id: string | null;
+    serialized_model_id: string | null;
+    case_id: string | null;
+    kit_id: string | null;
+    subrent: boolean;
+    supplier_id: string | null;
+  }[];
+  const requestedAssets = new Set(
+    pendingRequests
+      .map((row) => row.asset_id)
+      .filter((id): id is string => Boolean(id)),
+  );
+  const requestedModels = new Set(
+    pendingRequests
+      .filter((row) => !row.subrent && row.model_id)
+      .map((row) => row.model_id as string),
+  );
+  const requestedSerializedModels = new Set(
+    pendingRequests
+      .map((row) => row.serialized_model_id)
+      .filter((id): id is string => Boolean(id)),
+  );
+  const requestedCases = new Set(
+    pendingRequests
+      .map((row) => row.case_id)
+      .filter((id): id is string => Boolean(id)),
+  );
+  const requestedKits = new Set(
+    pendingRequests
+      .map((row) => row.kit_id)
+      .filter((id): id is string => Boolean(id)),
+  );
+  const requestedSubrentKeys = new Set(
+    pendingRequests
+      .filter((row) => row.subrent && row.model_id)
+      .map((row) => `${row.model_id}|${row.supplier_id ?? ""}`),
+  );
 
   const caseModelSummary = summarizeCaseUnits(ownCaseUnits);
 
@@ -275,6 +327,9 @@ export default async function AddGearBrowser({
       0,
       (rented.get(subrentKey(item.model_id, item.supplier_id)) ?? 0) -
         (taken.get(subrentKey(item.model_id, item.supplier_id)) ?? 0),
+    ),
+    requested: requestedSubrentKeys.has(
+      subrentKey(item.model_id, item.supplier_id),
     ),
   }));
 
@@ -566,6 +621,7 @@ export default async function AddGearBrowser({
     claims: mergeClaims(
       ...(serializedIdsByModel.get(row.modelId) ?? []).map(assetClaims),
     ),
+    requested: requestedSerializedModels.has(row.modelId),
     children: (freeSerializedByModel.get(row.modelId) ?? []).map((hit) => ({
       key: `a:${hit.id}`,
       asset_id: hit.id,
@@ -573,6 +629,7 @@ export default async function AddGearBrowser({
         [hit.asset_tag, hit.name ?? hit.models?.name]
           .filter(Boolean)
           .join(" · ") || "Serialized asset",
+      requested: requestedAssets.has(hit.id),
     })),
   });
 
@@ -606,6 +663,7 @@ export default async function AddGearBrowser({
       fixedQty: hit.kind !== "bulk",
       maxQty: free ?? undefined,
       inProject: onProjectAssetIds.has(hit.id),
+      requested: requestedAssets.has(hit.id),
       clash: hit.kind === "bulk" ? null : clashFor(hit),
       claims: hit.kind === "bulk" ? assetClaims(hit.id) : undefined,
     };
@@ -634,6 +692,7 @@ export default async function AddGearBrowser({
       fixedQty: false,
       maxQty: free,
       inProject: onProjectNumberedModels.has(model.id),
+      requested: requestedModels.has(model.id),
       clash: null,
       claims: modelClaims(model.id),
     };
@@ -658,6 +717,7 @@ export default async function AddGearBrowser({
       fixedQty: true,
       maxQty: 1,
       inProject: onProjectCaseIds.has(unitCase.id),
+      requested: requestedCases.has(unitCase.id),
       clash: caseClaims(unitCase.id)[0] ?? null,
       claims: undefined,
     };
@@ -700,6 +760,7 @@ export default async function AddGearBrowser({
       fixedQty: true,
       maxQty: 1,
       inProject: onProjectKitIds.has(kit.id),
+      requested: requestedKits.has(kit.id),
       clash: claimsForKit[0] ?? null,
       claims: undefined,
     };
@@ -758,6 +819,10 @@ export default async function AddGearBrowser({
     if (bp > 1) params.set("bpage", String(bp));
     if (np > 1) params.set("npage", String(np));
     if (lp > 1) params.set("lpage", String(lp));
+    if (mode === "propose") {
+      params.set("tab", "propose");
+      return `/tech/projects/${project.id}${params.size ? `?${params}` : ""}#propose-gear`;
+    }
     return areaHref(
       `/pm/projects/${project.id}${params.size ? `?${params}` : ""}`,
       area,
@@ -776,7 +841,9 @@ export default async function AddGearBrowser({
             title={
               cat || cleanQ
                 ? "Nothing matches those filters"
-                : "Browse or filter to add gear"
+                : mode === "propose"
+                  ? "Browse or filter to request gear"
+                  : "Browse or filter to add gear"
             }
           />
         ) : (
@@ -799,6 +866,8 @@ export default async function AddGearBrowser({
                     rows={serializedPager.rows}
                     area={area}
                     storeKey="serialized"
+                    mode={mode}
+                    claimHrefBase={mode === "propose" ? "/tech/projects" : "/pm/projects"}
                   />
                   <Pagination
                     page={serializedPager.page}
@@ -829,6 +898,8 @@ export default async function AddGearBrowser({
                     rows={kitPager.rows}
                     area={area}
                     storeKey="kits"
+                    mode={mode}
+                    claimHrefBase={mode === "propose" ? "/tech/projects" : "/pm/projects"}
                   />
                   <Pagination
                     page={kitPager.page}
@@ -859,6 +930,8 @@ export default async function AddGearBrowser({
                     rows={bulkPager.rows}
                     area={area}
                     storeKey="bulk"
+                    mode={mode}
+                    claimHrefBase={mode === "propose" ? "/tech/projects" : "/pm/projects"}
                   />
                   <Pagination
                     page={bulkPager.page}
@@ -889,6 +962,8 @@ export default async function AddGearBrowser({
                     rows={numberedPager.rows}
                     area={area}
                     storeKey="numbered"
+                    mode={mode}
+                    claimHrefBase={mode === "propose" ? "/tech/projects" : "/pm/projects"}
                   />
                   <Pagination
                     page={numberedPager.page}
@@ -905,13 +980,22 @@ export default async function AddGearBrowser({
       </div>
 
       {subrentInventory.length > 0 && (
-        <section className="card mt-6">
-          <h2 className="card-title mb-1">Add sub-rented gear</h2>
+        <section className={mode === "propose" ? "mt-6 rounded-[var(--radius-popover)] bg-soft/50 p-4 sm:p-5" : "card mt-6"}>
+          <h2 className="card-title mb-1">
+            {mode === "propose"
+              ? "Propose sub-rented gear"
+              : "Add sub-rented gear"}
+          </h2>
           <p className="muted mb-3 text-[13px]">
-            Add overflow gear rented in from suppliers. You can add up to
-            the quantity that was rented in; no more.
+            {mode === "propose"
+              ? "Request overflow gear rented in from suppliers. A project manager approves the request before it is added."
+              : "Add overflow gear rented in from suppliers. You can add up to the quantity that was rented in; no more."}
           </p>
-          <SubrentAddForm projectId={project.id} items={subrentChoices} />
+          <SubrentAddForm
+            projectId={project.id}
+            items={subrentChoices}
+            mode={mode}
+          />
         </section>
       )}
     </>

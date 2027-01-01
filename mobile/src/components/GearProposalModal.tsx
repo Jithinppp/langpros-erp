@@ -15,11 +15,13 @@ import type { GearRequestRow } from "@/lib/data";
 import { colors, spacing } from "@/lib/theme";
 
 type ProposalTarget = {
-  kind: "asset" | "model" | "case" | "kit";
+  kind: "asset" | "model" | "serialized_model" | "case" | "kit" | "subrent";
   id: string;
   label: string;
   detail: string;
   fixed: boolean;
+  supplierId?: string | null;
+  requested?: boolean;
 };
 
 function targetFromRow(row: GearRequestRow): ProposalTarget {
@@ -34,15 +36,26 @@ function targetFromRow(row: GearRequestRow): ProposalTarget {
       fixed: row.assets?.kind !== "bulk",
     };
   }
+  if (row.serialized_model_id) {
+    return {
+      kind: "serialized_model",
+      id: row.serialized_model_id,
+      label: [row.models?.make, row.models?.name].filter(Boolean).join(" ") ||
+        "Serialized model",
+      detail: "Serialized model",
+      fixed: false,
+    };
+  }
   if (row.model_id) {
     return {
-      kind: "model",
+      kind: row.subrent ? "subrent" : "model",
       id: row.model_id,
       label:
         [row.models?.make, row.models?.name].filter(Boolean).join(" ") ||
         "Model",
-      detail: "Numbered model count",
+      detail: row.subrent ? "Sub-rented model" : "Numbered model count",
       fixed: false,
+      supplierId: row.supplier_id,
     };
   }
   if (row.case_id) {
@@ -70,11 +83,13 @@ function targetFromRow(row: GearRequestRow): ProposalTarget {
 export default function GearProposalModal({
   projectId,
   editing,
+  requests = [],
   onClose,
   onSaved,
 }: {
   projectId: string;
   editing: GearRequestRow | null;
+  requests?: GearRequestRow[];
   onClose: () => void;
   onSaved: () => Promise<void> | void;
 }) {
@@ -99,7 +114,7 @@ export default function GearProposalModal({
     setSearching(true);
     setSearchError(null);
     try {
-      const [assets, models, cases, kits] = await Promise.all([
+      const [assets, models, cases, kits, subrent] = await Promise.all([
         supabase
           .from("assets")
           .select("id, asset_tag, name, kind, models(name, make)")
@@ -125,9 +140,36 @@ export default function GearProposalModal({
           .is("deleted_at", null)
           .or(`code.ilike.%${clean}%,name.ilike.%${clean}%`)
           .limit(8),
+        supabase
+          .from("subrent_inventory")
+          .select("id, model_id, quantity, supplier_id, models(name, make), suppliers(name)")
+          .is("deleted_at", null)
+          .eq("status", "active")
+          .limit(80),
       ]);
       const firstError =
-        assets.error ?? models.error ?? cases.error ?? kits.error;
+        assets.error ?? models.error ?? cases.error ?? kits.error ?? subrent.error;
+      const requestedKey = (t: {
+        kind: string;
+        id: string;
+        supplierId?: string | null;
+      }) =>
+        t.kind === "subrent"
+          ? `subrent:${t.id}|${t.supplierId ?? ""}`
+          : `${t.kind}:${t.id}`;
+      const existingKeys = new Set(
+        requests
+          .filter((r) => r.status === "pending")
+          .map((r) => {
+            if (r.asset_id) return `asset:${r.asset_id}`;
+            if (r.serialized_model_id) return `serialized_model:${r.serialized_model_id}`;
+            if (r.model_id && r.subrent) return `subrent:${r.model_id}|${r.supplier_id ?? ""}`;
+            if (r.model_id) return `model:${r.model_id}`;
+            if (r.case_id) return `case:${r.case_id}`;
+            if (r.kit_id) return `kit:${r.kit_id}`;
+            return "";
+          }),
+      );
       if (firstError) throw firstError;
       setResults([
         ...((assets.data ?? []) as unknown as {
@@ -179,7 +221,29 @@ export default function GearProposalModal({
           detail: "Kit",
           fixed: true,
         })),
-      ]);
+        ...((subrent.data ?? []) as unknown as {
+          id: string;
+          model_id: string;
+          quantity: number;
+          supplier_id: string | null;
+          models: { name: string | null; make: string | null } | null;
+          suppliers: { name: string | null } | null;
+        }[])
+          .map((hit) => ({
+            kind: "subrent" as const,
+            id: hit.model_id,
+            supplierId: hit.supplier_id,
+            label:
+              [hit.models?.make, hit.models?.name].filter(Boolean).join(" ") ||
+              "Sub-rented model",
+            detail: `From ${hit.suppliers?.name ?? "supplier"} · qty ${hit.quantity}`,
+            fixed: false,
+          }))
+          .filter((hit) => hit.label.toLowerCase().includes(clean.toLowerCase())),
+      ].map((target) => ({
+        ...target,
+        requested: existingKeys.has(requestedKey(target)),
+      })));
     } catch (err) {
       setResults([]);
       setSearchError(
@@ -201,9 +265,16 @@ export default function GearProposalModal({
     setError(null);
     const payload = {
       p_asset: selected.kind === "asset" ? selected.id : null,
-      p_model: selected.kind === "model" ? selected.id : null,
+      p_model:
+        selected.kind === "model" || selected.kind === "subrent"
+          ? selected.id
+          : null,
+      p_serialized_model:
+        selected.kind === "serialized_model" ? selected.id : null,
       p_case: selected.kind === "case" ? selected.id : null,
       p_kit: selected.kind === "kit" ? selected.id : null,
+      p_subrent: selected.kind === "subrent",
+      p_supplier: selected.kind === "subrent" ? selected.supplierId ?? null : null,
       p_quantity: qty,
       p_notes: notes.trim() || null,
     };
@@ -331,7 +402,8 @@ export default function GearProposalModal({
                 ) : null}
                 {results.map((target) => (
                   <Pressable
-                    key={`${target.kind}:${target.id}`}
+                    key={`${target.kind}:${target.id}:${target.supplierId ?? ""}`}
+                    disabled={Boolean(target.requested)}
                     onPress={() => {
                       setSelected(target);
                       setResults([]);
@@ -340,7 +412,10 @@ export default function GearProposalModal({
                     accessibilityRole="button"
                     style={({ pressed }) => [
                       styles.resultRow,
-                      pressed && { backgroundColor: colors.softHover },
+                      target.requested && { opacity: 0.55 },
+                      pressed && !target.requested && {
+                        backgroundColor: colors.softHover,
+                      },
                     ]}
                   >
                     <View style={{ flex: 1, minWidth: 0 }}>
@@ -349,11 +424,15 @@ export default function GearProposalModal({
                       </Text>
                       <Text style={styles.resultDetail}>{target.detail}</Text>
                     </View>
-                    <Ionicons
-                      name="chevron-forward"
-                      size={16}
-                      color={colors.muted}
-                    />
+                    {target.requested ? (
+                      <Text style={styles.resultDetail}>Requested</Text>
+                    ) : (
+                      <Ionicons
+                        name="chevron-forward"
+                        size={16}
+                        color={colors.muted}
+                      />
+                    )}
                   </Pressable>
                 ))}
               </>

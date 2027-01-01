@@ -3,7 +3,8 @@
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Fragment, useActionState, useState, useSyncExternalStore } from "react";
 import { addProjectLines, type FormState } from "@/app/pm/actions";
-import { pushGearReceipt } from "@/components/receipt";
+import { createGearProposals } from "@/app/tech/request-actions";
+import { pushGearReceipt, pushReceipt } from "@/components/receipt";
 import GearAddRowForm from "@/components/gear-add-row-form";
 import { formatMoney } from "@/lib/locale";
 import { type AvailabilityClaim } from "@/lib/availability";
@@ -47,8 +48,15 @@ export type GearAddRow = {
   fixedQty: boolean;
   maxQty?: number;
   clash: AvailabilityClaim | null;
+  /** A pending tech proposal already covers this row. */
+  requested?: boolean;
   /** Individual serialized assets shown when the model row expands. */
-  children?: { key: string; asset_id: string; label: string }[];
+  children?: {
+    key: string;
+    asset_id: string;
+    label: string;
+    requested?: boolean;
+  }[];
 };
 
 function ProjectHold({
@@ -158,15 +166,20 @@ export default function GearAddTable({
   rows,
   area,
   storeKey = "",
+  mode = "add",
+  claimHrefBase = "/pm/projects",
 }: {
   projectId: string;
   rows: GearAddRow[];
   area: Area;
   /** Keeps picks separate for serialized, bulk and numbered sections. */
   storeKey?: string;
+  mode?: "add" | "propose";
+  claimHrefBase?: string;
 }) {
-  const projectHref = (id: string) => areaHref(`/pm/projects/${id}`, area);
-  const selectionKey = `${projectId}:${storeKey}`;
+  const projectHref = (id: string) =>
+    areaHref(`${claimHrefBase}/${id}`, area);
+  const selectionKey = `${mode === "propose" ? "propose:" : ""}${projectId}:${storeKey}`;
   const picked = useSyncExternalStore(
     subscribe,
     () => snapshot(selectionKey),
@@ -177,9 +190,13 @@ export default function GearAddTable({
   const [state, formAction, pending] = useActionState<FormState, FormData>(
     async (prev, formData) => {
       const addedKeys = Object.keys(snapshot(selectionKey));
-      const result = await addProjectLines(prev, formData);
+      const result =
+        mode === "propose"
+          ? await createGearProposals(prev, formData)
+          : await addProjectLines(prev, formData);
       if (result?.receipt) {
-        pushGearReceipt(result.receipt);
+        if (mode === "propose") pushReceipt(result.receipt);
+        else pushGearReceipt(result.receipt);
         clearPicked(selectionKey);
         setQuantities((current) => {
           const next = { ...current };
@@ -261,6 +278,7 @@ export default function GearAddTable({
   const canAdd = (row: GearAddRow) =>
     !row.clash &&
     !row.inProject &&
+    !row.requested &&
     !row.emptyCase &&
     (row.free == null || row.free > 0);
   const addable = rows.filter(canAdd);
@@ -336,7 +354,13 @@ export default function GearAddTable({
                 value={JSON.stringify(pickedAddable)}
               />
               <Button disabled={pending || invalidSelection}>
-                {pending ? "Adding…" : "Add to project"}
+                {pending
+                  ? mode === "propose"
+                    ? "Requesting…"
+                    : "Adding…"
+                  : mode === "propose"
+                    ? "Request selected"
+                    : "Add to project"}
               </Button>
             </form>
           </div>
@@ -492,6 +516,10 @@ export default function GearAddTable({
                       <Badge variant="secondary" className="badge bg-info-soft text-info">
                         Already in project
                       </Badge>
+                    ) : row.requested ? (
+                      <Badge variant="secondary" className="badge bg-info-soft text-info">
+                        Requested
+                      </Badge>
                     ) : row.emptyCase ? (
                       <Badge variant="secondary" className="badge bg-page text-muted">
                         Empty
@@ -517,6 +545,7 @@ export default function GearAddTable({
                         onQuantityChange={(value) => changeQty(row, value)}
                         validationError={quantityErrorFor(row)}
                         onAdded={() => resetRow(row.key)}
+                        mode={mode}
                       />
                     )}
                   </TableCell>
@@ -529,6 +558,7 @@ export default function GearAddTable({
                           type="checkbox"
                           checked={Boolean(picked[child.key])}
                           onChange={() => toggleChild(row.key, child)}
+                          disabled={Boolean(child.requested)}
                           aria-label={`Select ${child.label}`}
                           className="h-4 w-4 accent-brand"
                         />
@@ -551,15 +581,22 @@ export default function GearAddTable({
                         </Badge>
                       </TableCell>
                       <TableCell className="td text-right whitespace-nowrap">
-                        <GearAddRowForm
-                          projectId={projectId}
-                          hidden={{ asset_id: child.asset_id }}
-                          label={child.label}
-                          fixedQty
-                          quantityText="1"
-                          onQuantityChange={() => {}}
-                          onAdded={() => resetRow(child.key)}
-                        />
+                        {child.requested ? (
+                          <Badge variant="secondary" className="badge bg-info-soft text-info">
+                            Requested
+                          </Badge>
+                        ) : (
+                          <GearAddRowForm
+                            projectId={projectId}
+                            hidden={{ asset_id: child.asset_id }}
+                            label={child.label}
+                            fixedQty
+                            quantityText="1"
+                            onQuantityChange={() => {}}
+                            onAdded={() => resetRow(child.key)}
+                            mode={mode}
+                          />
+                        )}
                       </TableCell>
                     </TableRow>
                   ))}

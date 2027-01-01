@@ -3,8 +3,9 @@
 import { Input } from "@/components/ui/input";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { pushGearReceipt } from "@/components/receipt";
+import { pushGearReceipt, pushReceipt } from "@/components/receipt";
 import { addProjectLine, type FormState } from "@/app/pm/actions";
+import { createGearProposal } from "@/app/tech/request-actions";
 import { formatMoney } from "@/lib/locale";
 import { Button } from "@/components/ui/button";
 
@@ -20,6 +21,7 @@ type SubrentItem = {
   suppliers: { name: string | null } | null;
   /** Still addable on this project (rented in minus already booked). */
   remaining?: number;
+  requested?: boolean;
 };
 
 function money(value: number | null) {
@@ -33,26 +35,32 @@ function money(value: number | null) {
 export default function SubrentAddForm({
   projectId,
   items,
+  mode = "add",
 }: {
   projectId: string;
   items: SubrentItem[];
+  mode?: "add" | "propose";
 }) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = items.find((item) => item.id === selectedId) ?? null;
   const [state, formAction, pending] = useActionState<FormState, FormData>(
-    addProjectLine,
+    async (prev, formData) =>
+      mode === "propose"
+        ? createGearProposal(prev, formData)
+        : addProjectLine(prev, formData),
     undefined,
   );
 
   useEffect(() => {
     if (state && !state.error) {
-      pushGearReceipt(state.receipt ?? "Gear item");
+      if (mode === "propose") pushReceipt(state.receipt ?? "Gear request sent");
+      else pushGearReceipt(state.receipt ?? "Gear item");
       formRef.current?.reset();
       router.refresh();
     }
-  }, [state, router]);
+  }, [state, router, mode]);
 
   if (items.length === 0) return null;
 
@@ -71,7 +79,7 @@ export default function SubrentAddForm({
                 .join(" ") || "—";
             const supplierLabel = item.suppliers?.name ?? "No supplier";
             const remaining = item.remaining ?? item.quantity;
-            const exhausted = remaining <= 0;
+            const exhausted = remaining <= 0 || Boolean(item.requested);
             return (
               <label
                 key={item.id}
@@ -97,9 +105,11 @@ export default function SubrentAddForm({
                   <span className="mt-0.5 block text-xs text-muted">
                     From {supplierLabel} · {money(item.rental_rate)} · qty{" "}
                     {item.quantity}
-                    {exhausted
-                      ? " · all on this project"
-                      : ` · ${remaining} left`}
+                    {item.requested
+                      ? " · requested"
+                      : exhausted
+                        ? " · all on this project"
+                        : ` · ${remaining} left`}
                   </span>
                   {item.industry_details && (
                     <span className="mt-0.5 block text-xs italic text-muted">
@@ -145,7 +155,13 @@ export default function SubrentAddForm({
 
       <div className="form-actions justify-end">
         <Button type="submit" disabled={pending}>
-          {pending ? "Adding…" : "Add sub-rented item"}
+          {pending
+            ? mode === "propose"
+              ? "Requesting…"
+              : "Adding…"
+            : mode === "propose"
+              ? "Request sub-rented item"
+              : "Add sub-rented item"}
         </Button>
       </div>
       {state?.error && (

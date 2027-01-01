@@ -20,6 +20,8 @@ function rpcMessage(error: { message?: string } | null): string {
     "Note is too long",
     "was not found",
     "Only pending",
+    "already requested",
+    "already on this project",
     "Not authenticated",
   ];
   return known.some((part) => message.includes(part)) || (message && message.length < 160)
@@ -41,28 +43,88 @@ async function proposalAccess(): Promise<
   return { profileId: profile.id };
 }
 
-function parseTarget(formData: FormData): {
+type ParsedTarget = {
   asset: string | null;
   model: string | null;
+  serialized_model: string | null;
   kase: string | null;
   kit: string | null;
+  subrent: boolean;
+  supplier: string | null;
   error?: string;
-} {
+};
+
+function parseTarget(formData: FormData): ParsedTarget {
+  const empty: ParsedTarget = {
+    asset: null,
+    model: null,
+    serialized_model: null,
+    kase: null,
+    kit: null,
+    subrent: false,
+    supplier: null,
+  };
   const kind = formData.get("kind")?.toString().trim();
   const id = formData.get("target_id")?.toString().trim();
-  if (!id || !kind) return { asset: null, model: null, kase: null, kit: null, error: "Pick a gear item first." };
+  if (!id || !kind) return { ...empty, error: "Pick a gear item first." };
   switch (kind) {
     case "asset":
-      return { asset: id, model: null, kase: null, kit: null };
+      return { ...empty, asset: id };
     case "model":
-      return { asset: null, model: id, kase: null, kit: null };
+      return { ...empty, model: id };
+    case "serialized_model":
+      return { ...empty, serialized_model: id };
     case "case":
-      return { asset: null, model: null, kase: id, kit: null };
+      return { ...empty, kase: id };
     case "kit":
-      return { asset: null, model: null, kase: null, kit: id };
+      return { ...empty, kit: id };
+    case "subrent":
+      return {
+        ...empty,
+        model: id,
+        subrent: true,
+        supplier: formData.get("supplier_id")?.toString().trim() || null,
+      };
     default:
-      return { asset: null, model: null, kase: null, kit: null, error: "That gear type cannot be requested." };
+      return { ...empty, error: "That gear type cannot be requested." };
   }
+}
+
+async function resolveTarget(
+  formData: FormData,
+  supabase: Awaited<ReturnType<typeof createServerClient>>,
+): Promise<ParsedTarget> {
+  const subrentItemId = formData.get("subrent_item_id")?.toString().trim();
+  if (subrentItemId) {
+    const { data } = await supabase
+      .from("subrent_inventory")
+      .select("model_id, supplier_id")
+      .eq("id", subrentItemId)
+      .is("deleted_at", null)
+      .maybeSingle();
+    if (!data?.model_id) {
+      return {
+        asset: null,
+        model: null,
+        serialized_model: null,
+        kase: null,
+        kit: null,
+        subrent: false,
+        supplier: null,
+        error: "That sub-rented item was not found.",
+      };
+    }
+    return {
+      asset: null,
+      model: data.model_id as string,
+      serialized_model: null,
+      kase: null,
+      kit: null,
+      subrent: true,
+      supplier: (data.supplier_id as string | null) ?? null,
+    };
+  }
+  return parseTarget(formData);
 }
 
 function parseQuantity(formData: FormData): { quantity: number; error?: string } {
@@ -94,18 +156,21 @@ export async function createGearProposal(
   if ("error" in access) return { error: access.error };
   const projectId = formData.get("project_id")?.toString().trim() || null;
   if (!projectId) return { error: "Missing project." };
-  const target = parseTarget(formData);
+  const supabase = await createServerClient();
+  const target = await resolveTarget(formData, supabase);
   if (target.error) return { error: target.error };
   const qty = parseQuantity(formData);
   if (qty.error) return { error: qty.error };
 
-  const supabase = await createServerClient();
   const { error } = await supabase.rpc("create_gear_request", {
     p_project: projectId,
     p_asset: target.asset,
     p_model: target.model,
+    p_serialized_model: target.serialized_model,
     p_case: target.kase,
     p_kit: target.kit,
+    p_subrent: target.subrent,
+    p_supplier: target.supplier,
     p_quantity: qty.quantity,
     p_notes: parseNotes(formData),
   });
@@ -126,18 +191,21 @@ export async function updateGearProposal(
   const requestId = formData.get("request_id")?.toString().trim();
   const projectId = formData.get("project_id")?.toString().trim() || null;
   if (!requestId) return { error: "Missing gear request." };
-  const target = parseTarget(formData);
+  const supabase = await createServerClient();
+  const target = await resolveTarget(formData, supabase);
   if (target.error) return { error: target.error };
   const qty = parseQuantity(formData);
   if (qty.error) return { error: qty.error };
 
-  const supabase = await createServerClient();
   const { error } = await supabase.rpc("update_gear_request", {
     p_request: requestId,
     p_asset: target.asset,
     p_model: target.model,
+    p_serialized_model: target.serialized_model,
     p_case: target.kase,
     p_kit: target.kit,
+    p_subrent: target.subrent,
+    p_supplier: target.supplier,
     p_quantity: qty.quantity,
     p_notes: parseNotes(formData),
   });
@@ -147,6 +215,83 @@ export async function updateGearProposal(
   }
   revalidateProject(projectId);
   return { receipt: "Gear request updated" };
+}
+
+export async function createGearProposals(
+  _prev: GearRequestState,
+  formData: FormData,
+): Promise<GearRequestState> {
+  const access = await proposalAccess();
+  if ("error" in access) return { error: access.error };
+  const projectId = formData.get("project_id")?.toString().trim();
+  if (!projectId) return { error: "Missing project." };
+  let items: {
+    asset_id?: string;
+    model_id?: string;
+    serialized_model_id?: string;
+    case_id?: string;
+    kit_id?: string;
+    quantity?: number;
+  }[] = [];
+  try {
+    items = JSON.parse(formData.get("items")?.toString() ?? "[]");
+  } catch {
+    items = [];
+  }
+  if (!Array.isArray(items) || items.length === 0) {
+    return { error: "Select at least one gear item to request." };
+  }
+  const supabase = await createServerClient();
+  let sent = 0;
+  let firstError: string | null = null;
+  for (const item of items.slice(0, 100)) {
+    const isSerializedModel = Boolean(item.serialized_model_id);
+    const target: ParsedTarget = {
+      asset: item.asset_id ? String(item.asset_id) : null,
+      model: item.model_id && !isSerializedModel ? String(item.model_id) : null,
+      serialized_model: isSerializedModel ? String(item.serialized_model_id) : null,
+      kase: item.case_id ? String(item.case_id) : null,
+      kit: item.kit_id ? String(item.kit_id) : null,
+      subrent: false,
+      supplier: null,
+    };
+    if (
+      [target.asset, target.model, target.serialized_model, target.kase, target.kit].filter(
+        Boolean,
+      ).length !== 1
+    ) {
+      firstError ??= "One request had no gear item.";
+      continue;
+    }
+    const rawQty = Number(item.quantity);
+    const qty = Number.isFinite(rawQty) && rawQty >= 1 ? Math.floor(rawQty) : 1;
+    const { error } = await supabase.rpc("create_gear_request", {
+      p_project: projectId,
+      p_asset: target.asset,
+      p_model: target.model,
+      p_serialized_model: target.serialized_model,
+      p_case: target.kase,
+      p_kit: target.kit,
+      p_subrent: false,
+      p_supplier: null,
+      p_quantity: qty,
+      p_notes: null,
+    });
+    if (error) {
+      logServerError("tech.gearRequest.createMany", error);
+      firstError ??= rpcMessage(error);
+    } else {
+      sent += 1;
+    }
+  }
+  if (sent === 0) {
+    return { error: firstError ?? "Could not send those gear requests." };
+  }
+  revalidateProject(projectId);
+  return {
+    receipt: `${sent} gear request${sent === 1 ? "" : "s"} sent`,
+    error: firstError ? `${items.length - sent} could not be sent — ${firstError}` : undefined,
+  };
 }
 
 export async function withdrawGearProposal(

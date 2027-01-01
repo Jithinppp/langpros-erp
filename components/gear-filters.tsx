@@ -1,7 +1,7 @@
 "use client";
 
 import { Input } from "@/components/ui/input";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAreaHref } from "@/components/use-area-href";
 import SelectMenu from "@/components/select-menu";
@@ -14,11 +14,16 @@ export default function GearFilters({
   categories,
   cat,
   lineq,
+  basePath,
+  tab,
 }: {
   projectId: string;
   categories: { id: string; label: string }[];
   cat?: string;
   lineq?: string;
+  /** Overrides the default PM project path (used by tech proposals). */
+  basePath?: string;
+  tab?: string;
 }) {
   const areaLink = useAreaHref();
   const router = useRouter();
@@ -28,16 +33,22 @@ export default function GearFilters({
   });
   const pushed = useRef(filters);
 
+  const hrefFor = useCallback(
+    (merged: { cat: string; lineq: string }) => {
+      const params = new URLSearchParams();
+      if (tab) params.set("tab", tab);
+      if (merged.cat) params.set("cat", merged.cat);
+      if (merged.lineq) params.set("lineq", merged.lineq);
+      const base = basePath ?? areaLink(`/pm/projects/${projectId}`);
+      return `${base}${params.size ? `?${params}` : ""}`;
+    },
+    [areaLink, basePath, projectId, tab],
+  );
+
   const apply = (next: Partial<typeof filters>) => {
     const merged = { ...filters, ...next };
     pushed.current = merged;
-    const params = new URLSearchParams();
-    if (merged.cat) params.set("cat", merged.cat);
-    if (merged.lineq) params.set("lineq", merged.lineq);
-    router.push(
-      areaLink(`/pm/projects/${projectId}${params.size ? `?${params}` : ""}`),
-      { scroll: false },
-    );
+    router.push(hrefFor(merged), { scroll: false });
   };
 
   // Realtime search: debounce pushes as the text settles.
@@ -46,16 +57,10 @@ export default function GearFilters({
     const timer = setTimeout(() => {
       const merged = { ...filters, lineq: filters.lineq };
       pushed.current = merged;
-      const params = new URLSearchParams();
-      if (merged.cat) params.set("cat", merged.cat);
-      if (merged.lineq) params.set("lineq", merged.lineq);
-      router.push(
-        areaLink(`/pm/projects/${projectId}${params.size ? `?${params}` : ""}`),
-        { scroll: false },
-      );
+      router.push(hrefFor(merged), { scroll: false });
     }, 350);
     return () => clearTimeout(timer);
-  }, [filters, projectId, router, areaLink]);
+  }, [filters, hrefFor, router]);
 
   return (
     <div className="flex flex-wrap items-end gap-3">

@@ -18,6 +18,7 @@ import {
   Pill,
   PrimaryButton,
   Screen,
+  SegmentedPills,
   StatusPill,
   TableDataRow,
   TableHeadRow,
@@ -53,12 +54,14 @@ function gearRequestLabel(request: GearRequestRow): string {
         .join(" · ") || "Asset"
     );
   }
+  if (request.serialized_model_id) return "Serialized model";
   if (request.models) {
-    return (
-      [request.models.make, request.models.name]
-        .filter(Boolean)
-        .join(" ") || "Model"
-    );
+    const name = [request.models.make, request.models.name]
+      .filter(Boolean)
+      .join(" ");
+    return request.subrent
+      ? `${name || "Model"} · sub-rent`
+      : name || "Model";
   }
   if (request.unit_cases) {
     return (
@@ -278,6 +281,7 @@ function ProjectDetailScreenContent() {
   const [outCaseIds, setOutCaseIds] = useState<Set<string>>(new Set());
   const [backCaseIds, setBackCaseIds] = useState<Set<string>>(new Set());
   const [openGroups, setOpenGroups] = useState<Set<string>>(new Set());
+  const [detailTab, setDetailTab] = useState<"gear" | "propose">("gear");
   const [assigned, setAssigned] = useState(Boolean(cached?.assigned));
   const [loading, setLoading] = useState(!cached?.project);
   const [gearLoading, setGearLoading] = useState(true);
@@ -724,14 +728,6 @@ function ProjectDetailScreenContent() {
             }}
           />
         </View>
-        {canProposeGear ? (
-          <GhostButton
-            label="Propose gear"
-            icon="add-circle-outline"
-            onPress={() => setProposalModal({ editing: null })}
-          />
-        ) : null}
-
         {(frozen || !canProjectScan) && (
           <Text style={styles.hint}>
             {frozen
@@ -743,6 +739,42 @@ function ProjectDetailScreenContent() {
         )}
       </View>
 
+      {isTech(role) && assigned ? (
+        <SegmentedPills
+          value={detailTab}
+          onChange={setDetailTab}
+          options={[
+            { value: "gear", label: "Gear list" },
+            { value: "propose", label: "Propose gear" },
+          ]}
+        />
+      ) : null}
+
+      {isTech(role) && assigned && detailTab === "propose" ? (
+        <View style={{ gap: spacing.lg }}>
+          {canProposeGear ? (
+            <PrimaryButton
+              label="Propose gear"
+              icon="add-circle-outline"
+              onPress={() => setProposalModal({ editing: null })}
+            />
+          ) : (
+            <Text style={styles.hint}>
+              Gear proposals are turned off for technicians.
+            </Text>
+          )}
+          {gearRequests.length === 0 ? (
+            <Card>
+              <EmptyState
+                title="No gear requests yet"
+                hint={
+                  canProposeGear
+                    ? "Use Propose gear to request items for this project."
+                    : "Your administrator can enable gear proposals for technicians."
+                }
+              />
+            </Card>
+          ) : null}
       {isTech(role) && gearRequests.length > 0 ? (
         <View>
           <View style={styles.gearHeader}>
@@ -809,6 +841,8 @@ function ProjectDetailScreenContent() {
         </View>
       ) : null}
 
+        </View>
+      ) : (
       <View>
         <View style={styles.gearHeader}>
           <Text style={styles.sectionTitle}>Gear list</Text>
@@ -937,11 +971,13 @@ function ProjectDetailScreenContent() {
           </View>
         )}
       </View>
+      )}
     </Screen>
     {proposalModal ? (
       <GearProposalModal
         projectId={project.id}
         editing={proposalModal.editing}
+        requests={gearRequests}
         onClose={() => setProposalModal(null)}
         onSaved={async () => {
           await load();

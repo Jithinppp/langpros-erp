@@ -66,8 +66,11 @@ type GearRequestRow = {
   requested_by: string;
   asset_id: string | null;
   model_id: string | null;
+  serialized_model_id: string | null;
   case_id: string | null;
   kit_id: string | null;
+  subrent: boolean;
+  supplier_id: string | null;
   assets: { asset_tag: string | null; name: string | null } | null;
   models: { name: string | null; make: string | null } | null;
   unit_cases: { code: string | null; name: string | null } | null;
@@ -160,7 +163,7 @@ export default async function GearSection({
         ? supabase
             .from("project_gear_requests")
             .select(
-              "id, quantity, notes, created_at, requested_by, asset_id, model_id, case_id, kit_id, assets(asset_tag, name), models(name, make), unit_cases(code, name), kits(code, name)",
+              "id, quantity, notes, created_at, requested_by, asset_id, model_id, serialized_model_id, case_id, kit_id, subrent, supplier_id, assets(asset_tag, name), models(name, make), unit_cases(code, name), kits(code, name)",
             )
             .eq("project_id", project.id)
             .eq("status", "pending")
@@ -184,6 +187,50 @@ export default async function GearSection({
       full_name: string | null;
     }[]) {
       requesterNames.set(person.id, person.full_name);
+    }
+  }
+  const requestModelIds = [
+    ...new Set(
+      pendingRequests
+        .map((request) => request.serialized_model_id)
+        .filter((value): value is string => Boolean(value)),
+    ),
+  ];
+  const requestSupplierIds = [
+    ...new Set(
+      pendingRequests
+        .map((request) => request.supplier_id)
+        .filter((value): value is string => Boolean(value)),
+    ),
+  ];
+  const requestModelNames = new Map<string, string>();
+  const requestSupplierNames = new Map<string, string>();
+  if (requestModelIds.length > 0) {
+    const { data: models } = await supabase
+      .from("models")
+      .select("id, name, make")
+      .in("id", requestModelIds);
+    for (const model of (models ?? []) as {
+      id: string;
+      name: string | null;
+      make: string | null;
+    }[]) {
+      requestModelNames.set(
+        model.id,
+        [model.make, model.name].filter(Boolean).join(" ") || "Model",
+      );
+    }
+  }
+  if (requestSupplierIds.length > 0) {
+    const { data: suppliers } = await supabase
+      .from("suppliers")
+      .select("id, name")
+      .in("id", requestSupplierIds);
+    for (const supplier of (suppliers ?? []) as {
+      id: string;
+      name: string | null;
+    }[]) {
+      if (supplier.name) requestSupplierNames.set(supplier.id, supplier.name);
     }
   }
 
@@ -576,19 +623,28 @@ export default async function GearSection({
       ? [request.assets.asset_tag, request.assets.name]
           .filter(Boolean)
           .join(" · ")
-      : request.models
-        ? [request.models.make, request.models.name]
-            .filter(Boolean)
-            .join(" ")
-        : request.unit_cases
-          ? [request.unit_cases.code, request.unit_cases.name]
+      : request.serialized_model_id
+        ? requestModelNames.get(request.serialized_model_id) ??
+          "Serialized model"
+        : request.models
+          ? [
+              request.subrent
+                ? requestSupplierNames.get(request.supplier_id ?? "")
+                : null,
+              request.models.make,
+              request.models.name,
+            ]
               .filter(Boolean)
               .join(" · ")
-          : request.kits
-            ? [request.kits.code, request.kits.name]
+          : request.unit_cases
+            ? [request.unit_cases.code, request.unit_cases.name]
                 .filter(Boolean)
                 .join(" · ")
-            : "Gear item";
+            : request.kits
+              ? [request.kits.code, request.kits.name]
+                  .filter(Boolean)
+                  .join(" · ")
+              : "Gear item";
     return label || "Gear item";
   };
 
